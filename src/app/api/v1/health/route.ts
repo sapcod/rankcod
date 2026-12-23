@@ -18,6 +18,7 @@ export async function GET() {
     },
     integrations: {
       database: hasDatabase ? "configured" : "not_configured",
+      databaseDialect: "mysql",
       redis: hasRedis ? "configured" : "not_configured",
       stripe: hasStripe ? "configured" : "not_configured",
       paypal: hasPayPal ? "configured" : "not_configured",

@@ -25,9 +25,9 @@ export async function GET(req: NextRequest) {
         ...(search
           ? {
               OR: [
-                { title: { contains: search, mode: "insensitive" } },
-                { displayName: { contains: search, mode: "insensitive" } },
-                { description: { contains: search, mode: "insensitive" } },
+                { title: { contains: search } },
+                { displayName: { contains: search } },
+                { description: { contains: search } },
               ],
             }
           : {}),

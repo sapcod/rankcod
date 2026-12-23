@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
@@ -91,7 +91,7 @@ enum PrivacyRequestStatus {
 // ============================================================
 
 model User {
-  id              String    @id @default(uuid()) @db.Uuid
+  id              String    @id @default(uuid())
   email           String    @unique
   passwordHash    String?   @map("password_hash")
   emailVerifiedAt DateTime? @map("email_verified_at")
@@ -123,8 +123,8 @@ model User {
 }
 
 model UserProfile {
-  id                 String   @id @default(uuid()) @db.Uuid
-  userId             String   @unique @map("user_id") @db.Uuid
+  id                 String   @id @default(uuid())
+  userId             String   @unique @map("user_id")
   displayName        String   @map("display_name")
   avatarUrl          String?  @map("avatar_url")
   countryCode        String   @default("US") @map("country_code")
@@ -142,8 +142,8 @@ model UserProfile {
 }
 
 model UserSession {
-  id         String   @id @default(uuid()) @db.Uuid
-  userId     String   @map("user_id") @db.Uuid
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
   tokenHash  String   @unique @map("token_hash")
   ipAddress  String?  @map("ip_address")
   userAgent  String?  @map("user_agent")
@@ -158,7 +158,7 @@ model UserSession {
 }
 
 model Role {
-  id          String   @id @default(uuid()) @db.Uuid
+  id          String   @id @default(uuid())
   name        String   @unique
   description String?
   createdAt   DateTime @default(now()) @map("created_at")
@@ -170,7 +170,7 @@ model Role {
 }
 
 model Permission {
-  id          String   @id @default(uuid()) @db.Uuid
+  id          String   @id @default(uuid())
   key         String   @unique
   description String?
   createdAt   DateTime @default(now()) @map("created_at")
@@ -181,9 +181,9 @@ model Permission {
 }
 
 model RolePermission {
-  id           String @id @default(uuid()) @db.Uuid
-  roleId       String @map("role_id") @db.Uuid
-  permissionId String @map("permission_id") @db.Uuid
+  id           String @id @default(uuid())
+  roleId       String @map("role_id")
+  permissionId String @map("permission_id")
 
   role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
   permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
@@ -193,9 +193,9 @@ model RolePermission {
 }
 
 model UserRoleAssignment {
-  id         String   @id @default(uuid()) @db.Uuid
-  userId     String   @map("user_id") @db.Uuid
-  roleId     String   @map("role_id") @db.Uuid
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  roleId     String   @map("role_id")
   assignedAt DateTime @default(now()) @map("assigned_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -206,8 +206,8 @@ model UserRoleAssignment {
 }
 
 model EmailVerification {
-  id         String    @id @default(uuid()) @db.Uuid
-  userId     String    @map("user_id") @db.Uuid
+  id         String    @id @default(uuid())
+  userId     String    @map("user_id")
   tokenHash  String    @unique @map("token_hash")
   expiresAt  DateTime  @map("expires_at")
   consumedAt DateTime? @map("consumed_at")
@@ -220,8 +220,8 @@ model EmailVerification {
 }
 
 model UserConsent {
-  id          String   @id @default(uuid()) @db.Uuid
-  userId      String   @map("user_id") @db.Uuid
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
   consentType String   @map("consent_type")
   version     String
   granted     Boolean
@@ -240,7 +240,7 @@ model UserConsent {
 // ============================================================
 
 model Platform {
-  id                    String           @id @default(uuid()) @db.Uuid
+  id                    String           @id @default(uuid())
   name                  String           @unique
   slug                  String           @unique
   officialDomain        String           @map("official_domain")
@@ -262,8 +262,8 @@ model Platform {
 }
 
 model Category {
-  id                   String   @id @default(uuid()) @db.Uuid
-  parentId             String?  @map("parent_id") @db.Uuid
+  id                   String   @id @default(uuid())
+  parentId             String?  @map("parent_id")
   name                 String
   slug                 String   @unique
   description          String?
@@ -286,9 +286,9 @@ model Category {
 }
 
 model CategoryPlatform {
-  id         String @id @default(uuid()) @db.Uuid
-  categoryId String @map("category_id") @db.Uuid
-  platformId String @map("platform_id") @db.Uuid
+  id         String @id @default(uuid())
+  categoryId String @map("category_id")
+  platformId String @map("platform_id")
 
   category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   platform Platform @relation(fields: [platformId], references: [id], onDelete: Cascade)
@@ -298,7 +298,7 @@ model CategoryPlatform {
 }
 
 model ListingTag {
-  id        String   @id @default(uuid()) @db.Uuid
+  id        String   @id @default(uuid())
   name      String   @unique
   slug      String   @unique
   createdAt DateTime @default(now()) @map("created_at")
@@ -309,9 +309,9 @@ model ListingTag {
 }
 
 model ListingTagAssignment {
-  id        String @id @default(uuid()) @db.Uuid
-  listingId String @map("listing_id") @db.Uuid
-  tagId     String @map("tag_id") @db.Uuid
+  id        String @id @default(uuid())
+  listingId String @map("listing_id")
+  tagId     String @map("tag_id")
 
   listing Listing    @relation(fields: [listingId], references: [id], onDelete: Cascade)
   tag     ListingTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
@@ -325,11 +325,11 @@ model ListingTagAssignment {
 // ============================================================
 
 model Listing {
-  id                  String        @id @default(uuid()) @db.Uuid
-  ownerId             String        @map("owner_id") @db.Uuid
-  platformId          String        @map("platform_id") @db.Uuid
-  primaryCategoryId   String        @map("primary_category_id") @db.Uuid
-  subcategoryId       String?       @map("subcategory_id") @db.Uuid
+  id                  String        @id @default(uuid())
+  ownerId             String        @map("owner_id")
+  platformId          String        @map("platform_id")
+  primaryCategoryId   String        @map("primary_category_id")
+  subcategoryId       String?       @map("subcategory_id")
   slug                String        @unique
   title               String
   displayName         String        @map("display_name")
@@ -377,8 +377,8 @@ model Listing {
 }
 
 model ListingMedia {
-  id        String   @id @default(uuid()) @db.Uuid
-  listingId String   @map("listing_id") @db.Uuid
+  id        String   @id @default(uuid())
+  listingId String   @map("listing_id")
   mediaType String   @map("media_type")
   url       String
   altText   String?  @map("alt_text")
@@ -391,9 +391,9 @@ model ListingMedia {
 }
 
 model ListingReview {
-  id         String         @id @default(uuid()) @db.Uuid
-  listingId  String         @map("listing_id") @db.Uuid
-  reviewerId String         @map("reviewer_id") @db.Uuid
+  id         String         @id @default(uuid())
+  listingId  String         @map("listing_id")
+  reviewerId String         @map("reviewer_id")
   decision   ReviewDecision
   reason     String?
   notes      String?
@@ -407,8 +407,8 @@ model ListingReview {
 }
 
 model ListingReport {
-  id         String   @id @default(uuid()) @db.Uuid
-  listingId  String   @map("listing_id") @db.Uuid
+  id         String   @id @default(uuid())
+  listingId  String   @map("listing_id")
   reporterEmail String? @map("reporter_email")
   reason     String
   details    String?
@@ -423,11 +423,11 @@ model ListingReport {
 }
 
 model ListingStatusHistory {
-  id         String         @id @default(uuid()) @db.Uuid
-  listingId  String         @map("listing_id") @db.Uuid
+  id         String         @id @default(uuid())
+  listingId  String         @map("listing_id")
   fromStatus ListingStatus? @map("from_status")
   toStatus   ListingStatus  @map("to_status")
-  changedBy  String?        @map("changed_by") @db.Uuid
+  changedBy  String?        @map("changed_by")
   reason     String?
   createdAt  DateTime       @default(now()) @map("created_at")
 
@@ -438,9 +438,9 @@ model ListingStatusHistory {
 }
 
 model ModerationAction {
-  id          String   @id @default(uuid()) @db.Uuid
-  listingId   String   @map("listing_id") @db.Uuid
-  moderatorId String   @map("moderator_id") @db.Uuid
+  id          String   @id @default(uuid())
+  listingId   String   @map("listing_id")
+  moderatorId String   @map("moderator_id")
   action      String
   reason      String?
   metadata    Json?
@@ -458,7 +458,7 @@ model ModerationAction {
 // ============================================================
 
 model Competition {
-  id                  String          @id @default(uuid()) @db.Uuid
+  id                  String          @id @default(uuid())
   type                CompetitionType @unique
   name                String
   description         String
@@ -474,8 +474,8 @@ model Competition {
 }
 
 model CompetitionPeriod {
-  id            String            @id @default(uuid()) @db.Uuid
-  competitionId String            @map("competition_id") @db.Uuid
+  id            String            @id @default(uuid())
+  competitionId String            @map("competition_id")
   periodKey     String            @map("period_key")
   startsAt      DateTime          @map("starts_at")
   endsAt        DateTime?         @map("ends_at")
@@ -495,9 +495,9 @@ model CompetitionPeriod {
 }
 
 model CompetitionEntry {
-  id                      String    @id @default(uuid()) @db.Uuid
-  competitionPeriodId     String    @map("competition_period_id") @db.Uuid
-  listingId               String    @map("listing_id") @db.Uuid
+  id                      String    @id @default(uuid())
+  competitionPeriodId     String    @map("competition_period_id")
+  listingId               String    @map("listing_id")
   currentBidUsdCents      Int       @default(0) @map("current_bid_usd_cents")
   totalContributedCents   Int       @default(0) @map("total_contributed_cents")
   firstConfirmedPaymentAt DateTime? @map("first_confirmed_payment_at")
@@ -520,9 +520,9 @@ model CompetitionEntry {
 }
 
 model Bid {
-  id                    String   @id @default(uuid()) @db.Uuid
-  competitionEntryId    String   @map("competition_entry_id") @db.Uuid
-  paymentOrderId        String?  @unique @map("payment_order_id") @db.Uuid
+  id                    String   @id @default(uuid())
+  competitionEntryId    String   @map("competition_entry_id")
+  paymentOrderId        String?  @unique @map("payment_order_id")
   previousAmountCents   Int      @map("previous_amount_cents")
   newAmountCents        Int      @map("new_amount_cents")
   incrementCents        Int      @map("increment_cents")
@@ -536,9 +536,9 @@ model Bid {
 }
 
 model BidTransaction {
-  id                 String   @id @default(uuid()) @db.Uuid
-  competitionEntryId String   @map("competition_entry_id") @db.Uuid
-  paymentOrderId     String?  @map("payment_order_id") @db.Uuid
+  id                 String   @id @default(uuid())
+  competitionEntryId String   @map("competition_entry_id")
+  paymentOrderId     String?  @map("payment_order_id")
   deltaUsdCents      Int      @map("delta_usd_cents")
   balanceAfterCents  Int      @map("balance_after_cents")
   reason             String
@@ -552,9 +552,9 @@ model BidTransaction {
 }
 
 model LeaderboardSnapshot {
-  id                  String   @id @default(uuid()) @db.Uuid
-  competitionPeriodId String   @map("competition_period_id") @db.Uuid
-  categoryId          String?  @map("category_id") @db.Uuid
+  id                  String   @id @default(uuid())
+  competitionPeriodId String   @map("competition_period_id")
+  categoryId          String?  @map("category_id")
   capturedAt          DateTime @default(now()) @map("captured_at")
 
   period    CompetitionPeriod     @relation(fields: [competitionPeriodId], references: [id], onDelete: Cascade)
@@ -566,9 +566,9 @@ model LeaderboardSnapshot {
 }
 
 model LeaderboardPosition {
-  id           String @id @default(uuid()) @db.Uuid
-  snapshotId   String @map("snapshot_id") @db.Uuid
-  listingId    String @map("listing_id") @db.Uuid
+  id           String @id @default(uuid())
+  snapshotId   String @map("snapshot_id")
+  listingId    String @map("listing_id")
   rank         Int
   bidUsdCents  Int    @map("bid_usd_cents")
 
@@ -585,10 +585,10 @@ model LeaderboardPosition {
 // ============================================================
 
 model PaymentProviderAccount {
-  id                String   @id @default(uuid()) @db.Uuid
+  id                String   @id @default(uuid())
   providerCode      String   @unique @map("provider_code")
   displayName       String   @map("display_name")
-  supportedCurrencies String[] @map("supported_currencies")
+  supportedCurrencies Json @map("supported_currencies")
   merchantCountry   String   @default("IN") @map("merchant_country")
   isEnabled         Boolean  @default(false) @map("is_enabled")
   isSandbox         Boolean  @default(true) @map("is_sandbox")
@@ -602,7 +602,7 @@ model PaymentProviderAccount {
 }
 
 model CurrencyRate {
-  id            String   @id @default(uuid()) @db.Uuid
+  id            String   @id @default(uuid())
   baseCurrency  String   @default("USD") @map("base_currency")
   quoteCurrency String   @map("quote_currency")
   rateDecimal   String   @map("rate_decimal")
@@ -617,8 +617,8 @@ model CurrencyRate {
 }
 
 model CheckoutQuote {
-  id                   String   @id @default(uuid()) @db.Uuid
-  currencyRateId       String?  @map("currency_rate_id") @db.Uuid
+  id                   String   @id @default(uuid())
+  currencyRateId       String?  @map("currency_rate_id")
   usdAmountCents       Int      @map("usd_amount_cents")
   checkoutCurrency     String   @map("checkout_currency")
   checkoutAmountMinor  Int      @map("checkout_amount_minor")
@@ -638,11 +638,11 @@ model CheckoutQuote {
 }
 
 model PaymentOrder {
-  id                  String        @id @default(uuid()) @db.Uuid
-  userId              String        @map("user_id") @db.Uuid
-  competitionEntryId  String        @map("competition_entry_id") @db.Uuid
-  checkoutQuoteId     String        @map("checkout_quote_id") @db.Uuid
-  providerAccountId   String?       @map("provider_account_id") @db.Uuid
+  id                  String        @id @default(uuid())
+  userId              String        @map("user_id")
+  competitionEntryId  String        @map("competition_entry_id")
+  checkoutQuoteId     String        @map("checkout_quote_id")
+  providerAccountId   String?       @map("provider_account_id")
   provider            String
   providerOrderId     String?       @unique @map("provider_order_id")
   idempotencyKey      String        @unique @map("idempotency_key")
@@ -676,8 +676,8 @@ model PaymentOrder {
 }
 
 model PaymentEvent {
-  id              String   @id @default(uuid()) @db.Uuid
-  paymentOrderId  String?  @map("payment_order_id") @db.Uuid
+  id              String   @id @default(uuid())
+  paymentOrderId  String?  @map("payment_order_id")
   provider        String
   providerEventId String   @map("provider_event_id")
   eventType       String   @map("event_type")
@@ -693,8 +693,8 @@ model PaymentEvent {
 }
 
 model FinancialLedger {
-  id             String          @id @default(uuid()) @db.Uuid
-  paymentOrderId String          @map("payment_order_id") @db.Uuid
+  id             String          @id @default(uuid())
+  paymentOrderId String          @map("payment_order_id")
   entryType      LedgerEntryType @map("entry_type")
   amountUsdCents Int             @map("amount_usd_cents")
   currency       String          @default("USD")
@@ -709,8 +709,8 @@ model FinancialLedger {
 }
 
 model Refund {
-  id             String   @id @default(uuid()) @db.Uuid
-  paymentOrderId String   @map("payment_order_id") @db.Uuid
+  id             String   @id @default(uuid())
+  paymentOrderId String   @map("payment_order_id")
   amountUsdCents Int      @map("amount_usd_cents")
   reason         String
   status         String   @default("REQUESTED")
@@ -725,8 +725,8 @@ model Refund {
 }
 
 model Invoice {
-  id             String   @id @default(uuid()) @db.Uuid
-  paymentOrderId String   @unique @map("payment_order_id") @db.Uuid
+  id             String   @id @default(uuid())
+  paymentOrderId String   @unique @map("payment_order_id")
   invoiceNumber  String   @unique @map("invoice_number")
   issuedAt       DateTime @default(now()) @map("issued_at")
   subtotalCents  Int      @map("subtotal_cents")
@@ -745,9 +745,9 @@ model Invoice {
 // ============================================================
 
 model Watchlist {
-  id        String   @id @default(uuid()) @db.Uuid
-  userId    String   @map("user_id") @db.Uuid
-  listingId String   @map("listing_id") @db.Uuid
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  listingId String   @map("listing_id")
   alertRank Boolean  @default(true) @map("alert_rank")
   createdAt DateTime @default(now()) @map("created_at")
 
@@ -759,8 +759,8 @@ model Watchlist {
 }
 
 model Notification {
-  id        String    @id @default(uuid()) @db.Uuid
-  userId    String    @map("user_id") @db.Uuid
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
   type      String
   title     String
   message   String
@@ -775,7 +775,7 @@ model Notification {
 }
 
 model ActivityEvent {
-  id         String   @id @default(uuid()) @db.Uuid
+  id         String   @id @default(uuid())
   eventType  String   @map("event_type")
   actorLabel String   @map("actor_label")
   summary    String
@@ -788,8 +788,8 @@ model ActivityEvent {
 }
 
 model ClickEvent {
-  id        String   @id @default(uuid()) @db.Uuid
-  listingId String   @map("listing_id") @db.Uuid
+  id        String   @id @default(uuid())
+  listingId String   @map("listing_id")
   ipHash    String?  @map("ip_hash")
   referrer  String?
   country   String?
@@ -802,9 +802,9 @@ model ClickEvent {
 }
 
 model DailyWinner {
-  id                  String   @id @default(uuid()) @db.Uuid
-  competitionPeriodId String   @map("competition_period_id") @db.Uuid
-  listingId           String   @map("listing_id") @db.Uuid
+  id                  String   @id @default(uuid())
+  competitionPeriodId String   @map("competition_period_id")
+  listingId           String   @map("listing_id")
   rank                Int
   finalBidUsdCents    Int      @map("final_bid_usd_cents")
   archivedAt          DateTime @default(now()) @map("archived_at")
@@ -817,9 +817,9 @@ model DailyWinner {
 }
 
 model WeeklyWinner {
-  id                  String   @id @default(uuid()) @db.Uuid
-  competitionPeriodId String   @map("competition_period_id") @db.Uuid
-  listingId           String   @map("listing_id") @db.Uuid
+  id                  String   @id @default(uuid())
+  competitionPeriodId String   @map("competition_period_id")
+  listingId           String   @map("listing_id")
   rank                Int
   finalBidUsdCents    Int      @map("final_bid_usd_cents")
   archivedAt          DateTime @default(now()) @map("archived_at")
@@ -832,9 +832,9 @@ model WeeklyWinner {
 }
 
 model MonthlyWinner {
-  id                  String   @id @default(uuid()) @db.Uuid
-  competitionPeriodId String   @map("competition_period_id") @db.Uuid
-  listingId           String   @map("listing_id") @db.Uuid
+  id                  String   @id @default(uuid())
+  competitionPeriodId String   @map("competition_period_id")
+  listingId           String   @map("listing_id")
   rank                Int
   finalBidUsdCents    Int      @map("final_bid_usd_cents")
   archivedAt          DateTime @default(now()) @map("archived_at")
@@ -847,8 +847,8 @@ model MonthlyWinner {
 }
 
 model EmailSubscription {
-  id        String   @id @default(uuid()) @db.Uuid
-  userId    String?  @map("user_id") @db.Uuid
+  id        String   @id @default(uuid())
+  userId    String?  @map("user_id")
   email     String
   topic     String
   isActive  Boolean  @default(true) @map("is_active")
@@ -865,7 +865,7 @@ model EmailSubscription {
 // ============================================================
 
 model AdminSetting {
-  id        String   @id @default(uuid()) @db.Uuid
+  id        String   @id @default(uuid())
   key       String   @unique
   value     Json
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -874,8 +874,8 @@ model AdminSetting {
 }
 
 model AdminAuditLog {
-  id         String   @id @default(uuid()) @db.Uuid
-  actorId    String?  @map("actor_id") @db.Uuid
+  id         String   @id @default(uuid())
+  actorId    String?  @map("actor_id")
   action     String
   targetType String   @map("target_type")
   targetId   String?  @map("target_id")
@@ -891,7 +891,7 @@ model AdminAuditLog {
 }
 
 model FeatureFlag {
-  id          String   @id @default(uuid()) @db.Uuid
+  id          String   @id @default(uuid())
   key         String   @unique
   isEnabled   Boolean  @default(false) @map("is_enabled")
   description String?
@@ -901,7 +901,7 @@ model FeatureFlag {
 }
 
 model ContentPage {
-  id          String   @id @default(uuid()) @db.Uuid
+  id          String   @id @default(uuid())
   slug        String   @unique
   title       String
   bodyMd      String   @map("body_md")
@@ -912,7 +912,7 @@ model ContentPage {
 }
 
 model Announcement {
-  id        String    @id @default(uuid()) @db.Uuid
+  id        String    @id @default(uuid())
   title     String
   message   String
   level     String    @default("INFO")
@@ -925,8 +925,8 @@ model Announcement {
 }
 
 model PrivacyRequest {
-  id          String               @id @default(uuid()) @db.Uuid
-  userId      String               @map("user_id") @db.Uuid
+  id          String               @id @default(uuid())
+  userId      String               @map("user_id")
   requestType String               @map("request_type")
   status      PrivacyRequestStatus @default(OPEN)
   notes       String?
@@ -940,8 +940,8 @@ model PrivacyRequest {
 }
 
 model CookieConsent {
-  id          String   @id @default(uuid()) @db.Uuid
-  userId      String?  @map("user_id") @db.Uuid
+  id          String   @id @default(uuid())
+  userId      String?  @map("user_id")
   anonymousId String?  @map("anonymous_id")
   preferences Json
   version     String
@@ -953,7 +953,7 @@ model CookieConsent {
 }
 
 model RestrictedCountry {
-  id          String   @id @default(uuid()) @db.Uuid
+  id          String   @id @default(uuid())
   countryCode String   @unique @map("country_code")
   reason      String
   isActive    Boolean  @default(true) @map("is_active")
@@ -963,7 +963,7 @@ model RestrictedCountry {
 }
 
 model BlockedDomain {
-  id        String   @id @default(uuid()) @db.Uuid
+  id        String   @id @default(uuid())
   domain    String   @unique
   reason    String
   isActive  Boolean  @default(true) @map("is_active")
@@ -973,7 +973,7 @@ model BlockedDomain {
 }
 
 model RiskEvent {
-  id         String   @id @default(uuid()) @db.Uuid
+  id         String   @id @default(uuid())
   eventType  String   @map("event_type")
   severity   String   @default("MEDIUM")
   summary    String
@@ -986,7 +986,7 @@ model RiskEvent {
 }
 
 model DataRetentionLog {
-  id           String   @id @default(uuid()) @db.Uuid
+  id           String   @id @default(uuid())
   entityType   String   @map("entity_type")
   recordsPurged Int     @map("records_purged")
   policyName   String   @map("policy_name")
@@ -1039,8 +1039,8 @@ enum BattleVoteStatus {
 }
 
 model BattlePreference {
-  id                  String   @id @default(uuid()) @db.Uuid
-  userId              String   @unique @map("user_id") @db.Uuid
+  id                  String   @id @default(uuid())
+  userId              String   @unique @map("user_id")
   optedIn             Boolean  @default(false) @map("opted_in")
   autoMatchmaking     Boolean  @default(true) @map("auto_matchmaking")
   allowChallenges     Boolean  @default(true) @map("allow_challenges")
@@ -1051,14 +1051,14 @@ model BattlePreference {
   paused              Boolean  @default(false) @map("paused")
   preferredDurationHr Int      @default(24) @map("preferred_duration_hr")
   maxSimultaneous     Int      @default(2) @map("max_simultaneous")
-  preferredCategories String[] @map("preferred_categories")
+  preferredCategories Json @map("preferred_categories")
   updatedAt           DateTime @updatedAt @map("updated_at")
 
   @@map("battle_preferences")
 }
 
 model Battle {
-  id              String       @id @default(uuid()) @db.Uuid
+  id              String       @id @default(uuid())
   slug            String       @unique
   title           String
   description     String?
@@ -1070,10 +1070,10 @@ model Battle {
   durationHours   Int          @default(24) @map("duration_hours")
   startsAt        DateTime     @map("starts_at")
   endsAt          DateTime     @map("ends_at")
-  winnerListingId String?      @map("winner_listing_id") @db.Uuid
+  winnerListingId String?      @map("winner_listing_id")
   sponsorName     String?      @map("sponsor_name")
   sponsorUrl      String?      @map("sponsor_url")
-  createdBy       String?      @map("created_by") @db.Uuid
+  createdBy       String?      @map("created_by")
   createdAt       DateTime     @default(now()) @map("created_at")
   updatedAt       DateTime     @updatedAt @map("updated_at")
 
@@ -1085,10 +1085,10 @@ model Battle {
 }
 
 model BattleParticipant {
-  id               String   @id @default(uuid()) @db.Uuid
-  battleId         String   @map("battle_id") @db.Uuid
-  listingId        String   @map("listing_id") @db.Uuid
-  ownerUserId      String   @map("owner_user_id") @db.Uuid
+  id               String   @id @default(uuid())
+  battleId         String   @map("battle_id")
+  listingId        String   @map("listing_id")
+  ownerUserId      String   @map("owner_user_id")
   slotOrder        Int      @default(1) @map("slot_order")
   consentGranted   Boolean  @default(false) @map("consent_granted")
   validVotes       Int      @default(0) @map("valid_votes")
@@ -1102,10 +1102,10 @@ model BattleParticipant {
 }
 
 model BattleVote {
-  id          String           @id @default(uuid()) @db.Uuid
-  battleId    String           @map("battle_id") @db.Uuid
-  voterUserId String           @map("voter_user_id") @db.Uuid
-  listingId   String           @map("listing_id") @db.Uuid
+  id          String           @id @default(uuid())
+  battleId    String           @map("battle_id")
+  voterUserId String           @map("voter_user_id")
+  listingId   String           @map("listing_id")
   status      BattleVoteStatus @default(VALID)
   ipHash      String?          @map("ip_hash")
   createdAt   DateTime         @default(now()) @map("created_at")
@@ -1118,11 +1118,11 @@ model BattleVote {
 }
 
 model BattleChallenge {
-  id                String   @id @default(uuid()) @db.Uuid
-  challengerUserId  String   @map("challenger_user_id") @db.Uuid
-  challengerListing String   @map("challenger_listing_id") @db.Uuid
-  opponentUserId    String   @map("opponent_user_id") @db.Uuid
-  opponentListing   String   @map("opponent_listing_id") @db.Uuid
+  id                String   @id @default(uuid())
+  challengerUserId  String   @map("challenger_user_id")
+  challengerListing String   @map("challenger_listing_id")
+  opponentUserId    String   @map("opponent_user_id")
+  opponentListing   String   @map("opponent_listing_id")
   format            BattleFormat @default(ONE_VS_ONE)
   durationHours     Int      @default(24) @map("duration_hours")
   proposedStartsAt  DateTime @map("proposed_starts_at")
@@ -1136,10 +1136,10 @@ model BattleChallenge {
 }
 
 model BattleNomination {
-  id               String   @id @default(uuid()) @db.Uuid
-  nominatorUserId  String   @map("nominator_user_id") @db.Uuid
-  creatorAListing  String   @map("creator_a_listing_id") @db.Uuid
-  creatorBListing  String?  @map("creator_b_listing_id") @db.Uuid
+  id               String   @id @default(uuid())
+  nominatorUserId  String   @map("nominator_user_id")
+  creatorAListing  String   @map("creator_a_listing_id")
+  creatorBListing  String?  @map("creator_b_listing_id")
   suggestedName    String?  @map("suggested_name")
   supportCount     Int      @default(1) @map("support_count")
   threshold        Int      @default(10)
@@ -1151,7 +1151,7 @@ model BattleNomination {
 }
 
 model BattleTournament {
-  id              String   @id @default(uuid()) @db.Uuid
+  id              String   @id @default(uuid())
   slug            String   @unique
   name            String
   description     String?
@@ -1160,16 +1160,16 @@ model BattleTournament {
   status          String   @default("UPCOMING")
   startsAt        DateTime @map("starts_at")
   endsAt          DateTime? @map("ends_at")
-  championListing String?  @map("champion_listing_id") @db.Uuid
+  championListing String?  @map("champion_listing_id")
   createdAt       DateTime @default(now()) @map("created_at")
 
   @@map("battle_tournaments")
 }
 
 model BattleCrown {
-  id              String   @id @default(uuid()) @db.Uuid
+  id              String   @id @default(uuid())
   scopeKey        String   @unique @map("scope_key")
-  holderListingId String   @map("holder_listing_id") @db.Uuid
+  holderListingId String   @map("holder_listing_id")
   defensesCount   Int      @default(0) @map("defenses_count")
   longestStreak   Int      @default(0) @map("longest_streak")
   heldSince       DateTime @default(now()) @map("held_since")
@@ -1183,9 +1183,9 @@ model BattleCrown {
 // ============================================================
 
 model CreatorBioPage {
-  id            String   @id @default(uuid()) @db.Uuid
+  id            String   @id @default(uuid())
   username      String   @unique
-  ownerUserId   String   @map("owner_user_id") @db.Uuid
+  ownerUserId   String   @map("owner_user_id")
   displayName   String   @map("display_name")
   headline      String?
   bio           String?
@@ -1203,8 +1203,8 @@ model CreatorBioPage {
 }
 
 model CreatorBioLink {
-  id             String   @id @default(uuid()) @db.Uuid
-  bioPageId      String   @map("bio_page_id") @db.Uuid
+  id             String   @id @default(uuid())
+  bioPageId      String   @map("bio_page_id")
   platform       String
   label          String
   url            String
@@ -1221,7 +1221,7 @@ model CreatorBioLink {
 }
 
 model SubscriptionPlan {
-  id                   String   @id @default(uuid()) @db.Uuid
+  id                   String   @id @default(uuid())
   code                 String   @unique
   name                 String
   priceMonthlyUsdCents Int      @map("price_monthly_usd_cents")
@@ -1236,9 +1236,9 @@ model SubscriptionPlan {
 }
 
 model CreatorSubscription {
-  id              String    @id @default(uuid()) @db.Uuid
-  userId          String    @map("user_id") @db.Uuid
-  planId          String    @map("plan_id") @db.Uuid
+  id              String    @id @default(uuid())
+  userId          String    @map("user_id")
+  planId          String    @map("plan_id")
   status          String    @default("ACTIVE")
   provider        String?
   providerSubId   String?   @map("provider_sub_id")
@@ -1256,7 +1256,7 @@ model CreatorSubscription {
 }
 
 model CpcPackage {
-  id            String   @id @default(uuid()) @db.Uuid
+  id            String   @id @default(uuid())
   code          String   @unique
   name          String
   priceUsdCents Int      @map("price_usd_cents")
@@ -1270,10 +1270,10 @@ model CpcPackage {
 }
 
 model CpcCampaign {
-  id               String   @id @default(uuid()) @db.Uuid
-  ownerUserId      String   @map("owner_user_id") @db.Uuid
-  listingId        String   @map("listing_id") @db.Uuid
-  packageId        String   @map("package_id") @db.Uuid
+  id               String   @id @default(uuid())
+  ownerUserId      String   @map("owner_user_id")
+  listingId        String   @map("listing_id")
+  packageId        String   @map("package_id")
   pricePaidCents   Int      @map("price_paid_cents")
   totalCredits     Int      @map("total_credits")
   remainingCredits Int      @map("remaining_credits")
@@ -1294,8 +1294,8 @@ model CpcCampaign {
 }
 
 model CpcClickEvent {
-  id                 String   @id @default(uuid()) @db.Uuid
-  campaignId         String   @map("campaign_id") @db.Uuid
+  id                 String   @id @default(uuid())
+  campaignId         String   @map("campaign_id")
   visitorFingerprint String   @map("visitor_fingerprint")
   billable           Boolean  @default(false)
   rejectionReason    String?  @map("rejection_reason")
@@ -1309,8 +1309,8 @@ model CpcClickEvent {
 }
 
 model CpcCreditLedger {
-  id           String   @id @default(uuid()) @db.Uuid
-  campaignId   String   @map("campaign_id") @db.Uuid
+  id           String   @id @default(uuid())
+  campaignId   String   @map("campaign_id")
   deltaCredits Int      @map("delta_credits")
   reason       String
   createdAt    DateTime @default(now()) @map("created_at")
@@ -1322,9 +1322,9 @@ model CpcCreditLedger {
 }
 
 model CpcFraudReview {
-  id            String   @id @default(uuid()) @db.Uuid
-  clickEventId  String   @unique @map("click_event_id") @db.Uuid
-  reviewerId    String?  @map("reviewer_id") @db.Uuid
+  id            String   @id @default(uuid())
+  clickEventId  String   @unique @map("click_event_id")
+  reviewerId    String?  @map("reviewer_id")
   status        String   @default("OPEN")
   creditRestored Boolean @default(false) @map("credit_restored")
   notes         String?
@@ -1336,8 +1336,8 @@ model CpcFraudReview {
 }
 
 model CreatorOrganicImpression {
-  id         String   @id @default(uuid()) @db.Uuid
-  listingId  String   @map("listing_id") @db.Uuid
+  id         String   @id @default(uuid())
+  listingId  String   @map("listing_id")
   seedKey    String   @map("seed_key")
   pageNumber Int      @map("page_number")
   createdAt  DateTime @default(now()) @map("created_at")
@@ -1347,7 +1347,7 @@ model CreatorOrganicImpression {
 }
 
 model HomepageSetting {
-  id                      String   @id @default(uuid()) @db.Uuid
+  id                      String   @id @default(uuid())
   key                     String   @unique
   heroBgEnabled           Boolean  @default(true) @map("hero_bg_enabled")
   showTop6Sidebar         Boolean  @default(true) @map("show_top6_sidebar")
