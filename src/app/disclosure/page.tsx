@@ -1,0 +1,24 @@
+import { LegalPageShell } from "@/components/legal-page-shell";
+import { BRAND } from "@/config/brand";
+
+export const metadata = { title: "Sponsored Content Disclosure" };
+
+export default function DisclosurePage() {
+  return (
+    <LegalPageShell
+      title="Sponsored Content Disclosure"
+      subtitle={`Clear disclosure required by FTC, EU DSA, UK ASA, and India ASCI advertising transparency principles.`}
+      badge="Ad Disclosure"
+    >
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3">
+        <h2 className="text-lg font-bold text-[var(--fg)]">What &ldquo;Sponsored&rdquo; Means on {BRAND.name}</h2>
+        <p>Every ranked profile inside paid Daily, Weekly, Monthly, and All-Time leaderboards, as well as the Featured Display Banners and Sidebar Ads, is a <strong>paid promotional placement</strong>.</p>
+        <ul className="list-disc space-y-1.5 pl-5">
+          <li>Position reflects confirmed promotional bid amount only — not independent editorial endorsement.</li>
+          <li>A verified checkmark confirms account/domain ownership review, never product quality or profitability.</li>
+          <li>Paid outbound links include <code>rel=&quot;sponsored&quot;</code> attributes.</li>
+        </ul>
+      </section>
+    </LegalPageShell>
+  );
+}

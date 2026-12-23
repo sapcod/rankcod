@@ -1,0 +1,996 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// ENUMS
+// ============================================================
+
+enum ListingStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  ACTIVE
+  REJECTED
+  SUSPENDED
+  ARCHIVED
+}
+
+enum PlatformStatus {
+  ACTIVE
+  DISABLED
+  ARCHIVED
+}
+
+enum PlatformCategory {
+  SOCIAL
+  VIDEO
+  MUSIC_AUDIO
+  PROFESSIONAL
+  PUBLISHING
+  GAMING
+  BUSINESS
+  OTHER
+}
+
+enum CompetitionType {
+  DAILY
+  WEEKLY
+  MONTHLY
+  ALL_TIME
+}
+
+enum CompetitionStatus {
+  UPCOMING
+  ACTIVE
+  ENDED
+  ARCHIVED
+}
+
+enum PaymentStatus {
+  CREATED
+  PENDING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  REFUNDED
+  PARTIALLY_REFUNDED
+  CHARGEBACK
+}
+
+enum LedgerEntryType {
+  BID_CREDIT
+  REFUND_DEBIT
+  PARTIAL_REFUND_DEBIT
+  CHARGEBACK_DEBIT
+  ADJUSTMENT_CREDIT
+  ADJUSTMENT_DEBIT
+}
+
+enum ReviewDecision {
+  APPROVED
+  REJECTED
+  SUSPENDED
+  REQUESTED_CHANGES
+}
+
+enum PrivacyRequestStatus {
+  OPEN
+  IN_PROGRESS
+  COMPLETED
+  REJECTED
+}
+
+// ============================================================
+// USERS, AUTH & RBAC
+// ============================================================
+
+model User {
+  id              String    @id @default(uuid()) @db.Uuid
+  email           String    @unique
+  passwordHash    String?   @map("password_hash")
+  emailVerifiedAt DateTime? @map("email_verified_at")
+  twoFactorSecret String?   @map("two_factor_secret")
+  twoFactorEnabled Boolean  @default(false) @map("two_factor_enabled")
+  isActive        Boolean   @default(true) @map("is_active")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  deletedAt       DateTime? @map("deleted_at")
+
+  profile            UserProfile?
+  sessions           UserSession[]
+  roleAssignments    UserRoleAssignment[]
+  emailVerifications EmailVerification[]
+  consents           UserConsent[]
+  listings           Listing[]
+  reviewsGiven       ListingReview[]      @relation("ReviewerReviews")
+  moderationActions  ModerationAction[]   @relation("ModeratorActions")
+  paymentOrders      PaymentOrder[]
+  watchlists         Watchlist[]
+  notifications      Notification[]
+  privacyRequests    PrivacyRequest[]
+  auditLogs          AdminAuditLog[]      @relation("ActorAuditLogs")
+  emailSubscriptions EmailSubscription[]
+  cookieConsents     CookieConsent[]
+
+  @@index([email])
+  @@map("users")
+}
+
+model UserProfile {
+  id                 String   @id @default(uuid()) @db.Uuid
+  userId             String   @unique @map("user_id") @db.Uuid
+  displayName        String   @map("display_name")
+  avatarUrl          String?  @map("avatar_url")
+  countryCode        String   @default("US") @map("country_code")
+  preferredCurrency  String   @default("USD") @map("preferred_currency")
+  preferredLanguage  String   @default("en") @map("preferred_language")
+  bio                String?
+  notifyEmailDigest  Boolean  @default(false) @map("notify_email_digest")
+  notifyRankAlerts   Boolean  @default(true) @map("notify_rank_alerts")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+model UserSession {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  tokenHash  String   @unique @map("token_hash")
+  ipAddress  String?  @map("ip_address")
+  userAgent  String?  @map("user_agent")
+  expiresAt  DateTime @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("user_sessions")
+}
+
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  assignments     UserRoleAssignment[]
+  rolePermissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  id           String @id @default(uuid()) @db.Uuid
+  roleId       String @map("role_id") @db.Uuid
+  permissionId String @map("permission_id") @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model UserRoleAssignment {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  roleId     String   @map("role_id") @db.Uuid
+  assignedAt DateTime @default(now()) @map("assigned_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+  @@map("user_role_assignments")
+}
+
+model EmailVerification {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  expiresAt  DateTime  @map("expires_at")
+  consumedAt DateTime? @map("consumed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("email_verifications")
+}
+
+model UserConsent {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  consentType String   @map("consent_type")
+  version     String
+  granted     Boolean
+  ipAddress   String?  @map("ip_address")
+  userAgent   String?  @map("user_agent")
+  recordedAt  DateTime @default(now()) @map("recorded_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, consentType])
+  @@map("user_consents")
+}
+
+// ============================================================
+// PLATFORMS & CATEGORIES
+// ============================================================
+
+model Platform {
+  id                    String           @id @default(uuid()) @db.Uuid
+  name                  String           @unique
+  slug                  String           @unique
+  officialDomain        String           @map("official_domain")
+  logoUrl               String?          @map("logo_url")
+  urlValidationRegex    String?          @map("url_validation_regex")
+  supportedListingType  String           @default("PROFILE") @map("supported_listing_type")
+  platformCategory      PlatformCategory @map("platform_category")
+  status                PlatformStatus   @default(ACTIVE)
+  requiresManualReview  Boolean          @default(true) @map("requires_manual_review")
+  displayOrder          Int              @default(0) @map("display_order")
+  createdAt             DateTime         @default(now()) @map("created_at")
+  updatedAt             DateTime         @updatedAt @map("updated_at")
+
+  listings          Listing[]
+  categoryPlatforms CategoryPlatform[]
+
+  @@index([platformCategory, status, displayOrder])
+  @@map("platforms")
+}
+
+model Category {
+  id                   String   @id @default(uuid()) @db.Uuid
+  parentId             String?  @map("parent_id") @db.Uuid
+  name                 String
+  slug                 String   @unique
+  description          String?
+  icon                 String?
+  moderationRequired   Boolean  @default(true) @map("moderation_required")
+  isActive             Boolean  @default(true) @map("is_active")
+  displayOrder         Int      @default(0) @map("display_order")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  parent            Category?             @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children          Category[]            @relation("CategoryHierarchy")
+  categoryPlatforms CategoryPlatform[]
+  primaryListings   Listing[]             @relation("PrimaryCategory")
+  subListings       Listing[]             @relation("SubCategory")
+  snapshots         LeaderboardSnapshot[]
+
+  @@index([parentId, isActive, displayOrder])
+  @@map("categories")
+}
+
+model CategoryPlatform {
+  id         String @id @default(uuid()) @db.Uuid
+  categoryId String @map("category_id") @db.Uuid
+  platformId String @map("platform_id") @db.Uuid
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  platform Platform @relation(fields: [platformId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, platformId])
+  @@map("category_platforms")
+}
+
+model ListingTag {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  slug      String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+
+  assignments ListingTagAssignment[]
+
+  @@map("listing_tags")
+}
+
+model ListingTagAssignment {
+  id        String @id @default(uuid()) @db.Uuid
+  listingId String @map("listing_id") @db.Uuid
+  tagId     String @map("tag_id") @db.Uuid
+
+  listing Listing    @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  tag     ListingTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([listingId, tagId])
+  @@map("listing_tag_assignments")
+}
+
+// ============================================================
+// LISTINGS & MODERATION
+// ============================================================
+
+model Listing {
+  id                  String        @id @default(uuid()) @db.Uuid
+  ownerId             String        @map("owner_id") @db.Uuid
+  platformId          String        @map("platform_id") @db.Uuid
+  primaryCategoryId   String        @map("primary_category_id") @db.Uuid
+  subcategoryId       String?       @map("subcategory_id") @db.Uuid
+  slug                String        @unique
+  title               String
+  displayName         String        @map("display_name")
+  description         String
+  publicUrl           String        @map("public_url")
+  normalizedUrl       String        @unique @map("normalized_url")
+  countryCode         String        @map("country_code")
+  languageCode        String        @default("en") @map("language_code")
+  logoUrl             String?       @map("logo_url")
+  bannerUrl           String?       @map("banner_url")
+  privateContactEmail String        @map("private_contact_email")
+  ownershipConfirmed  Boolean       @default(false) @map("ownership_confirmed")
+  isVerified          Boolean       @default(false) @map("is_verified")
+  status              ListingStatus @default(PENDING_REVIEW)
+  rejectionReason     String?       @map("rejection_reason")
+  outboundClicks      Int           @default(0) @map("outbound_clicks")
+  approvedAt          DateTime?     @map("approved_at")
+  suspendedAt         DateTime?     @map("suspended_at")
+  createdAt           DateTime      @default(now()) @map("created_at")
+  updatedAt           DateTime      @updatedAt @map("updated_at")
+
+  owner              User                   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  platform           Platform               @relation(fields: [platformId], references: [id])
+  primaryCategory    Category               @relation("PrimaryCategory", fields: [primaryCategoryId], references: [id])
+  subcategory        Category?              @relation("SubCategory", fields: [subcategoryId], references: [id])
+  tagAssignments     ListingTagAssignment[]
+  media              ListingMedia[]
+  reviews            ListingReview[]
+  reports            ListingReport[]
+  statusHistory      ListingStatusHistory[]
+  moderationActions  ModerationAction[]
+  competitionEntries CompetitionEntry[]
+  watchlists         Watchlist[]
+  clickEvents        ClickEvent[]
+  leaderboardPos     LeaderboardPosition[]
+  dailyWinners       DailyWinner[]
+  weeklyWinners      WeeklyWinner[]
+  monthlyWinners     MonthlyWinner[]
+
+  @@index([status, primaryCategoryId])
+  @@index([status, platformId])
+  @@index([ownerId, status])
+  @@index([countryCode])
+  @@map("listings")
+}
+
+model ListingMedia {
+  id        String   @id @default(uuid()) @db.Uuid
+  listingId String   @map("listing_id") @db.Uuid
+  mediaType String   @map("media_type")
+  url       String
+  altText   String?  @map("alt_text")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId])
+  @@map("listing_media")
+}
+
+model ListingReview {
+  id         String         @id @default(uuid()) @db.Uuid
+  listingId  String         @map("listing_id") @db.Uuid
+  reviewerId String         @map("reviewer_id") @db.Uuid
+  decision   ReviewDecision
+  reason     String?
+  notes      String?
+  createdAt  DateTime       @default(now()) @map("created_at")
+
+  listing  Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  reviewer User    @relation("ReviewerReviews", fields: [reviewerId], references: [id])
+
+  @@index([listingId, createdAt])
+  @@map("listing_reviews")
+}
+
+model ListingReport {
+  id         String   @id @default(uuid()) @db.Uuid
+  listingId  String   @map("listing_id") @db.Uuid
+  reporterEmail String? @map("reporter_email")
+  reason     String
+  details    String?
+  status     String   @default("OPEN")
+  createdAt  DateTime @default(now()) @map("created_at")
+  resolvedAt DateTime? @map("resolved_at")
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, status])
+  @@map("listing_reports")
+}
+
+model ListingStatusHistory {
+  id         String         @id @default(uuid()) @db.Uuid
+  listingId  String         @map("listing_id") @db.Uuid
+  fromStatus ListingStatus? @map("from_status")
+  toStatus   ListingStatus  @map("to_status")
+  changedBy  String?        @map("changed_by") @db.Uuid
+  reason     String?
+  createdAt  DateTime       @default(now()) @map("created_at")
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, createdAt])
+  @@map("listing_status_history")
+}
+
+model ModerationAction {
+  id          String   @id @default(uuid()) @db.Uuid
+  listingId   String   @map("listing_id") @db.Uuid
+  moderatorId String   @map("moderator_id") @db.Uuid
+  action      String
+  reason      String?
+  metadata    Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  moderator User    @relation("ModeratorActions", fields: [moderatorId], references: [id])
+
+  @@index([listingId, createdAt])
+  @@map("moderation_actions")
+}
+
+// ============================================================
+// COMPETITIONS & BIDDING ENGINE
+// ============================================================
+
+model Competition {
+  id                  String          @id @default(uuid()) @db.Uuid
+  type                CompetitionType @unique
+  name                String
+  description         String
+  minInitialBidCents  Int             @default(100) @map("min_initial_bid_cents")
+  minIncrementCents   Int             @default(100) @map("min_increment_cents")
+  isActive            Boolean         @default(true) @map("is_active")
+  createdAt           DateTime        @default(now()) @map("created_at")
+  updatedAt           DateTime        @updatedAt @map("updated_at")
+
+  periods CompetitionPeriod[]
+
+  @@map("competitions")
+}
+
+model CompetitionPeriod {
+  id            String            @id @default(uuid()) @db.Uuid
+  competitionId String            @map("competition_id") @db.Uuid
+  periodKey     String            @map("period_key")
+  startsAt      DateTime          @map("starts_at")
+  endsAt        DateTime?         @map("ends_at")
+  status        CompetitionStatus @default(ACTIVE)
+  createdAt     DateTime          @default(now()) @map("created_at")
+
+  competition    Competition           @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  entries        CompetitionEntry[]
+  snapshots      LeaderboardSnapshot[]
+  dailyWinners   DailyWinner[]
+  weeklyWinners  WeeklyWinner[]
+  monthlyWinners MonthlyWinner[]
+
+  @@unique([competitionId, periodKey])
+  @@index([status, startsAt, endsAt])
+  @@map("competition_periods")
+}
+
+model CompetitionEntry {
+  id                      String    @id @default(uuid()) @db.Uuid
+  competitionPeriodId     String    @map("competition_period_id") @db.Uuid
+  listingId               String    @map("listing_id") @db.Uuid
+  currentBidUsdCents      Int       @default(0) @map("current_bid_usd_cents")
+  totalContributedCents   Int       @default(0) @map("total_contributed_cents")
+  firstConfirmedPaymentAt DateTime? @map("first_confirmed_payment_at")
+  lastConfirmedPaymentAt  DateTime? @map("last_confirmed_payment_at")
+  lastRank                Int?      @map("last_rank")
+  previousRank            Int?      @map("previous_rank")
+  isActive                Boolean   @default(true) @map("is_active")
+  createdAt               DateTime  @default(now()) @map("created_at")
+  updatedAt               DateTime  @updatedAt @map("updated_at")
+
+  period          CompetitionPeriod @relation(fields: [competitionPeriodId], references: [id], onDelete: Cascade)
+  listing         Listing           @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  bids            Bid[]
+  bidTransactions BidTransaction[]
+  paymentOrders   PaymentOrder[]
+
+  @@unique([competitionPeriodId, listingId])
+  @@index([competitionPeriodId, currentBidUsdCents(sort: Desc), firstConfirmedPaymentAt(sort: Asc)])
+  @@map("competition_entries")
+}
+
+model Bid {
+  id                    String   @id @default(uuid()) @db.Uuid
+  competitionEntryId    String   @map("competition_entry_id") @db.Uuid
+  paymentOrderId        String?  @unique @map("payment_order_id") @db.Uuid
+  previousAmountCents   Int      @map("previous_amount_cents")
+  newAmountCents        Int      @map("new_amount_cents")
+  incrementCents        Int      @map("increment_cents")
+  confirmedAt           DateTime @default(now()) @map("confirmed_at")
+
+  entry        CompetitionEntry @relation(fields: [competitionEntryId], references: [id], onDelete: Cascade)
+  paymentOrder PaymentOrder?    @relation(fields: [paymentOrderId], references: [id])
+
+  @@index([competitionEntryId, confirmedAt])
+  @@map("bids")
+}
+
+model BidTransaction {
+  id                 String   @id @default(uuid()) @db.Uuid
+  competitionEntryId String   @map("competition_entry_id") @db.Uuid
+  paymentOrderId     String?  @map("payment_order_id") @db.Uuid
+  deltaUsdCents      Int      @map("delta_usd_cents")
+  balanceAfterCents  Int      @map("balance_after_cents")
+  reason             String
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  entry        CompetitionEntry @relation(fields: [competitionEntryId], references: [id], onDelete: Cascade)
+  paymentOrder PaymentOrder?    @relation(fields: [paymentOrderId], references: [id])
+
+  @@index([competitionEntryId, createdAt])
+  @@map("bid_transactions")
+}
+
+model LeaderboardSnapshot {
+  id                  String   @id @default(uuid()) @db.Uuid
+  competitionPeriodId String   @map("competition_period_id") @db.Uuid
+  categoryId          String?  @map("category_id") @db.Uuid
+  capturedAt          DateTime @default(now()) @map("captured_at")
+
+  period    CompetitionPeriod     @relation(fields: [competitionPeriodId], references: [id], onDelete: Cascade)
+  category  Category?             @relation(fields: [categoryId], references: [id])
+  positions LeaderboardPosition[]
+
+  @@index([competitionPeriodId, categoryId, capturedAt])
+  @@map("leaderboard_snapshots")
+}
+
+model LeaderboardPosition {
+  id           String @id @default(uuid()) @db.Uuid
+  snapshotId   String @map("snapshot_id") @db.Uuid
+  listingId    String @map("listing_id") @db.Uuid
+  rank         Int
+  bidUsdCents  Int    @map("bid_usd_cents")
+
+  snapshot LeaderboardSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  listing  Listing             @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([snapshotId, listingId])
+  @@index([snapshotId, rank])
+  @@map("leaderboard_positions")
+}
+
+// ============================================================
+// PAYMENTS, FX QUOTES & IMMUTABLE FINANCIAL LEDGER
+// ============================================================
+
+model PaymentProviderAccount {
+  id                String   @id @default(uuid()) @db.Uuid
+  providerCode      String   @unique @map("provider_code")
+  displayName       String   @map("display_name")
+  supportedCurrencies String[] @map("supported_currencies")
+  merchantCountry   String   @default("IN") @map("merchant_country")
+  isEnabled         Boolean  @default(false) @map("is_enabled")
+  isSandbox         Boolean  @default(true) @map("is_sandbox")
+  configMetadata    Json?    @map("config_metadata")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  paymentOrders PaymentOrder[]
+
+  @@map("payment_provider_accounts")
+}
+
+model CurrencyRate {
+  id            String   @id @default(uuid()) @db.Uuid
+  baseCurrency  String   @default("USD") @map("base_currency")
+  quoteCurrency String   @map("quote_currency")
+  rateDecimal   String   @map("rate_decimal")
+  source        String
+  capturedAt    DateTime @default(now()) @map("captured_at")
+  expiresAt     DateTime @map("expires_at")
+
+  quotes CheckoutQuote[]
+
+  @@index([baseCurrency, quoteCurrency, capturedAt])
+  @@map("currency_rates")
+}
+
+model CheckoutQuote {
+  id                   String   @id @default(uuid()) @db.Uuid
+  currencyRateId       String?  @map("currency_rate_id") @db.Uuid
+  usdAmountCents       Int      @map("usd_amount_cents")
+  checkoutCurrency     String   @map("checkout_currency")
+  checkoutAmountMinor  Int      @map("checkout_amount_minor")
+  exchangeRateSnapshot String   @map("exchange_rate_snapshot")
+  rateSource           String   @map("rate_source")
+  feeAmountCents       Int      @default(0) @map("fee_amount_cents")
+  taxAmountCents       Int      @default(0) @map("tax_amount_cents")
+  totalPayableMinor    Int      @map("total_payable_minor")
+  expiresAt            DateTime @map("expires_at")
+  createdAt            DateTime @default(now()) @map("created_at")
+
+  currencyRate  CurrencyRate?  @relation(fields: [currencyRateId], references: [id])
+  paymentOrders PaymentOrder[]
+
+  @@index([expiresAt])
+  @@map("checkout_quotes")
+}
+
+model PaymentOrder {
+  id                  String        @id @default(uuid()) @db.Uuid
+  userId              String        @map("user_id") @db.Uuid
+  competitionEntryId  String        @map("competition_entry_id") @db.Uuid
+  checkoutQuoteId     String        @map("checkout_quote_id") @db.Uuid
+  providerAccountId   String?       @map("provider_account_id") @db.Uuid
+  provider            String
+  providerOrderId     String?       @unique @map("provider_order_id")
+  idempotencyKey      String        @unique @map("idempotency_key")
+  status              PaymentStatus @default(CREATED)
+  usdAmountCents      Int           @map("usd_amount_cents")
+  checkoutCurrency    String        @map("checkout_currency")
+  checkoutAmountMinor Int           @map("checkout_amount_minor")
+  settlementCurrency  String?       @map("settlement_currency")
+  settlementAmountMinor Int?        @map("settlement_amount_minor")
+  exchangeRateSnapshot String       @map("exchange_rate_snapshot")
+  feeAmountCents      Int           @default(0) @map("fee_amount_cents")
+  taxAmountCents      Int           @default(0) @map("tax_amount_cents")
+  paidAt              DateTime?     @map("paid_at")
+  createdAt           DateTime      @default(now()) @map("created_at")
+  updatedAt           DateTime      @updatedAt @map("updated_at")
+
+  user            User                    @relation(fields: [userId], references: [id])
+  entry           CompetitionEntry        @relation(fields: [competitionEntryId], references: [id])
+  quote           CheckoutQuote           @relation(fields: [checkoutQuoteId], references: [id])
+  providerAccount PaymentProviderAccount? @relation(fields: [providerAccountId], references: [id])
+  events          PaymentEvent[]
+  ledgerEntries   FinancialLedger[]
+  refunds         Refund[]
+  invoice         Invoice?
+  bid             Bid?
+  bidTransactions BidTransaction[]
+
+  @@index([userId, status, createdAt])
+  @@index([competitionEntryId, status])
+  @@map("payment_orders")
+}
+
+model PaymentEvent {
+  id              String   @id @default(uuid()) @db.Uuid
+  paymentOrderId  String?  @map("payment_order_id") @db.Uuid
+  provider        String
+  providerEventId String   @map("provider_event_id")
+  eventType       String   @map("event_type")
+  payload         Json
+  signatureValid  Boolean  @map("signature_valid")
+  processedAt     DateTime @default(now()) @map("processed_at")
+
+  paymentOrder PaymentOrder? @relation(fields: [paymentOrderId], references: [id])
+
+  @@unique([provider, providerEventId])
+  @@index([paymentOrderId])
+  @@map("payment_events")
+}
+
+model FinancialLedger {
+  id             String          @id @default(uuid()) @db.Uuid
+  paymentOrderId String          @map("payment_order_id") @db.Uuid
+  entryType      LedgerEntryType @map("entry_type")
+  amountUsdCents Int             @map("amount_usd_cents")
+  currency       String          @default("USD")
+  description    String
+  createdAt      DateTime        @default(now()) @map("created_at")
+
+  paymentOrder PaymentOrder @relation(fields: [paymentOrderId], references: [id])
+
+  @@unique([paymentOrderId, entryType])
+  @@index([createdAt])
+  @@map("financial_ledger")
+}
+
+model Refund {
+  id             String   @id @default(uuid()) @db.Uuid
+  paymentOrderId String   @map("payment_order_id") @db.Uuid
+  amountUsdCents Int      @map("amount_usd_cents")
+  reason         String
+  status         String   @default("REQUESTED")
+  providerRef    String?  @map("provider_ref")
+  createdAt      DateTime @default(now()) @map("created_at")
+  processedAt    DateTime? @map("processed_at")
+
+  paymentOrder PaymentOrder @relation(fields: [paymentOrderId], references: [id])
+
+  @@index([paymentOrderId])
+  @@map("refunds")
+}
+
+model Invoice {
+  id             String   @id @default(uuid()) @db.Uuid
+  paymentOrderId String   @unique @map("payment_order_id") @db.Uuid
+  invoiceNumber  String   @unique @map("invoice_number")
+  issuedAt       DateTime @default(now()) @map("issued_at")
+  subtotalCents  Int      @map("subtotal_cents")
+  taxCents       Int      @default(0) @map("tax_cents")
+  totalCents     Int      @map("total_cents")
+  currency       String   @default("USD")
+  pdfUrl         String?  @map("pdf_url")
+
+  paymentOrder PaymentOrder @relation(fields: [paymentOrderId], references: [id])
+
+  @@map("invoices")
+}
+
+// ============================================================
+// ENGAGEMENT & WINNERS ARCHIVE
+// ============================================================
+
+model Watchlist {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  listingId String   @map("listing_id") @db.Uuid
+  alertRank Boolean  @default(true) @map("alert_rank")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, listingId])
+  @@map("watchlists")
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  type      String
+  title     String
+  message   String
+  linkUrl   String?   @map("link_url")
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+model ActivityEvent {
+  id         String   @id @default(uuid()) @db.Uuid
+  eventType  String   @map("event_type")
+  actorLabel String   @map("actor_label")
+  summary    String
+  metadata   Json?
+  isPublic   Boolean  @default(true) @map("is_public")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([isPublic, createdAt])
+  @@map("activity_events")
+}
+
+model ClickEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  listingId String   @map("listing_id") @db.Uuid
+  ipHash    String?  @map("ip_hash")
+  referrer  String?
+  country   String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, createdAt])
+  @@map("click_events")
+}
+
+model DailyWinner {
+  id                  String   @id @default(uuid()) @db.Uuid
+  competitionPeriodId String   @map("competition_period_id") @db.Uuid
+  listingId           String   @map("listing_id") @db.Uuid
+  rank                Int
+  finalBidUsdCents    Int      @map("final_bid_usd_cents")
+  archivedAt          DateTime @default(now()) @map("archived_at")
+
+  period  CompetitionPeriod @relation(fields: [competitionPeriodId], references: [id])
+  listing Listing           @relation(fields: [listingId], references: [id])
+
+  @@unique([competitionPeriodId, rank])
+  @@map("daily_winners")
+}
+
+model WeeklyWinner {
+  id                  String   @id @default(uuid()) @db.Uuid
+  competitionPeriodId String   @map("competition_period_id") @db.Uuid
+  listingId           String   @map("listing_id") @db.Uuid
+  rank                Int
+  finalBidUsdCents    Int      @map("final_bid_usd_cents")
+  archivedAt          DateTime @default(now()) @map("archived_at")
+
+  period  CompetitionPeriod @relation(fields: [competitionPeriodId], references: [id])
+  listing Listing           @relation(fields: [listingId], references: [id])
+
+  @@unique([competitionPeriodId, rank])
+  @@map("weekly_winners")
+}
+
+model MonthlyWinner {
+  id                  String   @id @default(uuid()) @db.Uuid
+  competitionPeriodId String   @map("competition_period_id") @db.Uuid
+  listingId           String   @map("listing_id") @db.Uuid
+  rank                Int
+  finalBidUsdCents    Int      @map("final_bid_usd_cents")
+  archivedAt          DateTime @default(now()) @map("archived_at")
+
+  period  CompetitionPeriod @relation(fields: [competitionPeriodId], references: [id])
+  listing Listing           @relation(fields: [listingId], references: [id])
+
+  @@unique([competitionPeriodId, rank])
+  @@map("monthly_winners")
+}
+
+model EmailSubscription {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String?  @map("user_id") @db.Uuid
+  email     String
+  topic     String
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([email, topic])
+  @@map("email_subscriptions")
+}
+
+// ============================================================
+// ADMIN, CMS & COMPLIANCE
+// ============================================================
+
+model AdminSetting {
+  id        String   @id @default(uuid()) @db.Uuid
+  key       String   @unique
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("admin_settings")
+}
+
+model AdminAuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String
+  targetType String   @map("target_type")
+  targetId   String?  @map("target_id")
+  details    Json?
+  ipAddress  String?  @map("ip_address")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  actor User? @relation("ActorAuditLogs", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([action, createdAt])
+  @@index([targetType, targetId])
+  @@map("admin_audit_logs")
+}
+
+model FeatureFlag {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique
+  isEnabled   Boolean  @default(false) @map("is_enabled")
+  description String?
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("feature_flags")
+}
+
+model ContentPage {
+  id          String   @id @default(uuid()) @db.Uuid
+  slug        String   @unique
+  title       String
+  bodyMd      String   @map("body_md")
+  isPublished Boolean  @default(true) @map("is_published")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("content_pages")
+}
+
+model Announcement {
+  id        String    @id @default(uuid()) @db.Uuid
+  title     String
+  message   String
+  level     String    @default("INFO")
+  isActive  Boolean   @default(true) @map("is_active")
+  startsAt  DateTime  @default(now()) @map("starts_at")
+  endsAt    DateTime? @map("ends_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@map("announcements")
+}
+
+model PrivacyRequest {
+  id          String               @id @default(uuid()) @db.Uuid
+  userId      String               @map("user_id") @db.Uuid
+  requestType String               @map("request_type")
+  status      PrivacyRequestStatus @default(OPEN)
+  notes       String?
+  requestedAt DateTime             @default(now()) @map("requested_at")
+  resolvedAt  DateTime?            @map("resolved_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@map("privacy_requests")
+}
+
+model CookieConsent {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String?  @map("user_id") @db.Uuid
+  anonymousId String?  @map("anonymous_id")
+  preferences Json
+  version     String
+  recordedAt  DateTime @default(now()) @map("recorded_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("cookie_consents")
+}
+
+model RestrictedCountry {
+  id          String   @id @default(uuid()) @db.Uuid
+  countryCode String   @unique @map("country_code")
+  reason      String
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("restricted_countries")
+}
+
+model BlockedDomain {
+  id        String   @id @default(uuid()) @db.Uuid
+  domain    String   @unique
+  reason    String
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("blocked_domains")
+}
+
+model RiskEvent {
+  id         String   @id @default(uuid()) @db.Uuid
+  eventType  String   @map("event_type")
+  severity   String   @default("MEDIUM")
+  summary    String
+  metadata   Json?
+  resolved   Boolean  @default(false)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([resolved, severity, createdAt])
+  @@map("risk_events")
+}
+
+model DataRetentionLog {
+  id           String   @id @default(uuid()) @db.Uuid
+  entityType   String   @map("entity_type")
+  recordsPurged Int     @map("records_purged")
+  policyName   String   @map("policy_name")
+  executedAt   DateTime @default(now()) @map("executed_at")
+
+  @@map("data_retention_logs")
+}

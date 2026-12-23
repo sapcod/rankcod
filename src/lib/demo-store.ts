@@ -1,0 +1,367 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import {
+  INITIAL_DEMO_STATE,
+  EXCHANGE_RATES,
+  type DemoAppState,
+  type DemoAdBanner,
+  type DemoListing,
+  type DemoTransaction,
+  type ArenaKey,
+  type PaymentGateway,
+} from "@/data/demo-data";
+
+const STORAGE_KEY = "crestrank_demo_state_v3";
+
+function loadState(): DemoAppState {
+  if (typeof window === "undefined") return INITIAL_DEMO_STATE;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return INITIAL_DEMO_STATE;
+    const parsed = JSON.parse(raw) as Partial<DemoAppState>;
+    return {
+      ...INITIAL_DEMO_STATE,
+      ...parsed,
+      listings: parsed.listings ?? INITIAL_DEMO_STATE.listings,
+      ads: parsed.ads ?? INITIAL_DEMO_STATE.ads,
+      transactions: parsed.transactions ?? INITIAL_DEMO_STATE.transactions,
+      gateways: parsed.gateways ?? INITIAL_DEMO_STATE.gateways,
+      auditLogs: parsed.auditLogs ?? INITIAL_DEMO_STATE.auditLogs,
+      activities: parsed.activities ?? INITIAL_DEMO_STATE.activities,
+    };
+  } catch {
+    return INITIAL_DEMO_STATE;
+  }
+}
+
+function persistState(state: DemoAppState) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    window.dispatchEvent(new CustomEvent("crestrank-state-updated"));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+export function useDemoStore() {
+  const [state, setState] = useState<DemoAppState>(INITIAL_DEMO_STATE);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    setState(loadState());
+    setHydrated(true);
+    const onSync = () => setState(loadState());
+    window.addEventListener("crestrank-state-updated", onSync);
+    window.addEventListener("storage", onSync);
+    return () => {
+      window.removeEventListener("crestrank-state-updated", onSync);
+      window.removeEventListener("storage", onSync);
+    };
+  }, []);
+
+  const update = useCallback((updater: (prev: DemoAppState) => DemoAppState) => {
+    setState((prev) => {
+      const next = updater(prev);
+      persistState(next);
+      return next;
+    });
+  }, []);
+
+  const addListing = useCallback(
+    (input: {
+      displayName: string;
+      title: string;
+      description: string;
+      platform: string;
+      handle: string;
+      category: string;
+      categorySlug: string;
+      countryCode: string;
+      publicUrl: string;
+      autoApprove?: boolean;
+    }) => {
+      const id = `lst-${Date.now()}`;
+      const initials = input.displayName
+        .split(/\s+/)
+        .map((w) => w[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase();
+      const palettes = [
+        "from-blue-600 to-indigo-600",
+        "from-emerald-500 to-teal-600",
+        "from-violet-600 to-purple-600",
+        "from-rose-500 to-orange-500",
+        "from-cyan-500 to-blue-600",
+      ];
+      const newListing: DemoListing = {
+        id,
+        slug: `${input.displayName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString(36).slice(-3)}`,
+        ownerEmail: state.currentUserEmail,
+        displayName: input.displayName,
+        title: input.title,
+        description: input.description,
+        platform: input.platform,
+        platformSlug: input.platform.toLowerCase().replace(/\s+/g, "-"),
+        handle: input.handle,
+        category: input.category,
+        categorySlug: input.categorySlug,
+        countryCode: input.countryCode.toUpperCase() || "US",
+        publicUrl: input.publicUrl,
+        accentColor: palettes[Math.floor(Math.random() * palettes.length)],
+        initials: initials || "CR",
+        isVerified: false,
+        status: input.autoApprove ? "APPROVED" : "PENDING_REVIEW",
+        outboundClicks: 0,
+        bids: { ALL_TIME: 0, MONTHLY: 0, WEEKLY: 0, DAILY: 0 },
+        firstPaidAt: new Date().toISOString(),
+        createdAt: new Date().toISOString(),
+      };
+      update((prev) => ({
+        ...prev,
+        listings: [newListing, ...prev.listings],
+        auditLogs: [
+          {
+            id: `aud-${Date.now()}`,
+            actor: prev.currentUserEmail,
+            action: "LISTING_SUBMITTED",
+            target: newListing.displayName,
+            details: `Added ${newListing.platform} account (${newListing.handle}).`,
+            createdAt: new Date().toISOString(),
+          },
+          ...prev.auditLogs,
+        ],
+      }));
+      return newListing;
+    },
+    [state.currentUserEmail, update]
+  );
+
+  const setListingStatus = useCallback(
+    (listingId: string, status: DemoListing["status"], reason?: string) => {
+      update((prev) => {
+        const target = prev.listings.find((l) => l.id === listingId);
+        return {
+          ...prev,
+          listings: prev.listings.map((l) =>
+            l.id === listingId
+              ? { ...l, status, rejectionReason: reason ?? l.rejectionReason }
+              : l
+          ),
+          auditLogs: [
+            {
+              id: `aud-${Date.now()}`,
+              actor: "admin@crestrank.com",
+              action: `LISTING_${status}`,
+              target: target?.displayName ?? listingId,
+              details: reason || `Status updated to ${status}.`,
+              createdAt: new Date().toISOString(),
+            },
+            ...prev.auditLogs,
+          ],
+        };
+      });
+    },
+    [update]
+  );
+
+  const toggleListingVerified = useCallback(
+    (listingId: string) => {
+      update((prev) => ({
+        ...prev,
+        listings: prev.listings.map((l) =>
+          l.id === listingId ? { ...l, isVerified: !l.isVerified } : l
+        ),
+      }));
+    },
+    [update]
+  );
+
+  const updateAdBanner = useCallback(
+    (adId: string, patch: Partial<DemoAdBanner>) => {
+      update((prev) => {
+        const target = prev.ads.find((a) => a.id === adId);
+        return {
+          ...prev,
+          ads: prev.ads.map((a) => (a.id === adId ? { ...a, ...patch } : a)),
+          auditLogs: [
+            {
+              id: `aud-${Date.now()}`,
+              actor: "admin@crestrank.com",
+              action: "AD_BANNER_UPDATED",
+              target: `${target?.placement ?? "AD"} #${target?.slotIndex ?? ""}`,
+              details: `Updated ad "${patch.title ?? target?.title}".`,
+              createdAt: new Date().toISOString(),
+            },
+            ...prev.auditLogs,
+          ],
+        };
+      });
+    },
+    [update]
+  );
+
+  const toggleGateway = useCallback(
+    (gatewayId: PaymentGateway, patch: { enabled?: boolean; mode?: "SANDBOX" | "LIVE" }) => {
+      update((prev) => ({
+        ...prev,
+        gateways: prev.gateways.map((g) => (g.id === gatewayId ? { ...g, ...patch } : g)),
+        auditLogs: [
+          {
+            id: `aud-${Date.now()}`,
+            actor: "admin@crestrank.com",
+            action: "GATEWAY_UPDATED",
+            target: gatewayId,
+            details: `Updated ${gatewayId} settings (${JSON.stringify(patch)}).`,
+            createdAt: new Date().toISOString(),
+          },
+          ...prev.auditLogs,
+        ],
+      }));
+    },
+    [update]
+  );
+
+  const refundTransaction = useCallback(
+    (txId: string) => {
+      update((prev) => {
+        const tx = prev.transactions.find((t) => t.id === txId);
+        if (!tx || tx.status === "REFUNDED") return prev;
+        return {
+          ...prev,
+          transactions: prev.transactions.map((t) =>
+            t.id === txId ? { ...t, status: "REFUNDED", note: "Refunded by admin" } : t
+          ),
+          auditLogs: [
+            {
+              id: `aud-${Date.now()}`,
+              actor: "admin@crestrank.com",
+              action: "PAYMENT_REFUNDED",
+              target: tx.invoiceNumber,
+              details: `Refunded $${(tx.amountUsdCents / 100).toFixed(2)} USD via ${tx.gateway}.`,
+              createdAt: new Date().toISOString(),
+            },
+            ...prev.auditLogs,
+          ],
+        };
+      });
+    },
+    [update]
+  );
+
+  const completeBidCheckout = useCallback(
+    (input: {
+      listingId: string;
+      arena: ArenaKey;
+      newBidUsdCents: number;
+      gateway: PaymentGateway;
+      currency: string;
+    }): DemoTransaction | null => {
+      let createdTx: DemoTransaction | null = null;
+      update((prev) => {
+        const listing = prev.listings.find((l) => l.id === input.listingId);
+        if (!listing) return prev;
+        const previousBidCents = listing.bids[input.arena] ?? 0;
+        const deltaCents = Math.max(100, input.newBidUsdCents - previousBidCents);
+        const appliedNewBid = previousBidCents + deltaCents;
+        const rate = EXCHANGE_RATES[input.currency] ?? 1;
+        const feeUsdCents =
+          input.gateway === "STRIPE"
+            ? Math.round(deltaCents * 0.029 + 30)
+            : Math.round(deltaCents * 0.0349 + 49);
+        const totalUsd = deltaCents + feeUsdCents;
+        const checkoutAmountMinor =
+          input.currency === "USD" ? totalUsd : Math.ceil(totalUsd * rate);
+        const invoiceNumber = `CR-2026-${1006 + prev.transactions.length}`;
+
+        const tx: DemoTransaction = {
+          id: `tx-${Date.now()}`,
+          invoiceNumber,
+          userEmail: prev.currentUserEmail,
+          listingId: listing.id,
+          listingName: listing.displayName,
+          platform: listing.platform,
+          arena: input.arena,
+          gateway: input.gateway,
+          status: "SUCCEEDED",
+          previousBidCents,
+          newBidCents: appliedNewBid,
+          amountUsdCents: deltaCents,
+          checkoutCurrency: input.currency,
+          checkoutAmountMinor,
+          exchangeRate: rate.toFixed(4),
+          feeUsdCents,
+          taxUsdCents: 0,
+          createdAt: new Date().toISOString(),
+        };
+        createdTx = tx;
+
+        const updatedListings = prev.listings.map((l) =>
+          l.id === listing.id
+            ? {
+                ...l,
+                status: "ACTIVE" as const,
+                bids: { ...l.bids, [input.arena]: appliedNewBid },
+              }
+            : l
+        );
+
+        const rankedForArena = [...updatedListings]
+          .filter((l) => l.bids[input.arena] > 0)
+          .sort((a, b) => b.bids[input.arena] - a.bids[input.arena]);
+        const newRank = rankedForArena.findIndex((l) => l.id === listing.id) + 1;
+
+        return {
+          ...prev,
+          listings: updatedListings,
+          transactions: [tx, ...prev.transactions],
+          activities: [
+            {
+              id: `act-${Date.now()}`,
+              label: listing.displayName,
+              arena: input.arena,
+              amountCents: appliedNewBid,
+              rank: Math.max(1, newRank),
+              timeAgo: "just now",
+              gateway: input.gateway,
+            },
+            ...prev.activities.slice(0, 14),
+          ],
+          auditLogs: [
+            {
+              id: `aud-${Date.now()}`,
+              actor: prev.currentUserEmail,
+              action: `BID_PAID_${input.gateway}`,
+              target: invoiceNumber,
+              details: `${listing.displayName} bid updated to $${(appliedNewBid / 100).toFixed(2)} in ${input.arena}.`,
+              createdAt: new Date().toISOString(),
+            },
+            ...prev.auditLogs,
+          ],
+        };
+      });
+      return createdTx;
+    },
+    [update]
+  );
+
+  const resetDemoData = useCallback(() => {
+    persistState(INITIAL_DEMO_STATE);
+    setState(INITIAL_DEMO_STATE);
+  }, []);
+
+  return {
+    state,
+    hydrated,
+    addListing,
+    setListingStatus,
+    toggleListingVerified,
+    updateAdBanner,
+    toggleGateway,
+    refundTransaction,
+    completeBidCheckout,
+    resetDemoData,
+  };
+}
