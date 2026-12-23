@@ -20,6 +20,7 @@ import { SearchModal } from "@/components/search-modal";
 import { useLocalAuth } from "@/lib/client-auth";
 import { usePlatformStore } from "@/lib/platform-store";
 import { useAuthModal } from "@/components/auth-modal";
+import { ROLE_META } from "@/services/ecosystem";
 import { cn } from "@/lib/utils";
 
 const QUICK_CATEGORIES = [
@@ -147,7 +148,7 @@ export function SiteHeader() {
             {user ? (
               <div className="flex items-center gap-1.5">
                 <Link
-                  href={user.role === "ADMIN" ? "/admin" : "/dashboard"}
+                  href={ROLE_META[user.role]?.dashboardHref ?? "/dashboard"}
                   className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] p-1 sm:pl-1.5 sm:pr-3.5 sm:py-1 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] transition-colors whitespace-nowrap"
                 >
                   {(() => {
@@ -180,11 +181,7 @@ export function SiteHeader() {
                       className="text-[10px] font-bold"
                       style={{ color: "var(--accent)" }}
                     >
-                      {user.role === "ADMIN"
-                        ? "Admin Panel"
-                        : user.role === "CREATOR"
-                          ? "Creator"
-                          : "My Panel"}
+                      {ROLE_META[user.role]?.shortLabel ?? "My Panel"}
                     </span>
                   </span>
                 </Link>

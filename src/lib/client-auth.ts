@@ -27,7 +27,7 @@ export const DEMO_ACCOUNTS: Array<{
     displayName: "Super Admin",
     email: "superadmin@degepe.com",
     password: "Super@1234",
-    redirectTo: "/admin",
+    redirectTo: "/admin/ecosystem",
   },
   {
     role: "ADMIN",
