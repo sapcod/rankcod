@@ -1,19 +1,24 @@
 "use client";
 
-import { useState, useMemo, Suspense } from "react";
+import { useState, useMemo, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   CreditCard,
   ShieldCheck,
-  CheckCircle2,
   Lock,
   ArrowLeft,
-  Info,
   Wallet,
   ChevronDown,
+  RefreshCw,
+  AlertCircle,
+  Sparkles,
+  CheckCircle2,
+  Globe,
 } from "lucide-react";
 import { useDemoStore } from "@/lib/demo-store";
+import { usePlatformStore } from "@/lib/platform-store";
+import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
 import { EXCHANGE_RATES, type ArenaKey, type PaymentGateway } from "@/data/demo-data";
 import { formatUsdCents, formatCurrencyMinor, cn } from "@/lib/utils";
 
@@ -25,10 +30,30 @@ function slugToArena(slug: string | null): ArenaKey {
   return "ALL_TIME";
 }
 
+interface FxState {
+  rates: Record<string, number>;
+  source: string;
+  isLive: boolean;
+  updatedAt: string | null;
+}
+
+const CURRENCY_LABELS: Record<string, string> = {
+  USD: "US Dollar ($)",
+  INR: "Indian Rupee (₹)",
+  EUR: "Euro (€)",
+  GBP: "British Pound (£)",
+  CAD: "Canadian Dollar (CA$)",
+  AUD: "Australian Dollar (A$)",
+  AED: "UAE Dirham",
+  SGD: "Singapore Dollar",
+  JPY: "Japanese Yen (¥)",
+};
+
 function CheckoutContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { state, completeBidCheckout } = useDemoStore();
+  const { platform } = usePlatformStore();
 
   const eligibleListings = useMemo(
     () => state.listings.filter((l) => l.status === "ACTIVE" || l.status === "APPROVED"),
@@ -37,19 +62,43 @@ function CheckoutContent() {
 
   const initialListingId = searchParams.get("listing") ?? eligibleListings[0]?.id ?? "";
   const initialArena = slugToArena(searchParams.get("arena"));
-  const initialBid = searchParams.get("bid") ?? "";
+  const initialBidParam = searchParams.get("bid");
 
   const [listingId, setListingId] = useState(initialListingId);
   const [arena, setArena] = useState<ArenaKey>(initialArena);
-  const [currency, setCurrency] = useState("USD");
+  const [currency, setCurrency] = useState("INR");
   const [gateway, setGateway] = useState<PaymentGateway>("STRIPE");
   const [processing, setProcessing] = useState(false);
-  const [completedInvoice, setCompletedInvoice] = useState<string | null>(null);
 
-  // Sandbox card state (never sent anywhere)
-  const [cardName, setCardName] = useState("Alex Morgan");
-  const [cardLast4, setCardLast4] = useState("4242 4242 4242 4242");
-  const [paypalEmail, setPaypalEmail] = useState("alex@creatorstudio.io");
+  // Live FX feed state (fetched from /api/v1/fx/rates)
+  const [fx, setFx] = useState<FxState>({
+    rates: { ...EXCHANGE_RATES, AED: 3.6725, SGD: 1.34, JPY: 155 },
+    source: "Loading live FX rates...",
+    isLive: false,
+    updatedAt: null,
+  });
+  const [fxLoading, setFxLoading] = useState(false);
+
+  async function loadLiveFx() {
+    setFxLoading(true);
+    try {
+      const res = await fetch("/api/v1/fx/rates");
+      if (res.ok) {
+        const data = (await res.json()) as FxState;
+        if (data.rates && data.rates.USD === 1) {
+          setFx(data);
+        }
+      }
+    } catch {
+      // keep fallback snapshot
+    } finally {
+      setFxLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadLiveFx();
+  }, []);
 
   const selectedListing =
     eligibleListings.find((l) => l.id === listingId) ?? eligibleListings[0];
@@ -57,114 +106,158 @@ function CheckoutContent() {
   const currentBidCents = selectedListing?.bids[arena] ?? 0;
   const minNewBidDollars = Math.max(1, Math.floor(currentBidCents / 100) + 1);
 
-  const [desiredBidInput, setDesiredBidInput] = useState(
-    initialBid && Number(initialBid) >= minNewBidDollars ? initialBid : String(minNewBidDollars)
-  );
+  const [desiredBidInput, setDesiredBidInput] = useState<string>(() => {
+    const parsed = Number(initialBidParam);
+    if (Number.isFinite(parsed) && parsed >= minNewBidDollars) {
+      return String(Math.trunc(parsed));
+    }
+    return String(minNewBidDollars);
+  });
 
-  const desiredBidDollars = Math.max(minNewBidDollars, Math.trunc(Number(desiredBidInput) || minNewBidDollars));
-  const desiredBidCents = desiredBidDollars * 100;
-  const additionalUsdCents = Math.max(100, desiredBidCents - currentBidCents);
+  // Auto-sync bid input whenever user switches Account or Arena
+  function handleListingChange(nextId: string) {
+    setListingId(nextId);
+    const nextListing = eligibleListings.find((l) => l.id === nextId);
+    const nextMin = Math.max(1, Math.floor((nextListing?.bids[arena] ?? 0) / 100) + 1);
+    setDesiredBidInput(String(nextMin));
+  }
 
-  const stripeConfig = state.gateways.find((g) => g.id === "STRIPE");
-  const paypalConfig = state.gateways.find((g) => g.id === "PAYPAL");
+  function handleArenaChange(nextArena: ArenaKey) {
+    setArena(nextArena);
+    const nextMin = Math.max(1, Math.floor((selectedListing?.bids[nextArena] ?? 0) / 100) + 1);
+    setDesiredBidInput(String(nextMin));
+  }
+
+  // Sandbox fields (never stored or transmitted)
+  const [cardName, setCardName] = useState("Alex Morgan");
+  const [cardNumber, setCardNumber] = useState("4242 •••• •••• 4242");
+  const [paypalEmail, setPaypalEmail] = useState("alex@creatorstudio.io");
+
+  // LIVE computation straight from desiredBidInput (never silently stale!)
+  const parsedInput = Number(desiredBidInput);
+  const isBidValid = Number.isFinite(parsedInput) && Math.trunc(parsedInput) >= minNewBidDollars;
+  const liveBidDollars =
+    Number.isFinite(parsedInput) && parsedInput > 0 ? Math.trunc(parsedInput) : 0;
+  const liveBidCents = liveBidDollars * 100;
+  const additionalUsdCents = Math.max(0, liveBidCents - currentBidCents);
 
   const feeUsdCents =
-    gateway === "STRIPE"
-      ? Math.round(additionalUsdCents * 0.029 + 30)
-      : Math.round(additionalUsdCents * 0.0349 + 49);
+    additionalUsdCents === 0
+      ? 0
+      : gateway === "STRIPE"
+        ? Math.round(additionalUsdCents * 0.029 + 30)
+        : Math.round(additionalUsdCents * 0.0349 + 49);
 
   const totalUsdCents = additionalUsdCents + feeUsdCents;
-  const fxRate = EXCHANGE_RATES[currency] ?? 1;
+  const fxRate = fx.rates[currency] ?? 1;
   const totalLocalMinor =
     currency === "USD" ? totalUsdCents : Math.ceil(totalUsdCents * fxRate);
 
+  const availableCurrencies = Object.keys(fx.rates);
+
   async function handlePay(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedListing) return;
+    if (!selectedListing || !isBidValid) return;
     setProcessing(true);
-    await new Promise((r) => setTimeout(r, 700));
+    await new Promise((r) => setTimeout(r, 550));
+    const fallbackInvoice = `CR-2026-${1006 + state.transactions.length}`;
     const tx = completeBidCheckout({
       listingId: selectedListing.id,
       arena,
-      newBidUsdCents: desiredBidCents,
+      newBidUsdCents: liveBidCents,
       gateway,
       currency,
     });
-    setProcessing(false);
-    if (tx) {
-      setCompletedInvoice(tx.invoiceNumber);
-    }
-  }
-
-  if (completedInvoice) {
-    return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center space-y-5">
-        <div className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15 text-[#10B981]">
-          <CheckCircle2 className="h-9 w-9" />
-        </div>
-        <h1 className="text-3xl font-bold tracking-tight">Payment Confirmed!</h1>
-        <p className="text-sm text-[var(--fg-muted)]">
-          Invoice <strong className="text-[var(--fg)]">{completedInvoice}</strong> paid via{" "}
-          <strong className="text-[var(--fg)]">{gateway}</strong>.{" "}
-          <strong>{selectedListing?.displayName}</strong> is now ranked with a{" "}
-          <strong className="text-[#2563EB]">{formatUsdCents(desiredBidCents, { compact: true })}</strong>{" "}
-          bid in the <strong>{arena.replace("_", "-")}</strong> arena.
-        </p>
-        <div className="flex flex-wrap justify-center gap-3 pt-2">
-          <Link
-            href="/"
-            className="rounded-full bg-[#2563EB] px-6 py-2.5 text-sm font-semibold text-white"
-          >
-            View Live Leaderboard
-          </Link>
-          <Link
-            href="/dashboard"
-            className="rounded-full border border-[var(--border)] px-6 py-2.5 text-sm font-semibold"
-          >
-            Transaction History
-          </Link>
-        </div>
-      </div>
-    );
+    const invoiceNum = tx?.invoiceNumber ?? fallbackInvoice;
+    const qs = new URLSearchParams({
+      invoice: invoiceNum,
+      listing: selectedListing.displayName,
+      platform: selectedListing.platform,
+      arena,
+      bid: String(liveBidDollars),
+      paidUsd: (totalUsdCents / 100).toFixed(2),
+      currency,
+      local: formatCurrencyMinor(totalLocalMinor, currency),
+      gateway,
+    });
+    router.push(`/payment/success?${qs.toString()}`);
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
+    <div className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6 space-y-6">
+      {/* Premium Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)] mb-2"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Leaderboard
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            Checkout · Stripe &amp; PayPal
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--fg)]">
+            Promotional Checkout
           </h1>
           <p className="text-sm text-[var(--fg-muted)]">
-            Promote any of your social media accounts independently. Pay only the bid difference.
+            Pay only the incremental USD difference. Live FX conversion updates your Order Summary instantly.
           </p>
         </div>
-        <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
-          <Lock className="h-3.5 w-3.5" /> Sandbox Mode (No Real Charge)
-        </span>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+            <Lock className="h-3.5 w-3.5" /> Sandbox Mode
+          </span>
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold",
+              fx.isLive
+                ? "border-emerald-500/30 bg-emerald-500/10 text-[#10B981]"
+                : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)]"
+            )}
+          >
+            <Globe className="h-3.5 w-3.5" /> {fx.isLive ? "Live FX" : "Cached FX"}
+          </span>
+        </div>
       </div>
 
-      <form onSubmit={handlePay} className="grid gap-6 lg:grid-cols-3">
-        {/* Left: Configuration & Payment Method */}
+      <form onSubmit={handlePay} className="grid gap-6 lg:grid-cols-3 lg:items-start">
+        {/* Left 2 Columns */}
         <div className="lg:col-span-2 space-y-5">
-          {/* Step 1: Select Social Account & Arena */}
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-4">
-            <h2 className="text-sm font-bold flex items-center gap-2">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#2563EB] text-xs font-bold text-white">
-                1
-              </span>
-              Select Account &amp; Competition
-            </h2>
+          {/* Step 1: Account, Arena & Bid */}
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold flex items-center gap-2.5 text-[var(--fg)]">
+                <span
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold text-white"
+                  style={{ backgroundColor: "var(--accent)" }}
+                >
+                  1
+                </span>
+                Select Profile, Arena &amp; Bid Amount
+              </h2>
+              {selectedListing && (
+                <div className="hidden sm:flex items-center gap-2.5 text-xs">
+                  <div className="relative shrink-0">
+                    <CreatorAvatar
+                      name={selectedListing.displayName}
+                      initials={selectedListing.initials}
+                      src={platform.creatorMedia[selectedListing.slug]?.src}
+                      imageType={platform.creatorMedia[selectedListing.slug]?.imageType ?? "INITIALS"}
+                      accentGradient={selectedListing.accentColor}
+                      sizePx={30}
+                      roundedClass="rounded-full"
+                    />
+                    <span className="absolute -bottom-1 -right-1 ring-2 ring-[var(--surface)] rounded-sm">
+                      <PlatformIcon platform={selectedListing.platform} sizePx={13} />
+                    </span>
+                  </div>
+                  <span className="font-semibold text-[var(--fg)]">{selectedListing.displayName}</span>
+                </div>
+              )}
+            </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="co-listing" className="block text-xs font-semibold uppercase text-[var(--fg-muted)] mb-1">
+                <label htmlFor="co-listing" className="block text-[11px] font-bold uppercase tracking-wider text-[var(--fg-muted)] mb-1.5">
                   Account / Property
                 </label>
                 <div className="relative">
@@ -172,8 +265,8 @@ function CheckoutContent() {
                     id="co-listing"
                     name="listingId"
                     value={selectedListing?.id ?? ""}
-                    onChange={(e) => setListingId(e.target.value)}
-                    className="w-full appearance-none rounded-xl border border-[var(--border)] bg-[var(--bg)] pl-3 pr-9 py-2.5 text-sm cursor-pointer"
+                    onChange={(e) => handleListingChange(e.target.value)}
+                    className="h-11 w-full appearance-none rounded-xl border border-[var(--border)] bg-[var(--bg)] pl-3.5 pr-9 text-sm font-medium text-[var(--fg)] cursor-pointer focus:border-[var(--accent)] focus:outline-none"
                   >
                     {eligibleListings.map((l) => (
                       <option key={l.id} value={l.id}>
@@ -184,8 +277,9 @@ function CheckoutContent() {
                   <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--fg-muted)]" />
                 </div>
               </div>
+
               <div>
-                <label htmlFor="co-arena" className="block text-xs font-semibold uppercase text-[var(--fg-muted)] mb-1">
+                <label htmlFor="co-arena" className="block text-[11px] font-bold uppercase tracking-wider text-[var(--fg-muted)] mb-1.5">
                   Independent Arena
                 </label>
                 <div className="relative">
@@ -193,8 +287,8 @@ function CheckoutContent() {
                     id="co-arena"
                     name="arena"
                     value={arena}
-                    onChange={(e) => setArena(e.target.value as ArenaKey)}
-                    className="w-full appearance-none rounded-xl border border-[var(--border)] bg-[var(--bg)] pl-3 pr-9 py-2.5 text-sm cursor-pointer"
+                    onChange={(e) => handleArenaChange(e.target.value as ArenaKey)}
+                    className="h-11 w-full appearance-none rounded-xl border border-[var(--border)] bg-[var(--bg)] pl-3.5 pr-9 text-sm font-medium text-[var(--fg)] cursor-pointer focus:border-[var(--accent)] focus:outline-none"
                   >
                     <option value="ALL_TIME">All-Time (Permanent)</option>
                     <option value="MONTHLY">Monthly (UTC Month)</option>
@@ -204,241 +298,266 @@ function CheckoutContent() {
                   <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--fg-muted)]" />
                 </div>
               </div>
-            </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="co-bid" className="block text-xs font-semibold uppercase text-[var(--fg-muted)] mb-1">
+                <label htmlFor="co-bid" className="block text-[11px] font-bold uppercase tracking-wider text-[var(--fg-muted)] mb-1.5">
                   New Total Bid (USD)
                 </label>
-                <input
-                  id="co-bid"
-                  type="number"
-                  min={minNewBidDollars}
-                  step={1}
-                  value={desiredBidInput}
-                  onChange={(e) => setDesiredBidInput(e.target.value)}
-                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5 text-sm font-bold text-[#2563EB]"
-                />
-                <p className="mt-1 text-[11px] text-[var(--fg-muted)]">
-                  Current bid: <strong>{formatUsdCents(currentBidCents, { compact: true })}</strong> · Min new total:{" "}
-                  <strong>${minNewBidDollars}</strong>
-                </p>
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--fg-muted)]">$</span>
+                  <input
+                    id="co-bid"
+                    name="desiredBid"
+                    type="number"
+                    min={1}
+                    step={1}
+                    value={desiredBidInput}
+                    onChange={(e) => setDesiredBidInput(e.target.value)}
+                    className={cn(
+                      "h-11 w-full rounded-xl border bg-[var(--bg)] pl-7 pr-3.5 text-base font-extrabold tabular-nums focus:outline-none",
+                      isBidValid
+                        ? "border-[var(--border)] text-[var(--fg)] focus:border-[var(--accent)]"
+                        : "border-rose-500 text-rose-500"
+                    )}
+                  />
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  {[1, 10, 25, 50, 100].map((inc) => (
+                    <button
+                      key={inc}
+                      type="button"
+                      onClick={() =>
+                        setDesiredBidInput(String(Math.max(minNewBidDollars, liveBidDollars) + (inc === 1 && !isBidValid ? 0 : inc)))
+                      }
+                      className="rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] px-2.5 py-1 text-[11px] font-semibold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer tabular-nums"
+                    >
+                      +${inc}
+                    </button>
+                  ))}
+                </div>
+                {!isBidValid ? (
+                  <p className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-rose-500">
+                    <AlertCircle className="h-3.5 w-3.5" /> Minimum new total bid is ${minNewBidDollars.toLocaleString("en-US")} USD.
+                  </p>
+                ) : (
+                  <p className="mt-1.5 text-[11px] text-[var(--fg-muted)] tabular-nums">
+                    Current bid: <strong>{formatUsdCents(currentBidCents, { compact: true })}</strong> · Min new total:{" "}
+                    <strong>${minNewBidDollars.toLocaleString("en-US")}</strong>
+                  </p>
+                )}
               </div>
+
               <div>
-                <label htmlFor="co-currency" className="block text-xs font-semibold uppercase text-[var(--fg-muted)] mb-1">
-                  Checkout Currency
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label htmlFor="co-currency" className="text-[11px] font-bold uppercase tracking-wider text-[var(--fg-muted)]">
+                    Checkout Currency
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => void loadLiveFx()}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold hover:underline cursor-pointer"
+                    style={{ color: "var(--accent)" }}
+                  >
+                    <RefreshCw className={cn("h-3 w-3", fxLoading && "animate-spin")} /> Refresh FX
+                  </button>
+                </div>
                 <div className="relative">
                   <select
                     id="co-currency"
                     name="currency"
                     value={currency}
                     onChange={(e) => setCurrency(e.target.value)}
-                    className="w-full appearance-none rounded-xl border border-[var(--border)] bg-[var(--bg)] pl-3 pr-9 py-2.5 text-sm cursor-pointer"
+                    className="h-11 w-full appearance-none rounded-xl border border-[var(--border)] bg-[var(--bg)] pl-3.5 pr-9 text-sm font-medium text-[var(--fg)] cursor-pointer focus:border-[var(--accent)] focus:outline-none"
                   >
-                    {Object.keys(EXCHANGE_RATES).map((cur) => (
-                      <option key={cur} value={cur}>
-                        {cur} (1 USD = {EXCHANGE_RATES[cur]} {cur})
+                    {availableCurrencies.map((code) => (
+                      <option key={code} value={code}>
+                        {code} — {CURRENCY_LABELS[code] ?? code} (1 USD = {fx.rates[code]})
                       </option>
                     ))}
                   </select>
                   <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--fg-muted)]" />
                 </div>
+                <p className="mt-1.5 text-[11px] text-[var(--fg-muted)]">
+                  {fx.source}
+                </p>
               </div>
             </div>
           </div>
 
-          {/* Step 2: Payment Gateway (Stripe / PayPal) */}
+          {/* Step 2: Payment Gateway */}
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-4">
-            <h2 className="text-sm font-bold flex items-center gap-2">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#2563EB] text-xs font-bold text-white">
+            <h2 className="text-sm font-bold flex items-center gap-2.5 text-[var(--fg)]">
+              <span
+                className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold text-white"
+                style={{ backgroundColor: "var(--accent)" }}
+              >
                 2
               </span>
-              Choose Payment Gateway
+              Choose Payment Method
             </h2>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <button
                 type="button"
-                disabled={!stripeConfig?.enabled}
                 onClick={() => setGateway("STRIPE")}
                 className={cn(
-                  "flex items-start gap-3 rounded-2xl border p-4 text-left transition-all cursor-pointer disabled:opacity-50",
+                  "rounded-2xl border p-4 text-left transition-all cursor-pointer",
                   gateway === "STRIPE"
-                    ? "border-[#2563EB] bg-blue-500/5 ring-2 ring-[#2563EB]/20"
-                    : "border-[var(--border)] hover:border-[#2563EB]/40"
+                    ? "border-[#635BFF] bg-[#635BFF]/5 ring-1 ring-[#635BFF]/40"
+                    : "border-[var(--border)] bg-[var(--bg)] hover:border-[var(--accent)]/40"
                 )}
               >
-                <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#635BFF] text-white">
-                  <CreditCard className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold">Stripe</p>
-                  <p className="text-[11px] text-[var(--fg-muted)]">
-                    Cards, Apple Pay, Google Pay · {stripeConfig?.feePercent}
-                  </p>
-                  <span className="mt-1 inline-block rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-[#10B981]">
-                    {stripeConfig?.enabled ? `${stripeConfig.mode} READY` : "DISABLED"}
+                <div className="flex items-center justify-between mb-2">
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#635BFF] text-white">
+                    <CreditCard className="h-4 w-4" />
                   </span>
+                  {gateway === "STRIPE" && <CheckCircle2 className="h-4 w-4 text-[#635BFF]" />}
                 </div>
+                <p className="text-sm font-bold text-[var(--fg)]">Stripe</p>
+                <p className="text-[11px] text-[var(--fg-muted)]">Cards, Apple Pay, Google Pay · 2.9% + $0.30</p>
               </button>
 
               <button
                 type="button"
-                disabled={!paypalConfig?.enabled}
                 onClick={() => setGateway("PAYPAL")}
                 className={cn(
-                  "flex items-start gap-3 rounded-2xl border p-4 text-left transition-all cursor-pointer disabled:opacity-50",
+                  "rounded-2xl border p-4 text-left transition-all cursor-pointer",
                   gateway === "PAYPAL"
-                    ? "border-[#0070BA] bg-sky-500/5 ring-2 ring-[#0070BA]/20"
-                    : "border-[var(--border)] hover:border-[#0070BA]/40"
+                    ? "border-[#0070BA] bg-[#0070BA]/5 ring-1 ring-[#0070BA]/40"
+                    : "border-[var(--border)] bg-[var(--bg)] hover:border-[var(--accent)]/40"
                 )}
               >
-                <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0070BA] text-white">
-                  <Wallet className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold">PayPal</p>
-                  <p className="text-[11px] text-[var(--fg-muted)]">
-                    PayPal Balance &amp; International · {paypalConfig?.feePercent}
-                  </p>
-                  <span className="mt-1 inline-block rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-[#10B981]">
-                    {paypalConfig?.enabled ? `${paypalConfig.mode} READY` : "DISABLED"}
+                <div className="flex items-center justify-between mb-2">
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#0070BA] text-white">
+                    <Wallet className="h-4 w-4" />
                   </span>
+                  {gateway === "PAYPAL" && <CheckCircle2 className="h-4 w-4 text-[#0070BA]" />}
                 </div>
+                <p className="text-sm font-bold text-[var(--fg)]">PayPal</p>
+                <p className="text-[11px] text-[var(--fg-muted)]">PayPal Balance &amp; International · 3.49% + $0.49</p>
               </button>
             </div>
 
             {gateway === "STRIPE" ? (
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/40 p-4 space-y-3">
-                <p className="text-xs font-semibold text-[var(--fg)]">
-                  Stripe Test Card Details (Sandbox)
-                </p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="stripe-name" className="block text-[11px] text-[var(--fg-muted)] mb-1">Cardholder Name</label>
-                    <input
-                      id="stripe-name"
-                      type="text"
-                      required
-                      value={cardName}
-                      onChange={(e) => setCardName(e.target.value)}
-                      className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="stripe-number" className="block text-[11px] text-[var(--fg-muted)] mb-1">Card Number (Demo)</label>
-                    <input
-                      id="stripe-number"
-                      type="text"
-                      required
-                      value={cardLast4}
-                      onChange={(e) => setCardLast4(e.target.value)}
-                      className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm font-mono"
-                    />
-                  </div>
+              <div className="grid gap-3 sm:grid-cols-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4">
+                <div>
+                  <label htmlFor="st-name" className="block text-[11px] font-semibold text-[var(--fg-muted)] mb-1">
+                    Cardholder Name (Sandbox)
+                  </label>
+                  <input
+                    id="st-name"
+                    value={cardName}
+                    onChange={(e) => setCardName(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--fg)]"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="st-num" className="block text-[11px] font-semibold text-[var(--fg-muted)] mb-1">
+                    Test Card Number
+                  </label>
+                  <input
+                    id="st-num"
+                    value={cardNumber}
+                    onChange={(e) => setCardNumber(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-mono text-[var(--fg)]"
+                  />
                 </div>
               </div>
             ) : (
-              <div className="rounded-xl border border-[var(--border)] bg-sky-500/5 p-4 space-y-3">
-                <p className="text-xs font-semibold text-[#0070BA]">
-                  PayPal Sandbox Express Checkout
-                </p>
-                <div>
-                  <label htmlFor="pp-email" className="block text-[11px] text-[var(--fg-muted)] mb-1">PayPal Account Email</label>
-                  <input
-                    id="pp-email"
-                    type="email"
-                    required
-                    value={paypalEmail}
-                    onChange={(e) => setPaypalEmail(e.target.value)}
-                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-                  />
-                </div>
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4">
+                <label htmlFor="pp-email" className="block text-[11px] font-semibold text-[var(--fg-muted)] mb-1">
+                  PayPal Account Email (Sandbox)
+                </label>
+                <input
+                  id="pp-email"
+                  type="email"
+                  value={paypalEmail}
+                  onChange={(e) => setPaypalEmail(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--fg)]"
+                />
               </div>
             )}
           </div>
         </div>
 
-        {/* Right: Order Summary */}
-        <div className="space-y-4">
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4 sticky top-6">
-            <h2 className="text-sm font-bold">Order Summary</h2>
+        {/* Right: Live Updating Order Summary */}
+        <aside className="lg:sticky lg:top-6">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5 shadow-xs">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold text-[var(--fg)]">Order Summary</h2>
+              <Sparkles className="h-4 w-4" style={{ color: "var(--accent)" }} />
+            </div>
 
-            <div className="space-y-2.5 text-xs border-b border-[var(--border)] pb-4">
-              <div className="flex justify-between">
+            <div className="space-y-2.5 border-y border-[var(--border)] py-4 text-xs">
+              <div className="flex justify-between gap-2">
                 <span className="text-[var(--fg-muted)]">Listing</span>
-                <span className="font-semibold text-[var(--fg)]">{selectedListing?.displayName}</span>
+                <strong className="text-[var(--fg)] text-right truncate max-w-[180px]">
+                  {selectedListing?.displayName ?? "—"}
+                </strong>
               </div>
               <div className="flex justify-between">
                 <span className="text-[var(--fg-muted)]">Competition</span>
-                <span className="font-semibold">{arena.replace("_", "-")}</span>
+                <strong className="text-[var(--fg)]">
+                  {arena === "ALL_TIME" ? "All-Time" : arena === "MONTHLY" ? "Monthly" : arena === "WEEKLY" ? "Weekly" : "Daily"}
+                </strong>
               </div>
               <div className="flex justify-between">
                 <span className="text-[var(--fg-muted)]">Previous Bid</span>
-                <span>{formatUsdCents(currentBidCents)}</span>
+                <span className="tabular-nums text-[var(--fg)]">{formatUsdCents(currentBidCents)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-[var(--fg-muted)]">New Total Bid</span>
-                <span className="font-bold text-[#2563EB]">{formatUsdCents(desiredBidCents)}</span>
+                <strong className="tabular-nums" style={{ color: isBidValid ? "var(--accent)" : "#ef4444" }}>
+                  {formatUsdCents(liveBidCents)}
+                </strong>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between pt-2 border-t border-[var(--border)]/60">
                 <span className="text-[var(--fg-muted)]">Bid Increment (Base)</span>
-                <span className="font-semibold">{formatUsdCents(additionalUsdCents)}</span>
+                <strong className="tabular-nums text-[var(--fg)]">{formatUsdCents(additionalUsdCents)}</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-[var(--fg-muted)]">{gateway} Processing Fee</span>
-                <span>{formatUsdCents(feeUsdCents)}</span>
+                <span className="text-[var(--fg-muted)]">{gateway === "STRIPE" ? "Stripe" : "PayPal"} Processing Fee</span>
+                <span className="tabular-nums text-[var(--fg)]">{formatUsdCents(feeUsdCents)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-[var(--fg-muted)]">FX Rate Snapshot</span>
-                <span className="font-mono">1 USD = {fxRate} {currency}</span>
+                <span className="tabular-nums text-[var(--fg)]">1 USD = {fxRate} {currency}</span>
               </div>
             </div>
 
-            <div className="flex items-end justify-between">
-              <div>
-                <p className="text-[11px] uppercase tracking-wider text-[var(--fg-muted)]">Total Payable</p>
-                <p className="text-2xl font-extrabold tracking-tight text-[var(--fg)] tabular-nums">
-                  {formatCurrencyMinor(totalLocalMinor, currency)}
-                </p>
-                {currency !== "USD" && (
-                  <p className="text-[11px] text-[var(--fg-muted)]">≈ {formatUsdCents(totalUsdCents)} USD</p>
-                )}
-              </div>
+            <div className="space-y-1">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--fg-muted)]">
+                Total Payable
+              </p>
+              <p className="text-3xl font-extrabold tabular-nums text-[var(--fg)]">
+                {formatCurrencyMinor(totalLocalMinor, currency)}
+              </p>
+              <p className="text-xs text-[var(--fg-muted)] tabular-nums">
+                ≈ {formatUsdCents(totalUsdCents)} USD (base + fee)
+              </p>
             </div>
 
             <button
               type="submit"
-              disabled={processing}
+              disabled={!isBidValid || processing}
               className={cn(
-                "w-full rounded-full py-3 text-sm font-bold text-white shadow-sm transition-all cursor-pointer disabled:opacity-60",
-                gateway === "STRIPE"
-                  ? "bg-[#635BFF] hover:bg-indigo-600"
-                  : "bg-[#0070BA] hover:bg-sky-700"
+                "h-12 w-full rounded-xl text-sm font-bold text-white transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-95",
+                gateway === "STRIPE" ? "bg-[#635BFF]" : "bg-[#0070BA]"
               )}
             >
               {processing
-                ? `Processing via ${gateway}...`
+                ? "Processing Payment..."
                 : `Pay ${formatCurrencyMinor(totalLocalMinor, currency)} with ${gateway === "STRIPE" ? "Stripe" : "PayPal"}`}
             </button>
 
-            <div className="flex items-start gap-2 text-[11px] text-[var(--fg-muted)] leading-relaxed">
+            <div className="flex items-start gap-2 text-[11px] text-[var(--fg-muted)]">
               <ShieldCheck className="h-4 w-4 shrink-0 text-[#10B981] mt-0.5" />
-              <span>
-                Demo mode records the full transaction in your <button type="button" onClick={() => router.push("/dashboard")} className="text-[#2563EB] hover:underline cursor-pointer">Client Panel</button> and updates the live leaderboard instantly.
-              </span>
-            </div>
-
-            <div className="flex items-start gap-1.5 rounded-lg bg-[var(--surface-muted)]/60 p-2.5 text-[10px] text-[var(--fg-muted)]">
-              <Info className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-              <span>
-                In production, payments verify via signed HMAC-SHA256 webhooks before crediting the USD ledger.
-              </span>
+              <p>
+                Sandbox mode updates your leaderboard instantly for testing. Production uses signed HMAC-SHA256 webhooks &amp; integer USD cents.
+              </p>
             </div>
           </div>
-        </div>
+        </aside>
       </form>
     </div>
   );
@@ -446,7 +565,13 @@ function CheckoutContent() {
 
 export default function CheckoutPage() {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-4xl px-4 py-12 text-sm text-[var(--fg-muted)]">Loading checkout…</div>}>
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-[1200px] px-4 py-16 text-center text-sm text-[var(--fg-muted)]">
+          Loading checkout…
+        </div>
+      }
+    >
       <CheckoutContent />
     </Suspense>
   );

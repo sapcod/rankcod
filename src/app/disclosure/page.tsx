@@ -17,6 +17,8 @@ export default function DisclosurePage() {
           <li>Position reflects confirmed promotional bid amount only — not independent editorial endorsement.</li>
           <li>A verified checkmark confirms account/domain ownership review, never product quality or profitability.</li>
           <li>Paid outbound links include <code>rel=&quot;sponsored&quot;</code> attributes.</li>
+          <li><strong>Featured · Paid Promotion (CPC)</strong> cards appearing on the organic <code>/creators</code> discovery page are paid click-credit campaigns and never remove or replace organic creator slots.</li>
+          <li>Monthly <strong>Creator Bio Page</strong> subscriptions unlock multi-account linking, custom templates, and analytics only — they never affect leaderboard rankings, People&apos;s Choice votes, Creator Battles, or organic discovery randomization.</li>
         </ul>
       </section>
     </LegalPageShell>

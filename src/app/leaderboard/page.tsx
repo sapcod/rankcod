@@ -48,7 +48,7 @@ export default async function GlobalLeaderboardPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6">
       <LeaderboardView
         competitionType="DAILY"
         periodKey={bounds.periodKey}

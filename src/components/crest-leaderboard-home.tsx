@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -12,6 +12,7 @@ import {
   Calendar,
   CalendarDays,
   ChevronRight,
+  ChevronDown,
   ExternalLink,
   ShieldCheck,
   Crown,
@@ -23,12 +24,19 @@ import {
   Check,
   X,
   Info,
+  Sparkles,
+  Link2,
 } from "lucide-react";
-import { INITIAL_CATEGORIES } from "@/data/catalog";
+import { PLATFORM_GROUPS } from "@/data/catalog";
 import { useDemoStore } from "@/lib/demo-store";
 import { useEngagementStore } from "@/lib/engagement-store";
+import { usePlatformStore } from "@/lib/platform-store";
 import { useLocalAuth } from "@/lib/client-auth";
+import { useAuthModal } from "@/components/auth-modal";
 import { HeroFloatingIcons } from "@/components/hero-floating-icons";
+import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
+import { ShareButton } from "@/components/share-modal";
+import { AVATAR_DISPLAY_SIZES } from "@/services/media";
 import type { ArenaKey, DemoAdBanner, DemoListing } from "@/data/demo-data";
 import { formatUsdCents, cn } from "@/lib/utils";
 
@@ -39,6 +47,8 @@ const ARENA_TABS: Array<{ key: ArenaKey; slug: string; label: string; icon: type
   { key: "DAILY", slug: "daily", label: "Daily", icon: Clock },
 ];
 
+const HERO_PLATFORMS = PLATFORM_GROUPS.flatMap((g) => g.items);
+
 function rankDemoListings(listings: DemoListing[], arena: ArenaKey): DemoListing[] {
   return [...listings]
     .filter((l) => (l.status === "ACTIVE" || l.status === "APPROVED") && l.bids[arena] > 0)
@@ -48,18 +58,53 @@ function rankDemoListings(listings: DemoListing[], arena: ArenaKey): DemoListing
     });
 }
 
+function formatHeroUsd(dollars: number): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(dollars);
+}
+
 export function CrestLeaderboardHome() {
   const router = useRouter();
   const { state } = useDemoStore();
   const { user } = useLocalAuth();
+  const { openAuthModal } = useAuthModal();
   const { engagement, hasVotedCategoryToday, castDailyVote, toggleFollow } = useEngagementStore();
+  const { platform } = usePlatformStore();
 
   const [boardMode, setBoardMode] = useState<"SPONSORED" | "PEOPLES_CHOICE">("SPONSORED");
   const [selectedArena, setSelectedArena] = useState<ArenaKey>("ALL_TIME");
   const [urlInput, setUrlInput] = useState("");
-  const [categorySlug, setCategorySlug] = useState(INITIAL_CATEGORIES[0].slug);
+  const [selectedPlatform, setSelectedPlatform] = useState("YouTube");
   const [toast, setToast] = useState<string | null>(null);
   const [selectedInlineAd, setSelectedInlineAd] = useState<DemoAdBanner | null>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const [sidebarTopPx, setSidebarTopPx] = useState<number>(16);
+
+  // Sticky-bottom behavior: scroll smoothly with the page until sidebar bottom hits viewport bottom, then pin!
+  useEffect(() => {
+    function recomputeStickyTop() {
+      const el = sidebarRef.current;
+      if (!el) return;
+      const vh = window.innerHeight;
+      const h = el.offsetHeight;
+      if (h > vh - 32) {
+        setSidebarTopPx(Math.round(vh - h - 16));
+      } else {
+        setSidebarTopPx(16);
+      }
+    }
+    recomputeStickyTop();
+    window.addEventListener("resize", recomputeStickyTop);
+    const timer = setTimeout(recomputeStickyTop, 200);
+    return () => {
+      window.removeEventListener("resize", recomputeStickyTop);
+      clearTimeout(timer);
+    };
+  }, [platform.homepageSettings, boardMode]);
 
   const sponsoredEntries = useMemo(
     () => rankDemoListings(state.listings, selectedArena),
@@ -91,8 +136,7 @@ export function CrestLeaderboardHome() {
 
   function handleVote(listing: DemoListing) {
     if (!user) {
-      setToast("Please login first to cast your free daily vote.");
-      setTimeout(() => router.push("/login"), 900);
+      openAuthModal("login", "/");
       return;
     }
     const res = castDailyVote(listing.id, listing.categorySlug);
@@ -104,7 +148,7 @@ export function CrestLeaderboardHome() {
     e.preventDefault();
     const params = new URLSearchParams();
     if (urlInput.trim()) params.set("url", urlInput.trim());
-    params.set("category", categorySlug);
+    params.set("platform", selectedPlatform);
     params.set("bid", String(bidDollars));
     params.set("arena", activeArenaMeta.slug);
     router.push(`/checkout?${params.toString()}`);
@@ -124,8 +168,10 @@ export function CrestLeaderboardHome() {
     .filter((a) => a.placement === "INLINE_FEED" && a.isActive)
     .sort((a, b) => a.slotIndex - b.slotIndex);
 
+  const hs = platform.homepageSettings;
+
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-10 pt-3 sm:px-6">
+    <div className="w-full pb-12">
       {toast && (
         <div
           role="status"
@@ -136,468 +182,682 @@ export function CrestLeaderboardHome() {
       )}
 
       {/* ============================================================
-          TOP 6 SHOWCASE (2 columns on mobile, 6 in one row on desktop)
+          SECTION 3: FULL-WIDTH TRANSPARENT PROMOTION HERO
+          (Above Main Content + Right Sidebar — blends into active theme!)
          ============================================================ */}
-      <section className="mb-7" aria-label="Top 6 Ranked Showcase">
-        <div className="mb-3 flex items-center justify-between px-0.5">
-          <div className="flex items-center gap-2">
-            <Crown className="h-4 w-4 text-amber-500" />
-            <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--fg)]">
-              Top 6 · {boardMode === "SPONSORED" ? `Sponsored (${activeArenaMeta.label})` : "People's Choice (Free Votes)"}
-            </h2>
-          </div>
-          <Link
-            href={boardMode === "SPONSORED" ? `/leaderboard/${activeArenaMeta.slug}` : "/hall-of-fame"}
-            className="text-xs sm:text-sm font-medium hover:underline whitespace-nowrap"
-            style={{ color: "var(--accent)" }}
-          >
-            View all →
-          </Link>
-        </div>
+      <section
+        aria-label="Promotion Hero"
+        className="relative mx-auto w-full max-w-[1200px] overflow-hidden py-10 sm:py-14 lg:py-16 px-4 sm:px-6"
+      >
+        <HeroFloatingIcons
+          enabled={hs.heroBgEnabled}
+          density={hs.heroIconDensity}
+          speed={hs.heroAnimationSpeed}
+          opacityPercent={hs.heroIconOpacity}
+          mobileEnabled={hs.heroMobileAnimEnabled}
+        />
 
-        <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-6">
-          {top6Entries.map((entry, idx) => (
-            <Link
-              key={entry.id}
-              href={
-                boardMode === "SPONSORED"
-                  ? `/checkout?listing=${entry.id}&arena=${activeArenaMeta.slug}&bid=${Math.floor(entry.bids[selectedArena] / 100) + 1}`
-                  : `/platform/${entry.platformSlug}`
-              }
-              className={cn(
-                "group flex items-center gap-3 rounded-2xl border p-3 transition-colors hover:border-[var(--accent)]",
-                idx === 0
-                  ? "border-amber-400/50 bg-[var(--surface-tint-1)]"
-                  : "border-[var(--border)] bg-[var(--surface)]"
-              )}
-            >
-              <div className="relative shrink-0">
-                <div
-                  className={cn(
-                    "flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br text-xs font-bold text-white",
-                    entry.accentColor
-                  )}
-                >
-                  {entry.initials}
-                </div>
-                <span
-                  className={cn(
-                    "absolute -left-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold",
-                    idx === 0
-                      ? "bg-amber-500 text-white"
-                      : "bg-[#0B1221] text-white dark:bg-white dark:text-[#0B1221]"
-                  )}
-                >
-                  {idx + 1}
-                </span>
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1">
-                  <p className="truncate text-[13px] font-bold text-[var(--fg)]">
-                    {entry.displayName}
-                  </p>
-                  {entry.isVerified && <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#10B981]" />}
-                </div>
-                <p className="truncate text-[11px] text-[var(--fg-muted)]">{entry.platform}</p>
-                <p className="text-[13px] font-extrabold tabular-nums" style={{ color: "var(--accent)" }}>
-                  {boardMode === "SPONSORED"
-                    ? formatUsdCents(entry.bids[selectedArena], { compact: true })
-                    : `${engagement.listingVotes[entry.id] ?? 0} votes`}
-                </p>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* ============================================================
-          LIGHTWEIGHT ACTION-FIRST HERO + SUBTLE FLOATING SOCIAL ICONS
-         ============================================================ */}
-      <section className="relative mx-auto max-w-5xl">
-        <HeroFloatingIcons />
-        <div className="relative z-10 mx-auto max-w-2xl text-center space-y-4">
-        {/* Dual Leaderboard Switcher (Larger & Prominent) */}
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-muted)] p-1.5">
-          <button
-            type="button"
-            onClick={() => setBoardMode("SPONSORED")}
-            className={cn(
-              "inline-flex items-center gap-2 rounded-full px-5 sm:px-7 py-2.5 text-sm sm:text-base font-bold transition-colors cursor-pointer",
-              boardMode === "SPONSORED"
-                ? "text-white shadow-sm"
-                : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
-            )}
-            style={boardMode === "SPONSORED" ? { backgroundColor: "var(--accent)" } : undefined}
-          >
-            <Trophy className="h-4 w-4 sm:h-5 sm:w-5" />
-            Sponsored
-          </button>
-          <button
-            type="button"
-            onClick={() => setBoardMode("PEOPLES_CHOICE")}
-            className={cn(
-              "inline-flex items-center gap-2 rounded-full px-5 sm:px-7 py-2.5 text-sm sm:text-base font-bold transition-colors cursor-pointer",
-              boardMode === "PEOPLES_CHOICE"
-                ? "text-white shadow-sm"
-                : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
-            )}
-            style={boardMode === "PEOPLES_CHOICE" ? { backgroundColor: "var(--accent)" } : undefined}
-          >
-            <ThumbsUp className="h-4 w-4 sm:h-5 sm:w-5" />
-            People&apos;s Choice (Free)
-          </button>
-        </div>
-
-        {/* Arena Tabs (All-Time / Monthly / Weekly / Daily) */}
-        <div className="flex flex-wrap items-center justify-center gap-1.5">
-          {ARENA_TABS.map((arena) => {
-            const Icon = arena.icon;
-            const active = arena.key === selectedArena;
-            return (
-              <button
-                key={arena.key}
-                type="button"
-                onClick={() => setSelectedArena(arena.key)}
-                className={cn(
-                  "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer",
-                  active
-                    ? "border-transparent bg-[#0B1221] text-white dark:bg-white dark:text-[#0B1221]"
-                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
-                )}
-              >
-                <Icon className="h-3 w-3" />
-                {arena.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Bold Action Headline */}
-        {boardMode === "SPONSORED" ? (
-          <>
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl text-[var(--fg)]">
-                Claim #1 for
-              </h1>
-              <div className="inline-flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setBid(bidDollars - 1)}
-                  aria-label="Decrease bid by $1"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:border-[var(--accent)] transition-colors cursor-pointer"
-                >
-                  <Minus className="h-4 w-4" />
-                </button>
-                <label htmlFor="claim-bid-input" className="sr-only">
-                  Bid amount in USD
-                </label>
-                <div
-                  className="inline-flex items-center text-3xl font-extrabold tracking-tight sm:text-4xl tabular-nums"
-                  style={{ color: "var(--accent)" }}
-                >
-                  <span>$</span>
-                  <input
-                    id="claim-bid-input"
-                    type="number"
-                    min={1}
-                    step={1}
-                    value={bidDollars}
-                    onChange={(e) => setBid(Number(e.target.value))}
-                    style={{ width: `${Math.max(1, String(bidDollars).length) + 0.35}ch` }}
-                    className="bg-transparent text-center outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setBid(bidDollars + 1)}
-                  aria-label="Increase bid by $1"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:border-[var(--accent)] transition-colors cursor-pointer"
-                >
-                  <Plus className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
-            <form
-              onSubmit={handleClaimSubmit}
-              className="flex flex-col gap-2 sm:flex-row sm:items-center"
-            >
-              <div className="relative flex-1">
-                <Globe className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--fg-muted)]" />
-                <label htmlFor="hero-url-input" className="sr-only">
-                  Your public profile URL or website
-                </label>
-                <input
-                  id="hero-url-input"
-                  type="text"
-                  value={urlInput}
-                  onChange={(e) => setUrlInput(e.target.value)}
-                  placeholder="Your public URL or @handle"
-                  className="w-full rounded-full border border-[var(--border)] bg-[var(--surface)] py-2.5 pl-10 pr-4 text-sm text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
-                />
-              </div>
-
-              <div className="relative sm:w-48">
-                <label htmlFor="hero-category-select" className="sr-only">
-                  Category
-                </label>
-                <select
-                  id="hero-category-select"
-                  value={categorySlug}
-                  onChange={(e) => setCategorySlug(e.target.value)}
-                  className="w-full appearance-none rounded-full border border-[var(--border)] bg-[var(--surface)] py-2.5 pl-4 pr-9 text-sm font-medium text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none cursor-pointer"
-                >
-                  {INITIAL_CATEGORIES.map((cat) => (
-                    <option key={cat.slug} value={cat.slug}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
-                <ChevronRight className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 rotate-90 text-[var(--fg-muted)]" />
-              </div>
-
-              <button
-                type="submit"
-                className="rounded-full px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 whitespace-nowrap cursor-pointer"
-                style={{ backgroundColor: "var(--accent)" }}
-              >
-                Claim rank
-              </button>
-            </form>
-          </>
-        ) : (
-          <div className="space-y-1.5 py-2">
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl text-[var(--fg)]">
-              Vote Free. Support Creators.
-            </h1>
-            <p className="text-xs sm:text-sm text-[var(--fg-muted)]">
-              100% free community voting — 1 vote per category per day. Paid bids never increase People&apos;s Choice votes.
-            </p>
-          </div>
-        )}
-        </div>
-      </section>
-
-      {/* ============================================================
-          MAIN LIST + RIGHT SIDEBAR (Today's Ranking, Battle, 3 Ads)
-         ============================================================ */}
-      <div className="mt-9 flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-center">
-        <div className="w-full max-w-[720px] mx-auto lg:mx-0 flex-1 space-y-2">
-          {activeList.map((entry, idx) => {
-            const isTop3 = idx < 3;
-            const nextBidDollars = Math.floor(entry.bids[selectedArena] / 100) + 1;
-            const claimPrice = formatUsdCents(nextBidDollars * 100, { compact: true });
-            const votedId = hasVotedCategoryToday(entry.categorySlug);
-            const votedThis = votedId === entry.id;
-            const isFollowed = engagement.followedListingIds.includes(entry.id);
-            const voteCount = engagement.listingVotes[entry.id] ?? 0;
-            const slotAfterThis = (idx + 1) % 10 === 0 ? Math.floor((idx + 1) / 10) : null;
-            const inlineAd = slotAfterThis
-              ? inlineAds.find((a) => a.slotIndex === slotAfterThis)
-              : undefined;
-
-            return (
-              <div key={entry.id}>
+        <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center gap-4">
+              {/* Compact Dual Leaderboard Segmented Switcher */}
               <div
-                className={cn(
-                  "group relative flex items-center gap-3.5 sm:gap-4 px-4 py-3.5 sm:px-5 transition-colors",
-                  isTop3
-                    ? cn(
-                        "mb-2 rounded-2xl border",
-                        idx === 0
-                          ? "border-[var(--accent)]/30 bg-[var(--surface-tint-1)]"
-                          : idx === 1
-                            ? "border-[var(--border)] bg-[var(--surface-tint-2)]"
-                            : "border-[var(--border)] bg-[var(--surface-tint-3)]"
-                      )
-                    : "border-b border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)]/40"
-                )}
+                role="tablist"
+                aria-label="Leaderboard Mode"
+                className="inline-flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-1"
               >
-                {boardMode === "SPONSORED" && (
-                  <Link
-                    href={`/checkout?listing=${entry.id}&arena=${activeArenaMeta.slug}&bid=${nextBidDollars}`}
-                    className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full px-3 py-0.5 text-[11px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 whitespace-nowrap z-10"
-                    style={{ backgroundColor: "var(--accent)" }}
-                  >
-                    claim this rank for {claimPrice}
-                  </Link>
-                )}
-
-                <span
-                  className="w-7 text-center text-sm font-bold tabular-nums shrink-0"
-                  style={{ color: isTop3 ? "var(--accent)" : "var(--fg-muted)" }}
-                >
-                  #{idx + 1}
-                </span>
-
-                <div
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={boardMode === "SPONSORED"}
+                  onClick={() => setBoardMode("SPONSORED")}
                   className={cn(
-                    "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-xs font-bold text-white",
-                    entry.accentColor
+                    "inline-flex items-center gap-2 rounded-lg px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap",
+                    boardMode === "SPONSORED"
+                      ? "text-white shadow-xs"
+                      : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
                   )}
+                  style={boardMode === "SPONSORED" ? { backgroundColor: "var(--accent)" } : undefined}
                 >
-                  {entry.initials}
-                </div>
+                  <Trophy className="h-4 w-4" />
+                  Sponsored
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={boardMode === "PEOPLES_CHOICE"}
+                  onClick={() => setBoardMode("PEOPLES_CHOICE")}
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-lg px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap",
+                    boardMode === "PEOPLES_CHOICE"
+                      ? "text-white shadow-xs"
+                      : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
+                  )}
+                  style={boardMode === "PEOPLES_CHOICE" ? { backgroundColor: "var(--accent)" } : undefined}
+                >
+                  <ThumbsUp className="h-4 w-4" />
+                  People&apos;s Choice — Free
+                </button>
+              </div>
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="truncate text-sm font-bold text-[var(--fg)]">
-                      {entry.displayName}
-                    </span>
-                    {entry.isVerified && <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#10B981]" />}
-                    <span className="hidden sm:inline rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--fg-muted)]">
-                      {entry.platform}
-                    </span>
-                  </div>
-                  <p className="truncate text-xs text-[var(--fg-muted)]">{entry.title}</p>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-[var(--fg-muted)]">
-                    <span>{entry.category}</span>
-                    <span>·</span>
-                    <span>{entry.countryCode}</span>
-                    <span>·</span>
+              {/* Period Selector */}
+              <div className="flex flex-wrap items-center justify-center gap-1.5">
+                {ARENA_TABS.map((arena) => {
+                  const Icon = arena.icon;
+                  const active = arena.key === selectedArena;
+                  return (
                     <button
+                      key={arena.key}
                       type="button"
-                      onClick={() => toggleFollow(entry.id)}
-                      className="inline-flex items-center gap-0.5 hover:text-[var(--fg)] cursor-pointer"
+                      onClick={() => setSelectedArena(arena.key)}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                        active
+                          ? "border-transparent bg-[#0B1221] text-white dark:bg-white dark:text-[#0B1221]"
+                          : "border-[var(--border)] bg-[var(--surface)]/90 text-[var(--fg-muted)] hover:text-[var(--fg)]"
+                      )}
                     >
-                      <Heart className={cn("h-3 w-3", isFollowed && "fill-rose-500 text-rose-500")} />
-                      {isFollowed ? "Following" : "Follow"}
+                      <Icon className="h-3.5 w-3.5" />
+                      {arena.label}
                     </button>
-                    <span>·</span>
-                    <a
-                      href={entry.publicUrl}
-                      target="_blank"
-                      rel="noopener noreferrer sponsored"
-                      className="inline-flex items-center gap-0.5 hover:underline"
-                      style={{ color: "var(--accent)" }}
-                    >
-                      visit <ExternalLink className="h-2.5 w-2.5" />
-                    </a>
-                  </div>
-                </div>
+                  );
+                })}
+              </div>
 
-                <div className="shrink-0 text-right flex flex-col items-end gap-1">
-                  {boardMode === "SPONSORED" ? (
-                    <>
-                      <p className="text-base font-extrabold tabular-nums" style={{ color: "var(--accent)" }}>
-                        {formatUsdCents(entry.bids[selectedArena], { compact: true })}
-                      </p>
-                      <Link
-                        href={`/checkout?listing=${entry.id}&arena=${activeArenaMeta.slug}&bid=${nextBidDollars}`}
-                        className="text-[11px] font-medium text-[var(--fg-muted)] hover:underline"
-                      >
-                        Outbid →
-                      </Link>
-                    </>
-                  ) : (
-                    <>
-                      <p className="text-sm font-extrabold tabular-nums text-[var(--fg)]">
-                        {voteCount} <span className="text-[11px] font-normal text-[var(--fg-muted)]">votes</span>
-                      </p>
+              {/* Main Action Heading & Dynamic Price */}
+              {boardMode === "SPONSORED" ? (
+                <>
+                  <div className="space-y-2 pt-1">
+                    <h1 className="text-[clamp(1.6rem,3vw,2.35rem)] font-bold tracking-tight text-[var(--fg)] leading-tight">
+                      Claim the #1 Sponsored Position
+                    </h1>
+
+                    <div className="flex items-center justify-center gap-3">
                       <button
                         type="button"
-                        onClick={() => handleVote(entry)}
-                        disabled={Boolean(votedId)}
-                        className={cn(
-                          "inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer disabled:cursor-default",
-                          votedThis
-                            ? "bg-emerald-500/15 text-[#10B981]"
-                            : votedId
-                              ? "border border-[var(--border)] text-[var(--fg-muted)] opacity-60"
-                              : "text-white hover:opacity-90"
-                        )}
-                        style={!votedId ? { backgroundColor: "var(--accent)" } : undefined}
+                        onClick={() => setBid(bidDollars - 1)}
+                        aria-label="Decrease bid by $1"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:border-[var(--accent)] hover:text-[var(--fg)] transition-colors cursor-pointer"
                       >
-                        {votedThis ? (
-                          <>
-                            <Check className="h-3 w-3" /> Voted
-                          </>
-                        ) : !user ? (
-                          <>
-                            <ThumbsUp className="h-3 w-3" /> Login to Vote
-                          </>
-                        ) : (
-                          <>
-                            <ThumbsUp className="h-3 w-3" /> Vote Free
-                          </>
-                        )}
+                        <Minus className="h-4 w-4" />
                       </button>
-                    </>
-                  )}
-                </div>
-              </div>
 
-              {inlineAd && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedInlineAd(inlineAd)}
-                  className="my-3 flex w-full items-center justify-between gap-4 rounded-2xl border border-dashed border-[var(--accent)]/45 bg-[var(--surface-tint-1)]/70 px-5 py-4 text-left transition-all hover:border-[var(--accent)] hover:shadow-xs cursor-pointer"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white"
+                      <label htmlFor="claim-bid-input" className="sr-only">
+                        Bid amount in USD
+                      </label>
+                      <div className="text-center">
+                        <span
+                          className="text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums"
+                          style={{ color: "var(--accent)" }}
+                        >
+                          {formatHeroUsd(bidDollars)}
+                        </span>
+                        <input
+                          id="claim-bid-input"
+                          type="number"
+                          min={1}
+                          step={1}
+                          value={bidDollars}
+                          onChange={(e) => setBid(Number(e.target.value))}
+                          className="sr-only"
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setBid(bidDollars + 1)}
+                        aria-label="Increase bid by $1"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:border-[var(--accent)] hover:text-[var(--fg)] transition-colors cursor-pointer"
+                      >
+                        <Plus className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Uniform-Height Aligned Promotion Form */}
+                  <form
+                    onSubmit={handleClaimSubmit}
+                    className="w-full flex flex-col gap-2.5 sm:flex-row sm:items-stretch pt-1"
+                  >
+                    <div className="relative flex-1">
+                      <Globe className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--fg-muted)]" />
+                      <label htmlFor="hero-url-input" className="sr-only">
+                        Public profile URL or @handle
+                      </label>
+                      <input
+                        id="hero-url-input"
+                        type="text"
+                        value={urlInput}
+                        onChange={(e) => setUrlInput(e.target.value)}
+                        placeholder="Public URL or @handle"
+                        className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] pl-10 pr-3.5 text-sm text-[var(--fg)] placeholder:text-[var(--fg-muted)]/75 focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20"
+                      />
+                    </div>
+
+                    <div className="relative sm:w-44">
+                      <label htmlFor="hero-platform-select" className="sr-only">
+                        Social platform
+                      </label>
+                      <select
+                        id="hero-platform-select"
+                        value={selectedPlatform}
+                        onChange={(e) => setSelectedPlatform(e.target.value)}
+                        className="h-11 w-full appearance-none rounded-xl border border-[var(--border)] bg-[var(--surface)] pl-3.5 pr-9 text-sm font-medium text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 cursor-pointer"
+                      >
+                        {HERO_PLATFORMS.map((p) => (
+                          <option key={p} value={p}>
+                            {p}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--fg-muted)]" />
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="h-11 shrink-0 rounded-xl px-6 text-sm font-semibold text-white transition-opacity hover:opacity-90 whitespace-nowrap cursor-pointer"
                       style={{ backgroundColor: "var(--accent)" }}
                     >
-                      <Megaphone className="h-5 w-5" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-sm font-extrabold text-[var(--fg)]">
-                          {inlineAd.title}
-                        </p>
-                        <span className="rounded-full bg-[var(--surface)] border border-[var(--border)] px-2 py-0.5 text-[10px] font-semibold text-[var(--fg-muted)]">
-                          Ad Space · After #{slotAfterThis! * 10}
-                        </span>
+                      Claim Rank
+                    </button>
+                  </form>
+
+                  <p className="text-[11px] sm:text-xs text-[var(--fg-muted)] max-w-lg">
+                    Minimum $1 entry &amp; $1 increment · Independent {activeArenaMeta.label} balance · Server-verified pricing before payment. Positions are never permanent.
+                  </p>
+                </>
+              ) : (
+                <div className="space-y-4 py-2">
+                  <div className="space-y-1.5">
+                    <h1 className="text-[clamp(1.6rem,3vw,2.35rem)] font-bold tracking-tight text-[var(--fg)] leading-tight">
+                      Vote Free. Support Creators.
+                    </h1>
+                    <p className="text-xs sm:text-sm text-[var(--fg-muted)] max-w-lg mx-auto">
+                      100% free community rankings — 1 vote per category per day. Sponsored payments never affect People&apos;s Choice votes.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center gap-2.5">
+                    <Link
+                      href="/creators"
+                      className="inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold text-white hover:opacity-90 transition-opacity"
+                      style={{ backgroundColor: "var(--accent)" }}
+                    >
+                      <Sparkles className="h-4 w-4" />
+                      Discover Creators
+                    </Link>
+                    <Link
+                      href="/battles"
+                      className="inline-flex h-11 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 text-sm font-semibold text-[var(--fg)] hover:bg-[var(--surface-muted)] transition-colors"
+                    >
+                      <Swords className="h-4 w-4" />
+                      Live Battles
+                    </Link>
+                  </div>
+                </div>
+              )}
+        </div>
+      </section>
+
+      {/* ============================================================
+          SECTION 4: FULL-WIDTH TWO-COLUMN LAYOUT BELOW HERO
+          (Main 75–80% | Right Sidebar 20–25%)
+         ============================================================ */}
+      <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 mt-4">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+          <div className="min-w-0 flex-1 space-y-6">
+
+          {/* Mobile-only compact Top 6 below hero */}
+          {hs.showTop6Sidebar && (
+            <section className="lg:hidden" aria-label="Top 6 Mobile Showcase">
+              <div className="mb-2.5 flex items-center justify-between px-0.5">
+                <div className="flex items-center gap-1.5">
+                  <Crown className="h-4 w-4 text-amber-500" />
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--fg)]">
+                    Top 6 · {boardMode === "SPONSORED" ? `Sponsored (${activeArenaMeta.label})` : "People's Choice"}
+                  </h2>
+                </div>
+                <Link
+                  href={boardMode === "SPONSORED" ? `/leaderboard/${activeArenaMeta.slug}` : "/hall-of-fame"}
+                  className="text-xs font-medium hover:underline"
+                  style={{ color: "var(--accent)" }}
+                >
+                  View all →
+                </Link>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {top6Entries.map((entry, idx) => (
+                  <Link
+                    key={entry.id}
+                    href={`/creator/${entry.slug}`}
+                    className={cn(
+                      "flex items-center gap-2.5 rounded-xl border p-2.5 transition-colors hover:border-[var(--accent)]",
+                      idx === 0
+                        ? "border-amber-400/50 bg-[var(--surface-tint-1)]"
+                        : "border-[var(--border)] bg-[var(--surface)]"
+                    )}
+                  >
+                    <div className="relative shrink-0">
+                      <div
+                        className={cn(
+                          "flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br text-[11px] font-bold text-white",
+                          entry.accentColor
+                        )}
+                      >
+                        {entry.initials}
                       </div>
-                      <p className="truncate text-xs text-[var(--fg-muted)]">
-                        {inlineAd.subtitle}
+                      <span
+                        className={cn(
+                          "absolute -left-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold",
+                          idx === 0
+                            ? "bg-amber-500 text-white"
+                            : "bg-[#0B1221] text-white dark:bg-white dark:text-[#0B1221]"
+                        )}
+                      >
+                        {idx + 1}
+                      </span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-bold text-[var(--fg)]">{entry.displayName}</p>
+                      <p className="truncate text-[11px] font-semibold tabular-nums" style={{ color: "var(--accent)" }}>
+                        {boardMode === "SPONSORED"
+                          ? formatUsdCents(entry.bids[selectedArena], { compact: true })
+                          : `${engagement.listingVotes[entry.id] ?? 0} votes`}
+                      </p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* ============================================================
+              TOP 50 LEADERBOARD LIST
+             ============================================================ */}
+          <section className="space-y-2" aria-label="Leaderboard List">
+            <div className="flex items-center justify-between px-1 pb-1">
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-bold text-[var(--fg)]">
+                  {boardMode === "SPONSORED"
+                    ? `Sponsored Leaderboard · ${activeArenaMeta.label}`
+                    : "People's Choice Leaderboard · Free Votes"}
+                </h2>
+                <span className="rounded-full border border-[var(--border)] bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-semibold text-[var(--fg-muted)]">
+                  {activeList.length} ranked
+                </span>
+              </div>
+              <Link
+                href="/creators"
+                className="text-xs font-medium hover:underline"
+                style={{ color: "var(--accent)" }}
+              >
+                Organic Discovery →
+              </Link>
+            </div>
+
+            {activeList.map((entry, idx) => {
+              const isTop3 = idx < 3;
+              const nextBidDollars = Math.floor(entry.bids[selectedArena] / 100) + 1;
+              const claimPrice = formatUsdCents(nextBidDollars * 100, { compact: true });
+              const votedId = hasVotedCategoryToday(entry.categorySlug);
+              const votedThis = votedId === entry.id;
+              const isFollowed = engagement.followedListingIds.includes(entry.id);
+              const voteCount = engagement.listingVotes[entry.id] ?? 0;
+              const hasBioPage = Boolean(platform.bioPages[entry.slug]?.published);
+              const slotAfterThis = (idx + 1) % 10 === 0 ? Math.floor((idx + 1) / 10) : null;
+              const inlineAd = slotAfterThis
+                ? inlineAds.find((a) => a.slotIndex === slotAfterThis)
+                : undefined;
+
+              return (
+                <div key={entry.id}>
+                  <div
+                    className={cn(
+                      "group relative flex items-center gap-3.5 sm:gap-4 px-4 py-3.5 sm:px-5 transition-colors",
+                      isTop3
+                        ? cn(
+                            "mb-2 rounded-2xl border",
+                            idx === 0
+                              ? "border-[var(--accent)]/35 bg-[var(--surface-tint-1)]"
+                              : idx === 1
+                                ? "border-[var(--border)] bg-[var(--surface-tint-2)]"
+                                : "border-[var(--border)] bg-[var(--surface-tint-3)]"
+                          )
+                        : "rounded-xl border border-transparent border-b-[var(--border)] bg-[var(--surface)] hover:border-[var(--border)] hover:bg-[var(--surface-muted)]/35"
+                    )}
+                  >
+                    {boardMode === "SPONSORED" && (
+                      <Link
+                        href={`/checkout?listing=${entry.id}&arena=${activeArenaMeta.slug}&bid=${nextBidDollars}`}
+                        className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full px-3 py-0.5 text-[11px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 whitespace-nowrap z-10"
+                        style={{ backgroundColor: "var(--accent)" }}
+                      >
+                        claim this rank for {claimPrice}
+                      </Link>
+                    )}
+
+                    <span
+                      className="w-7 text-center text-sm font-bold tabular-nums shrink-0"
+                      style={{ color: isTop3 ? "var(--accent)" : "var(--fg-muted)" }}
+                    >
+                      #{idx + 1}
+                    </span>
+
+                    <Link
+                      href={`/creator/${entry.slug}`}
+                      aria-label={`View ${entry.displayName} profile`}
+                      className="relative shrink-0 transition-transform hover:scale-[1.03]"
+                    >
+                      <CreatorAvatar
+                        name={entry.displayName}
+                        initials={entry.initials}
+                        src={platform.creatorMedia[entry.slug]?.src}
+                        imageType={platform.creatorMedia[entry.slug]?.imageType ?? "INITIALS"}
+                        accentGradient={entry.accentColor}
+                        sizePx={AVATAR_DISPLAY_SIZES.leaderboard}
+                        cropZoom={platform.creatorMedia[entry.slug]?.cropZoom}
+                        cropX={platform.creatorMedia[entry.slug]?.cropX}
+                        cropY={platform.creatorMedia[entry.slug]?.cropY}
+                        rotation={platform.creatorMedia[entry.slug]?.rotation}
+                      />
+                      <span className="absolute -bottom-1 -right-1 ring-2 ring-[var(--surface)] rounded-md">
+                        <PlatformIcon platform={entry.platform} sizePx={17} />
+                      </span>
+                    </Link>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Link
+                          href={`/creator/${entry.slug}`}
+                          className="truncate text-sm font-bold text-[var(--fg)] hover:underline"
+                        >
+                          {entry.displayName}
+                        </Link>
+                        {entry.isVerified && (
+                          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#10B981]" />
+                        )}
+                        <span className="hidden sm:inline rounded-md border border-[var(--border)] bg-[var(--surface-muted)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--fg-muted)]">
+                          {entry.platform}
+                        </span>
+                        {boardMode === "SPONSORED" && (
+                          <span className="rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-semibold" style={{ color: "var(--accent)" }}>
+                            Sponsored
+                          </span>
+                        )}
+                      </div>
+                      <p className="truncate text-xs text-[var(--fg-muted)]">{entry.title}</p>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-[var(--fg-muted)]">
+                        <Link href={`/categories/${entry.categorySlug}`} className="hover:text-[var(--fg)]">
+                          {entry.category}
+                        </Link>
+                        <span>·</span>
+                        <span>{entry.countryCode}</span>
+                        <span>·</span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleFollow(entry.id);
+                          }}
+                          className="inline-flex items-center gap-0.5 hover:text-[var(--fg)] cursor-pointer"
+                        >
+                          <Heart className={cn("h-3 w-3", isFollowed && "fill-rose-500 text-rose-500")} />
+                          {isFollowed ? "Following" : "Follow"}
+                        </button>
+                        <span>·</span>
+                        <a
+                          href={entry.publicUrl}
+                          target="_blank"
+                          rel="noopener noreferrer sponsored"
+                          className="inline-flex items-center gap-0.5 hover:underline"
+                          style={{ color: "var(--accent)" }}
+                        >
+                          Social <ExternalLink className="h-2.5 w-2.5" />
+                        </a>
+                        {hasBioPage && (
+                          <>
+                            <span>·</span>
+                            <Link
+                              href={`/bio/${entry.slug}`}
+                              className="inline-flex items-center gap-0.5 hover:underline"
+                              style={{ color: "var(--accent)" }}
+                            >
+                              <Link2 className="h-2.5 w-2.5" /> Bio
+                            </Link>
+                          </>
+                        )}
+                        <span>·</span>
+                        <ShareButton
+                          title={entry.displayName}
+                          url={`/creator/${entry.slug}`}
+                          className="hover:text-[var(--fg)]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="shrink-0 text-right flex flex-col items-end gap-1">
+                      {boardMode === "SPONSORED" ? (
+                        <>
+                          <p
+                            className="text-base font-extrabold tabular-nums"
+                            style={{ color: "var(--accent)" }}
+                          >
+                            {formatUsdCents(entry.bids[selectedArena], { compact: true })}
+                          </p>
+                          <Link
+                            href={`/checkout?listing=${entry.id}&arena=${activeArenaMeta.slug}&bid=${nextBidDollars}`}
+                            className="text-[11px] font-medium text-[var(--fg-muted)] hover:underline"
+                          >
+                            Outbid →
+                          </Link>
+                        </>
+                      ) : (
+                        <>
+                          <p className="text-sm font-extrabold tabular-nums text-[var(--fg)]">
+                            {voteCount}{" "}
+                            <span className="text-[11px] font-normal text-[var(--fg-muted)]">
+                              votes
+                            </span>
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => handleVote(entry)}
+                            disabled={Boolean(votedId)}
+                            className={cn(
+                              "inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-semibold transition-colors cursor-pointer disabled:cursor-default",
+                              votedThis
+                                ? "bg-emerald-500/15 text-[#10B981]"
+                                : votedId
+                                  ? "border border-[var(--border)] text-[var(--fg-muted)] opacity-60"
+                                  : "text-white hover:opacity-90"
+                            )}
+                            style={!votedId ? { backgroundColor: "var(--accent)" } : undefined}
+                          >
+                            {votedThis ? (
+                              <>
+                                <Check className="h-3 w-3" /> Voted
+                              </>
+                            ) : !user ? (
+                              <>
+                                <ThumbsUp className="h-3 w-3" /> Login to Vote
+                              </>
+                            ) : (
+                              <>
+                                <ThumbsUp className="h-3 w-3" /> Vote Free
+                              </>
+                            )}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {inlineAd && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedInlineAd(inlineAd)}
+                      className="my-3 flex w-full items-center justify-between gap-4 rounded-2xl border border-dashed border-[var(--accent)]/45 bg-[var(--surface-tint-1)]/70 px-5 py-4 text-left transition-all hover:border-[var(--accent)] hover:shadow-xs cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white"
+                          style={{ backgroundColor: "var(--accent)" }}
+                        >
+                          <Megaphone className="h-5 w-5" />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-sm font-extrabold text-[var(--fg)]">
+                              {inlineAd.title}
+                            </p>
+                            <span className="rounded-md bg-[var(--surface)] border border-[var(--border)] px-2 py-0.5 text-[10px] font-semibold text-[var(--fg-muted)]">
+                              Ad Space · After #{slotAfterThis! * 10}
+                            </span>
+                          </div>
+                          <p className="truncate text-xs text-[var(--fg-muted)]">
+                            {inlineAd.subtitle}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded-xl px-4 py-2 text-xs font-bold text-white whitespace-nowrap"
+                        style={{ backgroundColor: "var(--accent)" }}
+                      >
+                        {inlineAd.ctaLabel} <ArrowUpRight className="h-3.5 w-3.5" />
+                      </span>
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+
+            {/* Compact Latest Activity Strip */}
+            <div className="pt-5">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--fg)]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                  <span>Latest verified activity</span>
+                </div>
+                <Link href="/activity" className="text-xs hover:underline" style={{ color: "var(--accent)" }}>
+                  View all →
+                </Link>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
+                {state.activities.slice(0, 5).map((act) => (
+                  <div
+                    key={act.id}
+                    className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-[11px]"
+                  >
+                    <p className="truncate font-semibold text-[var(--fg)]">{act.label}</p>
+                    <p className="text-[var(--fg-muted)] tabular-nums">
+                      #{act.rank} · {formatUsdCents(act.amountCents, { compact: true })}
+                    </p>
+                    <p className="mt-0.5 text-[10px] text-[var(--fg-muted)]">
+                      {act.gateway} · {act.timeAgo}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        </div>
+
+        {/* ============================================================
+            RIGHT SIDEBAR (~20–25%): Top 6 Sponsored + Today's Ranking + Battle + 3 Ads
+           ============================================================ */}
+        <aside
+          ref={sidebarRef}
+          style={{ top: `${sidebarTopPx}px` }}
+          className="w-full lg:w-[300px] xl:w-[320px] shrink-0 space-y-5 lg:sticky"
+        >
+          {/* TOP 6 SPONSORED (relocated from top full-width area) */}
+          {hs.showTop6Sidebar && (
+            <div
+              className="hidden lg:block rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3"
+              aria-label="Top 6 Sponsored Sidebar"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5">
+                  <Crown className="h-4 w-4 text-amber-500" />
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--fg)]">
+                    Top 6 · {boardMode === "SPONSORED" ? activeArenaMeta.label : "People's Choice"}
+                  </h2>
+                </div>
+                <Link
+                  href={boardMode === "SPONSORED" ? `/leaderboard/${activeArenaMeta.slug}` : "/hall-of-fame"}
+                  className="text-xs font-medium hover:underline whitespace-nowrap"
+                  style={{ color: "var(--accent)" }}
+                >
+                  View All
+                </Link>
+              </div>
+
+              <div className="divide-y divide-[var(--border)]">
+                {top6Entries.map((entry, idx) => (
+                  <div
+                    key={entry.id}
+                    className="flex items-center gap-2.5 py-2.5 first:pt-1 last:pb-0"
+                  >
+                    <span
+                      className={cn(
+                        "flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-bold tabular-nums",
+                        idx === 0
+                          ? "bg-amber-500 text-white"
+                          : "bg-[var(--surface-muted)] text-[var(--fg-muted)]"
+                      )}
+                    >
+                      {idx + 1}
+                    </span>
+
+                    <Link
+                      href={`/creator/${entry.slug}`}
+                      className="relative shrink-0"
+                    >
+                      <CreatorAvatar
+                        name={entry.displayName}
+                        initials={entry.initials}
+                        src={platform.creatorMedia[entry.slug]?.src}
+                        imageType={platform.creatorMedia[entry.slug]?.imageType ?? "INITIALS"}
+                        accentGradient={entry.accentColor}
+                        sizePx={AVATAR_DISPLAY_SIZES.top6}
+                        roundedClass="rounded-full"
+                        cropZoom={platform.creatorMedia[entry.slug]?.cropZoom}
+                        cropX={platform.creatorMedia[entry.slug]?.cropX}
+                        cropY={platform.creatorMedia[entry.slug]?.cropY}
+                        rotation={platform.creatorMedia[entry.slug]?.rotation}
+                      />
+                    </Link>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1">
+                        <Link
+                          href={`/creator/${entry.slug}`}
+                          className="truncate text-xs font-bold text-[var(--fg)] hover:underline"
+                        >
+                          {entry.displayName}
+                        </Link>
+                        {entry.isVerified && (
+                          <ShieldCheck className="h-3 w-3 shrink-0 text-[#10B981]" />
+                        )}
+                      </div>
+                      <p className="truncate text-[10px] text-[var(--fg-muted)]">
+                        {entry.platform}
+                      </p>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <p
+                        className="text-xs font-extrabold tabular-nums"
+                        style={{ color: "var(--accent)" }}
+                      >
+                        {boardMode === "SPONSORED"
+                          ? formatUsdCents(entry.bids[selectedArena], { compact: true })
+                          : `${engagement.listingVotes[entry.id] ?? 0}`}
                       </p>
                     </div>
                   </div>
-                  <span
-                    className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded-full px-4 py-1.5 text-xs font-bold text-white whitespace-nowrap"
-                    style={{ backgroundColor: "var(--accent)" }}
-                  >
-                    {inlineAd.ctaLabel} <ArrowUpRight className="h-3.5 w-3.5" />
-                  </span>
-                </button>
-              )}
+                ))}
               </div>
-            );
-          })}
-
-          {/* Compact Latest Activity Strip */}
-          <div className="pt-5">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--fg)]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-                <span>Latest activity</span>
-              </div>
-              <Link href="/dashboard" className="text-xs hover:underline" style={{ color: "var(--accent)" }}>
-                Transactions →
-              </Link>
             </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
-              {state.activities.slice(0, 5).map((act) => (
-                <div
-                  key={act.id}
-                  className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[11px]"
-                >
-                  <p className="truncate font-semibold text-[var(--fg)]">{act.label}</p>
-                  <p className="text-[var(--fg-muted)] tabular-nums">
-                    #{act.rank} · {formatUsdCents(act.amountCents, { compact: true })}
-                  </p>
-                  <p className="mt-0.5 text-[10px] text-[var(--fg-muted)]">
-                    {act.gateway} · {act.timeAgo}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+          )}
 
-        {/* Right Sidebar: Today's Ranking + Mini Creator Battle + 3 Ads */}
-        <aside className="w-full lg:w-72 shrink-0 space-y-5">
           {/* Today's Ranking */}
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3">
             <div className="flex items-center justify-between">
@@ -618,12 +878,12 @@ export function CrestLeaderboardHome() {
               </button>
             </div>
 
-            <div className="space-y-2 border-t border-[var(--border)] pt-3">
+            <div className="space-y-1.5 border-t border-[var(--border)] pt-3">
               {dailyEntries.slice(0, 4).map((e, i) => (
                 <Link
                   key={e.id}
-                  href={`/checkout?listing=${e.id}&arena=daily&bid=${Math.floor(e.bids.DAILY / 100) + 1}`}
-                  className="flex items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-xs hover:bg-[var(--surface-muted)] transition-colors"
+                  href={`/creator/${e.slug}`}
+                  className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-[var(--surface-muted)] transition-colors"
                 >
                   <span className="flex items-center gap-2 min-w-0">
                     <strong className="tabular-nums w-4" style={{ color: "var(--accent)" }}>
@@ -639,8 +899,8 @@ export function CrestLeaderboardHome() {
             </div>
           </div>
 
-          {/* Lightweight Creator Battle Teaser */}
-          {featuredBattle && (
+          {/* Creator Battle Teaser */}
+          {hs.showBattleTeaserSidebar && featuredBattle && (
             <Link
               href="/battles"
               className="block rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2.5 hover:border-[var(--accent)] transition-colors"
@@ -648,20 +908,25 @@ export function CrestLeaderboardHome() {
               <div className="flex items-center justify-between text-xs">
                 <span className="inline-flex items-center gap-1.5 font-bold text-[var(--fg)]">
                   <Swords className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
-                  Creator Battle
+                  Live Creator Battle
                 </span>
-                <span className="rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-medium text-[var(--fg-muted)]">
+                <span className="rounded-md bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-medium text-[var(--fg-muted)]">
                   Free Vote
                 </span>
               </div>
               <p className="text-xs font-semibold text-[var(--fg)]">
-                {featuredBattle.creatorAName} <span className="text-[var(--fg-muted)]">vs</span> {featuredBattle.creatorBName}
+                {featuredBattle.creatorAName}{" "}
+                <span className="text-[var(--fg-muted)]">vs</span> {featuredBattle.creatorBName}
               </p>
               <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
                 <div
                   className="h-full"
                   style={{
-                    width: `${Math.round((featuredBattle.votesA / Math.max(1, featuredBattle.votesA + featuredBattle.votesB)) * 100)}%`,
+                    width: `${Math.round(
+                      (featuredBattle.votesA /
+                        Math.max(1, featuredBattle.votesA + featuredBattle.votesB)) *
+                        100
+                    )}%`,
                     backgroundColor: "var(--accent)",
                   }}
                 />
@@ -673,48 +938,51 @@ export function CrestLeaderboardHome() {
           )}
 
           {/* 3 Responsive Sidebar Ads */}
-          <div className="space-y-3" aria-label="Sidebar Sponsored Ads">
-            <div className="flex items-center justify-between px-1">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
-                <Megaphone className="h-3 w-3" /> Sponsored Ads
-              </span>
-              <Link href="/admin?tab=ads" className="text-[11px] hover:underline" style={{ color: "var(--accent)" }}>
-                Manage
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3">
-              {sidebarAds.map((ad) => (
-                <Link
-                  key={ad.id}
-                  href={ad.targetUrl}
-                  className={cn(
-                    "group block rounded-2xl bg-gradient-to-br p-4 text-white transition-transform hover:-translate-y-0.5",
-                    ad.gradient
-                  )}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold">
-                      {ad.badge}
-                    </span>
-                    <ArrowUpRight className="h-4 w-4 opacity-80" />
-                  </div>
-                  <h3 className="text-sm font-bold leading-snug">{ad.title}</h3>
-                  <p className="mt-1 text-xs text-white/85 leading-relaxed">{ad.subtitle}</p>
-                  <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#0B1221]">
-                    {ad.ctaLabel}
-                  </span>
+          {hs.showSidebarAds && (
+            <div className="space-y-3" aria-label="Sidebar Sponsored Ads">
+              <div className="flex items-center justify-between px-1">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
+                  <Megaphone className="h-3 w-3" /> Sponsored Ads
+                </span>
+                <Link href="/dashboard/plans" className="text-[11px] hover:underline" style={{ color: "var(--accent)" }}>
+                  Plans Center
                 </Link>
-              ))}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3">
+                {sidebarAds.map((ad) => (
+                  <Link
+                    key={ad.id}
+                    href={ad.targetUrl}
+                    className={cn(
+                      "group block rounded-2xl bg-gradient-to-br p-4 text-white transition-transform hover:-translate-y-0.5",
+                      ad.gradient
+                    )}
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="rounded-md bg-white/20 px-2 py-0.5 text-[10px] font-semibold">
+                        {ad.badge}
+                      </span>
+                      <ArrowUpRight className="h-4 w-4 opacity-80" />
+                    </div>
+                    <h3 className="text-sm font-bold leading-snug">{ad.title}</h3>
+                    <p className="mt-1 text-xs text-white/85 leading-relaxed">{ad.subtitle}</p>
+                    <span className="mt-3 inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1 text-[11px] font-bold text-[#0B1221]">
+                      {ad.ctaLabel}
+                    </span>
+                  </Link>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </aside>
+        </div>
       </div>
 
       {/* ============================================================
-          3 RESPONSIVE DISPLAY BANNER ADS
+          SECTION 5: FULL-WIDTH FEATURED DISPLAY BANNERS (Auto-Fit)
          ============================================================ */}
-      <section className="mx-auto mt-14 max-w-6xl space-y-4" aria-label="Display Banner Ads">
+      <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 mt-14 space-y-4" aria-label="Display Banner Ads">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
             <Megaphone className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
@@ -731,26 +999,26 @@ export function CrestLeaderboardHome() {
               key={ad.id}
               href={ad.targetUrl}
               className={cn(
-                "group relative flex min-h-[180px] flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br p-6 text-white transition-transform hover:-translate-y-0.5",
+                "group relative flex min-h-[180px] flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br p-6 text-white transition-transform hover:-translate-y-0.5",
                 ad.gradient
               )}
             >
               <div className="flex items-center justify-between">
-                <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-semibold">
+                <span className="rounded-md bg-white/20 px-2.5 py-0.5 text-[10px] font-semibold">
                   {ad.badge}
                 </span>
                 <span className="text-[11px] text-white/75 tabular-nums">{ad.clicks} clicks</span>
               </div>
-              <div className="my-3 space-y-1">
-                <h3 className="text-lg font-extrabold leading-tight">{ad.title}</h3>
-                <p className="text-xs text-white/85 leading-relaxed">{ad.subtitle}</p>
+              <div className="my-3 flex-1 space-y-1.5">
+                <h3 className="text-lg font-extrabold leading-tight line-clamp-2 min-h-[2.75rem]">{ad.title}</h3>
+                <p className="text-xs text-white/85 leading-relaxed line-clamp-2">{ad.subtitle}</p>
               </div>
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-bold text-[#0B1221]">
+                <span className="inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-1.5 text-xs font-bold text-[#0B1221]">
                   {ad.ctaLabel}
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </span>
-                <span className="text-[10px] text-white/70">Responsive Ad</span>
+                <span className="text-[10px] text-white/70">Sponsored Banner</span>
               </div>
             </Link>
           ))}
@@ -767,7 +1035,7 @@ export function CrestLeaderboardHome() {
           onClick={() => setSelectedInlineAd(null)}
         >
           <div
-            className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5 shadow-xl"
+            className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
@@ -779,7 +1047,10 @@ export function CrestLeaderboardHome() {
                   <Megaphone className="h-5 w-5" />
                 </span>
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider" style={{ color: "var(--accent)" }}>
+                  <p
+                    className="text-[11px] font-bold uppercase tracking-wider"
+                    style={{ color: "var(--accent)" }}
+                  >
                     {selectedInlineAd.badge}
                   </p>
                   <h2 className="text-lg font-extrabold text-[var(--fg)]">
@@ -791,7 +1062,7 @@ export function CrestLeaderboardHome() {
                 type="button"
                 onClick={() => setSelectedInlineAd(null)}
                 aria-label="Close popup"
-                className="rounded-full p-1 text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] cursor-pointer"
+                className="rounded-lg p-1 text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -801,7 +1072,7 @@ export function CrestLeaderboardHome() {
               {selectedInlineAd.subtitle}
             </p>
 
-            <div className="space-y-2.5 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 text-xs text-[var(--fg-muted)]">
+            <div className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 text-xs text-[var(--fg-muted)]">
               <p className="flex items-center gap-1.5 font-bold text-[var(--fg)]">
                 <Info className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
                 How to use this promo space:
@@ -818,7 +1089,7 @@ export function CrestLeaderboardHome() {
               <Link
                 href={selectedInlineAd.targetUrl || "/contact"}
                 onClick={() => setSelectedInlineAd(null)}
-                className="flex-1 rounded-full py-2.5 text-center text-xs font-bold text-white hover:opacity-90"
+                className="flex-1 rounded-xl py-2.5 text-center text-xs font-bold text-white hover:opacity-90"
                 style={{ backgroundColor: "var(--accent)" }}
               >
                 Book This Space
@@ -826,7 +1097,7 @@ export function CrestLeaderboardHome() {
               <Link
                 href="/promote"
                 onClick={() => setSelectedInlineAd(null)}
-                className="flex-1 rounded-full border border-[var(--border)] py-2.5 text-center text-xs font-semibold text-[var(--fg)] hover:bg-[var(--surface-muted)]"
+                className="flex-1 rounded-xl border border-[var(--border)] py-2.5 text-center text-xs font-semibold text-[var(--fg)] hover:bg-[var(--surface-muted)]"
               >
                 Or Promote Profile ($1)
               </Link>

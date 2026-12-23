@@ -32,6 +32,22 @@ const FAQ_GROUPS = [
     heading: "Accounts, Approvals & Multi-Profile Management",
     items: [
       {
+        q: "Where do I find Pricing, Bio Subscriptions, and CPC Packages?",
+        a: "Pricing and commercial packages are centralized inside your authenticated Plans & Promotions Center (/dashboard/plans). Public visitors can click Login to access the authentication popup and jump directly into their dashboard plans.",
+      },
+      {
+        q: "What happens if I downgrade my monthly Creator Bio plan?",
+        a: "Excess connected social links beyond your new plan limit are never deleted. They are safely preserved and hidden from your public /bio page and restored automatically if you upgrade again.",
+      },
+      {
+        q: "How do Featured Creator CPC campaigns charge credits?",
+        a: "CPC packs charge only for server-verified valid clicks protected by short-lived signed tokens. Impressions, bots, self-clicks, and duplicate clicks inside the deduplication window are never billed. Campaigns auto-pause when credits reach zero.",
+      },
+      {
+        q: "How are uploaded creator photos, logos, and banners optimized?",
+        a: "All uploaded images pass through our server-side Sharp/WebP optimization pipeline (max 5 MB avatar/logo, 10 MB banner/cover), stripping EXIF/GPS metadata, blocking SVG scripts, fitting brand logos cleanly without distortion, and using Smart Fit on Display Banners.",
+      },
+      {
         q: "Can one user promote multiple social media accounts from a single panel?",
         a: "Yes. From your Client Panel (/dashboard), you can connect and promote multiple accounts (YouTube, Instagram, X, LinkedIn, TikTok, Spotify, GitHub, SaaS websites, Shopify stores, and more) under one login with unified transaction history.",
       },

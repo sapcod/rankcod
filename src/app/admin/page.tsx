@@ -25,9 +25,24 @@ import { useEngagementStore } from "@/lib/engagement-store";
 import { THEME_PRESETS, getTodayRotatedThemeId } from "@/config/themes";
 import { loadGlobalThemeConfig, saveGlobalThemeConfig } from "@/components/global-theme-applier";
 import { AuthGuard } from "@/components/auth-guard";
+import { RoleSwitcher } from "@/components/role-switcher";
+import { AdminCpcTab, AdminPlatformSettingsTab } from "@/components/admin-platform-tabs";
+import { AdminTrustSafetyTab, AdminMediaManagerTab } from "@/components/admin-trust-media-tabs";
 import { formatUsdCents, cn } from "@/lib/utils";
 
-type AdminTab = "overview" | "ads" | "listings" | "battles" | "transactions" | "gateways" | "theme" | "audit";
+type AdminTab =
+  | "overview"
+  | "ads"
+  | "listings"
+  | "battles"
+  | "cpc"
+  | "platform"
+  | "safety"
+  | "media"
+  | "transactions"
+  | "gateways"
+  | "theme"
+  | "audit";
 
 const GRADIENT_OPTIONS = [
   { label: "Navy → Electric Blue", value: "from-[#0B1221] via-[#172554] to-[#2563EB]" },
@@ -53,7 +68,20 @@ function AdminPanelContent() {
   const { engagement } = useEngagementStore();
 
   const [tab, setTab] = useState<AdminTab>(
-    ["overview", "ads", "listings", "battles", "transactions", "gateways", "theme", "audit"].includes(initialTab)
+    [
+      "overview",
+      "ads",
+      "listings",
+      "battles",
+      "cpc",
+      "platform",
+      "safety",
+      "media",
+      "transactions",
+      "gateways",
+      "theme",
+      "audit",
+    ].includes(initialTab)
       ? initialTab
       : "overview"
   );
@@ -107,7 +135,7 @@ function AdminPanelContent() {
   }, [state.transactions, txSearch]);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-6">
+    <div className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6 space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
@@ -122,19 +150,39 @@ function AdminPanelContent() {
           </p>
         </div>
 
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold hover:bg-[var(--surface-muted)]"
-        >
-          View Live Site <ExternalLink className="h-3.5 w-3.5" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <RoleSwitcher compact />
+          <Link
+            href="/admin/ecosystem"
+            className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white"
+            style={{ backgroundColor: "var(--accent)" }}
+          >
+            Ecosystem Controls
+          </Link>
+          <Link
+            href="/account/profile"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold hover:bg-[var(--surface-muted)]"
+          >
+            My Profile
+          </Link>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold hover:bg-[var(--surface-muted)]"
+          >
+            View Live Site <ExternalLink className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       </div>
 
-      {/* Navigation Tabs */}
-      <div className="flex flex-wrap gap-1.5 border-b border-[var(--border)] pb-3">
+      {/* Single-Row Scrollable Navigation Tabs */}
+      <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-[var(--border)] pb-3">
         {[
           { id: "overview" as const, label: "Overview", icon: LayoutDashboard },
           { id: "ads" as const, label: `Ads (${activeAdsCount}/${state.ads.length})`, icon: Megaphone },
+          { id: "cpc" as const, label: "CPC & Fraud", icon: ShieldCheck },
+          { id: "safety" as const, label: "Trust & Safety", icon: ShieldCheck },
+          { id: "media" as const, label: "Media Manager", icon: Palette },
+          { id: "platform" as const, label: "Plans, Hero & Icons", icon: Settings },
           { id: "listings" as const, label: `Listings (${state.listings.length})`, icon: ClipboardCheck },
           { id: "battles" as const, label: `Battles (${engagement.battles.length})`, icon: Swords },
           { id: "transactions" as const, label: `Payments (${state.transactions.length})`, icon: CreditCard },
@@ -150,7 +198,7 @@ function AdminPanelContent() {
               type="button"
               onClick={() => setTab(item.id)}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer",
+                "inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap",
                 active
                   ? "text-white shadow-sm"
                   : "border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
@@ -167,6 +215,36 @@ function AdminPanelContent() {
       {/* OVERVIEW */}
       {tab === "overview" && (
         <div className="space-y-6">
+          {/* Quick Access to ALL Promotion Options */}
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--fg-muted)]">
+              All Promotion Controls (Admin Full Access)
+            </p>
+            <div className="flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+              <button type="button" onClick={() => setTab("ads")} className="shrink-0 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[var(--accent)] cursor-pointer">
+                Ads &amp; Banners ({state.ads.length})
+              </button>
+              <button type="button" onClick={() => setTab("cpc")} className="shrink-0 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[var(--accent)] cursor-pointer">
+                CPC Packs (6/row)
+              </button>
+              <button type="button" onClick={() => setTab("platform")} className="shrink-0 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[var(--accent)] cursor-pointer">
+                Bio Plans &amp; Hero
+              </button>
+              <button type="button" onClick={() => setTab("battles")} className="shrink-0 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[var(--accent)] cursor-pointer">
+                Battle Sponsors
+              </button>
+              <button type="button" onClick={() => setTab("listings")} className="shrink-0 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[var(--accent)] cursor-pointer">
+                Sponsored Listings
+              </button>
+              <Link href="/admin/payments" className="shrink-0 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[var(--accent)]">
+                Gateways →
+              </Link>
+              <Link href="/dashboard/plans" className="shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold text-white" style={{ backgroundColor: "var(--accent)" }}>
+                Plans Center →
+              </Link>
+            </div>
+          </div>
+
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
               <p className="text-xs text-[var(--fg-muted)]">Gross Revenue</p>
@@ -186,13 +264,15 @@ function AdminPanelContent() {
             </div>
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
               <p className="text-xs text-[var(--fg-muted)]">Valid Free Votes</p>
-              <p className="mt-1.5 text-2xl font-extrabold text-[var(--fg)] tabular-nums">{totalVotes}</p>
+              <p className="mt-1.5 text-2xl font-extrabold text-[var(--fg)] tabular-nums">
+                {totalVotes.toLocaleString("en-US")}
+              </p>
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { label: "Manage 6 Responsive Ads", tab: "ads" as const, desc: "3 bottom banners + 3 sidebar ads" },
+              { label: `Manage All ${state.ads.length} Ads`, tab: "ads" as const, desc: "3 bottom + 3 sidebar + 5 inline spaces" },
               { label: "Approve Pending Listings", tab: "listings" as const, desc: `${pendingCount} waiting for review` },
               { label: "Stripe & PayPal Config", tab: "gateways" as const, desc: "Toggle enabled & mode" },
               { label: "Global Theme & Rotation", tab: "theme" as const, desc: "12 instant color presets" },
@@ -584,6 +664,18 @@ function AdminPanelContent() {
         </div>
       )}
 
+      {/* CPC CAMPAIGNS & FRAUD REVIEW */}
+      {tab === "cpc" && <AdminCpcTab />}
+
+      {/* TRUST & SAFETY CENTER */}
+      {tab === "safety" && <AdminTrustSafetyTab />}
+
+      {/* OPTIMIZED MEDIA MANAGER */}
+      {tab === "media" && <AdminMediaManagerTab />}
+
+      {/* PLANS, HERO SETTINGS & CATEGORY ICON PICKER */}
+      {tab === "platform" && <AdminPlatformSettingsTab />}
+
       {/* AUDIT & SYSTEM */}
       {tab === "audit" && (
         <div className="space-y-4">
@@ -622,7 +714,7 @@ function AdminPanelContent() {
 export default function AdminPage() {
   return (
     <AuthGuard allowedRoles={["ADMIN"]}>
-      <Suspense fallback={<div className="mx-auto max-w-5xl px-4 py-12 text-sm text-[var(--fg-muted)]">Loading Admin Panel…</div>}>
+      <Suspense fallback={<div className="mx-auto max-w-[1200px] px-4 py-12 text-sm text-[var(--fg-muted)]">Loading Admin Panel…</div>}>
         <AdminPanelContent />
       </Suspense>
     </AuthGuard>

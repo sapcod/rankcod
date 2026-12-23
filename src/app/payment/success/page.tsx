@@ -1,24 +1,126 @@
-import Link from "next/link";
-import { CheckCircle2 } from "lucide-react";
+"use client";
 
-export const metadata = { title: "Payment Successful" };
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import {
+  CheckCircle2,
+  Trophy,
+  LayoutDashboard,
+  Sparkles,
+  Download,
+  ShieldCheck,
+  Receipt,
+} from "lucide-react";
+
+function PaymentSuccessContent() {
+  const sp = useSearchParams();
+  const invoice = sp.get("invoice") || "CR-2026-DEMO";
+  const listing = sp.get("listing") || "Your Listing";
+  const platform = sp.get("platform") || "Social Profile";
+  const arena = (sp.get("arena") || "ALL_TIME").replace("_", "-");
+  const bid = sp.get("bid") || "1";
+  const paidUsd = sp.get("paidUsd") || "1.00";
+  const local = sp.get("local") || `$${paidUsd}`;
+  const gateway = sp.get("gateway") || "STRIPE";
+
+  return (
+    <div className="mx-auto w-full max-w-[1200px] px-4 py-14 sm:px-6">
+      <div className="mx-auto max-w-2xl rounded-3xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-sm">
+        {/* Top Accent Banner */}
+        <div className="bg-emerald-500/10 border-b border-emerald-500/20 px-6 py-8 text-center space-y-3">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#10B981] text-white shadow-md">
+            <CheckCircle2 className="h-9 w-9" />
+          </div>
+          <span className="inline-block rounded-full bg-emerald-500/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#10B981]">
+            Payment Confirmed · Verified Ledger Credit
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--fg)]">
+            You&apos;re Live on the Leaderboard!
+          </h1>
+          <p className="text-xs sm:text-sm text-[var(--fg-muted)] max-w-md mx-auto">
+            Your promotional contribution has been recorded in integer USD cents for the independent{" "}
+            <strong className="text-[var(--fg)]">{arena}</strong> arena.
+          </p>
+        </div>
+
+        {/* Receipt Card */}
+        <div className="p-6 sm:p-8 space-y-6">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-5 space-y-3 text-xs">
+            <div className="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
+              <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-[var(--fg-muted)]">
+                <Receipt className="h-3.5 w-3.5" /> Digital Receipt
+              </span>
+              <span className="font-mono font-bold text-[var(--fg)]">{invoice}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[var(--fg-muted)]">Listing / Profile</span>
+              <strong className="text-[var(--fg)]">{listing} ({platform})</strong>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[var(--fg-muted)]">Competition Arena</span>
+              <strong className="text-[var(--fg)]">{arena}</strong>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[var(--fg-muted)]">New Confirmed Total Bid</span>
+              <strong className="tabular-nums" style={{ color: "var(--accent)" }}>${bid}.00 USD</strong>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-[var(--fg-muted)]">Payment Gateway</span>
+              <strong className="text-[var(--fg)]">{gateway}</strong>
+            </div>
+            <div className="flex justify-between pt-2.5 border-t border-[var(--border)]">
+              <span className="font-semibold text-[var(--fg)]">Total Settled</span>
+              <strong className="text-base tabular-nums text-[#10B981]">
+                {local} <span className="text-xs font-normal text-[var(--fg-muted)]">(≈ ${paidUsd} USD)</span>
+              </strong>
+            </div>
+          </div>
+
+          {/* Primary Actions */}
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <Link
+              href="/"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-bold text-white hover:opacity-90"
+              style={{ backgroundColor: "var(--accent)" }}
+            >
+              <Trophy className="h-4 w-4" /> View Live Leaderboard
+            </Link>
+            <Link
+              href="/dashboard?tab=transactions"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-sm font-semibold text-[var(--fg)] hover:bg-[var(--surface-muted)]"
+            >
+              <LayoutDashboard className="h-4 w-4" /> Dashboard &amp; History
+            </Link>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs text-[var(--fg-muted)]">
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 font-semibold text-[var(--fg)] hover:underline cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5" /> Print / Save Receipt PDF
+            </button>
+            <Link href="/dashboard/plans" className="inline-flex items-center gap-1 font-semibold hover:underline" style={{ color: "var(--accent)" }}>
+              <Sparkles className="h-3.5 w-3.5" /> Explore Bio &amp; CPC Plans →
+            </Link>
+          </div>
+
+          <p className="flex items-start gap-2 rounded-xl bg-[var(--surface-muted)]/60 p-3 text-[11px] text-[var(--fg-muted)]">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-[#10B981] mt-0.5" />
+            In production, balances update atomically only after signed webhook reconciliation. Positions remain open to higher qualifying bids.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function PaymentSuccessPage() {
   return (
-    <div className="mx-auto max-w-lg px-4 py-20 text-center space-y-5">
-      <CheckCircle2 className="mx-auto h-14 w-14 text-[#10B981]" />
-      <h1 className="text-3xl font-bold tracking-tight">Payment Confirmed</h1>
-      <p className="text-sm text-[var(--fg-muted)]">
-        Once the signed payment webhook finishes reconciling your USD ledger credit, your updated rank will appear on the selected independent competition leaderboard.
-      </p>
-      <div className="flex justify-center gap-3 pt-2">
-        <Link href="/dashboard" className="rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white">
-          Go to Dashboard
-        </Link>
-        <Link href="/leaderboard" className="rounded-lg border border-[var(--border)] px-5 py-2.5 text-sm font-medium">
-          View Leaderboard
-        </Link>
-      </div>
-    </div>
+    <Suspense fallback={<div className="mx-auto max-w-[1200px] px-4 py-20 text-center text-sm text-[var(--fg-muted)]">Loading receipt…</div>}>
+      <PaymentSuccessContent />
+    </Suspense>
   );
 }

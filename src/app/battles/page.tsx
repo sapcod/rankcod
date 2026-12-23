@@ -1,23 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Swords, ThumbsUp, Check, Clock, Lock, ArrowLeft } from "lucide-react";
 import { useEngagementStore } from "@/lib/engagement-store";
 import { useLocalAuth } from "@/lib/client-auth";
+import { useAuthModal } from "@/components/auth-modal";
+import { BattleArenaNav } from "@/components/battle-arena-nav";
 import { formatUtcCountdown, cn } from "@/lib/utils";
 
 export default function BattlesPage() {
   const router = useRouter();
   const { user } = useLocalAuth();
+  const { openAuthModal } = useAuthModal();
   const { engagement, castBattleVote } = useEngagementStore();
   const [notice, setNotice] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   function handleVote(battleId: string, side: "A" | "B") {
     if (!user) {
-      setNotice("Please login first to cast your free battle vote.");
-      setTimeout(() => router.push("/login"), 900);
+      openAuthModal("login", "/battles");
       return;
     }
     const res = castBattleVote(battleId, side);
@@ -26,7 +33,7 @@ export default function BattlesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-6">
+    <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6 space-y-6">
       {notice && (
         <div
           role="status"
@@ -61,19 +68,22 @@ export default function BattlesPage() {
         </Link>
       </div>
 
+      <BattleArenaNav />
+
       {!user && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-tint-1)] px-5 py-3 text-xs">
           <span className="inline-flex items-center gap-2 font-medium text-[var(--fg)]">
             <Lock className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
             Sign in to cast your free votes in Creator Battles.
           </span>
-          <Link
-            href="/login"
-            className="rounded-full px-4 py-1.5 font-semibold text-white hover:opacity-90"
+          <button
+            type="button"
+            onClick={() => openAuthModal("login", "/battles")}
+            className="rounded-xl px-4 py-1.5 font-semibold text-white hover:opacity-90 cursor-pointer"
             style={{ backgroundColor: "var(--accent)" }}
           >
             Login to Vote
-          </Link>
+          </button>
         </div>
       )}
 
@@ -100,10 +110,10 @@ export default function BattlesPage() {
                     <Swords className="h-3 w-3" /> {b.typeLabel.replace(" Battle", "")}
                   </span>
                   <span className="inline-flex items-center gap-1 text-[var(--fg-muted)] tabular-nums">
-                    <Clock className="h-3 w-3" /> {formatUtcCountdown(b.endsAtIso)}
+                    <Clock className="h-3 w-3" /> {mounted ? formatUtcCountdown(b.endsAtIso) : "Live"}
                   </span>
                 </div>
-                <h2 className="text-sm font-bold leading-snug text-[var(--fg)] line-clamp-2">
+                <h2 className="text-sm font-bold leading-snug text-[var(--fg)] line-clamp-2 min-h-[2.45rem]">
                   {b.title}
                 </h2>
               </div>
@@ -173,7 +183,7 @@ export default function BattlesPage() {
                         onClick={() => handleVote(b.id, btn.side)}
                         disabled={Boolean(votedSide)}
                         className={cn(
-                          "inline-flex items-center justify-center gap-1 rounded-full py-1.5 text-[11px] font-semibold transition-colors cursor-pointer disabled:cursor-default truncate px-2",
+                          "inline-flex items-center justify-center gap-1 rounded-full py-1.5 px-1.5 text-[10px] font-semibold transition-colors cursor-pointer disabled:cursor-default min-w-0",
                           chosen
                             ? "bg-emerald-500/15 text-[#10B981]"
                             : votedSide

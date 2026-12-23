@@ -12,7 +12,7 @@ import {
   type PaymentGateway,
 } from "@/data/demo-data";
 
-const STORAGE_KEY = "crestrank_demo_state_v3";
+const STORAGE_KEY = "crestrank_demo_state_v5";
 
 function loadState(): DemoAppState {
   if (typeof window === "undefined") return INITIAL_DEMO_STATE;
@@ -153,7 +153,7 @@ export function useDemoStore() {
           auditLogs: [
             {
               id: `aud-${Date.now()}`,
-              actor: "admin@crestrank.com",
+              actor: "admin@degepe.com",
               action: `LISTING_${status}`,
               target: target?.displayName ?? listingId,
               details: reason || `Status updated to ${status}.`,
@@ -189,7 +189,7 @@ export function useDemoStore() {
           auditLogs: [
             {
               id: `aud-${Date.now()}`,
-              actor: "admin@crestrank.com",
+              actor: "admin@degepe.com",
               action: "AD_BANNER_UPDATED",
               target: `${target?.placement ?? "AD"} #${target?.slotIndex ?? ""}`,
               details: `Updated ad "${patch.title ?? target?.title}".`,
@@ -211,7 +211,7 @@ export function useDemoStore() {
         auditLogs: [
           {
             id: `aud-${Date.now()}`,
-            actor: "admin@crestrank.com",
+            actor: "admin@degepe.com",
             action: "GATEWAY_UPDATED",
             target: gatewayId,
             details: `Updated ${gatewayId} settings (${JSON.stringify(patch)}).`,
@@ -237,7 +237,7 @@ export function useDemoStore() {
           auditLogs: [
             {
               id: `aud-${Date.now()}`,
-              actor: "admin@crestrank.com",
+              actor: "admin@degepe.com",
               action: "PAYMENT_REFUNDED",
               target: tx.invoiceNumber,
               details: `Refunded $${(tx.amountUsdCents / 100).toFixed(2)} USD via ${tx.gateway}.`,

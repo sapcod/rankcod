@@ -13,7 +13,7 @@ export default function HowItWorksPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 space-y-8">
+    <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 space-y-8">
       <div className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight">How {BRAND.name} Works</h1>
         <p className="text-sm text-[var(--fg-muted)]">

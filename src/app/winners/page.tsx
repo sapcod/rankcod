@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Trophy, Clock, Calendar, CalendarDays, ShieldCheck } from "lucide-react";
 import { LegalPageShell } from "@/components/legal-page-shell";
+import { BattleArenaNav } from "@/components/battle-arena-nav";
 import { useDemoStore } from "@/lib/demo-store";
 import { formatUsdCents, cn } from "@/lib/utils";
 import type { ArenaKey } from "@/data/demo-data";
@@ -23,6 +24,8 @@ export default function WinnersPage() {
       subtitle="Historical and current leading promotional entries across all four independent UTC competitions. Demo preview entries are shown below until live PostgreSQL archiving is connected."
       badge="Historical Archives"
     >
+      <BattleArenaNav />
+
       <div className="grid gap-4 md:grid-cols-2">
         {ARENA_ARCHIVE.map((arena) => {
           const Icon = arena.icon;
@@ -80,11 +83,19 @@ export default function WinnersPage() {
       <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-xs space-y-2">
         <h3 className="text-sm font-bold text-[var(--fg)]">Archive Transparency Disclosure</h3>
         <p>
-          Winning positions represent the highest confirmed paid promotional bids at the close of each independent UTC period. Archive records never represent independent quality awards, reviews, or guarantees of future performance.
+          Winning positions represent the highest confirmed paid promotional bids at the close of each independent UTC period. Free <strong>People&apos;s Choice</strong> rankings, <strong>Creator Battles</strong>, and <strong>Organic Discovery</strong> (/creators) remain completely separate and unaffected by paid bids, CPC credits, or Creator Bio subscriptions.
         </p>
-        <Link href="/leaderboard" className="inline-block font-semibold text-[#2563EB] hover:underline pt-1">
-          Explore live leaderboards →
-        </Link>
+        <div className="flex flex-wrap gap-4 pt-1">
+          <Link href="/leaderboard" className="font-semibold hover:underline" style={{ color: "var(--accent)" }}>
+            Explore live leaderboards →
+          </Link>
+          <Link href="/creators" className="font-semibold hover:underline" style={{ color: "var(--accent)" }}>
+            Explore organic creators →
+          </Link>
+          <Link href="/hall-of-fame" className="font-semibold hover:underline" style={{ color: "var(--accent)" }}>
+            View Hall of Fame →
+          </Link>
+        </div>
       </section>
     </LegalPageShell>
   );

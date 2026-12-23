@@ -3,10 +3,42 @@
 import { useState } from "react";
 import { CheckCircle2, ShieldAlert } from "lucide-react";
 import { LegalPageShell } from "@/components/legal-page-shell";
+import { usePlatformStore } from "@/lib/platform-store";
+import { useLocalAuth } from "@/lib/client-auth";
 import { BRAND } from "@/config/brand";
 
 export default function ReportAbusePage() {
   const [sent, setSent] = useState(false);
+  const [targetUrl, setTargetUrl] = useState("");
+  const [reporterEmail, setReporterEmail] = useState("");
+  const [reason, setReason] = useState("Phishing or Malware");
+  const [details, setDetails] = useState("");
+  const { submitSafetyReport } = usePlatformStore();
+  const { user } = useLocalAuth();
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const cat =
+      reason.includes("Phishing")
+        ? "PHISHING"
+        : reason.includes("Impersonation")
+          ? "IMPERSONATION"
+          : reason.includes("Copyright")
+            ? "IP_VIOLATION"
+            : reason.includes("Bot")
+              ? "SPAM"
+              : reason.includes("Scam")
+                ? "SCAM"
+                : "OTHER";
+    submitSafetyReport({
+      reporterEmail: reporterEmail.trim() || user?.email || "anonymous",
+      targetType: targetUrl.includes("/bio/") ? "BIO_PAGE" : targetUrl.includes("/battle") ? "BATTLE" : "CREATOR",
+      targetLabel: targetUrl.trim() || "Reported item",
+      category: cat,
+      details: details.trim(),
+    });
+    setSent(true);
+  }
 
   return (
     <LegalPageShell
@@ -40,10 +72,7 @@ export default function ReportAbusePage() {
         </div>
       ) : (
         <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setSent(true);
-          }}
+          onSubmit={handleSubmit}
           className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4"
         >
           <div className="flex items-center gap-2 text-sm font-bold text-[var(--fg)]">
@@ -60,8 +89,10 @@ export default function ReportAbusePage() {
                 id="abuse-url"
                 name="listingUrl"
                 required
+                value={targetUrl}
+                onChange={(e) => setTargetUrl(e.target.value)}
                 className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5 text-sm text-[var(--fg)]"
-                placeholder="https://crestrank.com/listings/..."
+                placeholder="https://www.degepe.com/creator/..."
               />
             </div>
             <div>
@@ -72,6 +103,8 @@ export default function ReportAbusePage() {
                 id="abuse-email"
                 name="reporterEmail"
                 type="email"
+                value={reporterEmail}
+                onChange={(e) => setReporterEmail(e.target.value)}
                 className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5 text-sm text-[var(--fg)]"
                 placeholder="you@domain.com"
               />
@@ -85,6 +118,8 @@ export default function ReportAbusePage() {
             <select
               id="abuse-reason"
               name="reason"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5 text-sm text-[var(--fg)]"
             >
               <option>Phishing or Malware</option>
@@ -92,6 +127,7 @@ export default function ReportAbusePage() {
               <option>Copyright or Trademark Infringement</option>
               <option>Artificial Engagement / Bot Scam</option>
               <option>Illegal or Unsafe Content</option>
+              <option>Malicious Bio Link / Ad Banner</option>
               <option>Other Policy Violation</option>
             </select>
           </div>
@@ -106,6 +142,8 @@ export default function ReportAbusePage() {
               required
               minLength={15}
               rows={4}
+              value={details}
+              onChange={(e) => setDetails(e.target.value)}
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5 text-sm text-[var(--fg)]"
               placeholder="Describe the issue and include proof of ownership if reporting impersonation or trademark misuse..."
             />

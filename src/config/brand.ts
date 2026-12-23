@@ -1,11 +1,11 @@
 export const BRAND = {
-  name: process.env.NEXT_PUBLIC_APP_NAME || "CrestRank",
-  domain: process.env.NEXT_PUBLIC_APP_DOMAIN || "crestrank.com",
-  url: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+  name: process.env.NEXT_PUBLIC_APP_NAME || "Degepe",
+  domain: process.env.NEXT_PUBLIC_APP_DOMAIN || "www.degepe.com",
+  url: process.env.NEXT_PUBLIC_APP_URL || "https://www.degepe.com",
   tagline: "Global Paid Promotional Discovery & Competitive Leaderboards",
   description:
     "Promote your social media profiles, channels, startups, apps, and websites through transparent, bid-based competitive leaderboards across Daily, Weekly, Monthly, and All-Time arenas.",
-  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@crestrank.com",
+  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@degepe.com",
   operatorCountry: "India",
   baseCurrency: "USD",
   minInitialBidUsdCents: 100, // $1.00

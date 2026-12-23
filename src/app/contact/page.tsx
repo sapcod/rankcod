@@ -86,8 +86,11 @@ export default function ContactPage() {
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5 text-sm text-[var(--fg)]"
             >
               <option>Billing / Invoice / Refund</option>
-              <option>Listing Approval or Appeal</option>
-              <option>Display Banner Advertising</option>
+              <option>Creator Bio Subscriptions &amp; Plans</option>
+              <option>Featured CPC Campaigns &amp; Click Credits</option>
+              <option>Display Banner Advertising (Smart Fit)</option>
+              <option>Battle &amp; Tournament Sponsorship</option>
+              <option>Listing Approval or Trust &amp; Safety Appeal</option>
               <option>Privacy / Data Deletion Request</option>
               <option>Legal / Compliance Inquiry</option>
               <option>General Support</option>

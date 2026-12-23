@@ -994,3 +994,369 @@ model DataRetentionLog {
 
   @@map("data_retention_logs")
 }
+
+// ============================================================
+// CREATOR BATTLE ARENA & CHAMPIONSHIP SYSTEM
+// ============================================================
+
+enum BattleFormat {
+  ONE_VS_ONE
+  MULTI_CREATOR
+  KNOCKOUT_TOURNAMENT
+  ROUND_ROBIN
+  DEFEND_THE_CROWN
+  TEAM_BATTLE
+  RISING_STAR
+  WILDCARD
+}
+
+enum BattleStatus {
+  DRAFT
+  PROPOSED
+  AWAITING_CONSENT
+  MATCHMAKING_PENDING
+  SCHEDULED
+  UPCOMING
+  LIVE
+  VOTING_CLOSED
+  UNDER_REVIEW
+  RESULT_VERIFIED
+  COMPLETED
+  DRAW
+  NO_RESULT
+  DISPUTED
+  RESCHEDULED
+  CANCELLED
+  FORFEITED
+  ARCHIVED
+}
+
+enum BattleVoteStatus {
+  VALID
+  PENDING_REVIEW
+  INVALIDATED
+  RESTORED_AFTER_REVIEW
+}
+
+model BattlePreference {
+  id                  String   @id @default(uuid()) @db.Uuid
+  userId              String   @unique @map("user_id") @db.Uuid
+  optedIn             Boolean  @default(false) @map("opted_in")
+  autoMatchmaking     Boolean  @default(true) @map("auto_matchmaking")
+  allowChallenges     Boolean  @default(true) @map("allow_challenges")
+  allowNominations    Boolean  @default(true) @map("allow_nominations")
+  allowCrossPlatform  Boolean  @default(true) @map("allow_cross_platform")
+  allowInternational  Boolean  @default(true) @map("allow_international")
+  allowTournaments    Boolean  @default(true) @map("allow_tournaments")
+  paused              Boolean  @default(false) @map("paused")
+  preferredDurationHr Int      @default(24) @map("preferred_duration_hr")
+  maxSimultaneous     Int      @default(2) @map("max_simultaneous")
+  preferredCategories String[] @map("preferred_categories")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  @@map("battle_preferences")
+}
+
+model Battle {
+  id              String       @id @default(uuid()) @db.Uuid
+  slug            String       @unique
+  title           String
+  description     String?
+  format          BattleFormat @default(ONE_VS_ONE)
+  status          BattleStatus @default(UPCOMING)
+  categorySlug    String?      @map("category_slug")
+  platformSlug    String?      @map("platform_slug")
+  countryCode     String?      @map("country_code")
+  durationHours   Int          @default(24) @map("duration_hours")
+  startsAt        DateTime     @map("starts_at")
+  endsAt          DateTime     @map("ends_at")
+  winnerListingId String?      @map("winner_listing_id") @db.Uuid
+  sponsorName     String?      @map("sponsor_name")
+  sponsorUrl      String?      @map("sponsor_url")
+  createdBy       String?      @map("created_by") @db.Uuid
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+
+  participants BattleParticipant[]
+  votes        BattleVote[]
+
+  @@index([status, startsAt, endsAt])
+  @@map("battles")
+}
+
+model BattleParticipant {
+  id               String   @id @default(uuid()) @db.Uuid
+  battleId         String   @map("battle_id") @db.Uuid
+  listingId        String   @map("listing_id") @db.Uuid
+  ownerUserId      String   @map("owner_user_id") @db.Uuid
+  slotOrder        Int      @default(1) @map("slot_order")
+  consentGranted   Boolean  @default(false) @map("consent_granted")
+  validVotes       Int      @default(0) @map("valid_votes")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  battle Battle @relation(fields: [battleId], references: [id], onDelete: Cascade)
+
+  @@unique([battleId, listingId])
+  @@index([ownerUserId])
+  @@map("battle_participants")
+}
+
+model BattleVote {
+  id          String           @id @default(uuid()) @db.Uuid
+  battleId    String           @map("battle_id") @db.Uuid
+  voterUserId String           @map("voter_user_id") @db.Uuid
+  listingId   String           @map("listing_id") @db.Uuid
+  status      BattleVoteStatus @default(VALID)
+  ipHash      String?          @map("ip_hash")
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  battle Battle @relation(fields: [battleId], references: [id], onDelete: Cascade)
+
+  @@unique([battleId, voterUserId])
+  @@index([battleId, status])
+  @@map("battle_votes")
+}
+
+model BattleChallenge {
+  id                String   @id @default(uuid()) @db.Uuid
+  challengerUserId  String   @map("challenger_user_id") @db.Uuid
+  challengerListing String   @map("challenger_listing_id") @db.Uuid
+  opponentUserId    String   @map("opponent_user_id") @db.Uuid
+  opponentListing   String   @map("opponent_listing_id") @db.Uuid
+  format            BattleFormat @default(ONE_VS_ONE)
+  durationHours     Int      @default(24) @map("duration_hours")
+  proposedStartsAt  DateTime @map("proposed_starts_at")
+  status            String   @default("PENDING")
+  rejectionReason   String?  @map("rejection_reason")
+  expiresAt         DateTime @map("expires_at")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  @@index([opponentUserId, status])
+  @@map("battle_challenges")
+}
+
+model BattleNomination {
+  id               String   @id @default(uuid()) @db.Uuid
+  nominatorUserId  String   @map("nominator_user_id") @db.Uuid
+  creatorAListing  String   @map("creator_a_listing_id") @db.Uuid
+  creatorBListing  String?  @map("creator_b_listing_id") @db.Uuid
+  suggestedName    String?  @map("suggested_name")
+  supportCount     Int      @default(1) @map("support_count")
+  threshold        Int      @default(10)
+  status           String   @default("OPEN")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  @@index([status, supportCount])
+  @@map("battle_nominations")
+}
+
+model BattleTournament {
+  id              String   @id @default(uuid()) @db.Uuid
+  slug            String   @unique
+  name            String
+  description     String?
+  format          String   @default("KNOCKOUT")
+  participantLimit Int     @default(8) @map("participant_limit")
+  status          String   @default("UPCOMING")
+  startsAt        DateTime @map("starts_at")
+  endsAt          DateTime? @map("ends_at")
+  championListing String?  @map("champion_listing_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@map("battle_tournaments")
+}
+
+model BattleCrown {
+  id              String   @id @default(uuid()) @db.Uuid
+  scopeKey        String   @unique @map("scope_key")
+  holderListingId String   @map("holder_listing_id") @db.Uuid
+  defensesCount   Int      @default(0) @map("defenses_count")
+  longestStreak   Int      @default(0) @map("longest_streak")
+  heldSince       DateTime @default(now()) @map("held_since")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@map("battle_crowns")
+}
+
+// ============================================================
+// CREATOR BIO PAGES, MONTHLY SUBSCRIPTIONS, ORGANIC DISCOVERY & CPC
+// ============================================================
+
+model CreatorBioPage {
+  id            String   @id @default(uuid()) @db.Uuid
+  username      String   @unique
+  ownerUserId   String   @map("owner_user_id") @db.Uuid
+  displayName   String   @map("display_name")
+  headline      String?
+  bio           String?
+  template      String   @default("MINIMAL")
+  coverImageUrl String?  @map("cover_image_url")
+  hideBranding  Boolean  @default(false) @map("hide_branding")
+  isPublished   Boolean  @default(true) @map("is_published")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  links CreatorBioLink[]
+
+  @@index([ownerUserId])
+  @@map("creator_bio_pages")
+}
+
+model CreatorBioLink {
+  id             String   @id @default(uuid()) @db.Uuid
+  bioPageId      String   @map("bio_page_id") @db.Uuid
+  platform       String
+  label          String
+  url            String
+  displayOrder   Int      @default(0) @map("display_order")
+  isVisible      Boolean  @default(true) @map("is_visible")
+  hiddenByPlan   Boolean  @default(false) @map("hidden_by_plan")
+  clicksCount    Int      @default(0) @map("clicks_count")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  bioPage CreatorBioPage @relation(fields: [bioPageId], references: [id], onDelete: Cascade)
+
+  @@index([bioPageId, displayOrder])
+  @@map("creator_bio_links")
+}
+
+model SubscriptionPlan {
+  id                   String   @id @default(uuid()) @db.Uuid
+  code                 String   @unique
+  name                 String
+  priceMonthlyUsdCents Int      @map("price_monthly_usd_cents")
+  maxSocialAccounts    Int?     @map("max_social_accounts")
+  fairUsageCap         Int      @default(250) @map("fair_usage_cap")
+  isActive             Boolean  @default(true) @map("is_active")
+  createdAt            DateTime @default(now()) @map("created_at")
+
+  subscriptions CreatorSubscription[]
+
+  @@map("subscription_plans")
+}
+
+model CreatorSubscription {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  planId          String    @map("plan_id") @db.Uuid
+  status          String    @default("ACTIVE")
+  provider        String?
+  providerSubId   String?   @map("provider_sub_id")
+  currentPeriodStart DateTime @default(now()) @map("current_period_start")
+  currentPeriodEnd   DateTime? @map("current_period_end")
+  graceEndsAt     DateTime? @map("grace_ends_at")
+  cancelledAt     DateTime? @map("cancelled_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  plan SubscriptionPlan @relation(fields: [planId], references: [id])
+
+  @@index([userId, status])
+  @@map("creator_subscriptions")
+}
+
+model CpcPackage {
+  id            String   @id @default(uuid()) @db.Uuid
+  code          String   @unique
+  name          String
+  priceUsdCents Int      @map("price_usd_cents")
+  clickCredits  Int      @map("click_credits")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  campaigns CpcCampaign[]
+
+  @@map("cpc_packages")
+}
+
+model CpcCampaign {
+  id               String   @id @default(uuid()) @db.Uuid
+  ownerUserId      String   @map("owner_user_id") @db.Uuid
+  listingId        String   @map("listing_id") @db.Uuid
+  packageId        String   @map("package_id") @db.Uuid
+  pricePaidCents   Int      @map("price_paid_cents")
+  totalCredits     Int      @map("total_credits")
+  remainingCredits Int      @map("remaining_credits")
+  impressions      Int      @default(0)
+  validClicks      Int      @default(0) @map("valid_clicks")
+  rejectedClicks   Int      @default(0) @map("rejected_clicks")
+  status           String   @default("PENDING_REVIEW")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  package CpcPackage      @relation(fields: [packageId], references: [id])
+  clicks  CpcClickEvent[]
+  ledger  CpcCreditLedger[]
+
+  @@index([status, remainingCredits])
+  @@index([ownerUserId])
+  @@map("cpc_campaigns")
+}
+
+model CpcClickEvent {
+  id                 String   @id @default(uuid()) @db.Uuid
+  campaignId         String   @map("campaign_id") @db.Uuid
+  visitorFingerprint String   @map("visitor_fingerprint")
+  billable           Boolean  @default(false)
+  rejectionReason    String?  @map("rejection_reason")
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  campaign    CpcCampaign     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  fraudReview CpcFraudReview?
+
+  @@index([campaignId, visitorFingerprint, createdAt])
+  @@map("cpc_click_events")
+}
+
+model CpcCreditLedger {
+  id           String   @id @default(uuid()) @db.Uuid
+  campaignId   String   @map("campaign_id") @db.Uuid
+  deltaCredits Int      @map("delta_credits")
+  reason       String
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  campaign CpcCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId, createdAt])
+  @@map("cpc_credit_ledger")
+}
+
+model CpcFraudReview {
+  id            String   @id @default(uuid()) @db.Uuid
+  clickEventId  String   @unique @map("click_event_id") @db.Uuid
+  reviewerId    String?  @map("reviewer_id") @db.Uuid
+  status        String   @default("OPEN")
+  creditRestored Boolean @default(false) @map("credit_restored")
+  notes         String?
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  clickEvent CpcClickEvent @relation(fields: [clickEventId], references: [id], onDelete: Cascade)
+
+  @@map("cpc_fraud_reviews")
+}
+
+model CreatorOrganicImpression {
+  id         String   @id @default(uuid()) @db.Uuid
+  listingId  String   @map("listing_id") @db.Uuid
+  seedKey    String   @map("seed_key")
+  pageNumber Int      @map("page_number")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([listingId, createdAt])
+  @@map("creator_organic_impressions")
+}
+
+model HomepageSetting {
+  id                      String   @id @default(uuid()) @db.Uuid
+  key                     String   @unique
+  heroBgEnabled           Boolean  @default(true) @map("hero_bg_enabled")
+  showTop6Sidebar         Boolean  @default(true) @map("show_top6_sidebar")
+  showBattleTeaserSidebar Boolean  @default(true) @map("show_battle_teaser_sidebar")
+  showSidebarAds          Boolean  @default(true) @map("show_sidebar_ads")
+  maxTopCpcAds            Int      @default(2) @map("max_top_cpc_ads")
+  cpcInlineInterval       Int      @default(12) @map("cpc_inline_interval")
+  maxCpcPerPage           Int      @default(4) @map("max_cpc_per_page")
+  updatedAt               DateTime @updatedAt @map("updated_at")
+
+  @@map("homepage_settings")
+}

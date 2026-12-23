@@ -5,7 +5,7 @@ export const metadata = { title: "Live Activity" };
 
 export default function ActivityPage() {
   return (
-    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 space-y-6">
+    <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 space-y-6">
       <div className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
           <Activity className="h-7 w-7 text-[#10B981]" /> Live Activity Feed

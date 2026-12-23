@@ -3,41 +3,59 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --surface-muted: #f4f6fa;
-  --surface-tint-1: var(--accent-soft, #eef4ff);
-  --surface-tint-2: #f5f7fb;
-  --surface-tint-3: #f9fafc;
-  --fg: #0b1221;
-  --fg-muted: #64748b;
-  --border: #e6eaf2;
+  /* Very light full-site tint driven by the active admin color theme */
+  --theme-bg-light: #f5f8ff;
+  --theme-muted-light: #edf3ff;
+  --theme-border-light: #dce6f8;
+  --theme-bg-dark: #070c17;
+  --theme-surface-dark: #0d1526;
+  --theme-border-dark: #1c2b47;
 
-  /* Dynamic Global Theme Tokens (updated by Theme Manager) */
+  --bg: var(--theme-bg-light);
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-muted: var(--theme-muted-light);
+  --surface-tint-1: var(--accent-soft, #e6efff);
+  --surface-tint-2: var(--theme-muted-light);
+  --surface-tint-3: var(--theme-bg-light);
+  --fg: #0b1221;
+  --fg-secondary: #334155;
+  --fg-muted: #64748b;
+  --border: var(--theme-border-light);
+
+  /* Dynamic Global Theme Tokens (updated by Admin Theme Manager) */
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
-  --accent-soft: #eef4ff;
+  --accent-soft: #e6efff;
+  --accent-soft-dark: #122142;
 
-  --brand-navy: #0b1221;
-  --brand-blue: #2563eb;
-  --brand-violet: #7c3aed;
-  --brand-emerald: #10b981;
+  /* Semantic Status Colors (consistent across themes) */
+  --success: #059669;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --info: #0284c7;
+
+  /* Design System Geometry */
+  --radius-card: 14px;
+  --radius-input: 10px;
 }
 
 .dark {
-  --bg: #080d17;
-  --surface: #0e1525;
-  --surface-muted: #151e31;
-  --surface-tint-1: var(--accent-soft-dark, #111f3d);
-  --surface-tint-2: #0f1b33;
-  --surface-tint-3: #0e172a;
+  --bg: var(--theme-bg-dark);
+  --surface: var(--theme-surface-dark);
+  --surface-elevated: #111b30;
+  --surface-muted: color-mix(in srgb, var(--accent) 10%, var(--theme-surface-dark));
+  --surface-tint-1: var(--accent-soft-dark, #122142);
+  --surface-tint-2: color-mix(in srgb, var(--accent) 7%, var(--theme-surface-dark));
+  --surface-tint-3: var(--theme-surface-dark);
   --fg: #f8fafc;
+  --fg-secondary: #cbd5e1;
   --fg-muted: #94a3b8;
-  --border: #1e293b;
+  --border: var(--theme-border-dark);
 }
 
 html {
-  font-size: 16.5px;
+  font-size: 16px;
 }
 
 html,
@@ -45,6 +63,7 @@ body {
   background-color: var(--bg);
   color: var(--fg);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  transition: background-color 220ms ease, color 180ms ease;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -55,24 +74,59 @@ body {
   scrollbar-width: none;
 }
 
-/* Ultra-lightweight floating social icon animation (zero JS) */
-@keyframes cr-float-slow {
+/* Soft GPU-only ambient drift for full-hero colorful social icons (zero JS) */
+@keyframes cr-drift-a {
   0%, 100% {
-    transform: translateY(0px) rotate(var(--r, 0deg));
+    transform: translate3d(0px, 0px, 0) rotate(var(--r, 0deg));
   }
   50% {
-    transform: translateY(-9px) rotate(calc(var(--r, 0deg) + 2deg));
+    transform: translate3d(10px, -16px, 0) rotate(calc(var(--r, 0deg) + 6deg));
   }
 }
 
-.cr-float {
-  animation: cr-float-slow var(--d, 6s) ease-in-out infinite;
+@keyframes cr-drift-b {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0) rotate(var(--r, 0deg));
+  }
+  50% {
+    transform: translate3d(-12px, 14px, 0) rotate(calc(var(--r, 0deg) - 5deg));
+  }
+}
+
+@keyframes cr-drift-c {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0) rotate(var(--r, 0deg));
+  }
+  33% {
+    transform: translate3d(8px, -10px, 0) rotate(calc(var(--r, 0deg) + 4deg));
+  }
+  66% {
+    transform: translate3d(-9px, 8px, 0) rotate(calc(var(--r, 0deg) - 4deg));
+  }
+}
+
+.cr-drift-a {
+  animation: cr-drift-a var(--d, 22s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+  will-change: transform;
+}
+
+.cr-drift-b {
+  animation: cr-drift-b var(--d, 26s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+  will-change: transform;
+}
+
+.cr-drift-c {
+  animation: cr-drift-c var(--d, 30s) ease-in-out infinite;
   animation-delay: var(--delay, 0s);
   will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cr-float {
+  .cr-drift-a,
+  .cr-drift-b,
+  .cr-drift-c {
     animation: none;
   }
 }

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { BRAND } from "@/config/brand";
+
+const BASE = process.env.NEXT_PUBLIC_SITE_URL || "https://www.degepe.com";
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -7,9 +8,21 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/", "/admin/", "/dashboard/"],
+        disallow: [
+          "/admin",
+          "/admin/",
+          "/dashboard",
+          "/dashboard/",
+          "/staff",
+          "/brand",
+          "/agency",
+          "/advertiser",
+          "/checkout",
+          "/account/",
+          "/api/",
+        ],
       },
     ],
-    sitemap: `${BRAND.url}/sitemap.xml`,
+    sitemap: `${BASE}/sitemap.xml`,
   };
 }

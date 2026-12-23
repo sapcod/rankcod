@@ -1,61 +1,48 @@
 import type { MetadataRoute } from "next";
-import { BRAND } from "@/config/brand";
-import { INITIAL_CATEGORIES } from "@/data/catalog";
+
+const BASE = process.env.NEXT_PUBLIC_SITE_URL || "https://www.degepe.com";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const staticRoutes = [
+  const routes = [
     "",
-    "/leaderboard",
-    "/leaderboard/daily",
-    "/leaderboard/weekly",
-    "/leaderboard/monthly",
-    "/leaderboard/all-time",
-    "/categories",
-    "/platforms",
-    "/hall-of-fame",
+    "/creators",
     "/battles",
-    "/voting-policy",
-    "/battle-rules",
+    "/battles/calendar",
+    "/battles/tournaments",
+    "/battles/nominate",
+    "/battles/crown",
+    "/battles/challenge",
+    "/categories",
+    "/ecosystem",
+    "/challenges",
+    "/launchpad",
+    "/marketplace",
+    "/collaborations",
+    "/jobs",
+    "/academy",
+    "/events",
+    "/community",
+    "/awards",
+    "/compare",
+    "/ai-assistant",
     "/trending",
-    "/activity",
+    "/hall-of-fame",
     "/winners",
-    "/promote",
-    "/how-it-works",
-    "/rules",
-    "/faq",
     "/about",
     "/contact",
-    "/report-abuse",
+    "/faq",
+    "/rules",
     "/terms",
     "/privacy",
     "/cookies",
     "/refund-policy",
-    "/acceptable-use",
-    "/advertising-policy",
-    "/community-guidelines",
-    "/ip-policy",
-    "/grievance",
-    "/methodology",
-    "/disclosure",
-    "/accessibility",
-    "/security",
-    "/imprint",
-    "/supported-countries",
-    "/status",
   ];
 
-  return [
-    ...staticRoutes.map((path) => ({
-      url: `${BRAND.url}${path}`,
-      lastModified: new Date(),
-      changeFrequency: path.includes("leaderboard") ? ("hourly" as const) : ("weekly" as const),
-      priority: path === "" ? 1 : 0.7,
-    })),
-    ...INITIAL_CATEGORIES.map((c) => ({
-      url: `${BRAND.url}/categories/${c.slug}`,
-      lastModified: new Date(),
-      changeFrequency: "daily" as const,
-      priority: 0.6,
-    })),
-  ];
+  const now = new Date();
+  return routes.map((path) => ({
+    url: `${BASE}${path}`,
+    lastModified: now,
+    changeFrequency: path === "" || path === "/creators" || path === "/battles" ? "daily" : "weekly",
+    priority: path === "" ? 1.0 : 0.7,
+  }));
 }

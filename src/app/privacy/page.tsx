@@ -11,10 +11,10 @@ const PRIVACY_SECTIONS = [
     title: "1. Data We Collect",
     items: [
       "Account Data: Email address, hashed password (never stored in plaintext), display name, country code, and currency/language preference.",
-      "Public Listing Data: Public profile URL, platform, category, title, description, and optional brand logo/banner you choose to publish.",
+      "Public Listing & Media Data: Public profile URL, platform, category, title, description, optional Bio Page links, and optimized WebP profile photo/logo/banner you choose to publish. All EXIF and GPS metadata are automatically stripped during server-side image processing.",
       "Private Contact & Verification: Private contact email (never shown publicly), email verification status, and ownership confirmation records.",
-      "Billing & Transaction Metadata: Payment gateway (Stripe/PayPal), invoice ID, USD base amount, local currency charge, FX rate snapshot, tax/fee breakdown, and status. We never store raw credit card numbers on our servers.",
-      "Consent & Security Logs: Cookie consent preferences, terms acceptance records, abuse reports, IP/browser metadata for fraud prevention, and audit logs.",
+      "Billing & Transaction Metadata: Payment gateway (Razorpay, Cashfree, PayPal, or Stripe), invoice ID, USD base amount, Bio subscription tier, CPC credit balance, local currency charge, FX rate snapshot, tax/fee breakdown, and status. We never store raw credit card numbers on our servers.",
+      "Consent, Anti-Spam & Security Logs: Cookie consent preferences, terms acceptance records, abuse reports, anonymized CPC click fingerprints for fraud prevention, rate-limit counters, spam risk signals, and audit logs.",
     ],
   },
   {

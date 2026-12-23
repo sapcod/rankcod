@@ -40,16 +40,19 @@ export default function AboutPage() {
         </div>
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-2">
           <Layers className="h-5 w-5 text-amber-500" />
-          <h3 className="font-bold text-[var(--fg)]">Multi-Account Ready</h3>
-          <p className="text-xs">Creators, agencies, and brands can manage and promote multiple social profiles, channels, stores, and SaaS websites from one unified Client Panel.</p>
+          <h3 className="font-bold text-[var(--fg)]">Multi-Account Hub &amp; Fair Discovery</h3>
+          <p className="text-xs">Manage multiple social profiles, free public profiles (<code>/creator/[username]</code>), unified Bio Pages (<code>/bio/[username]</code>), CPC campaigns, and sharp-optimized images from one dashboard — while keeping Organic Discovery (<code>/creators</code>) and Battles 100% free and fair.</p>
         </div>
       </div>
 
       <div className="flex flex-wrap gap-3 pt-2">
-        <Link href="/dashboard" className="rounded-full bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white">
-          Open Client Panel
+        <Link href="/dashboard/plans" className="rounded-xl px-5 py-2.5 text-xs font-semibold text-white" style={{ backgroundColor: "var(--accent)" }}>
+          Plans &amp; Promotions Center
         </Link>
-        <Link href="/rules" className="rounded-full border border-[var(--border)] px-5 py-2.5 text-xs font-semibold text-[var(--fg)]">
+        <Link href="/creators" className="rounded-xl border border-[var(--border)] px-5 py-2.5 text-xs font-semibold text-[var(--fg)]">
+          Explore Organic Creators
+        </Link>
+        <Link href="/rules" className="rounded-xl border border-[var(--border)] px-5 py-2.5 text-xs font-semibold text-[var(--fg)]">
           Read Competition Rules
         </Link>
       </div>

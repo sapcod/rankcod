@@ -58,7 +58,17 @@ const SECTIONS = [
   },
   {
     title: "7. Sponsored Placement Disclosure",
-    body: "All leaderboard rows and display banner ads are clearly labeled as Sponsored or paid promotional placements. Paid rank indicates promotional bid amount only — never independent verification of quality, safety, profitability, or endorsement.",
+    body: "All leaderboard rows, Featured · Paid Promotion (CPC) cards, and display banner ads are clearly labeled as Sponsored or paid promotional placements. Paid rank indicates promotional bid amount only — never independent verification of quality, safety, profitability, or endorsement.",
+  },
+  {
+    title: "8. Free Organic Discovery, Bio Pages & Media Upload Safety",
+    items: [
+      "Organic Discovery (/creators) uses deterministic seeded randomization with zero influence from paid bids, CPC campaigns, or monthly Creator Bio subscriptions.",
+      "People's Choice voting and Creator Battles are 100% free (login & email verification required; no self-voting, no purchased votes, no cash prizes).",
+      "Monthly Creator Bio subscriptions ($0 / $1 / $3 / $10) unlock multi-account linking, templates, and analytics only. Downgraded accounts preserve excess links safely hidden rather than deleting them.",
+      "Image uploads accept safe raster formats only (JPEG, PNG, WebP, AVIF). Max 5 MB for avatars/logos and 10 MB for covers/banners. SVG uploads with executable script risk are blocked; EXIF/GPS metadata is automatically stripped during WebP optimization.",
+      "Layered anti-spam rate limits, disposable-email checks, domain blocklists, and proportionate spam risk scoring protect the platform. Automated risk scores never impose opaque permanent bans without human review.",
+    ],
   },
 ];
 

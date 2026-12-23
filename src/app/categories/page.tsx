@@ -1,61 +1,108 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { Layers, ShieldCheck, ArrowUpRight } from "lucide-react";
+import { ShieldCheck, ArrowUpRight, ExternalLink, Link2, Search } from "lucide-react";
 import { INITIAL_CATEGORIES } from "@/data/catalog";
 import { useDemoStore } from "@/lib/demo-store";
-import { formatUsdCents, cn } from "@/lib/utils";
+import { usePlatformStore } from "@/lib/platform-store";
+import { CategoryIcon } from "@/components/category-icon";
+import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
+import { AVATAR_DISPLAY_SIZES } from "@/services/media";
+import { formatUsdCents } from "@/lib/utils";
 
 export default function CategoriesPage() {
   const { state } = useDemoStore();
+  const { platform } = usePlatformStore();
+  const [search, setSearch] = useState("");
+
+  const q = search.trim().toLowerCase();
+  const filteredCategories = INITIAL_CATEGORIES.filter((cat) =>
+    q ? `${cat.name} ${cat.group} ${cat.description}`.toLowerCase().includes(q) : true
+  );
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl text-[var(--fg)]">
-            All Categories
+    <div className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6 space-y-7">
+      {/* Compact Transparent Hero */}
+      <section className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between py-2">
+        <div className="space-y-1.5 max-w-2xl">
+          <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--accent)" }}>
+            {INITIAL_CATEGORIES.length} Active Categories
+          </p>
+          <h1 className="text-[clamp(1.65rem,3vw,2.35rem)] font-bold tracking-tight text-[var(--fg)] leading-tight">
+            Explore Your Interests. Discover Incredible Creators.
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-[var(--fg-muted)]">
-            Explore all 36 independent categories with top listings shown directly underneath each category.
+          <p className="text-xs sm:text-sm text-[var(--fg-muted)]">
+            Discover creators, brands and communities across your favourite categories.
           </p>
         </div>
-        <Link
-          href="/promote"
-          className="inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-semibold text-white whitespace-nowrap hover:opacity-90"
-          style={{ backgroundColor: "var(--accent)" }}
-        >
-          List Your Profile <ArrowUpRight className="h-3.5 w-3.5" />
-        </Link>
-      </div>
+
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+          <div className="relative w-full sm:w-56">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--fg-muted)]" />
+            <label htmlFor="cat-search" className="sr-only">
+              Search categories
+            </label>
+            <input
+              id="cat-search"
+              name="categorySearch"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search categories..."
+              className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] pl-9 pr-3 text-xs text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
+            />
+          </div>
+          <Link
+            href="/creators"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-semibold text-[var(--fg)] hover:bg-[var(--surface-muted)] whitespace-nowrap"
+          >
+            Explore Creators
+          </Link>
+          <Link
+            href="/promote"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold text-white whitespace-nowrap hover:opacity-90"
+            style={{ backgroundColor: "var(--accent)" }}
+          >
+            List Profile <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      </section>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {INITIAL_CATEGORIES.map((cat) => {
-          const catListings = [...state.listings]
-            .filter(
-              (l) =>
-                (l.status === "ACTIVE" || l.status === "APPROVED") &&
-                l.categorySlug === cat.slug
-            )
+        {filteredCategories.map((cat) => {
+          const allCatListings = state.listings.filter((l) => {
+            if (l.status !== "ACTIVE" && l.status !== "APPROVED") return false;
+            const p = l.platform.toLowerCase();
+            const key = cat.slug === "x-twitter" ? "twitter" : cat.slug.split("-")[0];
+            return (
+              l.categorySlug === cat.slug ||
+              l.platformSlug === cat.slug ||
+              (cat.slug === "x-twitter" ? p === "x" || p.includes("twitter") : p.includes(key))
+            );
+          });
+          const catListings = [...allCatListings]
             .sort((a, b) => b.bids.ALL_TIME - a.bids.ALL_TIME)
             .slice(0, 3);
+          const iconName = platform.categoryIconOverrides[cat.slug] ?? cat.icon;
 
           return (
             <div
               key={cat.slug}
               className="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4 hover:border-[var(--accent)]/50 transition-colors"
             >
-              <Link href={`/categories/${cat.slug}`} className="group flex items-start gap-3">
-                <div
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                  style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
-                >
-                  <Layers className="h-5 w-5" />
+              <Link href={`/categories/${cat.slug}`} className="group flex items-start gap-3 min-h-[4.5rem]">
+                <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--surface-muted)] transition-transform group-hover:scale-105">
+                  <CategoryIcon name={iconName} slug={cat.slug} className="h-6 w-6" />
                 </div>
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold" style={{ color: "var(--accent)" }}>
-                    {cat.group}
-                  </p>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] font-semibold" style={{ color: "var(--accent)" }}>
+                      {cat.group}
+                    </p>
+                    <span className="rounded-md bg-[var(--surface-muted)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--fg-muted)] tabular-nums">
+                      {allCatListings.length}
+                    </span>
+                  </div>
                   <h2 className="text-base font-bold text-[var(--fg)] group-hover:underline">
                     {cat.name}
                   </h2>
@@ -65,40 +112,83 @@ export default function CategoriesPage() {
                 </div>
               </Link>
 
-              {/* Up to 3 Listings Under Each Category */}
-              <div className="space-y-2 border-t border-[var(--border)] pt-3">
+              {/* Up to 3 Top Creators Under Each Category */}
+              <div className="flex-1 space-y-2 border-t border-[var(--border)] pt-3">
                 {catListings.length > 0 ? (
-                  catListings.map((item, idx) => (
-                    <Link
-                      key={item.id}
-                      href={`/checkout?listing=${item.id}&arena=all-time&bid=${Math.floor(item.bids.ALL_TIME / 100) + 1}`}
-                      className="flex items-center justify-between gap-2 rounded-xl bg-[var(--surface-muted)]/60 px-3 py-2 text-xs hover:bg-[var(--surface-muted)] transition-colors"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span
-                          className="font-bold tabular-nums w-4 shrink-0"
-                          style={{ color: idx === 0 ? "var(--accent)" : "var(--fg-muted)" }}
+                  catListings.map((item, idx) => {
+                    const hasBio = Boolean(platform.bioPages[item.slug]?.published);
+                    const media = platform.creatorMedia[item.slug];
+                    return (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between gap-2 rounded-xl bg-[var(--surface-muted)]/60 px-2.5 py-2 text-xs hover:bg-[var(--surface-muted)] transition-colors"
+                      >
+                        <Link
+                          href={`/creator/${item.slug}`}
+                          className="flex items-center gap-2 min-w-0 flex-1"
                         >
-                          #{idx + 1}
-                        </span>
-                        <div
-                          className={cn(
-                            "flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-gradient-to-br text-[9px] font-bold text-white",
-                            item.accentColor
+                          <span
+                            className="font-bold tabular-nums w-4 shrink-0 text-[11px]"
+                            style={{ color: idx === 0 ? "var(--accent)" : "var(--fg-muted)" }}
+                          >
+                            #{idx + 1}
+                          </span>
+                          <div className="relative shrink-0">
+                            <CreatorAvatar
+                              name={item.displayName}
+                              initials={item.initials}
+                              src={media?.src}
+                              imageType={media?.imageType ?? "INITIALS"}
+                              accentGradient={item.accentColor}
+                              sizePx={AVATAR_DISPLAY_SIZES.category - 10}
+                              roundedClass="rounded-full"
+                              cropZoom={media?.cropZoom}
+                              cropX={media?.cropX}
+                              cropY={media?.cropY}
+                              rotation={media?.rotation}
+                            />
+                            <span className="absolute -bottom-0.5 -right-0.5 ring-1 ring-[var(--surface)] rounded-sm">
+                              <PlatformIcon platform={item.platform} sizePx={11} />
+                            </span>
+                          </div>
+                          <span className="truncate font-semibold text-[var(--fg)] hover:underline">
+                            {item.displayName}
+                          </span>
+                          {item.isVerified && (
+                            <ShieldCheck className="h-3 w-3 shrink-0 text-[#10B981]" />
                           )}
-                        >
-                          {item.initials}
+                        </Link>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <span
+                            className="font-bold tabular-nums text-[11px]"
+                            style={{ color: "var(--accent)" }}
+                          >
+                            {formatUsdCents(item.bids.ALL_TIME, { compact: true })}
+                          </span>
+                          {hasBio && (
+                            <Link
+                              href={`/bio/${item.slug}`}
+                              title={`View ${item.displayName} Bio Page`}
+                              className="rounded-md p-1 text-[var(--fg-muted)] hover:bg-[var(--surface)] hover:text-[var(--fg)]"
+                            >
+                              <Link2 className="h-3 w-3" />
+                            </Link>
+                          )}
+                          <a
+                            href={item.publicUrl}
+                            target="_blank"
+                            rel="noopener noreferrer sponsored"
+                            title={`Open ${item.platform} profile`}
+                            aria-label={`Open ${item.displayName} on ${item.platform}`}
+                            className="rounded-md p-1 text-[var(--fg-muted)] hover:bg-[var(--surface)] hover:text-[var(--fg)]"
+                          >
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
                         </div>
-                        <span className="truncate font-semibold text-[var(--fg)]">
-                          {item.displayName}
-                        </span>
-                        {item.isVerified && <ShieldCheck className="h-3 w-3 shrink-0 text-[#10B981]" />}
                       </div>
-                      <span className="font-bold tabular-nums shrink-0" style={{ color: "var(--accent)" }}>
-                        {formatUsdCents(item.bids.ALL_TIME, { compact: true })}
-                      </span>
-                    </Link>
-                  ))
+                    );
+                  })
                 ) : (
                   <div className="flex items-center justify-between rounded-xl border border-dashed border-[var(--border)] px-3 py-2 text-xs">
                     <span className="text-[var(--fg-muted)]">No listings yet</span>
@@ -113,13 +203,19 @@ export default function CategoriesPage() {
                 )}
               </div>
 
-              <div className="flex justify-end">
+              <div className="flex items-center justify-between">
+                <Link
+                  href={`/creators?category=${cat.slug}`}
+                  className="text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
+                >
+                  Organic view
+                </Link>
                 <Link
                   href={`/categories/${cat.slug}`}
                   className="text-xs font-semibold hover:underline"
                   style={{ color: "var(--accent)" }}
                 >
-                  View all in {cat.name} →
+                  Explore →
                 </Link>
               </div>
             </div>

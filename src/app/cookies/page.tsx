@@ -26,6 +26,18 @@ const COOKIE_ROWS = [
     duration: "12 months / until updated",
   },
   {
+    name: "crestrank_visitor_id",
+    category: "Essential / Fraud Prevention",
+    purpose: "Session-scoped identifier used solely to prevent duplicate CPC clicks and repeat spam actions. Never sold or used for cross-site tracking.",
+    duration: "Current browser session",
+  },
+  {
+    name: "crestrank_platform_v1",
+    category: "Essential / Functional",
+    purpose: "Preserves local theme, layout, Bio Page preview, and media framing preferences in preview mode.",
+    duration: "Persistent (local storage)",
+  },
+  {
     name: "analytics_opt_in",
     category: "Analytics (Optional)",
     purpose: "Helps measure aggregate traffic, page speed, and leaderboard usage. Off by default.",

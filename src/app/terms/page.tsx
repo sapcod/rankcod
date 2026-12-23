@@ -24,12 +24,12 @@ const TERMS_SECTIONS = [
     body: "You represent and warrant that you own or hold valid permission to promote every URL, logo, brand name, and description you submit. You grant us a non-exclusive, worldwide, royalty-free license to display your submitted public listing content on our leaderboards, category pages, archives, and promotional feeds while your listing remains active.",
   },
   {
-    title: "5. Payments, FX Quotes & Taxes",
-    body: "All authoritative bid balances are denominated in USD integer cents. Payments are processed by eligible third-party providers (such as Stripe or PayPal). When paying in a local currency, the displayed FX snapshot, processing fees, and applicable taxes (including GST where required) are shown before checkout. Cross-border payments are subject to applicable RBI/FEMA and provider compliance requirements.",
+    title: "5. Payments, Subscriptions, CPC Credits, FX Quotes & Taxes",
+    body: "All authoritative bid balances, Creator Bio subscriptions ($0 Free, $1 Starter, $3 Pro, $10 Unlimited/fair-usage), and Featured Creator CPC packs are denominated in USD integer cents and managed in the authenticated Plans & Promotions Center (/dashboard/plans). Payments are processed by eligible third-party providers (Razorpay, Cashfree, PayPal, or Stripe). Displayed FX snapshots, fees, and applicable taxes (including GST where required) are shown before checkout. Cross-border payments are subject to applicable RBI/FEMA and provider compliance requirements.",
   },
   {
-    title: "6. Moderation, Suspension & Termination",
-    body: "We reserve the right to reject, remove, or suspend any listing or account that violates our Rules, presents phishing/malware risks, infringes intellectual property, or engages in payment fraud or chargeback abuse. Every status change is logged with an audit trail.",
+    title: "6. Media Uploads, Moderation, Anti-Spam & Suspension",
+    body: "All uploaded images (JPEG, PNG, WebP, AVIF) are automatically validated, stripped of EXIF/GPS metadata, resized, and converted to WebP; SVG scripts are blocked. We enforce layered anti-spam rate limits, domain blocklists, duplicate checks, and spam risk scoring. We reserve the right to reject, remove, or suspend any listing, Bio Page, ad banner, or account violating our Rules or engaging in click/vote fraud. Every status change is audited.",
   },
   {
     title: "7. Disclaimers & Limitation of Liability",

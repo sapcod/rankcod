@@ -1,0 +1,18 @@
+{
+  "name": "Degepe — Global Creator Growth Ecosystem",
+  "short_name": "Degepe",
+  "description": "Your Talent. Your Journey. Your Rise. Discover creators, vote free, compete in battles, and grow globally.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1221",
+  "theme_color": "#2563eb",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/degepe-logo.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

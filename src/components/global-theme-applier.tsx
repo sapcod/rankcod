@@ -10,6 +10,11 @@ export interface StoredThemeConfig {
   autoRotateDaily: boolean;
 }
 
+/**
+ * Applies centralized theme CSS variables across the entire project,
+ * including a very light, subtle background tint of the chosen color
+ * in both light and dark modes.
+ */
 export function applyThemeCssVars(themeId: string) {
   const preset = getThemePresetById(themeId);
   const root = document.documentElement;
@@ -17,6 +22,16 @@ export function applyThemeCssVars(themeId: string) {
   root.style.setProperty("--accent-hover", preset.hover);
   root.style.setProperty("--accent-soft", preset.softLight);
   root.style.setProperty("--accent-soft-dark", preset.softDark);
+
+  // Very light full-site tint tokens (light mode)
+  root.style.setProperty("--theme-bg-light", preset.pageBgLight);
+  root.style.setProperty("--theme-muted-light", preset.surfaceMutedLight);
+  root.style.setProperty("--theme-border-light", preset.borderLight);
+
+  // Subtle full-site tint tokens (dark mode)
+  root.style.setProperty("--theme-bg-dark", preset.pageBgDark);
+  root.style.setProperty("--theme-surface-dark", preset.surfaceDark);
+  root.style.setProperty("--theme-border-dark", preset.borderDark);
 }
 
 export function GlobalThemeApplier() {

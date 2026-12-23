@@ -38,6 +38,14 @@ const REFUND_SECTIONS = [
     title: "5. Currency & Exchange Rate Differences",
     body: "All authoritative ledger refunds are calculated in USD integer cents. If you paid in a local currency (e.g., INR, EUR, GBP), your bank or payment provider converts the refunded USD amount at its prevailing exchange rate.",
   },
+  {
+    title: "6. Creator Bio Subscriptions & CPC Click Credits",
+    items: [
+      "Monthly Creator Bio subscriptions ($1 Starter, $3 Pro, $10 Unlimited) can be cancelled or downgraded anytime from /dashboard/plans. On downgrade, excess connected social links are safely preserved and hidden rather than deleted.",
+      "CPC click credits are consumed only by server-verified valid clicks. If Trust & Safety invalidates a billed click as fraudulent or automated, that click credit is automatically restored to the campaign (reactivating an exhausted campaign if applicable).",
+      "Display banner and battle sponsorships that are rejected prior to going live qualify for a full refund or placement credit.",
+    ],
+  },
 ];
 
 export default function RefundPolicyPage() {
