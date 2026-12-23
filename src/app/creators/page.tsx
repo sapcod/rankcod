@@ -27,6 +27,7 @@ import { usePlatformStore } from "@/lib/platform-store";
 import { useLocalAuth } from "@/lib/client-auth";
 import { useAuthModal } from "@/components/auth-modal";
 import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
+import { HeroFloatingIcons } from "@/components/hero-floating-icons";
 import { ShareButton } from "@/components/share-modal";
 import { AVATAR_DISPLAY_SIZES } from "@/services/media";
 import {
@@ -195,8 +196,10 @@ function CreatorsDiscoveryInner() {
         </div>
       )}
 
-      {/* Transparent Full-Width Organic Discovery Hero (Zero Card/Border/Gradient Box) */}
-      <section className="w-full py-6 sm:py-9 text-center space-y-4">
+      {/* Transparent Full-Width Organic Discovery Hero with Animated Social Icons */}
+      <section className="relative w-full overflow-hidden py-8 sm:py-11 text-center">
+        <HeroFloatingIcons density="HIGH" opacityPercent={24} />
+        <div className="relative z-10 space-y-4">
         <div
           className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold"
           style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
@@ -233,6 +236,7 @@ function CreatorsDiscoveryInner() {
           >
             Discover Creators
           </a>
+        </div>
         </div>
       </section>
 

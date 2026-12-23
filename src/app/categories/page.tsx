@@ -8,6 +8,7 @@ import { useDemoStore } from "@/lib/demo-store";
 import { usePlatformStore } from "@/lib/platform-store";
 import { CategoryIcon } from "@/components/category-icon";
 import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
+import { HeroFloatingIcons } from "@/components/hero-floating-icons";
 import { AVATAR_DISPLAY_SIZES } from "@/services/media";
 import { formatUsdCents } from "@/lib/utils";
 
@@ -23,48 +24,52 @@ export default function CategoriesPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6 space-y-7">
-      {/* Compact Transparent Hero */}
-      <section className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between py-2">
-        <div className="space-y-1.5 max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--accent)" }}>
-            {INITIAL_CATEGORIES.length} Active Categories
-          </p>
-          <h1 className="text-[clamp(1.65rem,3vw,2.35rem)] font-bold tracking-tight text-[var(--fg)] leading-tight">
+      {/* Centered Transparent Hero with Animated Social Icons */}
+      <section className="relative w-full overflow-hidden py-8 sm:py-11 text-center">
+        <HeroFloatingIcons density="HIGH" opacityPercent={24} />
+        <div className="relative z-10 space-y-4">
+          <span
+            className="inline-flex items-center rounded-full px-3.5 py-1 text-xs font-bold"
+            style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
+          >
+            {INITIAL_CATEGORIES.length} Active Social Platforms &amp; Categories
+          </span>
+          <h1 className="text-[clamp(1.85rem,3.6vw,2.65rem)] font-extrabold tracking-tight text-[var(--fg)] leading-tight">
             Explore Your Interests. Discover Incredible Creators.
           </h1>
-          <p className="text-xs sm:text-sm text-[var(--fg-muted)]">
-            Discover creators, brands and communities across your favourite categories.
+          <p className="mx-auto max-w-2xl text-xs sm:text-sm text-[var(--fg-muted)]">
+            Discover creators, brands and communities across your favourite social media platforms.
           </p>
-        </div>
 
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
-          <div className="relative w-full sm:w-56">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--fg-muted)]" />
-            <label htmlFor="cat-search" className="sr-only">
-              Search categories
-            </label>
-            <input
-              id="cat-search"
-              name="categorySearch"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search categories..."
-              className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] pl-9 pr-3 text-xs text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
-            />
+          <div className="mx-auto flex max-w-xl flex-wrap sm:flex-nowrap items-center justify-center gap-2 pt-1">
+            <div className="relative w-full sm:flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--fg-muted)]" />
+              <label htmlFor="cat-search" className="sr-only">
+                Search categories
+              </label>
+              <input
+                id="cat-search"
+                name="categorySearch"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search YouTube, Instagram, TikTok..."
+                className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] pl-9 pr-3 text-xs font-medium text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none"
+              />
+            </div>
+            <Link
+              href="/creators"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] whitespace-nowrap"
+            >
+              Explore Creators
+            </Link>
+            <Link
+              href="/promote"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white whitespace-nowrap hover:opacity-90"
+              style={{ backgroundColor: "var(--accent)" }}
+            >
+              List Profile <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
-          <Link
-            href="/creators"
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-semibold text-[var(--fg)] hover:bg-[var(--surface-muted)] whitespace-nowrap"
-          >
-            Explore Creators
-          </Link>
-          <Link
-            href="/promote"
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold text-white whitespace-nowrap hover:opacity-90"
-            style={{ backgroundColor: "var(--accent)" }}
-          >
-            List Profile <ArrowUpRight className="h-3.5 w-3.5" />
-          </Link>
         </div>
       </section>
 

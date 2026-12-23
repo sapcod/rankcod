@@ -11,7 +11,6 @@ import {
   LogOut,
   Menu,
   X,
-  Home,
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -59,6 +58,21 @@ const NAV_ITEMS = [
     href: "/categories",
     match: (p: string) => p.startsWith("/categories"),
   },
+  {
+    label: "Brands",
+    href: "/brands",
+    match: (p: string) => p.startsWith("/brands"),
+  },
+  {
+    label: "Agencies",
+    href: "/agencies",
+    match: (p: string) => p.startsWith("/agencies"),
+  },
+  {
+    label: "Advertise",
+    href: "/advertise",
+    match: (p: string) => p.startsWith("/advertise"),
+  },
 ];
 
 export function SiteHeader() {
@@ -90,7 +104,13 @@ export function SiteHeader() {
   const showCategoryStrip =
     pathname === "/" ||
     pathname.startsWith("/leaderboard") ||
-    pathname.startsWith("/categories");
+    pathname.startsWith("/categories") ||
+    pathname.startsWith("/creators") ||
+    pathname.startsWith("/battles") ||
+    pathname.startsWith("/brands") ||
+    pathname.startsWith("/agencies") ||
+    pathname.startsWith("/advertise") ||
+    pathname.startsWith("/promote");
 
   function handleLogout() {
     logout();
@@ -124,13 +144,12 @@ export function SiteHeader() {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[15px] font-bold transition-colors whitespace-nowrap",
+                    "inline-flex items-center rounded-xl px-2.5 lg:px-3 py-2 text-[14px] font-bold transition-colors whitespace-nowrap",
                     active
                       ? "bg-[var(--surface-muted)] text-[var(--fg)]"
                       : "text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--surface-muted)]"
                   )}
                 >
-                  {item.href === "/" && <Home className="h-3.5 w-3.5" />}
                   <span>{item.label}</span>
                 </Link>
               );
@@ -255,7 +274,6 @@ export function SiteHeader() {
                       active ? { backgroundColor: "var(--accent)" } : undefined
                     }
                   >
-                    {item.href === "/" && <Home className="h-4 w-4" />}
                     <span>{item.label}</span>
                   </Link>
                 );
@@ -341,7 +359,7 @@ export function SiteHeader() {
                   className="h-3.5 w-3.5"
                   style={{ color: "var(--accent)" }}
                 />
-                Explore
+                More
                 <ChevronRight className="h-3.5 w-3.5 text-[var(--fg-muted)]" />
               </Link>
             </div>

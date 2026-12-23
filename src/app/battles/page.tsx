@@ -8,6 +8,7 @@ import { useEngagementStore } from "@/lib/engagement-store";
 import { useLocalAuth } from "@/lib/client-auth";
 import { useAuthModal } from "@/components/auth-modal";
 import { BattleArenaNav } from "@/components/battle-arena-nav";
+import { HeroFloatingIcons } from "@/components/hero-floating-icons";
 import { formatUtcCountdown, cn } from "@/lib/utils";
 
 export default function BattlesPage() {
@@ -43,30 +44,39 @@ export default function BattlesPage() {
         </div>
       )}
 
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1.5">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
+      {/* Centered Transparent Hero with Animated Social Icons */}
+      <section className="relative w-full overflow-hidden py-8 sm:py-10 text-center">
+        <HeroFloatingIcons density="HIGH" opacityPercent={24} />
+        <div className="relative z-10 space-y-3">
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold"
+            style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to Leaderboard
-          </Link>
-          <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl text-[var(--fg)]">
+            <Swords className="h-3.5 w-3.5" /> Free Community Voting Arena
+          </span>
+          <h1 className="text-[clamp(1.85rem,3.8vw,2.75rem)] font-extrabold tracking-tight text-[var(--fg)] leading-tight">
             Creator Battles
           </h1>
-          <p className="text-sm text-[var(--fg-muted)]">
-            {engagement.battles.length} live free matchups · Login required · 1 free vote per battle.
+          <p className="mx-auto max-w-xl text-xs sm:text-sm text-[var(--fg-muted)]">
+            {engagement.battles.length} live free matchups · Login required · 1 free vote per battle. Zero paid advantage.
           </p>
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <Link
+              href="/battles/challenge"
+              className="inline-flex h-10 items-center rounded-xl px-5 text-xs font-bold text-white hover:opacity-90"
+              style={{ backgroundColor: "var(--accent)" }}
+            >
+              Challenge a Creator
+            </Link>
+            <Link
+              href="/battle-rules"
+              className="inline-flex h-10 items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]"
+            >
+              Battle Rules →
+            </Link>
+          </div>
         </div>
-
-        <Link
-          href="/battle-rules"
-          className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold text-[var(--fg)] hover:bg-[var(--surface-muted)] whitespace-nowrap"
-        >
-          Battle Rules →
-        </Link>
-      </div>
+      </section>
 
       <BattleArenaNav />
 
