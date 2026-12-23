@@ -21,7 +21,7 @@ export const ROLE_META: Record<
   SUPER_ADMIN: {
     label: "Super Admin",
     shortLabel: "Super Admin",
-    dashboardHref: "/admin",
+    dashboardHref: "/admin/ecosystem",
     description: "Full platform control, branding, feature flags, revenue & security.",
     badgeClass: "bg-purple-500/15 text-purple-600 dark:text-purple-300",
   },

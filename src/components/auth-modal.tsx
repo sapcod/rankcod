@@ -26,7 +26,9 @@ import {
   DEMO_ACCOUNTS,
   loginWithDemoCredentials,
   registerLocalDemoAccount,
+  type DemoRole,
 } from "@/lib/client-auth";
+import { ROLE_META } from "@/services/ecosystem";
 import { isDisposableEmail } from "@/services/trust-safety";
 import { cn } from "@/lib/utils";
 
@@ -97,14 +99,30 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
     };
   }, [open, closeAuthModal]);
 
-  function finishRedirect(role: string) {
+  function finishRedirect(role: DemoRole) {
     closeAuthModal();
-    if (returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//")) {
+    const roleHome = ROLE_META[role]?.dashboardHref ?? "/dashboard";
+    const isProtectedPanelReturn =
+      !returnTo ||
+      returnTo.startsWith("/admin") ||
+      returnTo.startsWith("/dashboard") ||
+      returnTo.startsWith("/staff") ||
+      returnTo.startsWith("/brand") ||
+      returnTo.startsWith("/agency") ||
+      returnTo.startsWith("/advertiser") ||
+      returnTo.startsWith("/login") ||
+      returnTo.startsWith("/register");
+
+    if (
+      !isProtectedPanelReturn &&
+      returnTo &&
+      returnTo.startsWith("/") &&
+      !returnTo.startsWith("//")
+    ) {
       router.push(returnTo);
       return;
     }
-    if (role === "ADMIN") router.push("/admin");
-    else router.push("/dashboard");
+    router.push(roleHome);
   }
 
   function handleLoginSubmit(e: React.FormEvent) {
@@ -166,7 +184,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
             onClick={(e) => e.stopPropagation()}
             className={cn(
               "relative w-full max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7 shadow-2xl transition-all",
-              mode === "register" ? "sm:max-w-[520px]" : "sm:max-w-[460px]"
+              mode === "register" ? "sm:max-w-[520px]" : "sm:max-w-[500px]"
             )}
           >
             <button
@@ -348,7 +366,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                             setError(null);
                           }}
                           className={cn(
-                            "rounded-lg border px-2 py-1.5 text-[11px] font-bold transition-colors cursor-pointer truncate",
+                            "rounded-lg border px-1.5 py-1.5 text-[10.5px] font-bold transition-colors cursor-pointer whitespace-nowrap",
                             selected
                               ? "border-transparent text-white shadow-xs"
                               : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--accent)]"

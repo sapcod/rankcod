@@ -95,7 +95,11 @@ export function SiteHeader() {
   function handleLogout() {
     logout();
     setMobileMenuOpen(false);
-    router.push("/");
+    if (typeof window !== "undefined") {
+      window.location.assign("/");
+    } else {
+      router.push("/");
+    }
   }
 
   return (
@@ -153,7 +157,7 @@ export function SiteHeader() {
                 >
                   {(() => {
                     const mediaSlug =
-                      user.role === "ADMIN"
+                      user.role === "ADMIN" || user.role === "SUPER_ADMIN"
                         ? "admin-profile"
                         : user.role === "CREATOR"
                           ? "creator-demo"

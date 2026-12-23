@@ -63,7 +63,7 @@ type DashTab =
 
 export default function DashboardPage() {
   return (
-    <AuthGuard allowedRoles={["ADMIN", "CREATOR", "USER"]}>
+    <AuthGuard allowedRoles={["SUPER_ADMIN", "ADMIN", "STAFF", "CREATOR", "USER", "BRAND", "AGENCY", "ADVERTISER"]}>
       <Suspense
         fallback={
           <div className="mx-auto max-w-[1200px] px-4 py-12 text-sm text-[var(--fg-muted)]">
@@ -109,7 +109,7 @@ function DashboardContent() {
   const sub = getSubscription(ownerEmail);
   const plan = getPlanByTier(sub.tier);
   const profileSlug =
-    user?.role === "ADMIN"
+    user?.role === "ADMIN" || user?.role === "SUPER_ADMIN"
       ? "admin-profile"
       : user?.role === "CREATOR"
         ? "creator-demo"
@@ -160,7 +160,7 @@ function DashboardContent() {
   const myCampaigns = useMemo(
     () =>
       platform.cpcCampaigns.filter(
-        (c) => user?.role === "ADMIN" || c.ownerEmail === ownerEmail
+        (c) => user?.role === "ADMIN" || user?.role === "SUPER_ADMIN" || c.ownerEmail === ownerEmail
       ),
     [platform.cpcCampaigns, ownerEmail, user?.role]
   );
@@ -343,7 +343,7 @@ function DashboardContent() {
                   {user?.displayName ?? "Creator"}
                 </p>
                 <p className="truncate text-[11px] font-semibold" style={{ color: "var(--accent)" }}>
-                  {plan.name}
+                  {user?.role === "USER" ? "Fan Member" : plan.name}
                 </p>
               </div>
             </div>
@@ -438,7 +438,7 @@ function DashboardContent() {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--accent)" }}>
-                Creator Dashboard
+                {user?.role === "USER" ? "Fan & Community Dashboard" : "Creator Dashboard"}
               </p>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--fg)]">
                 {tab === "overview"

@@ -15,6 +15,7 @@ import {
 import { AuthGuard } from "@/components/auth-guard";
 import { ImageUploadWidget } from "@/components/image-upload-widget";
 import { useLocalAuth } from "@/lib/client-auth";
+import { ROLE_META } from "@/services/ecosystem";
 
 export default function AccountProfilePage() {
   return (
@@ -27,7 +28,7 @@ export default function AccountProfilePage() {
 function ProfileContent() {
   const { user } = useLocalAuth();
   const profileSlug =
-    user?.role === "ADMIN"
+    user?.role === "ADMIN" || user?.role === "SUPER_ADMIN"
       ? "admin-profile"
       : user?.role === "CREATOR"
         ? "creator-demo"
@@ -45,7 +46,7 @@ function ProfileContent() {
   const [showPw, setShowPw] = useState(false);
   const [pwStatus, setPwStatus] = useState<{ ok: boolean; msg: string } | null>(null);
 
-  const backHref = user?.role === "ADMIN" ? "/admin" : "/dashboard";
+  const backHref = user ? ROLE_META[user.role]?.dashboardHref ?? "/dashboard" : "/dashboard";
 
   function handleSaveBasicInfo(e: React.FormEvent) {
     e.preventDefault();
@@ -90,7 +91,7 @@ function ProfileContent() {
             href={backHref}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to {user?.role === "ADMIN" ? "Admin Panel" : "Dashboard"}
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to {user ? ROLE_META[user.role]?.label ?? "Dashboard" : "Dashboard"}
           </Link>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--fg)]">
             Profile &amp; Account Settings
