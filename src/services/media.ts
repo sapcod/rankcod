@@ -28,15 +28,15 @@ export const MEDIA_PURPOSE_SPECS: Record<MediaPurpose, MediaSizeSpec> = {
 };
 
 export const AVATAR_DISPLAY_SIZES = {
-  nav: 36,
-  top6: 38,
-  category: 42,
-  dashboard: 44,
-  leaderboard: 46,
-  discovery: 84,
-  battle: 96,
-  bio: 112,
-  profile: 128,
+  nav: 40,
+  top6: 44,
+  category: 48,
+  dashboard: 48,
+  leaderboard: 56,
+  discovery: 88,
+  battle: 100,
+  bio: 116,
+  profile: 136,
 } as const;
 
 export const BANNER_RATIO_PRESETS = [

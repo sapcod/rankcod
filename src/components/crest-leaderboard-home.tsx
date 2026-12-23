@@ -557,8 +557,8 @@ export function CrestLeaderboardHome() {
                         cropY={platform.creatorMedia[entry.slug]?.cropY}
                         rotation={platform.creatorMedia[entry.slug]?.rotation}
                       />
-                      <span className="absolute -bottom-1 -right-1 ring-2 ring-[var(--surface)] rounded-md">
-                        <PlatformIcon platform={entry.platform} sizePx={17} />
+                      <span className="absolute -bottom-1 -right-1 ring-2 ring-[var(--surface)] rounded-full">
+                        <PlatformIcon platform={entry.platform} sizePx={20} className="rounded-full" />
                       </span>
                     </Link>
 
@@ -566,23 +566,23 @@ export function CrestLeaderboardHome() {
                       <div className="flex flex-wrap items-center gap-1.5">
                         <Link
                           href={`/creator/${entry.slug}`}
-                          className="truncate text-sm font-bold text-[var(--fg)] hover:underline"
+                          className="truncate text-[15px] font-bold text-[var(--fg)] hover:underline"
                         >
                           {entry.displayName}
                         </Link>
                         {entry.isVerified && (
-                          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#10B981]" />
+                          <ShieldCheck className="h-4 w-4 shrink-0 text-[#10B981]" />
                         )}
-                        <span className="hidden sm:inline rounded-md border border-[var(--border)] bg-[var(--surface-muted)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--fg-muted)]">
+                        <span className="hidden sm:inline rounded-md border border-[var(--border)] bg-[var(--surface-muted)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--fg-muted)]">
                           {entry.platform}
                         </span>
                         {boardMode === "SPONSORED" && (
-                          <span className="rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-semibold" style={{ color: "var(--accent)" }}>
+                          <span className="rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-[11px] font-semibold" style={{ color: "var(--accent)" }}>
                             Sponsored
                           </span>
                         )}
                       </div>
-                      <p className="truncate text-xs text-[var(--fg-muted)]">{entry.title}</p>
+                      <p className="truncate text-[13px] text-[var(--fg-muted)]">{entry.title}</p>
                       <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-[var(--fg-muted)]">
                         <Link href={`/categories/${entry.categorySlug}`} className="hover:text-[var(--fg)]">
                           {entry.category}
@@ -829,15 +829,15 @@ export function CrestLeaderboardHome() {
                       <div className="flex items-center gap-1">
                         <Link
                           href={`/creator/${entry.slug}`}
-                          className="truncate text-xs font-bold text-[var(--fg)] hover:underline"
+                          className="truncate text-[13.5px] font-bold text-[var(--fg)] hover:underline"
                         >
                           {entry.displayName}
                         </Link>
                         {entry.isVerified && (
-                          <ShieldCheck className="h-3 w-3 shrink-0 text-[#10B981]" />
+                          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#10B981]" />
                         )}
                       </div>
-                      <p className="truncate text-[10px] text-[var(--fg-muted)]">
+                      <p className="truncate text-[11px] text-[var(--fg-muted)]">
                         {entry.platform}
                       </p>
                     </div>

@@ -106,7 +106,7 @@ export function SiteHeader() {
     <>
       <header className="w-full bg-[var(--bg)] border-b border-[var(--border)]/60">
         {/* Top Tier — Centered Bold Menu with Responsive Mobile Drawer */}
-        <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between gap-2 px-4 sm:px-6 md:grid md:grid-cols-[auto_1fr_auto] md:gap-4">
+        <div className="mx-auto flex h-[74px] w-full max-w-[1200px] items-center justify-between gap-2 px-4 sm:px-6 md:grid md:grid-cols-[auto_1fr_auto] md:gap-4">
           {/* Left: Brand Logo */}
           <div className="flex items-center min-w-0">
             <BrandLogo />
@@ -124,7 +124,7 @@ export function SiteHeader() {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-bold transition-colors whitespace-nowrap",
+                    "inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[15px] font-bold transition-colors whitespace-nowrap",
                     active
                       ? "bg-[var(--surface-muted)] text-[var(--fg)]"
                       : "text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--surface-muted)]"

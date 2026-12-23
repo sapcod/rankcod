@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 export function BrandLogo({
   className = "",
-  heightClass = "h-10 sm:h-11",
+  heightClass = "h-12 sm:h-14",
 }: {
   className?: string;
   heightClass?: string;
