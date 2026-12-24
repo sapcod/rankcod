@@ -691,31 +691,60 @@ function DashboardContent() {
 
           {/* PLANS & PROMOTIONS (Inside Dashboard) */}
           {tab === "plans" && (
-            <div className="space-y-4">
+            <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
-                  <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--accent)" }}>Bio Link Plans</p>
-                  <h3 className="text-lg font-extrabold text-[var(--fg)]">From $0 to $10/mo</h3>
-                  <p className="text-xs text-[var(--fg-muted)]">Connect multiple social accounts, custom templates, and analytics on /bio/username.</p>
-                  <button type="button" onClick={() => setTab("subscription")} className="w-full rounded-xl py-2 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
+                <div className="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+                  <div className="space-y-2.5">
+                    <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--accent)" }}>Bio Link Plans</p>
+                    <h3 className="text-lg font-extrabold text-[var(--fg)]">From $0 to $10/mo</h3>
+                    <ul className="space-y-1.5 text-xs text-[var(--fg-muted)]">
+                      <li>• Connect 1 to Unlimited social links</li>
+                      <li>• Custom templates &amp; Degepe badge removal</li>
+                      <li>• Built-in link click &amp; view analytics</li>
+                    </ul>
+                  </div>
+                  <button type="button" onClick={() => setTab("subscription")} className="w-full rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
                     Compare Bio Plans →
                   </button>
                 </div>
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
-                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-600">CPC Click Packages</p>
-                  <h3 className="text-lg font-extrabold text-[var(--fg)]">$5 · $10 · $20 · $50</h3>
-                  <p className="text-xs text-[var(--fg-muted)]">Buy validated click packs (1,000 to 20,000 clicks) for Featured Discovery slots.</p>
-                  <button type="button" onClick={() => setTab("cpc")} className="w-full rounded-xl py-2 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
+
+                <div className="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+                  <div className="space-y-2.5">
+                    <p className="text-xs font-bold uppercase tracking-wider text-emerald-600">CPC Click Packages</p>
+                    <h3 className="text-lg font-extrabold text-[var(--fg)]">$5 · $10 · $20 · $50</h3>
+                    <ul className="space-y-1.5 text-xs text-[var(--fg-muted)]">
+                      <li>• 1,000 to 20,000 validated clicks</li>
+                      <li>• Featured Sponsored cards in Discovery</li>
+                      <li>• Bot &amp; self-click fraud protection</li>
+                    </ul>
+                  </div>
+                  <button type="button" onClick={() => setTab("cpc")} className="w-full rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
                     Launch CPC Ad →
                   </button>
                 </div>
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
-                  <p className="text-xs font-bold uppercase tracking-wider text-violet-600">Sponsored Leaderboard</p>
-                  <h3 className="text-lg font-extrabold text-[var(--fg)]">From $1.00 USD</h3>
-                  <p className="text-xs text-[var(--fg-muted)]">Claim Daily, Weekly, Monthly, or All-Time rank positions with incremental bidding.</p>
-                  <Link href="/promote" className="block w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] py-2 text-center text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]">
+
+                <div className="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+                  <div className="space-y-2.5">
+                    <p className="text-xs font-bold uppercase tracking-wider text-violet-600">Sponsored Leaderboard</p>
+                    <h3 className="text-lg font-extrabold text-[var(--fg)]">From $1.00 USD</h3>
+                    <ul className="space-y-1.5 text-xs text-[var(--fg-muted)]">
+                      <li>• Independent Daily, Weekly, Monthly &amp; All-Time</li>
+                      <li>• Pay only incremental $1+ difference</li>
+                      <li>• Live local currency FX quote at checkout</li>
+                    </ul>
+                  </div>
+                  <Link href="/promote" className="block w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] py-2.5 text-center text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]">
                     Claim Leaderboard Rank →
                   </Link>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 text-xs">
+                <h3 className="text-sm font-bold text-[var(--fg)]">How to Use Plans &amp; Promotions</h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[var(--fg-muted)]">
+                  <p><strong className="text-[var(--fg)]">1. Connect Profile First:</strong> Add your social account in My Profiles so you can promote or feature it.</p>
+                  <p><strong className="text-[var(--fg)]">2. Pick Your Goal:</strong> Use Bio Plans for your link-in-bio hub, CPC for targeted clicks, or Leaderboard for top rank visibility.</p>
+                  <p><strong className="text-[var(--fg)]">3. Track Results:</strong> Monitor active campaigns, clicks, and payment receipts right inside this dashboard.</p>
                 </div>
               </div>
             </div>
