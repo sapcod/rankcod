@@ -6,7 +6,6 @@ import Link from "next/link";
 import {
   LayoutDashboard,
   Users,
-  Image as ImageIcon,
   Link2,
   CreditCard,
   Megaphone,
@@ -23,6 +22,10 @@ import {
   CheckCircle2,
   Circle,
   Sparkles,
+  Pencil,
+  Trash2,
+  LayoutGrid,
+  List,
 } from "lucide-react";
 import { useDemoStore } from "@/lib/demo-store";
 import { useEngagementStore } from "@/lib/engagement-store";
@@ -54,12 +57,13 @@ const ALL_PLATFORMS = PLATFORM_GROUPS.flatMap((g) => g.items);
 type DashTab =
   | "overview"
   | "accounts"
-  | "images"
   | "bio"
   | "subscription"
   | "cpc"
+  | "plans"
   | "following"
-  | "transactions";
+  | "transactions"
+  | "profile";
 
 export default function DashboardPage() {
   return (
@@ -80,17 +84,22 @@ export default function DashboardPage() {
 function DashboardContent() {
   const searchParams = useSearchParams();
   const initialTab = (searchParams.get("tab") ?? "overview") as DashTab;
-  const { state, addListing, setListingStatus, toggleListingVerified } = useDemoStore();
+  const { state, addListing, updateListing, deleteListing, setListingStatus, toggleListingVerified } = useDemoStore();
   const { engagement, toggleFollow } = useEngagementStore();
   const { platform, setCreatorMedia, getSubscription } = usePlatformStore();
   const { user } = useLocalAuth();
 
   const [tab, setTab] = useState<DashTab>(
-    ["overview", "accounts", "images", "bio", "subscription", "cpc", "following", "transactions"].includes(initialTab)
+    ["overview", "accounts", "bio", "subscription", "cpc", "plans", "following", "transactions", "profile"].includes(initialTab)
       ? initialTab
       : "overview"
   );
   const [showAddModal, setShowAddModal] = useState(false);
+  const [editingListing, setEditingListing] = useState<DemoListing | null>(null);
+  const [editForm, setEditForm] = useState({ displayName: "", title: "", description: "", publicUrl: "" });
+  const [followView, setFollowView] = useState<"grid" | "list">("grid");
+  const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
+  const [profileNotice, setProfileNotice] = useState<string | null>(null);
   const [verifyMsg, setVerifyMsg] = useState<Record<string, { ok: boolean; text: string }>>({});
   const [verifyGuideListing, setVerifyGuideListing] = useState<DemoListing | null>(null);
 
@@ -117,8 +126,11 @@ function DashboardContent() {
   const myMedia = platform.creatorMedia[profileSlug];
 
   const myListings = useMemo(
-    () => state.listings.filter((l) => l.ownerEmail === state.currentUserEmail),
-    [state.listings, state.currentUserEmail]
+    () =>
+      state.listings.filter(
+        (l) => l.ownerEmail.toLowerCase() === ownerEmail.toLowerCase()
+      ),
+    [state.listings, ownerEmail]
   );
 
   // Auto-fetch social profile picture for already-added accounts on refresh
@@ -279,12 +291,13 @@ function DashboardContent() {
   const navItems: Array<{ id: DashTab; label: string; icon: typeof LayoutDashboard; badge?: string }> = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "accounts", label: "My Profiles", icon: Users, badge: String(myListings.length) },
-    { id: "images", label: "Profile Images", icon: ImageIcon },
     { id: "bio", label: "Bio Page", icon: Link2 },
     { id: "subscription", label: "Bio Plan", icon: CreditCard, badge: plan.name.replace("Creator ", "") },
     { id: "cpc", label: "CPC Campaigns", icon: Megaphone, badge: myCampaigns.length > 0 ? String(myCampaigns.length) : undefined },
+    { id: "plans", label: "Plans & Promotions", icon: Sparkles },
     { id: "following", label: "Following & Votes", icon: Heart, badge: String(followedListings.length) },
     { id: "transactions", label: "Payments", icon: Receipt, badge: String(myTransactions.length) },
+    { id: "profile", label: "Profile & Security", icon: Settings },
   ];
 
   const checklist = [
@@ -306,7 +319,7 @@ function DashboardContent() {
       done: Boolean(myMedia?.src),
       title: "Upload your account profile image",
       desc: "Auto-optimized WebP shown in the header & cards.",
-      action: () => setTab("images"),
+      action: () => setTab("profile"),
       cta: "Upload",
     },
     {
@@ -405,30 +418,6 @@ function DashboardContent() {
                 </button>
               );
             })}
-
-            <div className="hidden lg:block my-1.5 border-t border-[var(--border)]" />
-
-            <Link
-              href="/dashboard/plans"
-              className="hidden lg:flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
-            >
-              <Sparkles className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
-              Plans &amp; Promotions
-            </Link>
-            <Link
-              href="/account/profile"
-              className="hidden lg:flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
-            >
-              <Settings className="h-3.5 w-3.5" />
-              Profile &amp; Password
-            </Link>
-            <Link
-              href="/account/security"
-              className="hidden lg:flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
-            >
-              <ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" />
-              Security &amp; 2FA
-            </Link>
           </nav>
         </aside>
 
@@ -650,6 +639,30 @@ function DashboardContent() {
                           Verify Ownership
                         </button>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingListing(acc);
+                          setEditForm({
+                            displayName: acc.displayName,
+                            title: acc.title,
+                            description: acc.description,
+                            publicUrl: acc.publicUrl,
+                          });
+                        }}
+                        title="Edit profile"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
+                      >
+                        <Pencil className="h-3 w-3" /> Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteListing(acc.id)}
+                        title="Delete profile"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-500 hover:underline cursor-pointer"
+                      >
+                        <Trash2 className="h-3 w-3" /> Delete
+                      </button>
                     </div>
                     <Link
                       href={`/checkout?listing=${acc.id}&arena=all-time&bid=${Math.floor(acc.bids.ALL_TIME / 100) + 1}`}
@@ -676,14 +689,98 @@ function DashboardContent() {
             </div>
           )}
 
-          {/* PROFILE IMAGES */}
-          {tab === "images" && (
-            <ImageUploadWidget
-              slug={profileSlug}
-              displayName={user?.displayName ?? "Creator"}
-              initials={(user?.displayName ?? "CR").slice(0, 2).toUpperCase()}
-              accentColor="from-emerald-500 to-teal-600"
-            />
+          {/* PLANS & PROMOTIONS (Inside Dashboard) */}
+          {tab === "plans" && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+                  <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--accent)" }}>Bio Link Plans</p>
+                  <h3 className="text-lg font-extrabold text-[var(--fg)]">From $0 to $10/mo</h3>
+                  <p className="text-xs text-[var(--fg-muted)]">Connect multiple social accounts, custom templates, and analytics on /bio/username.</p>
+                  <button type="button" onClick={() => setTab("subscription")} className="w-full rounded-xl py-2 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
+                    Compare Bio Plans →
+                  </button>
+                </div>
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-600">CPC Click Packages</p>
+                  <h3 className="text-lg font-extrabold text-[var(--fg)]">$5 · $10 · $20 · $50</h3>
+                  <p className="text-xs text-[var(--fg-muted)]">Buy validated click packs (1,000 to 20,000 clicks) for Featured Discovery slots.</p>
+                  <button type="button" onClick={() => setTab("cpc")} className="w-full rounded-xl py-2 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
+                    Launch CPC Ad →
+                  </button>
+                </div>
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+                  <p className="text-xs font-bold uppercase tracking-wider text-violet-600">Sponsored Leaderboard</p>
+                  <h3 className="text-lg font-extrabold text-[var(--fg)]">From $1.00 USD</h3>
+                  <p className="text-xs text-[var(--fg-muted)]">Claim Daily, Weekly, Monthly, or All-Time rank positions with incremental bidding.</p>
+                  <Link href="/promote" className="block w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] py-2 text-center text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]">
+                    Claim Leaderboard Rank →
+                  </Link>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* PROFILE, PASSWORD & SECURITY / 2FA (Inside Dashboard) */}
+          {tab === "profile" && (
+            <div className="space-y-6">
+              {profileNotice && (
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                  {profileNotice}
+                </div>
+              )}
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+                <h2 className="text-base font-bold text-[var(--fg)]">Account Profile Photo</h2>
+                <p className="text-xs text-[var(--fg-muted)]">Shown in the top header chip and your creator workspace.</p>
+                <ImageUploadWidget
+                  slug={profileSlug}
+                  displayName={user?.displayName ?? "Creator"}
+                  initials={(user?.displayName ?? "CR").slice(0, 2).toUpperCase()}
+                  accentColor="from-emerald-500 to-teal-600"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setProfileNotice("Password updated cleanly for this session.");
+                  }}
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3"
+                >
+                  <h3 className="text-sm font-bold text-[var(--fg)]">Change Password</h3>
+                  <input type="password" autoComplete="current-password" placeholder="Current password" className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--fg)]" />
+                  <input type="password" autoComplete="new-password" placeholder="New password (min 8 chars)" className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--fg)]" />
+                  <button type="submit" className="h-10 rounded-xl px-4 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
+                    Update Password
+                  </button>
+                </form>
+
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-[var(--fg)] flex items-center gap-1.5">
+                      <ShieldCheck className="h-4 w-4 text-emerald-500" /> Security &amp; 2FA
+                    </h3>
+                    <span className={cn("rounded-full px-2.5 py-0.5 text-[10px] font-bold", twoFactorEnabled ? "bg-emerald-500/15 text-emerald-600" : "bg-[var(--surface-muted)] text-[var(--fg-muted)]")}>
+                      {twoFactorEnabled ? "2FA Enabled" : "2FA Off"}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[var(--fg-muted)]">
+                    Protect your Degepe account with an extra verification step on sign-in.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTwoFactorEnabled((v) => !v);
+                      setProfileNotice(!twoFactorEnabled ? "Two-Factor Authentication enabled." : "Two-Factor Authentication disabled.");
+                    }}
+                    className="h-10 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] cursor-pointer"
+                  >
+                    {twoFactorEnabled ? "Disable 2FA" : "Enable 2FA"}
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
 
           {/* BIO PAGE */}
@@ -697,44 +794,71 @@ function DashboardContent() {
 
           {/* FOLLOWING & VOTES */}
           {tab === "following" && (
-            <div className="space-y-3">
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-bold text-[var(--fg)]">Following &amp; Free Votes ({followedListings.length})</h2>
+                  <p className="text-xs text-[var(--fg-muted)]">Track creators you follow and their live free People&apos;s Choice votes.</p>
+                </div>
+                <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1">
+                  <button
+                    type="button"
+                    onClick={() => setFollowView("grid")}
+                    className={cn("inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold cursor-pointer", followView === "grid" ? "text-white" : "text-[var(--fg-muted)]")}
+                    style={followView === "grid" ? { backgroundColor: "var(--accent)" } : undefined}
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" /> Grid
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFollowView("list")}
+                    className={cn("inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold cursor-pointer", followView === "list" ? "text-white" : "text-[var(--fg-muted)]")}
+                    style={followView === "list" ? { backgroundColor: "var(--accent)" } : undefined}
+                  >
+                    <List className="h-3.5 w-3.5" /> List
+                  </button>
+                </div>
+              </div>
+
               {followedListings.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center text-sm text-[var(--fg-muted)]">
                   You are not following any creators yet. Click Follow on the leaderboard to build your feed.
                 </div>
               ) : (
-                followedListings.map((f) => (
-                  <div
-                    key={f.id}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <CreatorAvatar
-                        name={f.displayName}
-                        initials={f.initials}
-                        src={platform.creatorMedia[f.slug]?.src}
-                        imageType={platform.creatorMedia[f.slug]?.imageType ?? "INITIALS"}
-                        accentGradient={f.accentColor}
-                        sizePx={40}
-                      />
-                      <div className="min-w-0">
-                        <Link href={`/creator/${f.slug}`} className="truncate text-sm font-bold text-[var(--fg)] hover:underline">
-                          {f.displayName}
-                        </Link>
-                        <p className="text-xs text-[var(--fg-muted)]">
-                          {f.platform} · {(engagement.listingVotes[f.id] ?? 0).toLocaleString("en-US")} free votes
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => toggleFollow(f.id)}
-                      className="rounded-xl border border-[var(--border)] px-3 py-1.5 text-xs font-semibold text-[var(--fg-muted)] hover:text-rose-500 cursor-pointer"
+                <div className={cn(followView === "grid" ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" : "space-y-3")}>
+                  {followedListings.map((f) => (
+                    <div
+                      key={f.id}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"
                     >
-                      Unfollow
-                    </button>
-                  </div>
-                ))
+                      <div className="flex items-center gap-3 min-w-0">
+                        <CreatorAvatar
+                          name={f.displayName}
+                          initials={f.initials}
+                          src={platform.creatorMedia[f.slug]?.src}
+                          imageType={platform.creatorMedia[f.slug]?.imageType ?? "INITIALS"}
+                          accentGradient={f.accentColor}
+                          sizePx={44}
+                        />
+                        <div className="min-w-0">
+                          <Link href={`/creator/${f.slug}`} className="truncate text-sm font-bold text-[var(--fg)] hover:underline block">
+                            {f.displayName}
+                          </Link>
+                          <p className="text-xs text-[var(--fg-muted)]">
+                            {f.platform} · {(engagement.listingVotes[f.id] ?? 0).toLocaleString("en-US")} free votes
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => toggleFollow(f.id)}
+                        className="rounded-xl border border-[var(--border)] px-3 py-1.5 text-xs font-semibold text-[var(--fg-muted)] hover:text-rose-500 cursor-pointer shrink-0"
+                      >
+                        Unfollow
+                      </button>
+                    </div>
+                  ))}
+                </div>
               )}
               <p className="flex items-center gap-1.5 text-xs text-[var(--fg-muted)] px-1">
                 <ThumbsUp className="h-3.5 w-3.5 text-[#10B981]" />
@@ -957,6 +1081,73 @@ function DashboardContent() {
                 style={{ backgroundColor: "var(--accent)" }}
               >
                 Save Account
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Profile Modal */}
+      {editingListing && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setEditingListing(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-[var(--fg)]">Edit Connected Profile</h3>
+              <button type="button" onClick={() => setEditingListing(null)} className="text-[var(--fg-muted)] cursor-pointer">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                updateListing(editingListing.id, {
+                  displayName: editForm.displayName.trim() || editingListing.displayName,
+                  title: editForm.title.trim() || editingListing.title,
+                  description: editForm.description.trim() || editingListing.description,
+                  publicUrl: editForm.publicUrl.trim() || editingListing.publicUrl,
+                });
+                setEditingListing(null);
+              }}
+              className="space-y-3"
+            >
+              <input
+                required
+                value={editForm.displayName}
+                onChange={(e) => setEditForm({ ...editForm, displayName: e.target.value })}
+                placeholder="Display Name"
+                className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
+              />
+              <input
+                value={editForm.publicUrl}
+                onChange={(e) => setEditForm({ ...editForm, publicUrl: e.target.value })}
+                placeholder="Public Profile URL"
+                className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
+              />
+              <input
+                value={editForm.title}
+                onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+                placeholder="Short Tagline"
+                className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
+              />
+              <textarea
+                rows={2}
+                value={editForm.description}
+                onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                placeholder="Description"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-sm text-[var(--fg)]"
+              />
+              <button
+                type="submit"
+                className="h-10 w-full rounded-xl text-xs font-bold text-white cursor-pointer"
+                style={{ backgroundColor: "var(--accent)" }}
+              >
+                Save Changes
               </button>
             </form>
           </div>

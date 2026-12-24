@@ -347,6 +347,31 @@ export function useDemoStore() {
     [update]
   );
 
+  const updateListing = useCallback(
+    (
+      id: string,
+      patch: Partial<
+        Pick<DemoListing, "displayName" | "title" | "description" | "platform" | "handle" | "publicUrl" | "category" | "categorySlug">
+      >
+    ) => {
+      update((prev) => ({
+        ...prev,
+        listings: prev.listings.map((l) => (l.id === id ? { ...l, ...patch } : l)),
+      }));
+    },
+    [update]
+  );
+
+  const deleteListing = useCallback(
+    (id: string) => {
+      update((prev) => ({
+        ...prev,
+        listings: prev.listings.filter((l) => l.id !== id),
+      }));
+    },
+    [update]
+  );
+
   const resetDemoData = useCallback(() => {
     persistState(INITIAL_DEMO_STATE);
     setState(INITIAL_DEMO_STATE);
@@ -356,6 +381,8 @@ export function useDemoStore() {
     state,
     hydrated,
     addListing,
+    updateListing,
+    deleteListing,
     setListingStatus,
     toggleListingVerified,
     updateAdBanner,
