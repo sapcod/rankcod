@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { scheduleDbSync } from "@/lib/db-sync";
 import {
   DEFAULT_BRANDING,
   DEFAULT_FEATURE_FLAGS,
@@ -557,6 +558,7 @@ function persistState(state: EcosystemState) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     window.dispatchEvent(new CustomEvent("crestrank-ecosystem-updated"));
+    scheduleDbSync(STORAGE_KEY, state);
   } catch {
     // ignore quota errors
   }
@@ -570,20 +572,26 @@ export function useEcosystemStore() {
     setEcosystem(loadState());
     setHydrated(true);
     const onSync = () => setEcosystem(loadState());
+    const onVisible = () => {
+      if (document.visibilityState === "visible") onSync();
+    };
     window.addEventListener("crestrank-ecosystem-updated", onSync);
     window.addEventListener("storage", onSync);
+    window.addEventListener("focus", onSync);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       window.removeEventListener("crestrank-ecosystem-updated", onSync);
       window.removeEventListener("storage", onSync);
+      window.removeEventListener("focus", onSync);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
 
   const update = useCallback((updater: (prev: EcosystemState) => EcosystemState) => {
-    setEcosystem((prev) => {
-      const next = updater(prev);
-      persistState(next);
-      return next;
-    });
+    const latest = loadState();
+    const next = updater(latest);
+    persistState(next);
+    setEcosystem(next);
   }, []);
 
   const isModuleEnabled = useCallback(

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { scheduleDbSync } from "@/lib/db-sync";
 import type { PlatformRole } from "@/services/ecosystem";
 
 export type DemoRole = PlatformRole;
@@ -88,6 +89,62 @@ export const DEMO_ACCOUNTS: Array<{
 ];
 
 const SESSION_KEY = "crestrank_local_auth_v1";
+const PROFILES_KEY = "degepe_account_profiles_v1";
+
+export interface AccountProfilePrefs {
+  displayName?: string;
+  headline?: string;
+  country?: string;
+  currency?: string;
+  bio?: string;
+  website?: string;
+  twoFactorEnabled?: boolean;
+  passwordOverride?: string;
+  passwordUpdatedAt?: string;
+  updatedAt?: string;
+}
+
+export function readAccountProfilePrefs(email?: string | null): AccountProfilePrefs {
+  if (typeof window === "undefined" || !email) return {};
+  try {
+    const raw = window.localStorage.getItem(PROFILES_KEY);
+    if (!raw) return {};
+    const all = JSON.parse(raw) as Record<string, AccountProfilePrefs>;
+    return all[email.trim().toLowerCase()] ?? {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveAccountProfilePrefs(email: string, patch: AccountProfilePrefs): AccountProfilePrefs {
+  if (typeof window === "undefined" || !email) return patch;
+  const key = email.trim().toLowerCase();
+  try {
+    const raw = window.localStorage.getItem(PROFILES_KEY);
+    const all = raw ? (JSON.parse(raw) as Record<string, AccountProfilePrefs>) : {};
+    const merged: AccountProfilePrefs = {
+      ...(all[key] ?? {}),
+      ...patch,
+      updatedAt: new Date().toISOString(),
+    };
+    all[key] = merged;
+    window.localStorage.setItem(PROFILES_KEY, JSON.stringify(all));
+    scheduleDbSync(PROFILES_KEY, all);
+
+    // Sync active session displayName if it matches
+    const session = readSession();
+    if (session && session.email.toLowerCase() === key && patch.displayName) {
+      window.localStorage.setItem(
+        SESSION_KEY,
+        JSON.stringify({ ...session, displayName: patch.displayName })
+      );
+    }
+    window.dispatchEvent(new CustomEvent("crestrank-auth-updated"));
+    return merged;
+  } catch {
+    return patch;
+  }
+}
 
 function readSession(): LocalAuthUser | null {
   if (typeof window === "undefined") return null;
@@ -105,23 +162,19 @@ export function loginWithDemoCredentials(
   password: string
 ): { ok: true; user: LocalAuthUser; redirectTo: string } | { ok: false } {
   const normalized = email.trim().toLowerCase();
-  const match = DEMO_ACCOUNTS.find(
-    (a) => a.email.toLowerCase() === normalized && a.password === password
-  );
+  const prefs = readAccountProfilePrefs(normalized);
+  const match = DEMO_ACCOUNTS.find((a) => {
+    if (a.email.toLowerCase() !== normalized) return false;
+    const expected = prefs.passwordOverride || a.password;
+    return expected === password || a.password === password;
+  });
   if (!match) return { ok: false };
 
-  const availableRoles: DemoRole[] =
-    match.role === "SUPER_ADMIN"
-      ? ["SUPER_ADMIN", "ADMIN", "STAFF", "CREATOR", "USER", "BRAND", "AGENCY", "ADVERTISER"]
-      : match.role === "ADMIN"
-        ? ["ADMIN", "STAFF", "CREATOR", "USER", "BRAND", "AGENCY", "ADVERTISER"]
-        : [match.role, "CREATOR", "USER", "BRAND", "AGENCY", "ADVERTISER"].filter(
-            (v, i, a) => a.indexOf(v) === i
-          ) as DemoRole[];
+  const availableRoles: DemoRole[] = [match.role];
 
   const user: LocalAuthUser = {
     email: match.email,
-    displayName: match.displayName,
+    displayName: prefs.displayName || match.displayName,
     role: match.role,
     availableRoles,
     loggedInAt: new Date().toISOString(),
@@ -164,7 +217,7 @@ export function registerLocalDemoAccount(input: {
     email: normalized,
     displayName: input.name.trim() || normalized.split("@")[0],
     role: input.role,
-    availableRoles: ["CREATOR", "USER", "BRAND", "AGENCY", "ADVERTISER"],
+    availableRoles: [input.role],
     loggedInAt: new Date().toISOString(),
   };
   try {
@@ -193,11 +246,18 @@ export function useLocalAuth() {
     setUser(readSession());
     setReady(true);
     const sync = () => setUser(readSession());
+    const onVisible = () => {
+      if (document.visibilityState === "visible") sync();
+    };
     window.addEventListener("crestrank-auth-updated", sync);
     window.addEventListener("storage", sync);
+    window.addEventListener("focus", sync);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       window.removeEventListener("crestrank-auth-updated", sync);
       window.removeEventListener("storage", sync);
+      window.removeEventListener("focus", sync);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
 

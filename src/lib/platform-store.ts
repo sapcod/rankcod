@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { scheduleDbSync } from "@/lib/db-sync";
 import {
   SUBSCRIPTION_PLANS,
   type SubscriptionTier,
@@ -495,6 +496,14 @@ function readState(): PlatformStoreState {
     return {
       ...INITIAL_PLATFORM_STATE,
       ...parsed,
+      bioPages: {
+        ...INITIAL_PLATFORM_STATE.bioPages,
+        ...(parsed.bioPages ?? {}),
+      },
+      subscriptions: {
+        ...INITIAL_PLATFORM_STATE.subscriptions,
+        ...(parsed.subscriptions ?? {}),
+      },
       homepageSettings: {
         ...INITIAL_PLATFORM_STATE.homepageSettings,
         ...(parsed.homepageSettings ?? {}),
@@ -517,6 +526,7 @@ function writeState(next: PlatformStoreState) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     window.dispatchEvent(new CustomEvent(SYNC_EVENT));
+    scheduleDbSync(STORAGE_KEY, next);
   } catch {
     // ignore quota errors
   }
@@ -539,11 +549,18 @@ export function usePlatformStore() {
   useEffect(() => {
     setState(readState());
     const onSync = () => setState(readState());
+    const onVisible = () => {
+      if (document.visibilityState === "visible") onSync();
+    };
     window.addEventListener(SYNC_EVENT, onSync);
     window.addEventListener("storage", onSync);
+    window.addEventListener("focus", onSync);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       window.removeEventListener(SYNC_EVENT, onSync);
       window.removeEventListener("storage", onSync);
+      window.removeEventListener("focus", onSync);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
 

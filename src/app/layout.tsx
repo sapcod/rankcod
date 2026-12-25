@@ -7,6 +7,7 @@ import { CookieBanner } from "@/components/cookie-banner";
 import { GlobalThemeApplier } from "@/components/global-theme-applier";
 import { AuthModalProvider } from "@/components/auth-modal";
 import { MobileBottomNav } from "@/components/mobile-bottom-nav";
+import { AppSyncAndUpdate } from "@/components/app-sync-and-update";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,22 +19,22 @@ export const metadata: Metadata = {
   metadataBase: new URL(BRAND.url),
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: "/degepe-logo.png",
-    shortcut: "/degepe-logo.png",
-    apple: "/degepe-logo.png",
+    icon: "/degepe-logo-uploaded.png",
+    shortcut: "/degepe-logo-uploaded.png",
+    apple: "/degepe-logo-uploaded.png",
   },
   openGraph: {
     title: `${BRAND.name} — ${BRAND.tagline}`,
     description: BRAND.description,
     type: "website",
     siteName: BRAND.name,
-    images: [{ url: "/degepe-logo.png", alt: BRAND.name }],
+    images: [{ url: "/degepe-logo-uploaded.png", alt: BRAND.name }],
   },
   twitter: {
     card: "summary_large_image",
     title: `${BRAND.name} — ${BRAND.tagline}`,
     description: BRAND.description,
-    images: ["/degepe-logo.png"],
+    images: ["/degepe-logo-uploaded.png"],
   },
 };
 
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <SiteFooter />
             <MobileBottomNav />
             <CookieBanner />
+            <AppSyncAndUpdate />
           </AuthModalProvider>
         </ThemeProvider>
       </body>

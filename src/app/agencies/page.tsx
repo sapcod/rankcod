@@ -14,6 +14,7 @@ import { HeroFloatingIcons } from "@/components/hero-floating-icons";
 import { useAuthModal } from "@/components/auth-modal";
 import { useLocalAuth } from "@/lib/client-auth";
 import { useEcosystemStore } from "@/lib/ecosystem-store";
+import { RelatedPagesStrip } from "@/components/related-pages-strip";
 
 export default function AgenciesLandingPage() {
   const { openAuthModal } = useAuthModal();
@@ -107,6 +108,8 @@ export default function AgenciesLandingPage() {
           ))}
         </div>
       </section>
+
+      <RelatedPagesStrip currentHref="/agencies" />
     </div>
   );
 }

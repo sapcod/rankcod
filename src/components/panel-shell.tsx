@@ -4,7 +4,6 @@ import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { User, ShieldCheck, Compass } from "lucide-react";
 import { CreatorAvatar } from "@/components/creator-media";
-import { RoleSwitcher } from "@/components/role-switcher";
 import { useLocalAuth } from "@/lib/client-auth";
 import { usePlatformStore } from "@/lib/platform-store";
 import { cn } from "@/lib/utils";
@@ -55,8 +54,8 @@ export function PanelShell<T extends string>({
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6">
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-        {/* Shared Sticky Left Workspace Sidebar */}
-        <aside className="w-full lg:w-[248px] shrink-0 space-y-4 lg:sticky lg:top-6">
+        {/* Shared Sticky Left Workspace Sidebar — Aligned Across Every Panel */}
+        <aside className="w-full lg:w-[252px] shrink-0 space-y-3 lg:sticky lg:top-20">
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3">
             <div className="flex items-center gap-3 min-w-0">
               <CreatorAvatar
@@ -67,11 +66,11 @@ export function PanelShell<T extends string>({
                 cropX={media?.cropX}
                 cropY={media?.cropY}
                 rotation={media?.rotation}
-                sizePx={44}
+                sizePx={46}
                 roundedClass="rounded-full"
               />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-[var(--fg)]">
+                <p className="truncate text-sm font-extrabold text-[var(--fg)]">
                   {user?.displayName ?? roleLabel}
                 </p>
                 <span
@@ -86,16 +85,12 @@ export function PanelShell<T extends string>({
             </div>
 
             {primaryAction}
-
-            <div className="pt-1 flex justify-center">
-              <RoleSwitcher compact />
-            </div>
           </div>
 
           {/* Section Navigation */}
           <nav
             aria-label={`${roleLabel} navigation`}
-            className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2 space-y-0.5"
+            className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2 flex flex-col gap-1"
           >
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -106,21 +101,21 @@ export function PanelShell<T extends string>({
                   type="button"
                   onClick={() => onTabChange(item.id)}
                   className={cn(
-                    "flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-xs font-bold transition-colors cursor-pointer",
+                    "flex w-full h-10 items-center justify-between gap-2 rounded-xl px-3 text-xs font-bold transition-colors cursor-pointer",
                     active
                       ? "text-white shadow-xs"
                       : "text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
                   )}
                   style={active ? { backgroundColor: "var(--accent)" } : undefined}
                 >
-                  <span className="flex items-center gap-2 truncate">
+                  <span className="flex items-center gap-2.5 truncate">
                     <Icon className="h-4 w-4 shrink-0" />
                     <span className="truncate">{item.label}</span>
                   </span>
                   {item.badge !== undefined && (
                     <span
                       className={cn(
-                        "rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
+                        "rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums shrink-0",
                         active
                           ? "bg-white/20 text-white"
                           : "bg-[var(--surface-muted)] text-[var(--fg-muted)]"
@@ -135,24 +130,24 @@ export function PanelShell<T extends string>({
           </nav>
 
           {/* Shared Utility Links */}
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2 space-y-0.5">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2 flex flex-col gap-0.5">
             <Link
               href="/account/profile"
-              className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
+              className="flex h-9 items-center gap-2.5 rounded-xl px-3 text-xs font-bold text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
             >
-              <User className="h-3.5 w-3.5" /> Profile &amp; Password
+              <User className="h-4 w-4 shrink-0" /> Profile &amp; Password
             </Link>
             <Link
               href="/account/security"
-              className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
+              className="flex h-9 items-center gap-2.5 rounded-xl px-3 text-xs font-bold text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
             >
-              <ShieldCheck className="h-3.5 w-3.5" /> Security &amp; 2FA
+              <ShieldCheck className="h-4 w-4 shrink-0" /> Security &amp; 2FA
             </Link>
             <Link
               href="/ecosystem"
-              className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
+              className="flex h-9 items-center gap-2.5 rounded-xl px-3 text-xs font-bold text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
             >
-              <Compass className="h-3.5 w-3.5" /> Ecosystem Hub
+              <Compass className="h-4 w-4 shrink-0" /> Ecosystem Hub
             </Link>
           </div>
         </aside>

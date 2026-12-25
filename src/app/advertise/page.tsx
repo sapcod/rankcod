@@ -13,6 +13,7 @@ import { HeroFloatingIcons } from "@/components/hero-floating-icons";
 import { useAuthModal } from "@/components/auth-modal";
 import { useLocalAuth } from "@/lib/client-auth";
 import { DEFAULT_CPC_PACKAGES } from "@/services/cpc";
+import { RelatedPagesStrip } from "@/components/related-pages-strip";
 
 export default function AdvertiseLandingPage() {
   const { openAuthModal } = useAuthModal();
@@ -148,6 +149,8 @@ export default function AdvertiseLandingPage() {
           <strong className="text-[var(--fg)]">Transparency &amp; Fraud Protection:</strong> Signed impression tokens, self-click exclusion, duplicate click windows, and bot detection protect every advertiser budget. All paid placements carry a clear <strong>Sponsored</strong> label and never bias People&apos;s Choice votes, Creator Battles, or Organic Discovery.
         </p>
       </section>
+
+      <RelatedPagesStrip currentHref="/advertise" />
     </div>
   );
 }

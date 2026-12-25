@@ -54,9 +54,9 @@ const NAV_ITEMS = [
     match: (p: string) => p.startsWith("/battles"),
   },
   {
-    label: "Categories",
-    href: "/categories",
-    match: (p: string) => p.startsWith("/categories"),
+    label: "Collaboration",
+    href: "/collaborations",
+    match: (p: string) => p.startsWith("/collaborations"),
   },
   {
     label: "Brands",
@@ -110,6 +110,7 @@ export function SiteHeader() {
     pathname.startsWith("/brands") ||
     pathname.startsWith("/agencies") ||
     pathname.startsWith("/advertise") ||
+    pathname.startsWith("/collaborations") ||
     pathname.startsWith("/promote");
 
   function handleLogout() {
@@ -315,10 +316,13 @@ export function SiteHeader() {
           </div>
         )}
 
-        {/* Second Tier: Full-Width Scrollable Category Strip */}
-        {showCategoryStrip && (
-          <div className="mx-auto w-full max-w-[1200px] px-4 pb-2.5 pt-1 sm:px-6">
-            <div className="flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/75 p-1">
+      </header>
+
+      {/* Second Tier: Sticky Full-Width Scrollable Category Strip (stays fixed on scroll) */}
+      {showCategoryStrip && (
+        <div className="sticky top-0 z-40 w-full border-b border-[var(--border)]/70 bg-[var(--bg)]/90 backdrop-blur-md">
+          <div className="mx-auto w-full max-w-[1200px] px-4 py-2 sm:px-6">
+            <div className="flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/85 p-1">
               <div className="flex flex-1 items-center gap-1 overflow-x-auto no-scrollbar">
                 {QUICK_CATEGORIES.map((cat) => {
                   const isAll = cat.slug === "";
@@ -364,8 +368,8 @@ export function SiteHeader() {
               </Link>
             </div>
           </div>
-        )}
-      </header>
+        </div>
+      )}
 
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
     </>

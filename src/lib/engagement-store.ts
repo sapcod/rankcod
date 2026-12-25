@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { scheduleDbSync } from "@/lib/db-sync";
 import { EXTRA_DEMO_VOTES } from "@/data/demo-extra";
 
 export interface DemoBattle {
@@ -248,6 +249,7 @@ function saveEngagement(next: EngagementState) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     window.dispatchEvent(new CustomEvent("crestrank-engagement-updated"));
+    scheduleDbSync(STORAGE_KEY, next);
   } catch {
     // ignore quota errors
   }
@@ -259,20 +261,26 @@ export function useEngagementStore() {
   useEffect(() => {
     setData(loadEngagement());
     const sync = () => setData(loadEngagement());
+    const onVisible = () => {
+      if (document.visibilityState === "visible") sync();
+    };
     window.addEventListener("crestrank-engagement-updated", sync);
     window.addEventListener("storage", sync);
+    window.addEventListener("focus", sync);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       window.removeEventListener("crestrank-engagement-updated", sync);
       window.removeEventListener("storage", sync);
+      window.removeEventListener("focus", sync);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
 
   const update = useCallback((fn: (prev: EngagementState) => EngagementState) => {
-    setData((prev) => {
-      const next = fn(prev);
-      saveEngagement(next);
-      return next;
-    });
+    const latest = loadEngagement();
+    const next = fn(latest);
+    saveEngagement(next);
+    setData(next);
   }, []);
 
   const hasVotedCategoryToday = useCallback(

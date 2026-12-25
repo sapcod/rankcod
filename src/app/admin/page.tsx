@@ -25,7 +25,6 @@ import { useEngagementStore } from "@/lib/engagement-store";
 import { THEME_PRESETS, getTodayRotatedThemeId } from "@/config/themes";
 import { loadGlobalThemeConfig, saveGlobalThemeConfig } from "@/components/global-theme-applier";
 import { AuthGuard } from "@/components/auth-guard";
-import { RoleSwitcher } from "@/components/role-switcher";
 import { AdminCpcTab, AdminPlatformSettingsTab } from "@/components/admin-platform-tabs";
 import { AdminTrustSafetyTab, AdminMediaManagerTab } from "@/components/admin-trust-media-tabs";
 import { formatUsdCents, cn } from "@/lib/utils";
@@ -151,7 +150,6 @@ function AdminPanelContent() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <RoleSwitcher compact />
           <Link
             href="/admin/ecosystem"
             className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white"

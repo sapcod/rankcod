@@ -1314,3 +1314,14 @@ ALTER TABLE `cpc_credit_ledger` ADD CONSTRAINT `cpc_credit_ledger_campaign_id_fk
 -- AddForeignKey
 ALTER TABLE `cpc_fraud_reviews` ADD CONSTRAINT `cpc_fraud_reviews_click_event_id_fkey` FOREIGN KEY (`click_event_id`) REFERENCES `cpc_click_events`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
+-- CreateTable
+CREATE TABLE IF NOT EXISTS `app_state_snapshots` (
+    `key` VARCHAR(128) NOT NULL,
+    `value_json` LONGTEXT NOT NULL,
+    `version` INTEGER NOT NULL DEFAULT 1,
+    `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+
+    PRIMARY KEY (`key`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+

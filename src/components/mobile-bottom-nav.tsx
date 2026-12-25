@@ -7,9 +7,9 @@ import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { label: "Home", href: "/", icon: Home },
-  { label: "Platforms", href: "/platforms", icon: Compass },
+  { label: "Creators", href: "/creators", icon: Compass },
   { label: "Battles", href: "/battles", icon: Swords },
-  { label: "Promote", href: "/checkout", icon: PlusCircle },
+  { label: "Collab", href: "/collaborations", icon: PlusCircle },
   { label: "Panel", href: "/dashboard", icon: User },
 ];
 

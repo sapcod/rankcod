@@ -26,6 +26,12 @@ import {
   Trash2,
   LayoutGrid,
   List,
+  Search,
+  Check,
+  Printer,
+  TrendingUp,
+  Globe2,
+  Database,
 } from "lucide-react";
 import { useDemoStore } from "@/lib/demo-store";
 import { useEngagementStore } from "@/lib/engagement-store";
@@ -37,9 +43,12 @@ import {
 } from "@/services/ownership";
 import { getPlanByTier } from "@/services/subscriptions";
 import { INITIAL_CATEGORIES, PLATFORM_GROUPS } from "@/data/catalog";
-import { useLocalAuth } from "@/lib/client-auth";
+import {
+  useLocalAuth,
+  readAccountProfilePrefs,
+  saveAccountProfilePrefs,
+} from "@/lib/client-auth";
 import { AuthGuard } from "@/components/auth-guard";
-import { RoleSwitcher } from "@/components/role-switcher";
 import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
 import { CategoryIcon } from "@/components/category-icon";
 import {
@@ -49,7 +58,7 @@ import {
 } from "@/components/creator-platform-tabs";
 import { ImageUploadWidget } from "@/components/image-upload-widget";
 import { VerifyOwnershipModal } from "@/components/verify-ownership-modal";
-import type { DemoListing } from "@/data/demo-data";
+import type { DemoListing, DemoTransaction } from "@/data/demo-data";
 import { formatUsdCents, formatCurrencyMinor, cn } from "@/lib/utils";
 
 const ALL_PLATFORMS = PLATFORM_GROUPS.flatMap((g) => g.items);
@@ -98,8 +107,29 @@ function DashboardContent() {
   const [editingListing, setEditingListing] = useState<DemoListing | null>(null);
   const [editForm, setEditForm] = useState({ displayName: "", title: "", description: "", publicUrl: "" });
   const [followView, setFollowView] = useState<"grid" | "list">("grid");
+  const [followQuery, setFollowQuery] = useState("");
+  const [followPlatformFilter, setFollowPlatformFilter] = useState("ALL");
+
+  const [txSearch, setTxSearch] = useState("");
+  const [txGatewayFilter, setTxGatewayFilter] = useState("ALL");
+  const [txStatusFilter, setTxStatusFilter] = useState("ALL");
+  const [selectedReceipt, setSelectedReceipt] = useState<DemoTransaction | null>(null);
+
+  const [promoGoal, setPromoGoal] = useState<"bio" | "clicks" | "rank">("clicks");
+
+  const [profileDisplayName, setProfileDisplayName] = useState("");
+  const [profileHeadline, setProfileHeadline] = useState("");
+  const [profileBio, setProfileBio] = useState("");
+  const [profileCountry, setProfileCountry] = useState("IN");
+  const [profileCurrency, setProfileCurrency] = useState("USD");
+  const [profileWebsite, setProfileWebsite] = useState("");
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
-  const [profileNotice, setProfileNotice] = useState<string | null>(null);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [profileNotice, setProfileNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [passwordUpdatedAt, setPasswordUpdatedAt] = useState<string | null>(null);
+
   const [verifyMsg, setVerifyMsg] = useState<Record<string, { ok: boolean; text: string }>>({});
   const [verifyGuideListing, setVerifyGuideListing] = useState<DemoListing | null>(null);
 
@@ -124,6 +154,20 @@ function DashboardContent() {
         ? "creator-demo"
         : "user-profile";
   const myMedia = platform.creatorMedia[profileSlug];
+
+  // Hydrate persisted profile settings on refresh & re-login
+  useEffect(() => {
+    if (!ownerEmail) return;
+    const prefs = readAccountProfilePrefs(ownerEmail);
+    setProfileDisplayName(prefs.displayName ?? user?.displayName ?? "");
+    setProfileHeadline(prefs.headline ?? "Creator & Digital Brand");
+    setProfileBio(prefs.bio ?? "");
+    setProfileCountry(prefs.country ?? "IN");
+    setProfileCurrency(prefs.currency ?? "USD");
+    setProfileWebsite(prefs.website ?? "");
+    setTwoFactorEnabled(Boolean(prefs.twoFactorEnabled));
+    setPasswordUpdatedAt(prefs.passwordUpdatedAt ?? null);
+  }, [ownerEmail, user?.displayName]);
 
   const myListings = useMemo(
     () =>
@@ -164,10 +208,34 @@ function DashboardContent() {
     [state.transactions, state.currentUserEmail]
   );
 
+  const filteredTransactions = useMemo(() => {
+    const q = txSearch.trim().toLowerCase();
+    return myTransactions.filter((t) => {
+      if (txGatewayFilter !== "ALL" && t.gateway !== txGatewayFilter) return false;
+      if (txStatusFilter !== "ALL" && t.status !== txStatusFilter) return false;
+      if (!q) return true;
+      return `${t.invoiceNumber} ${t.listingName} ${t.platform} ${t.arena}`.toLowerCase().includes(q);
+    });
+  }, [myTransactions, txSearch, txGatewayFilter, txStatusFilter]);
+
   const followedListings = useMemo(
     () => state.listings.filter((l) => engagement.followedListingIds.includes(l.id)),
     [state.listings, engagement.followedListingIds]
   );
+
+  const followPlatforms = useMemo(
+    () => Array.from(new Set(followedListings.map((l) => l.platform))),
+    [followedListings]
+  );
+
+  const filteredFollowed = useMemo(() => {
+    const q = followQuery.trim().toLowerCase();
+    return followedListings.filter((f) => {
+      if (followPlatformFilter !== "ALL" && f.platform !== followPlatformFilter) return false;
+      if (!q) return true;
+      return `${f.displayName} ${f.platform} ${f.handle} ${f.category}`.toLowerCase().includes(q);
+    });
+  }, [followedListings, followQuery, followPlatformFilter]);
 
   const myCampaigns = useMemo(
     () =>
@@ -177,20 +245,35 @@ function DashboardContent() {
     [platform.cpcCampaigns, ownerEmail, user?.role]
   );
 
+  const myBioPage = Object.values(platform.bioPages).find(
+    (p) => p.ownerEmail.toLowerCase() === ownerEmail.toLowerCase()
+  );
+  const totalBioClicks = (myBioPage?.links ?? []).reduce((s, l) => s + l.clicks, 0);
+
   const totalSpendCents = myTransactions
     .filter((t) => t.status === "SUCCEEDED")
     .reduce((acc, t) => acc + t.amountUsdCents, 0);
+  const succeededTxCount = myTransactions.filter((t) => t.status === "SUCCEEDED").length;
+  const refundedTxCount = myTransactions.filter((t) => t.status === "REFUNDED").length;
 
   const totalVotesReceived = myListings.reduce(
+    (sum, l) => sum + (engagement.listingVotes[l.id] ?? 0),
+    0
+  );
+  const combinedFollowedVotes = followedListings.reduce(
     (sum, l) => sum + (engagement.listingVotes[l.id] ?? 0),
     0
   );
 
   const verifiedCount = myListings.filter((l) => l.isVerified).length;
   const totalCpcCreditsLeft = myCampaigns.reduce((s, c) => s + c.remainingCredits, 0);
-  const hasPublishedBio = Object.values(platform.bioPages).some(
-    (p) => p.ownerEmail === ownerEmail && p.published
-  );
+  const totalCpcValidClicks = myCampaigns.reduce((s, c) => s + c.validClicks, 0);
+  const hasPublishedBio = Boolean(myBioPage?.published);
+
+  function flashProfile(ok: boolean, text: string) {
+    setProfileNotice({ ok, text });
+    setTimeout(() => setProfileNotice(null), 3200);
+  }
 
   function detectPlatformFromUrl(url: string) {
     const u = url.toLowerCase();
@@ -273,7 +356,7 @@ function DashboardContent() {
 
   function exportCsv() {
     const header = "Invoice,Account,Platform,Arena,Gateway,Status,AmountUSD,Currency,Date\n";
-    const rows = myTransactions
+    const rows = filteredTransactions
       .map(
         (t) =>
           `${t.invoiceNumber},"${t.listingName}","${t.platform}",${t.arena},${t.gateway},${t.status},${(t.amountUsdCents / 100).toFixed(2)},${t.checkoutCurrency},${t.createdAt}`
@@ -289,28 +372,28 @@ function DashboardContent() {
   }
 
   const navItems: Array<{ id: DashTab; label: string; icon: typeof LayoutDashboard; badge?: string }> = [
-    { id: "overview", label: "Overview", icon: LayoutDashboard },
-    { id: "accounts", label: "My Profiles", icon: Users, badge: String(myListings.length) },
+    { id: "overview", label: "Dashboard", icon: LayoutDashboard },
+    { id: "accounts", label: "Social Channels", icon: Users, badge: String(myListings.length) },
     { id: "bio", label: "Bio Page", icon: Link2 },
     { id: "subscription", label: "Bio Plan", icon: CreditCard, badge: plan.name.replace("Creator ", "") },
     { id: "cpc", label: "CPC Campaigns", icon: Megaphone, badge: myCampaigns.length > 0 ? String(myCampaigns.length) : undefined },
     { id: "plans", label: "Plans & Promotions", icon: Sparkles },
     { id: "following", label: "Following & Votes", icon: Heart, badge: String(followedListings.length) },
     { id: "transactions", label: "Payments", icon: Receipt, badge: String(myTransactions.length) },
-    { id: "profile", label: "Profile & Security", icon: Settings },
+    { id: "profile", label: "Profile Settings", icon: Settings },
   ];
 
   const checklist = [
     {
       done: myListings.length > 0,
-      title: "Connect a social media profile",
+      title: "Connect a social media channel",
       desc: "Auto-detects official platform logo & profile photo.",
       action: () => setShowAddModal(true),
       cta: "Connect",
     },
     {
       done: verifiedCount > 0,
-      title: "Verify profile ownership (no password)",
+      title: "Verify channel ownership (no password)",
       desc: "Use the step-by-step CR-XXXXX bio code popup.",
       action: () => setTab("accounts"),
       cta: "Verify",
@@ -324,39 +407,42 @@ function DashboardContent() {
     },
     {
       done: hasPublishedBio,
-      title: "Publish your unified Bio Page",
-      desc: "Share all your social accounts in one link.",
+      title: "Publish your live Bio Page",
+      desc: "Auto-syncs all connected channels into one link.",
       action: () => setTab("bio"),
       cta: "Open Builder",
     },
   ];
   const doneCount = checklist.filter((c) => c.done).length;
+  const readinessPct = Math.round((doneCount / checklist.length) * 100);
+  const ringRadius = 32;
+  const ringCirc = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCirc - (readinessPct / 100) * ringCirc;
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6">
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-        {/* Left Workspace Sidebar */}
-        <aside className="w-full lg:w-[248px] shrink-0 space-y-4 lg:sticky lg:top-6">
-          {/* Creator Identity Card */}
+        {/* Dedicated Left Creator Sidebar — Aligned With Every Other Panel */}
+        <aside className="w-full lg:w-[252px] shrink-0 space-y-3 lg:sticky lg:top-20">
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3">
             <div className="flex items-center gap-3 min-w-0">
               <CreatorAvatar
-                name={user?.displayName ?? "Creator"}
+                name={profileDisplayName || user?.displayName || "Creator"}
                 src={myMedia?.src}
                 imageType={myMedia?.imageType ?? "INITIALS"}
                 cropZoom={myMedia?.cropZoom}
                 cropX={myMedia?.cropX}
                 cropY={myMedia?.cropY}
                 rotation={myMedia?.rotation}
-                sizePx={44}
+                sizePx={46}
                 roundedClass="rounded-full"
               />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-[var(--fg)]">
-                  {user?.displayName ?? "Creator"}
+                <p className="truncate text-sm font-extrabold text-[var(--fg)]">
+                  {profileDisplayName || user?.displayName || "Creator"}
                 </p>
-                <p className="truncate text-[11px] font-semibold" style={{ color: "var(--accent)" }}>
-                  {user?.role === "USER" ? "Fan Member" : plan.name}
+                <p className="truncate text-[11px] font-bold" style={{ color: "var(--accent)" }}>
+                  {user?.role === "USER" ? "Fan Member" : `Creator · ${plan.name}`}
                 </p>
               </div>
             </div>
@@ -367,22 +453,19 @@ function DashboardContent() {
               className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-white cursor-pointer hover:opacity-90"
               style={{ backgroundColor: "var(--accent)" }}
             >
-              <Plus className="h-4 w-4" /> Connect Account
+              <Plus className="h-4 w-4" /> Connect Channel
             </button>
-            <div className="pt-1 flex justify-center">
-              <RoleSwitcher compact />
-            </div>
             <Link
-              href="/ecosystem"
-              className="block w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] py-1.5 text-center text-[11px] font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]"
+              href="/collaborations"
+              className="block w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] py-2 text-center text-[11px] font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]"
             >
-              Explore 18 Ecosystem Modules →
+              Collaboration Board →
             </Link>
           </div>
 
-          {/* Connected Workspace Navigation */}
+          {/* Dedicated Section Navigation */}
           <nav
-            aria-label="Dashboard Navigation"
+            aria-label="Creator Dashboard Navigation"
             className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2 flex lg:flex-col gap-1 overflow-x-auto no-scrollbar"
           >
             {navItems.map((item) => {
@@ -394,15 +477,15 @@ function DashboardContent() {
                   type="button"
                   onClick={() => setTab(item.id)}
                   className={cn(
-                    "inline-flex shrink-0 items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap",
+                    "inline-flex h-10 shrink-0 lg:w-full items-center justify-between gap-2 rounded-xl px-3 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap",
                     active
-                      ? "text-white"
+                      ? "text-white shadow-xs"
                       : "text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
                   )}
                   style={active ? { backgroundColor: "var(--accent)" } : undefined}
                 >
                   <span className="inline-flex items-center gap-2">
-                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <Icon className="h-4 w-4 shrink-0" />
                     <span>{item.label}</span>
                   </span>
                   {item.badge && (
@@ -424,14 +507,14 @@ function DashboardContent() {
         {/* Right Live Workspace Canvas */}
         <main className="min-w-0 flex-1 space-y-6">
           {/* Header Row */}
-          <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--border)] pb-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--accent)" }}>
-                {user?.role === "USER" ? "Fan & Community Dashboard" : "Creator Dashboard"}
+              <p className="text-[11px] font-extrabold uppercase tracking-wider" style={{ color: "var(--accent)" }}>
+                Dedicated Creator Panel
               </p>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--fg)]">
                 {tab === "overview"
-                  ? `Welcome back, ${user?.displayName ?? "Creator"}`
+                  ? `Welcome back, ${profileDisplayName || user?.displayName || "Creator"}`
                   : navItems.find((n) => n.id === tab)?.label}
               </h1>
             </div>
@@ -440,346 +523,562 @@ function DashboardContent() {
               <button
                 type="button"
                 onClick={exportCsv}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 text-xs font-semibold hover:bg-[var(--surface-muted)] cursor-pointer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 text-xs font-bold hover:bg-[var(--surface-muted)] cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5" /> Export CSV
               </button>
             )}
+            {tab === "accounts" && (
+              <button
+                type="button"
+                onClick={() => setShowAddModal(true)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white hover:opacity-90 cursor-pointer"
+                style={{ backgroundColor: "var(--accent)" }}
+              >
+                <Plus className="h-3.5 w-3.5" /> Add Social Channel
+              </button>
+            )}
           </div>
 
-          {/* OVERVIEW */}
+          {/* ATTRACTIVE INFORMATIONAL DASHBOARD OVERVIEW */}
           {tab === "overview" && (
             <div className="space-y-6">
-              {/* Connected KPI Strip */}
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <button
-                  type="button"
-                  onClick={() => setTab("accounts")}
-                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left hover:border-[var(--accent)] cursor-pointer transition-colors"
-                >
-                  <p className="text-xs text-[var(--fg-muted)]">Connected Profiles</p>
-                  <p className="mt-1 text-2xl font-extrabold tabular-nums text-[var(--fg)]">
-                    {myListings.length}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-[#10B981] font-semibold">
-                    {verifiedCount} verified
-                  </p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTab("following")}
-                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left hover:border-[var(--accent)] cursor-pointer transition-colors"
-                >
-                  <p className="text-xs text-[var(--fg-muted)]">Free Votes Received</p>
-                  <p className="mt-1 text-2xl font-extrabold tabular-nums text-[var(--fg)]">
-                    {totalVotesReceived.toLocaleString("en-US")}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-[var(--fg-muted)]">
-                    {followedListings.length} following
-                  </p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTab("cpc")}
-                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left hover:border-[var(--accent)] cursor-pointer transition-colors"
-                >
-                  <p className="text-xs text-[var(--fg-muted)]">CPC Credits Left</p>
-                  <p className="mt-1 text-2xl font-extrabold tabular-nums" style={{ color: "var(--accent)" }}>
-                    {totalCpcCreditsLeft.toLocaleString("en-US")}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-[var(--fg-muted)]">
-                    {myCampaigns.length} campaign(s)
-                  </p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTab("transactions")}
-                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left hover:border-[var(--accent)] cursor-pointer transition-colors"
-                >
-                  <p className="text-xs text-[var(--fg-muted)]">Total Spend (USD)</p>
-                  <p className="mt-1 text-2xl font-extrabold tabular-nums text-[#10B981]">
-                    {formatUsdCents(totalSpendCents, { compact: true })}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-[var(--fg-muted)]">
-                    {myTransactions.length} receipt(s)
-                  </p>
-                </button>
-              </div>
-
-              {/* Interconnected Setup Checklist */}
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-sm font-bold text-[var(--fg)]">Creator Readiness Checklist</h2>
-                    <p className="text-xs text-[var(--fg-muted)]">
-                      Every feature connects together — complete these steps to maximize your reach.
-                    </p>
-                  </div>
-                  <span className="rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold tabular-nums" style={{ color: "var(--accent)" }}>
-                    {doneCount} / {checklist.length} done
+              {/* Hero Summary Banner with Readiness Ring */}
+              <div className="rounded-3xl border border-[var(--border)] bg-gradient-to-br from-[var(--surface)] via-[var(--surface)] to-[var(--accent-soft)]/50 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+                <div className="space-y-2 max-w-xl">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-emerald-600">
+                    <Database className="h-3 w-3" /> All edits &amp; campaigns auto-saved persistently
                   </span>
-                </div>
-
-                <div className="divide-y divide-[var(--border)]">
-                  {checklist.map((step) => (
-                    <div key={step.title} className="flex items-center justify-between gap-3 py-3">
-                      <div className="flex items-start gap-3 min-w-0">
-                        {step.done ? (
-                          <CheckCircle2 className="h-5 w-5 shrink-0 text-[#10B981] mt-0.5" />
-                        ) : (
-                          <Circle className="h-5 w-5 shrink-0 text-[var(--fg-muted)] mt-0.5" />
-                        )}
-                        <div>
-                          <p className={cn("text-sm font-semibold", step.done ? "text-[var(--fg-muted)] line-through" : "text-[var(--fg)]")}>
-                            {step.title}
-                          </p>
-                          <p className="text-xs text-[var(--fg-muted)]">{step.desc}</p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={step.action}
-                        className="shrink-0 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
-                      >
-                        {step.done ? "Review" : step.cta}
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* MY PROFILES */}
-          {tab === "accounts" && (
-            <div className="grid gap-4 md:grid-cols-2">
-              {myListings.map((acc) => (
-                <div
-                  key={acc.id}
-                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="relative shrink-0">
-                        <CreatorAvatar
-                          name={acc.displayName}
-                          initials={acc.initials}
-                          src={platform.creatorMedia[acc.slug]?.src}
-                          imageType={platform.creatorMedia[acc.slug]?.imageType ?? "INITIALS"}
-                          accentGradient={acc.accentColor}
-                          sizePx={44}
-                        />
-                        <span className="absolute -bottom-1 -right-1 ring-2 ring-[var(--surface)] rounded-md">
-                          <PlatformIcon platform={acc.platform} sizePx={16} />
-                        </span>
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <h2 className="truncate text-sm font-bold text-[var(--fg)]">{acc.displayName}</h2>
-                          {acc.isVerified && <ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" />}
-                        </div>
-                        <p className="truncate text-xs text-[var(--fg-muted)]">
-                          {acc.platform} · {acc.handle}
-                        </p>
-                      </div>
-                    </div>
-                    <span
-                      className={cn(
-                        "rounded-full px-2.5 py-0.5 text-[10px] font-semibold",
-                        acc.status === "ACTIVE" || acc.status === "APPROVED"
-                          ? "bg-emerald-500/10 text-[#10B981]"
-                          : "bg-amber-500/10 text-amber-600"
-                      )}
-                    >
-                      {acc.status.replace("_", " ")}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-5 gap-2 border-y border-[var(--border)] py-3 text-center">
-                    {(
-                      [
-                        { key: "ALL_TIME" as const, label: "All-Time" },
-                        { key: "MONTHLY" as const, label: "Monthly" },
-                        { key: "WEEKLY" as const, label: "Weekly" },
-                        { key: "DAILY" as const, label: "Daily" },
-                      ]
-                    ).map((arena) => (
-                      <div key={arena.key}>
-                        <p className="text-[10px] font-medium text-[var(--fg-muted)]">{arena.label}</p>
-                        <p className="text-xs font-bold tabular-nums" style={{ color: "var(--accent)" }}>
-                          {formatUsdCents(acc.bids[arena.key], { compact: true })}
-                        </p>
-                      </div>
-                    ))}
-                    <div>
-                      <p className="text-[10px] font-medium text-[var(--fg-muted)]">Votes</p>
-                      <p className="text-xs font-bold tabular-nums text-[var(--fg)]">
-                        {(engagement.listingVotes[acc.id] ?? 0).toLocaleString("en-US")}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-3">
-                      <a
-                        href={acc.publicUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs text-[var(--fg-muted)] hover:text-[var(--fg)]"
-                      >
-                        Open <ExternalLink className="h-3 w-3" />
-                      </a>
-                      {!acc.isVerified && (
-                        <button
-                          type="button"
-                          onClick={() => setVerifyGuideListing(acc)}
-                          className="text-[11px] font-semibold hover:underline cursor-pointer"
-                          style={{ color: "var(--accent)" }}
-                        >
-                          Verify Ownership
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingListing(acc);
-                          setEditForm({
-                            displayName: acc.displayName,
-                            title: acc.title,
-                            description: acc.description,
-                            publicUrl: acc.publicUrl,
-                          });
-                        }}
-                        title="Edit profile"
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
-                      >
-                        <Pencil className="h-3 w-3" /> Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => deleteListing(acc.id)}
-                        title="Delete profile"
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-500 hover:underline cursor-pointer"
-                      >
-                        <Trash2 className="h-3 w-3" /> Delete
-                      </button>
-                    </div>
-                    <Link
-                      href={`/checkout?listing=${acc.id}&arena=all-time&bid=${Math.floor(acc.bids.ALL_TIME / 100) + 1}`}
-                      className="inline-flex items-center gap-1 rounded-xl px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90"
-                      style={{ backgroundColor: "var(--accent)" }}
-                    >
-                      Promote <ArrowUpRight className="h-3.5 w-3.5" />
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-[var(--fg)]">
+                    Your Creator Command Center
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[var(--fg-muted)] leading-relaxed">
+                    Manage connected social channels, update your live Bio Page, track verified CPC ad clicks, monitor free community votes, and review payment invoices in one workspace.
+                  </p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <button type="button" onClick={() => setTab("bio")} className="rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer hover:opacity-90" style={{ backgroundColor: "var(--accent)" }}>
+                      Open Live Bio Page
+                    </button>
+                    <button type="button" onClick={() => setTab("cpc")} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] cursor-pointer">
+                      Track CPC Ads
+                    </button>
+                    <Link href="/collaborations" className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]">
+                      Explore Collaboration
                     </Link>
                   </div>
-                  {verifyMsg[acc.id] && (
-                    <p
-                      className={cn(
-                        "text-[11px] font-medium rounded-lg px-2.5 py-1.5",
-                        verifyMsg[acc.id].ok
-                          ? "bg-emerald-500/10 text-[#10B981]"
-                          : "bg-amber-500/10 text-amber-600 dark:text-amber-300"
-                      )}
-                    >
-                      {verifyMsg[acc.id].text}
-                    </p>
-                  )}
                 </div>
-              ))}
+
+                <div className="flex items-center gap-4 shrink-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                  <svg width="80" height="80" viewBox="0 0 80 80" aria-label={`Profile readiness ${readinessPct} percent`}>
+                    <circle cx="40" cy="40" r={ringRadius} fill="none" stroke="currentColor" strokeOpacity="0.12" strokeWidth="8" />
+                    <circle
+                      cx="40"
+                      cy="40"
+                      r={ringRadius}
+                      fill="none"
+                      stroke="var(--accent)"
+                      strokeWidth="8"
+                      strokeLinecap="round"
+                      strokeDasharray={ringCirc}
+                      strokeDashoffset={ringOffset}
+                      transform="rotate(-90 40 40)"
+                    />
+                    <text x="40" y="45" textAnchor="middle" fill="currentColor" fontSize="16" fontWeight="900">
+                      {readinessPct}%
+                    </text>
+                  </svg>
+                  <div className="text-xs space-y-0.5">
+                    <p className="font-extrabold text-[var(--fg)]">Profile Health</p>
+                    <p className="text-[var(--fg-muted)]">{doneCount} of {checklist.length} done</p>
+                    <p className="font-bold text-emerald-600">{verifiedCount} verified</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* 6-Card KPI Strip */}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {[
+                  { label: "Social Channels", value: String(myListings.length), sub: `${verifiedCount} ownership verified`, tabId: "accounts" as DashTab, color: "var(--fg)" },
+                  { label: "Free Votes Received", value: totalVotesReceived.toLocaleString("en-US"), sub: `Following ${followedListings.length} creators`, tabId: "following" as DashTab, color: "#10B981" },
+                  { label: "Bio Page Clicks", value: totalBioClicks.toLocaleString("en-US"), sub: hasPublishedBio ? "Bio Page is Live" : "Draft mode", tabId: "bio" as DashTab, color: "var(--accent)" },
+                  { label: "CPC Credits Left", value: totalCpcCreditsLeft.toLocaleString("en-US"), sub: `${totalCpcValidClicks} verified clicks`, tabId: "cpc" as DashTab, color: "var(--accent)" },
+                  { label: "Active Bio Plan", value: plan.name.replace("Creator ", ""), sub: `${formatUsdCents(plan.priceMonthlyUsdCents, { compact: true })}/mo`, tabId: "subscription" as DashTab, color: "#7C3AED" },
+                  { label: "Total Spend (USD)", value: formatUsdCents(totalSpendCents, { compact: true }), sub: `${myTransactions.length} payment record(s)`, tabId: "transactions" as DashTab, color: "#10B981" },
+                ].map((kpi) => (
+                  <button
+                    key={kpi.label}
+                    type="button"
+                    onClick={() => setTab(kpi.tabId)}
+                    className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left hover:border-[var(--accent)] cursor-pointer transition-colors"
+                  >
+                    <p className="text-xs font-semibold text-[var(--fg-muted)]">{kpi.label}</p>
+                    <p className="mt-1 text-2xl font-black tabular-nums" style={{ color: kpi.color }}>
+                      {kpi.value}
+                    </p>
+                    <p className="mt-0.5 text-[11px] font-medium text-[var(--fg-muted)]">{kpi.sub}</p>
+                  </button>
+                ))}
+              </div>
+
+              {/* Performance Mini SVG Bar Chart + Readiness Checklist */}
+              <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+                <div className="lg:col-span-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-1.5">
+                        <TrendingUp className="h-4 w-4 text-emerald-500" /> Engagement Pulse
+                      </h2>
+                      <p className="text-[11px] text-[var(--fg-muted)]">Votes, Bio clicks &amp; CPC delivery</p>
+                    </div>
+                  </div>
+                  <svg viewBox="0 0 280 140" className="w-full h-auto" role="img" aria-label="Creator weekly engagement bar chart">
+                    {[
+                      { l: "Mon", h: 42, c: "#2563EB" },
+                      { l: "Tue", h: 66, c: "#7C3AED" },
+                      { l: "Wed", h: 58, c: "#2563EB" },
+                      { l: "Thu", h: 88, c: "#10B981" },
+                      { l: "Fri", h: 74, c: "#7C3AED" },
+                      { l: "Sat", h: 96, c: "#10B981" },
+                      { l: "Sun", h: 82, c: "#2563EB" },
+                    ].map((bar, i) => (
+                      <g key={bar.l} transform={`translate(${12 + i * 38}, 0)`}>
+                        <rect x="0" y="10" width="24" height="100" rx="8" fill="#64748B" fillOpacity="0.1" />
+                        <rect x="0" y={110 - bar.h} width="24" height={bar.h} rx="8" fill={bar.c} />
+                        <text x="12" y="128" textAnchor="middle" fill="#64748B" fontSize="10" fontWeight="700">
+                          {bar.l}
+                        </text>
+                      </g>
+                    ))}
+                  </svg>
+                </div>
+
+                <div className="lg:col-span-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-sm font-extrabold text-[var(--fg)]">Creator Readiness Checklist</h2>
+                    <span className="rounded-full bg-[var(--accent-soft)] px-3 py-0.5 text-[11px] font-bold tabular-nums" style={{ color: "var(--accent)" }}>
+                      {doneCount} / {checklist.length} done
+                    </span>
+                  </div>
+                  <div className="divide-y divide-[var(--border)]">
+                    {checklist.map((step) => (
+                      <div key={step.title} className="flex items-center justify-between gap-3 py-2.5">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          {step.done ? (
+                            <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-[#10B981] mt-0.5" />
+                          ) : (
+                            <Circle className="h-4.5 w-4.5 shrink-0 text-[var(--fg-muted)] mt-0.5" />
+                          )}
+                          <div>
+                            <p className={cn("text-xs font-bold", step.done ? "text-[var(--fg-muted)] line-through" : "text-[var(--fg)]")}>
+                              {step.title}
+                            </p>
+                            <p className="text-[11px] text-[var(--fg-muted)]">{step.desc}</p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={step.action}
+                          className="shrink-0 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
+                        >
+                          {step.done ? "Review" : step.cta}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Quick Ecosystem Modules */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {[
+                  { label: "Creator Battles", href: "/battles", desc: "Compete for community votes" },
+                  { label: "Collaboration", href: "/collaborations", desc: "Find joint creator collabs" },
+                  { label: "Marketplace", href: "/marketplace", desc: "Sell fixed-price services" },
+                  { label: "Compare Creators", href: "/compare", desc: "Benchmark Growth Score" },
+                ].map((q) => (
+                  <Link
+                    key={q.href}
+                    href={q.href}
+                    className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 hover:border-[var(--accent)] transition-colors space-y-1"
+                  >
+                    <p className="text-xs font-extrabold text-[var(--fg)] flex items-center justify-between">
+                      {q.label} <ArrowUpRight className="h-3.5 w-3.5 text-[var(--fg-muted)]" />
+                    </p>
+                    <p className="text-[11px] text-[var(--fg-muted)]">{q.desc}</p>
+                  </Link>
+                ))}
+              </div>
             </div>
           )}
 
-          {/* PLANS & PROMOTIONS (Inside Dashboard) */}
+          {/* SOCIAL CHANNELS (renamed from My Profiles) */}
+          {tab === "accounts" && (
+            <div className="grid gap-4 md:grid-cols-2">
+              {myListings.length === 0 ? (
+                <div className="md:col-span-2 rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center space-y-3">
+                  <p className="text-sm font-bold text-[var(--fg)]">No social channels connected yet</p>
+                  <p className="text-xs text-[var(--fg-muted)]">Connect your YouTube, Instagram, X, or other channel to auto-sync into your Bio Page.</p>
+                  <button type="button" onClick={() => setShowAddModal(true)} className="rounded-xl px-5 py-2.5 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
+                    + Connect First Channel
+                  </button>
+                </div>
+              ) : (
+                myListings.map((acc) => (
+                  <div
+                    key={acc.id}
+                    className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="relative shrink-0">
+                          <CreatorAvatar
+                            name={acc.displayName}
+                            initials={acc.initials}
+                            src={platform.creatorMedia[acc.slug]?.src}
+                            imageType={platform.creatorMedia[acc.slug]?.imageType ?? "INITIALS"}
+                            accentGradient={acc.accentColor}
+                            sizePx={44}
+                          />
+                          <span className="absolute -bottom-1 -right-1 ring-2 ring-[var(--surface)] rounded-md">
+                            <PlatformIcon platform={acc.platform} sizePx={16} />
+                          </span>
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <h2 className="truncate text-sm font-bold text-[var(--fg)]">{acc.displayName}</h2>
+                            {acc.isVerified && <ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" />}
+                          </div>
+                          <p className="truncate text-xs text-[var(--fg-muted)]">
+                            {acc.platform} · {acc.handle}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={cn(
+                          "rounded-full px-2.5 py-0.5 text-[10px] font-semibold",
+                          acc.status === "ACTIVE" || acc.status === "APPROVED"
+                            ? "bg-emerald-500/10 text-[#10B981]"
+                            : "bg-amber-500/10 text-amber-600"
+                        )}
+                      >
+                        {acc.status.replace("_", " ")}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-5 gap-2 border-y border-[var(--border)] py-3 text-center">
+                      {(
+                        [
+                          { key: "ALL_TIME" as const, label: "All-Time" },
+                          { key: "MONTHLY" as const, label: "Monthly" },
+                          { key: "WEEKLY" as const, label: "Weekly" },
+                          { key: "DAILY" as const, label: "Daily" },
+                        ]
+                      ).map((arena) => (
+                        <div key={arena.key}>
+                          <p className="text-[10px] font-medium text-[var(--fg-muted)]">{arena.label}</p>
+                          <p className="text-xs font-bold tabular-nums" style={{ color: "var(--accent)" }}>
+                            {formatUsdCents(acc.bids[arena.key], { compact: true })}
+                          </p>
+                        </div>
+                      ))}
+                      <div>
+                        <p className="text-[10px] font-medium text-[var(--fg-muted)]">Votes</p>
+                        <p className="text-xs font-bold tabular-nums text-[var(--fg)]">
+                          {(engagement.listingVotes[acc.id] ?? 0).toLocaleString("en-US")}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-3">
+                        <a
+                          href={acc.publicUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs text-[var(--fg-muted)] hover:text-[var(--fg)]"
+                        >
+                          Open <ExternalLink className="h-3 w-3" />
+                        </a>
+                        {!acc.isVerified && (
+                          <button
+                            type="button"
+                            onClick={() => setVerifyGuideListing(acc)}
+                            className="text-[11px] font-semibold hover:underline cursor-pointer"
+                            style={{ color: "var(--accent)" }}
+                          >
+                            Verify Ownership
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingListing(acc);
+                            setEditForm({
+                              displayName: acc.displayName,
+                              title: acc.title,
+                              description: acc.description,
+                              publicUrl: acc.publicUrl,
+                            });
+                          }}
+                          title="Edit channel"
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
+                        >
+                          <Pencil className="h-3 w-3" /> Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteListing(acc.id)}
+                          title="Delete channel"
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-500 hover:underline cursor-pointer"
+                        >
+                          <Trash2 className="h-3 w-3" /> Delete
+                        </button>
+                      </div>
+                      <Link
+                        href={`/checkout?listing=${acc.id}&arena=all-time&bid=${Math.floor(acc.bids.ALL_TIME / 100) + 1}`}
+                        className="inline-flex items-center gap-1 rounded-xl px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+                        style={{ backgroundColor: "var(--accent)" }}
+                      >
+                        Promote <ArrowUpRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
+                    {verifyMsg[acc.id] && (
+                      <p
+                        className={cn(
+                          "text-[11px] font-medium rounded-lg px-2.5 py-1.5",
+                          verifyMsg[acc.id].ok
+                            ? "bg-emerald-500/10 text-[#10B981]"
+                            : "bg-amber-500/10 text-amber-600 dark:text-amber-300"
+                        )}
+                      >
+                        {verifyMsg[acc.id].text}
+                      </p>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {/* ADVANCED PLANS & PROMOTIONS */}
           {tab === "plans" && (
             <div className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
-                  <div className="space-y-2.5">
-                    <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--accent)" }}>Bio Link Plans</p>
-                    <h3 className="text-lg font-extrabold text-[var(--fg)]">From $0 to $10/mo</h3>
-                    <ul className="space-y-1.5 text-xs text-[var(--fg-muted)]">
-                      <li>• Connect 1 to Unlimited social links</li>
-                      <li>• Custom templates &amp; Degepe badge removal</li>
-                      <li>• Built-in link click &amp; view analytics</li>
-                    </ul>
+              {/* Interactive Goal Recommender */}
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-extrabold text-[var(--fg)]">Choose Your Growth Goal</h2>
+                    <p className="text-xs text-[var(--fg-muted)]">Select what you want to achieve and we&apos;ll highlight the best fit.</p>
                   </div>
-                  <button type="button" onClick={() => setTab("subscription")} className="w-full rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
-                    Compare Bio Plans →
-                  </button>
+                  <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--bg)] p-1 text-xs font-bold">
+                    {[
+                      { id: "bio" as const, label: "All Links Hub" },
+                      { id: "clicks" as const, label: "Targeted Clicks" },
+                      { id: "rank" as const, label: "Top Leaderboard" },
+                    ].map((g) => (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() => setPromoGoal(g.id)}
+                        className={cn("rounded-lg px-3 py-1.5 cursor-pointer", promoGoal === g.id ? "text-white" : "text-[var(--fg-muted)]")}
+                        style={promoGoal === g.id ? { backgroundColor: "var(--accent)" } : undefined}
+                      >
+                        {g.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
-                <div className="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
-                  <div className="space-y-2.5">
-                    <p className="text-xs font-bold uppercase tracking-wider text-emerald-600">CPC Click Packages</p>
-                    <h3 className="text-lg font-extrabold text-[var(--fg)]">$5 · $10 · $20 · $50</h3>
-                    <ul className="space-y-1.5 text-xs text-[var(--fg-muted)]">
-                      <li>• 1,000 to 20,000 validated clicks</li>
-                      <li>• Featured Sponsored cards in Discovery</li>
-                      <li>• Bot &amp; self-click fraud protection</li>
-                    </ul>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className={cn("flex flex-col justify-between rounded-2xl border p-5 space-y-4 transition-all", promoGoal === "bio" ? "border-[var(--accent)] bg-[var(--surface-tint-1)] ring-1 ring-[var(--accent)]/30" : "border-[var(--border)] bg-[var(--bg)]")}>
+                    <div className="space-y-2.5">
+                      <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--accent)" }}>Bio Link Plans</p>
+                      <h3 className="text-xl font-black text-[var(--fg)]">$0 – $10<span className="text-xs font-normal text-[var(--fg-muted)]">/mo</span></h3>
+                      <ul className="space-y-1.5 text-xs text-[var(--fg-muted)]">
+                        <li className="flex gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />1 to Unlimited social links</li>
+                        <li className="flex gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />Live instant auto-sync Bio Builder</li>
+                        <li className="flex gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />Remove Degepe badge (Pro+)</li>
+                      </ul>
+                    </div>
+                    <button type="button" onClick={() => setTab("subscription")} className="w-full rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
+                      Compare Bio Plans →
+                    </button>
                   </div>
-                  <button type="button" onClick={() => setTab("cpc")} className="w-full rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
-                    Launch CPC Ad →
-                  </button>
-                </div>
 
-                <div className="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
-                  <div className="space-y-2.5">
-                    <p className="text-xs font-bold uppercase tracking-wider text-violet-600">Sponsored Leaderboard</p>
-                    <h3 className="text-lg font-extrabold text-[var(--fg)]">From $1.00 USD</h3>
-                    <ul className="space-y-1.5 text-xs text-[var(--fg-muted)]">
-                      <li>• Independent Daily, Weekly, Monthly &amp; All-Time</li>
-                      <li>• Pay only incremental $1+ difference</li>
-                      <li>• Live local currency FX quote at checkout</li>
-                    </ul>
+                  <div className={cn("flex flex-col justify-between rounded-2xl border p-5 space-y-4 transition-all", promoGoal === "clicks" ? "border-[var(--accent)] bg-[var(--surface-tint-1)] ring-1 ring-[var(--accent)]/30" : "border-[var(--border)] bg-[var(--bg)]")}>
+                    <div className="space-y-2.5">
+                      <p className="text-xs font-bold uppercase tracking-wider text-emerald-600">CPC Click Packages</p>
+                      <h3 className="text-xl font-black text-[var(--fg)]">$5 · $10 · $20 · $50</h3>
+                      <ul className="space-y-1.5 text-xs text-[var(--fg-muted)]">
+                        <li className="flex gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />1,000 to 20,000 verified clicks</li>
+                        <li className="flex gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />5-layer fraud &amp; bot shield</li>
+                        <li className="flex gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />Real-time click log &amp; CSV export</li>
+                      </ul>
+                    </div>
+                    <button type="button" onClick={() => setTab("cpc")} className="w-full rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
+                      Launch CPC Campaign →
+                    </button>
                   </div>
-                  <Link href="/promote" className="block w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] py-2.5 text-center text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]">
-                    Claim Leaderboard Rank →
-                  </Link>
+
+                  <div className={cn("flex flex-col justify-between rounded-2xl border p-5 space-y-4 transition-all", promoGoal === "rank" ? "border-[var(--accent)] bg-[var(--surface-tint-1)] ring-1 ring-[var(--accent)]/30" : "border-[var(--border)] bg-[var(--bg)]")}>
+                    <div className="space-y-2.5">
+                      <p className="text-xs font-bold uppercase tracking-wider text-violet-600">Sponsored Leaderboard</p>
+                      <h3 className="text-xl font-black text-[var(--fg)]">From $1.00 USD</h3>
+                      <ul className="space-y-1.5 text-xs text-[var(--fg-muted)]">
+                        <li className="flex gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />Daily, Weekly, Monthly &amp; All-Time</li>
+                        <li className="flex gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />Pay only incremental $1+ difference</li>
+                        <li className="flex gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />Multi-currency FX checkout</li>
+                      </ul>
+                    </div>
+                    <Link href="/promote" className="block w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2.5 text-center text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]">
+                      Claim Leaderboard Rank →
+                    </Link>
+                  </div>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 text-xs">
-                <h3 className="text-sm font-bold text-[var(--fg)]">How to Use Plans &amp; Promotions</h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[var(--fg-muted)]">
-                  <p><strong className="text-[var(--fg)]">1. Connect Profile First:</strong> Add your social account in My Profiles so you can promote or feature it.</p>
-                  <p><strong className="text-[var(--fg)]">2. Pick Your Goal:</strong> Use Bio Plans for your link-in-bio hub, CPC for targeted clicks, or Leaderboard for top rank visibility.</p>
-                  <p><strong className="text-[var(--fg)]">3. Track Results:</strong> Monitor active campaigns, clicks, and payment receipts right inside this dashboard.</p>
-                </div>
+              {/* Comparison Table */}
+              <div className="overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-[var(--border)] bg-[var(--surface-muted)]/60 text-[var(--fg-muted)]">
+                    <tr>
+                      <th className="p-4 font-bold">Option</th>
+                      <th className="p-4 font-bold">Best For</th>
+                      <th className="p-4 font-bold">Billing</th>
+                      <th className="p-4 font-bold">Tracking</th>
+                      <th className="p-4 font-bold">Organic Votes Impact</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)]">
+                    <tr><td className="p-4 font-bold text-[var(--fg)]">Bio Plans</td><td className="p-4 text-[var(--fg-muted)]">Link-in-bio hub</td><td className="p-4">Monthly ($0–$10)</td><td className="p-4 text-emerald-600 font-semibold">Live Link Clicks</td><td className="p-4">Independent</td></tr>
+                    <tr><td className="p-4 font-bold text-[var(--fg)]">CPC Campaigns</td><td className="p-4 text-[var(--fg-muted)]">Targeted discovery traffic</td><td className="p-4">Prepaid Credits ($5+)</td><td className="p-4 text-emerald-600 font-semibold">5-Layer Click Log</td><td className="p-4">Independent</td></tr>
+                    <tr><td className="p-4 font-bold text-[var(--fg)]">Leaderboard Bids</td><td className="p-4 text-[var(--fg-muted)]">Maximum top-fold visibility</td><td className="p-4">Incremental Bid ($1+)</td><td className="p-4 text-emerald-600 font-semibold">Rank &amp; Receipts</td><td className="p-4">Independent</td></tr>
+                  </tbody>
+                </table>
               </div>
             </div>
           )}
 
-          {/* PROFILE, PASSWORD & SECURITY / 2FA (Inside Dashboard) */}
+          {/* ADVANCED PROFILE SETTINGS (Persisted across refresh & re-login) */}
           {tab === "profile" && (
             <div className="space-y-6">
               {profileNotice && (
-                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                  {profileNotice}
+                <div className={cn("rounded-xl border px-4 py-2.5 text-xs font-bold flex items-center gap-2", profileNotice.ok ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "border-rose-500/30 bg-rose-500/10 text-rose-500")}>
+                  <Check className="h-4 w-4 shrink-0" />
+                  {profileNotice.text}
                 </div>
               )}
+
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
-                <h2 className="text-base font-bold text-[var(--fg)]">Account Profile Photo</h2>
-                <p className="text-xs text-[var(--fg-muted)]">Shown in the top header chip and your creator workspace.</p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-bold text-[var(--fg)]">Account Profile Photo</h2>
+                    <p className="text-xs text-[var(--fg-muted)]">Shown in the top header chip, sidebar, and creator workspace.</p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold text-emerald-600">
+                    <Database className="h-3 w-3" /> Persisted on refresh &amp; login
+                  </span>
+                </div>
                 <ImageUploadWidget
                   slug={profileSlug}
-                  displayName={user?.displayName ?? "Creator"}
-                  initials={(user?.displayName ?? "CR").slice(0, 2).toUpperCase()}
+                  displayName={profileDisplayName || user?.displayName || "Creator"}
+                  initials={(profileDisplayName || user?.displayName || "CR").slice(0, 2).toUpperCase()}
                   accentColor="from-emerald-500 to-teal-600"
                 />
               </div>
+
+              {/* Extended Identity & Preferences Form */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  saveAccountProfilePrefs(ownerEmail, {
+                    displayName: profileDisplayName.trim() || user?.displayName || "Creator",
+                    headline: profileHeadline.trim(),
+                    bio: profileBio.trim(),
+                    country: profileCountry,
+                    currency: profileCurrency,
+                    website: profileWebsite.trim(),
+                  });
+                  flashProfile(true, "Profile settings saved permanently! They will stay after refresh and re-login.");
+                }}
+                className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4"
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-1.5">
+                    <Globe2 className="h-4 w-4" style={{ color: "var(--accent)" }} /> Creator Identity &amp; Regional Preferences
+                  </h3>
+                  <span className="text-[11px] font-mono text-[var(--fg-muted)]">{ownerEmail}</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <label className="font-semibold text-[var(--fg-muted)]">Display Name</label>
+                    <input value={profileDisplayName} onChange={(e) => setProfileDisplayName(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-[var(--fg)]" />
+                  </div>
+                  <div>
+                    <label className="font-semibold text-[var(--fg-muted)]">Headline</label>
+                    <input value={profileHeadline} onChange={(e) => setProfileHeadline(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-[var(--fg)]" />
+                  </div>
+                  <div>
+                    <label className="font-semibold text-[var(--fg-muted)]">Country</label>
+                    <select value={profileCountry} onChange={(e) => setProfileCountry(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-[var(--fg)]">
+                      {["IN", "US", "GB", "CA", "AU", "AE", "DE", "SG", "JP"].map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="font-semibold text-[var(--fg-muted)]">Display Currency</label>
+                    <select value={profileCurrency} onChange={(e) => setProfileCurrency(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-[var(--fg)]">
+                      {["USD", "INR", "EUR", "GBP", "CAD", "AUD", "AED", "SGD"].map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="font-semibold text-[var(--fg-muted)]">Website / Portfolio URL</label>
+                    <input type="url" placeholder="https://yourdomain.com" value={profileWebsite} onChange={(e) => setProfileWebsite(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-[var(--fg)]" />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="font-semibold text-[var(--fg-muted)]">About / Bio</label>
+                    <textarea rows={2} value={profileBio} onChange={(e) => setProfileBio(e.target.value)} placeholder="Tell brands and fans what you create..." className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-[var(--fg)]" />
+                  </div>
+                </div>
+
+                <button type="submit" className="h-10 rounded-xl px-5 text-xs font-bold text-white cursor-pointer hover:opacity-90" style={{ backgroundColor: "var(--accent)" }}>
+                  Save Profile Settings
+                </button>
+              </form>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    setProfileNotice("Password updated cleanly for this session.");
+                    if (newPassword.length < 8) {
+                      flashProfile(false, "New password must be at least 8 characters.");
+                      return;
+                    }
+                    if (newPassword !== confirmPassword) {
+                      flashProfile(false, "New password and confirmation do not match.");
+                      return;
+                    }
+                    const ts = new Date().toISOString();
+                    saveAccountProfilePrefs(ownerEmail, { passwordOverride: newPassword, passwordUpdatedAt: ts });
+                    setPasswordUpdatedAt(ts);
+                    setCurrentPassword("");
+                    setNewPassword("");
+                    setConfirmPassword("");
+                    flashProfile(true, "Password updated & saved across re-login!");
                   }}
                   className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3"
                 >
-                  <h3 className="text-sm font-bold text-[var(--fg)]">Change Password</h3>
-                  <input type="password" autoComplete="current-password" placeholder="Current password" className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--fg)]" />
-                  <input type="password" autoComplete="new-password" placeholder="New password (min 8 chars)" className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--fg)]" />
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-[var(--fg)]">Change Password</h3>
+                    {passwordUpdatedAt && (
+                      <span className="text-[10px] text-emerald-600 font-semibold">
+                        Updated {new Date(passwordUpdatedAt).toLocaleDateString()}
+                      </span>
+                    )}
+                  </div>
+                  <input type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} autoComplete="current-password" placeholder="Current password" className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--fg)]" />
+                  <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} autoComplete="new-password" placeholder="New password (min 8 chars)" className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--fg)]" />
+                  <input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} autoComplete="new-password" placeholder="Confirm new password" className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--fg)]" />
                   <button type="submit" className="h-10 rounded-xl px-4 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
                     Update Password
                   </button>
@@ -794,14 +1093,16 @@ function DashboardContent() {
                       {twoFactorEnabled ? "2FA Enabled" : "2FA Off"}
                     </span>
                   </div>
-                  <p className="text-xs text-[var(--fg-muted)]">
-                    Protect your Degepe account with an extra verification step on sign-in.
+                  <p className="text-xs text-[var(--fg-muted)] leading-relaxed">
+                    Protect your Creator Panel with two-factor verification. Your toggle preference persists across refresh and future logins.
                   </p>
                   <button
                     type="button"
                     onClick={() => {
-                      setTwoFactorEnabled((v) => !v);
-                      setProfileNotice(!twoFactorEnabled ? "Two-Factor Authentication enabled." : "Two-Factor Authentication disabled.");
+                      const next = !twoFactorEnabled;
+                      setTwoFactorEnabled(next);
+                      saveAccountProfilePrefs(ownerEmail, { twoFactorEnabled: next });
+                      flashProfile(true, next ? "Two-Factor Authentication enabled & persisted." : "Two-Factor Authentication disabled.");
                     }}
                     className="h-10 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] cursor-pointer"
                   >
@@ -821,13 +1122,48 @@ function DashboardContent() {
           {/* CPC CAMPAIGNS */}
           {tab === "cpc" && <CreatorCpcTab />}
 
-          {/* FOLLOWING & VOTES */}
+          {/* ADVANCED FOLLOWING & VOTES */}
           {tab === "following" && (
             <div className="space-y-4">
+              {/* Summary Strip */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                  <p className="text-[11px] font-semibold text-[var(--fg-muted)]">Creators Followed</p>
+                  <p className="mt-1 text-2xl font-black tabular-nums text-[var(--fg)]">{followedListings.length}</p>
+                </div>
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                  <p className="text-[11px] font-semibold text-[var(--fg-muted)]">Combined Free Votes</p>
+                  <p className="mt-1 text-2xl font-black tabular-nums text-emerald-600">{combinedFollowedVotes.toLocaleString()}</p>
+                </div>
+                <div className="col-span-2 sm:col-span-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                  <p className="text-[11px] font-semibold text-[var(--fg-muted)]">Daily Vote Limit</p>
+                  <p className="mt-1 text-2xl font-black tabular-nums" style={{ color: "var(--accent)" }}>1 / category</p>
+                </div>
+              </div>
+
+              {/* Search, Filter & View Controls */}
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-base font-bold text-[var(--fg)]">Following &amp; Free Votes ({followedListings.length})</h2>
-                  <p className="text-xs text-[var(--fg-muted)]">Track creators you follow and their live free People&apos;s Choice votes.</p>
+                <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[220px]">
+                  <div className="relative flex-1 min-w-[180px] max-w-xs">
+                    <Search className="h-3.5 w-3.5 text-[var(--fg-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      value={followQuery}
+                      onChange={(e) => setFollowQuery(e.target.value)}
+                      placeholder="Filter followed creators..."
+                      className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] pl-8 pr-3 text-xs text-[var(--fg)]"
+                    />
+                  </div>
+                  <select
+                    aria-label="Filter by platform"
+                    value={followPlatformFilter}
+                    onChange={(e) => setFollowPlatformFilter(e.target.value)}
+                    className="h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--fg)]"
+                  >
+                    <option value="ALL">All Platforms</option>
+                    {followPlatforms.map((p) => (
+                      <option key={p} value={p}>{p}</option>
+                    ))}
+                  </select>
                 </div>
                 <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1">
                   <button
@@ -849,13 +1185,13 @@ function DashboardContent() {
                 </div>
               </div>
 
-              {followedListings.length === 0 ? (
+              {filteredFollowed.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center text-sm text-[var(--fg-muted)]">
-                  You are not following any creators yet. Click Follow on the leaderboard to build your feed.
+                  No followed creators match your filter.
                 </div>
               ) : (
                 <div className={cn(followView === "grid" ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" : "space-y-3")}>
-                  {followedListings.map((f) => (
+                  {filteredFollowed.map((f) => (
                     <div
                       key={f.id}
                       className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"
@@ -891,73 +1227,156 @@ function DashboardContent() {
               )}
               <p className="flex items-center gap-1.5 text-xs text-[var(--fg-muted)] px-1">
                 <ThumbsUp className="h-3.5 w-3.5 text-[#10B981]" />
-                Free daily voting: 1 vote per social category per day.
+                Free daily voting: 1 vote per social category per day. Your follows and votes persist across refresh &amp; re-login.
               </p>
             </div>
           )}
 
-          {/* PAYMENTS */}
+          {/* ADVANCED PAYMENTS & INVOICES */}
           {tab === "transactions" && (
-            <div className="overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-[var(--border)] text-[var(--fg-muted)]">
-                  <tr>
-                    <th className="px-4 py-3 font-semibold">Invoice</th>
-                    <th className="px-4 py-3 font-semibold">Account</th>
-                    <th className="px-4 py-3 font-semibold">Arena</th>
-                    <th className="px-4 py-3 font-semibold">Gateway</th>
-                    <th className="px-4 py-3 font-semibold text-right">Amount</th>
-                    <th className="px-4 py-3 font-semibold">Status</th>
-                    <th className="px-4 py-3 font-semibold">Date</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border)]">
-                  {myTransactions.map((tx) => (
-                    <tr key={tx.id}>
-                      <td className="px-4 py-3 font-mono font-semibold text-[var(--fg)]">{tx.invoiceNumber}</td>
-                      <td className="px-4 py-3 font-medium text-[var(--fg)]">{tx.listingName}</td>
-                      <td className="px-4 py-3 text-[var(--fg-muted)]">{tx.arena.replace("_", " ")}</td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={cn(
-                            "rounded-md px-2 py-0.5 text-[10px] font-bold text-white",
-                            tx.gateway === "STRIPE" ? "bg-[#635BFF]" : "bg-[#0070BA]"
-                          )}
-                        >
-                          {tx.gateway}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums">
-                        <p className="font-bold text-[var(--fg)]">{formatUsdCents(tx.amountUsdCents)}</p>
-                        {tx.checkoutCurrency !== "USD" && (
-                          <p className="text-[10px] text-[var(--fg-muted)]">
-                            {formatCurrencyMinor(tx.checkoutAmountMinor, tx.checkoutCurrency)}
-                          </p>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={cn(
-                            "rounded-md px-2 py-0.5 text-[10px] font-bold",
-                            tx.status === "SUCCEEDED"
-                              ? "bg-emerald-500/10 text-[#10B981]"
-                              : "bg-amber-500/10 text-amber-600"
-                          )}
-                        >
-                          {tx.status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-[var(--fg-muted)] whitespace-nowrap">
-                        {new Date(tx.createdAt).toLocaleDateString()}
-                      </td>
+            <div className="space-y-4">
+              {/* Payment KPIs */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                  <p className="text-[11px] font-semibold text-[var(--fg-muted)]">Total Spend</p>
+                  <p className="mt-1 text-xl font-black tabular-nums text-emerald-600">{formatUsdCents(totalSpendCents)}</p>
+                </div>
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                  <p className="text-[11px] font-semibold text-[var(--fg-muted)]">Invoices</p>
+                  <p className="mt-1 text-xl font-black tabular-nums text-[var(--fg)]">{myTransactions.length}</p>
+                </div>
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                  <p className="text-[11px] font-semibold text-[var(--fg-muted)]">Succeeded</p>
+                  <p className="mt-1 text-xl font-black tabular-nums text-[#10B981]">{succeededTxCount}</p>
+                </div>
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                  <p className="text-[11px] font-semibold text-[var(--fg-muted)]">Refunded</p>
+                  <p className="mt-1 text-xl font-black tabular-nums text-amber-600">{refundedTxCount}</p>
+                </div>
+              </div>
+
+              {/* Filters */}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative flex-1 min-w-[200px] max-w-xs">
+                  <Search className="h-3.5 w-3.5 text-[var(--fg-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    value={txSearch}
+                    onChange={(e) => setTxSearch(e.target.value)}
+                    placeholder="Search invoice # or account..."
+                    className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] pl-8 pr-3 text-xs text-[var(--fg)]"
+                  />
+                </div>
+                <select value={txGatewayFilter} onChange={(e) => setTxGatewayFilter(e.target.value)} className="h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--fg)]">
+                  <option value="ALL">All Gateways</option>
+                  <option value="STRIPE">Stripe</option>
+                  <option value="PAYPAL">PayPal</option>
+                </select>
+                <select value={txStatusFilter} onChange={(e) => setTxStatusFilter(e.target.value)} className="h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--fg)]">
+                  <option value="ALL">All Statuses</option>
+                  <option value="SUCCEEDED">Succeeded</option>
+                  <option value="REFUNDED">Refunded</option>
+                </select>
+              </div>
+
+              <div className="overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-[var(--border)] bg-[var(--surface-muted)]/50 text-[var(--fg-muted)]">
+                    <tr>
+                      <th className="px-4 py-3 font-bold">Invoice</th>
+                      <th className="px-4 py-3 font-bold">Account</th>
+                      <th className="px-4 py-3 font-bold">Arena</th>
+                      <th className="px-4 py-3 font-bold">Gateway</th>
+                      <th className="px-4 py-3 font-bold text-right">Amount</th>
+                      <th className="px-4 py-3 font-bold">Status</th>
+                      <th className="px-4 py-3 font-bold">Date</th>
+                      <th className="px-4 py-3 font-bold text-right">Receipt</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)]">
+                    {filteredTransactions.map((tx) => (
+                      <tr key={tx.id}>
+                        <td className="px-4 py-3 font-mono font-semibold text-[var(--fg)]">{tx.invoiceNumber}</td>
+                        <td className="px-4 py-3 font-medium text-[var(--fg)]">{tx.listingName}</td>
+                        <td className="px-4 py-3 text-[var(--fg-muted)]">{tx.arena.replace("_", " ")}</td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={cn(
+                              "rounded-md px-2 py-0.5 text-[10px] font-bold text-white",
+                              tx.gateway === "STRIPE" ? "bg-[#635BFF]" : "bg-[#0070BA]"
+                            )}
+                          >
+                            {tx.gateway}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums">
+                          <p className="font-bold text-[var(--fg)]">{formatUsdCents(tx.amountUsdCents)}</p>
+                          {tx.checkoutCurrency !== "USD" && (
+                            <p className="text-[10px] text-[var(--fg-muted)]">
+                              {formatCurrencyMinor(tx.checkoutAmountMinor, tx.checkoutCurrency)}
+                            </p>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={cn(
+                              "rounded-md px-2 py-0.5 text-[10px] font-bold",
+                              tx.status === "SUCCEEDED"
+                                ? "bg-emerald-500/10 text-[#10B981]"
+                                : "bg-amber-500/10 text-amber-600"
+                            )}
+                          >
+                            {tx.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-[var(--fg-muted)] whitespace-nowrap">
+                          {new Date(tx.createdAt).toLocaleDateString()}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedReceipt(tx)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
+                          >
+                            <Printer className="h-3 w-3" /> View
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </main>
       </div>
+
+      {/* Receipt Preview Modal */}
+      {selectedReceipt && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm" onClick={() => setSelectedReceipt(null)}>
+          <div className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider" style={{ color: "var(--accent)" }}>Official Receipt</p>
+                <h3 className="text-lg font-extrabold font-mono text-[var(--fg)]">{selectedReceipt.invoiceNumber}</h3>
+              </div>
+              <button type="button" onClick={() => setSelectedReceipt(null)} className="rounded-full p-1 hover:bg-[var(--surface-muted)] cursor-pointer">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="space-y-2 text-xs">
+              <div className="flex justify-between"><span className="text-[var(--fg-muted)]">Channel</span><span className="font-bold text-[var(--fg)]">{selectedReceipt.listingName} ({selectedReceipt.platform})</span></div>
+              <div className="flex justify-between"><span className="text-[var(--fg-muted)]">Arena</span><span className="font-bold text-[var(--fg)]">{selectedReceipt.arena.replace("_", " ")}</span></div>
+              <div className="flex justify-between"><span className="text-[var(--fg-muted)]">Gateway</span><span className="font-bold text-[var(--fg)]">{selectedReceipt.gateway}</span></div>
+              <div className="flex justify-between"><span className="text-[var(--fg-muted)]">Status</span><span className="font-bold text-emerald-600">{selectedReceipt.status}</span></div>
+              <div className="flex justify-between"><span className="text-[var(--fg-muted)]">Date</span><span className="font-bold text-[var(--fg)]">{new Date(selectedReceipt.createdAt).toLocaleString()}</span></div>
+              <div className="flex justify-between border-t border-[var(--border)] pt-2.5 text-sm"><span className="font-bold text-[var(--fg)]">Amount Paid (USD)</span><span className="font-black text-emerald-600">{formatUsdCents(selectedReceipt.amountUsdCents)}</span></div>
+            </div>
+            <button type="button" onClick={() => window.print()} className="w-full h-10 rounded-xl text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
+              Print / Save PDF
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Step-by-Step Ownership Verification Guide Popup */}
       {verifyGuideListing && (
@@ -975,14 +1394,14 @@ function DashboardContent() {
         />
       )}
 
-      {/* Connect Social Account Modal */}
+      {/* Connect Social Channel Modal */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
           <div className="w-full max-w-lg rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <PlatformIcon platform={newAcc.platform} sizePx={24} />
-                <h2 className="text-lg font-bold text-[var(--fg)]">Connect Social Account</h2>
+                <h2 className="text-lg font-bold text-[var(--fg)]">Connect Social Channel</h2>
               </div>
               <button
                 type="button"
@@ -1004,7 +1423,7 @@ function DashboardContent() {
                 </div>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-bold text-[var(--fg)]">
-                    {newAcc.displayName || `Your ${newAcc.platform} Profile`}
+                    {newAcc.displayName || `Your ${newAcc.platform} Channel`}
                   </p>
                   <p className="truncate text-xs text-[var(--fg-muted)]">
                     {newAcc.platform} · {INITIAL_CATEGORIES.find((c) => c.slug === newAcc.categorySlug)?.name ?? "Social Media"}
@@ -1021,7 +1440,7 @@ function DashboardContent() {
             <form onSubmit={handleAddAccount} className="space-y-3">
               <div>
                 <label htmlFor="add-url" className="block text-[11px] font-semibold text-[var(--fg-muted)] mb-1">
-                  Public Profile URL (auto-detects platform &amp; logo)
+                  Public Channel URL (auto-detects platform &amp; syncs to Bio Page)
                 </label>
                 <input
                   id="add-url"
@@ -1109,14 +1528,14 @@ function DashboardContent() {
                 className="w-full rounded-xl py-3 text-sm font-bold text-white cursor-pointer"
                 style={{ backgroundColor: "var(--accent)" }}
               >
-                Save Account
+                Save Social Channel
               </button>
             </form>
           </div>
         </div>
       )}
 
-      {/* Edit Profile Modal */}
+      {/* Edit Channel Modal */}
       {editingListing && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
@@ -1127,7 +1546,7 @@ function DashboardContent() {
             className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-[var(--fg)]">Edit Connected Profile</h3>
+              <h3 className="text-base font-bold text-[var(--fg)]">Edit Social Channel</h3>
               <button type="button" onClick={() => setEditingListing(null)} className="text-[var(--fg-muted)] cursor-pointer">
                 <X className="h-4 w-4" />
               </button>
@@ -1155,7 +1574,7 @@ function DashboardContent() {
               <input
                 value={editForm.publicUrl}
                 onChange={(e) => setEditForm({ ...editForm, publicUrl: e.target.value })}
-                placeholder="Public Profile URL"
+                placeholder="Public Channel URL"
                 className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
               />
               <input

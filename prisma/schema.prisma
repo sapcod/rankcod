@@ -1360,3 +1360,16 @@ model HomepageSetting {
 
   @@map("homepage_settings")
 }
+
+// ============================================================
+// SHARED LIVE APP STATE (WEB + ANDROID SYNC IN HOSTINGER MYSQL)
+// ============================================================
+
+model AppStateSnapshot {
+  key       String   @id @db.VarChar(128)
+  valueJson String   @map("value_json") @db.LongText
+  version   Int      @default(1)
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("app_state_snapshots")
+}
