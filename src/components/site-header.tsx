@@ -9,8 +9,14 @@ import {
   Layers,
   LogIn,
   LogOut,
-  Menu,
-  X,
+  Home,
+  Users,
+  Swords,
+  Handshake,
+  Briefcase,
+  Building2,
+  Megaphone,
+  Sparkles,
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -42,34 +48,46 @@ const QUICK_CATEGORIES = [
 ];
 
 const NAV_ITEMS = [
-  { label: "Home", href: "/", match: (p: string) => p === "/" },
+  { label: "Home", subtitle: "Leaderboards & trends", icon: Home, href: "/", match: (p: string) => p === "/" },
   {
     label: "Creators",
+    subtitle: "Discover verified profiles",
+    icon: Users,
     href: "/creators",
     match: (p: string) => p.startsWith("/creators") || p.startsWith("/creator/"),
   },
   {
     label: "Battles",
+    subtitle: "Live 1v1 & tournaments",
+    icon: Swords,
     href: "/battles",
     match: (p: string) => p.startsWith("/battles"),
   },
   {
     label: "Collaboration",
+    subtitle: "Collabs, UGC & deals",
+    icon: Handshake,
     href: "/collaborations",
     match: (p: string) => p.startsWith("/collaborations"),
   },
   {
     label: "Brands",
+    subtitle: "Campaigns & shortlists",
+    icon: Briefcase,
     href: "/brands",
     match: (p: string) => p.startsWith("/brands"),
   },
   {
     label: "Agencies",
+    subtitle: "Rosters & commissions",
+    icon: Building2,
     href: "/agencies",
     match: (p: string) => p.startsWith("/agencies"),
   },
   {
     label: "Advertise",
+    subtitle: "CPC & banner slots",
+    icon: Megaphone,
     href: "/advertise",
     match: (p: string) => p.startsWith("/advertise"),
   },
@@ -88,6 +106,21 @@ export function SiteHeader() {
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [pathname]);
+
+  // Escape-to-close + lock background scroll while mobile drawer is open
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", onEsc);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onEsc);
+    };
+  }, [mobileMenuOpen]);
 
   // Global Cmd/Ctrl + K shortcut for live search popup
   useEffect(() => {
@@ -125,7 +158,7 @@ export function SiteHeader() {
 
   return (
     <>
-      <header className="w-full bg-[var(--bg)] border-b border-[var(--border)]/60">
+      <header className="relative z-50 w-full bg-[var(--bg)] border-b border-[var(--border)]/60">
         {/* Top Tier — Centered Bold Menu with Responsive Mobile Drawer */}
         <div className="mx-auto flex h-[74px] w-full max-w-[1200px] items-center justify-between gap-2 px-4 sm:px-6 md:grid md:grid-cols-[auto_1fr_auto] md:gap-4">
           {/* Left: Brand Logo */}
@@ -237,84 +270,174 @@ export function SiteHeader() {
               Promote
             </Link>
 
-            {/* Mobile Hamburger Menu Button */}
+            {/* Animated Morphing Hamburger ↔ X Button (Mobile) */}
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileMenuOpen}
-              className="inline-flex md:hidden h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] hover:bg-[var(--surface-muted)] transition-colors cursor-pointer"
-            >
-              {mobileMenuOpen ? (
-                <X className="h-4 w-4" />
-              ) : (
-                <Menu className="h-4 w-4" />
+              aria-controls="mobile-nav-drawer"
+              className={cn(
+                "relative inline-flex md:hidden h-9 w-9 items-center justify-center rounded-xl border transition-all duration-300 active:scale-90 cursor-pointer",
+                mobileMenuOpen
+                  ? "border-[var(--accent)]/50 bg-[var(--accent-soft)] text-[var(--accent)] shadow-xs"
+                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] hover:bg-[var(--surface-muted)]"
               )}
+            >
+              <span className="sr-only">{mobileMenuOpen ? "Close menu" : "Open menu"}</span>
+              <span className="relative h-4 w-[18px]">
+                <span
+                  className={cn(
+                    "absolute left-0 block h-[2px] w-full rounded-full bg-current transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                    mobileMenuOpen ? "top-[7px] rotate-45" : "top-[1px] rotate-0"
+                  )}
+                />
+                <span
+                  className={cn(
+                    "absolute left-0 top-[7px] block h-[2px] rounded-full bg-current transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                    mobileMenuOpen ? "w-0 opacity-0 translate-x-2" : "w-[75%] opacity-100"
+                  )}
+                />
+                <span
+                  className={cn(
+                    "absolute left-0 block h-[2px] w-full rounded-full bg-current transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                    mobileMenuOpen ? "top-[7px] -rotate-45" : "top-[13px] rotate-0"
+                  )}
+                />
+              </span>
             </button>
           </div>
         </div>
 
-        {/* Mobile Friendly Slide-Down Menu */}
-        {mobileMenuOpen && (
-          <div className="md:hidden border-t border-[var(--border)] bg-[var(--surface)]">
-            <div className="mx-auto w-full max-w-[1200px] px-4 py-3 space-y-1.5">
-              {NAV_ITEMS.map((item) => {
+        {/* Mobile Frosted Backdrop Overlay */}
+        <div
+          aria-hidden="true"
+          onClick={() => setMobileMenuOpen(false)}
+          className={cn(
+            "fixed inset-x-0 top-[74px] bottom-0 z-40 md:hidden bg-[#0B1221]/45 dark:bg-black/60 backdrop-blur-[3px] transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            mobileMenuOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+          )}
+        />
+
+        {/* Premium Animated Slide-Down Glass Drawer */}
+        <div
+          id="mobile-nav-drawer"
+          aria-hidden={!mobileMenuOpen}
+          className={cn(
+            "fixed inset-x-0 top-[74px] z-50 md:hidden origin-top max-h-[calc(100dvh-74px-64px)] overflow-y-auto overscroll-contain rounded-b-3xl border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-xl shadow-[0_24px_60px_-15px_rgba(11,18,33,0.28)] dark:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.65)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            mobileMenuOpen
+              ? "opacity-100 translate-y-0 scale-y-100 pointer-events-auto"
+              : "opacity-0 -translate-y-4 scale-y-[0.96] pointer-events-none"
+          )}
+        >
+          <div className="mx-auto w-full max-w-[1200px] px-4 pt-3 pb-5 space-y-3">
+            {/* Subtle Grab Handle Indicator */}
+            <div className="flex justify-center pb-0.5">
+              <span className="h-1 w-10 rounded-full bg-[var(--border)]" />
+            </div>
+
+            {/* Staggered Nav Rows */}
+            <nav aria-label="Mobile Navigation" className="space-y-1">
+              {NAV_ITEMS.map((item, idx) => {
+                const Icon = item.icon;
                 const active = item.match(pathname);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
+                    tabIndex={mobileMenuOpen ? 0 : -1}
                     onClick={() => setMobileMenuOpen(false)}
+                    style={{
+                      transitionDelay: mobileMenuOpen ? `${idx * 35}ms` : "0ms",
+                    }}
                     className={cn(
-                      "flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-colors",
+                      "group flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.985] motion-reduce:transition-none",
+                      mobileMenuOpen ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2",
                       active
-                        ? "text-white"
+                        ? "bg-[var(--accent-soft)] text-[var(--accent)] ring-1 ring-[var(--accent)]/20"
                         : "text-[var(--fg)] hover:bg-[var(--surface-muted)]"
                     )}
-                    style={
-                      active ? { backgroundColor: "var(--accent)" } : undefined
-                    }
                   >
-                    <span>{item.label}</span>
+                    <span
+                      className={cn(
+                        "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105",
+                        active
+                          ? "text-white shadow-xs"
+                          : "bg-[var(--surface-muted)] text-[var(--fg-muted)] group-hover:text-[var(--fg)]"
+                      )}
+                      style={active ? { backgroundColor: "var(--accent)" } : undefined}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <span className="min-w-0 flex-1 leading-tight">
+                      <span className="block text-[14px] font-bold">{item.label}</span>
+                      <span
+                        className={cn(
+                          "block text-[11px] font-medium truncate",
+                          active ? "text-[var(--accent)]/80" : "text-[var(--fg-muted)]"
+                        )}
+                      >
+                        {item.subtitle}
+                      </span>
+                    </span>
+                    <ChevronRight
+                      className={cn(
+                        "h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5",
+                        active ? "text-[var(--accent)]" : "text-[var(--fg-muted)]/60"
+                      )}
+                    />
                   </Link>
                 );
               })}
+            </nav>
 
-              <div className="pt-2 mt-2 border-t border-[var(--border)] flex flex-col gap-2">
-                <Link
-                  href="/promote"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-bold text-white"
-                  style={{ backgroundColor: "var(--accent)" }}
+            {/* Staggered Primary Actions Footer */}
+            <div
+              style={{
+                transitionDelay: mobileMenuOpen ? `${NAV_ITEMS.length * 35 + 20}ms` : "0ms",
+              }}
+              className={cn(
+                "pt-3 border-t border-[var(--border)]/80 flex flex-col gap-2 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                mobileMenuOpen ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
+              )}
+            >
+              <Link
+                href="/promote"
+                tabIndex={mobileMenuOpen ? 0 : -1}
+                onClick={() => setMobileMenuOpen(false)}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold text-white shadow-sm transition-all active:scale-[0.985] hover:opacity-95"
+                style={{ backgroundColor: "var(--accent)" }}
+              >
+                <Sparkles className="h-4 w-4" />
+                <span>Promote Your Profile</span>
+              </Link>
+              {user ? (
+                <button
+                  type="button"
+                  tabIndex={mobileMenuOpen ? 0 : -1}
+                  onClick={handleLogout}
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-rose-500/25 bg-rose-500/10 px-4 text-sm font-bold text-rose-600 dark:text-rose-400 transition-all active:scale-[0.985] cursor-pointer"
                 >
-                  Promote Your Profile
-                </Link>
-                {user ? (
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-sm font-bold text-rose-500 cursor-pointer"
-                  >
-                    <LogOut className="h-4 w-4" />
-                    <span>Logout</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      openAuthModal("login");
-                    }}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-sm font-bold text-[var(--fg)] cursor-pointer"
-                  >
-                    <LogIn className="h-4 w-4" />
-                    <span>Login / Sign Up</span>
-                  </button>
-                )}
-              </div>
+                  <LogOut className="h-4 w-4" />
+                  <span>Logout ({user.displayName})</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  tabIndex={mobileMenuOpen ? 0 : -1}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    openAuthModal("login");
+                  }}
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-4 text-sm font-bold text-[var(--fg)] transition-all hover:bg-[var(--surface-muted)] active:scale-[0.985] cursor-pointer"
+                >
+                  <LogIn className="h-4 w-4" />
+                  <span>Login / Sign Up</span>
+                </button>
+              )}
             </div>
           </div>
-        )}
+        </div>
 
       </header>
 
