@@ -7,6 +7,7 @@ import {
   writeStateSnapshot,
 } from "@/lib/mysql-state";
 import { getSessionUser, hasRole } from "@/lib/auth";
+import { getSignedSessionUser } from "@/lib/signed-session";
 
 export const dynamic = "force-dynamic";
 
@@ -71,16 +72,20 @@ export async function PUT(req: NextRequest) {
     }
 
     if (isProd && !allowDemoSync) {
-      const user = await getSessionUser();
-      if (!user) {
+      const prismaUser = await getSessionUser();
+      const signedUser = prismaUser ? null : await getSignedSessionUser();
+      if (!prismaUser && !signedUser) {
         return NextResponse.json(
           { error: "Authentication required to persist state snapshots." },
           { status: 401 }
         );
       }
+      const isAdmin = prismaUser
+        ? hasRole(prismaUser, ["SUPER_ADMIN", "ADMIN"])
+        : signedUser?.role === "SUPER_ADMIN" || signedUser?.role === "ADMIN";
       if (
         (key === "app_version_config" || key === "crestrank_platform_v1") &&
-        !hasRole(user, ["SUPER_ADMIN", "ADMIN"])
+        !isAdmin
       ) {
         return NextResponse.json(
           { error: "Admin role required to update platform configuration snapshots." },

@@ -274,7 +274,7 @@ function AdminPaymentsContent() {
               </div>
 
               {/* Sandbox & Live Keys */}
-              <div className="space-y-3">
+              <form onSubmit={(e) => e.preventDefault()} className="space-y-3">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label htmlFor={`${gw.code}-key`} className="block text-[11px] font-semibold text-[var(--fg-muted)] mb-1">
@@ -300,6 +300,7 @@ function AdminPaymentsContent() {
                       id={`${gw.code}-secret`}
                       name={`${gw.code}-secret`}
                       type="password"
+                      autoComplete="new-password"
                       placeholder="••••••••••••"
                       value={isLive ? gw.liveSecretKey : gw.sandboxSecretKey}
                       onChange={(e) =>
@@ -322,13 +323,14 @@ function AdminPaymentsContent() {
                     id={`${gw.code}-wh`}
                     name={`${gw.code}-wh`}
                     type="password"
+                    autoComplete="new-password"
                     placeholder="whsec_..."
                     value={gw.webhookSecret}
                     onChange={(e) => updateField(gw.code, "webhookSecret", e.target.value)}
                     className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-mono"
                   />
                 </div>
-              </div>
+              </form>
 
               {/* Webhook Endpoint Copy Row */}
               <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-[11px]">

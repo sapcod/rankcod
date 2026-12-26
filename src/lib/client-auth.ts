@@ -2,9 +2,11 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { scheduleDbSync } from "@/lib/db-sync";
+import { DEMO_ACCOUNTS } from "@/config/demo-accounts";
 import type { PlatformRole } from "@/services/ecosystem";
 
 export type DemoRole = PlatformRole;
+export { DEMO_ACCOUNTS };
 
 export interface LocalAuthUser {
   email: string;
@@ -13,80 +15,6 @@ export interface LocalAuthUser {
   availableRoles?: DemoRole[];
   loggedInAt: string;
 }
-
-export const DEMO_ACCOUNTS: Array<{
-  role: DemoRole;
-  label: string;
-  displayName: string;
-  email: string;
-  password: string;
-  redirectTo: string;
-}> = [
-  {
-    role: "SUPER_ADMIN",
-    label: "Super Admin",
-    displayName: "Super Admin",
-    email: "superadmin@degepe.com",
-    password: "Super@1234",
-    redirectTo: "/admin/ecosystem",
-  },
-  {
-    role: "ADMIN",
-    label: "Admin",
-    displayName: "Degepe Admin",
-    email: "admin@degepe.com",
-    password: "Admin@1234",
-    redirectTo: "/admin",
-  },
-  {
-    role: "STAFF",
-    label: "Staff",
-    displayName: "Maya Moderator",
-    email: "staff@degepe.com",
-    password: "Staff@1234",
-    redirectTo: "/staff",
-  },
-  {
-    role: "CREATOR",
-    label: "Creator",
-    displayName: "Alex Creator",
-    email: "creator@degepe.com",
-    password: "Creator@1234",
-    redirectTo: "/dashboard",
-  },
-  {
-    role: "USER",
-    label: "User / Fan",
-    displayName: "Sam Visitor",
-    email: "user@degepe.com",
-    password: "User@1234",
-    redirectTo: "/dashboard",
-  },
-  {
-    role: "BRAND",
-    label: "Brand",
-    displayName: "Orbit Studio Brand",
-    email: "brand@degepe.com",
-    password: "Brand@1234",
-    redirectTo: "/brand",
-  },
-  {
-    role: "AGENCY",
-    label: "Agency",
-    displayName: "Apex Creator Agency",
-    email: "agency@degepe.com",
-    password: "Agency@1234",
-    redirectTo: "/agency",
-  },
-  {
-    role: "ADVERTISER",
-    label: "Advertiser",
-    displayName: "Pulse Ads Manager",
-    email: "advertiser@degepe.com",
-    password: "Ads@1234",
-    redirectTo: "/advertiser",
-  },
-];
 
 const SESSION_KEY = "crestrank_local_auth_v1";
 const PROFILES_KEY = "degepe_account_profiles_v1";
@@ -247,6 +175,7 @@ export function logoutLocalSession() {
   try {
     window.localStorage.removeItem(SESSION_KEY);
     window.dispatchEvent(new CustomEvent("crestrank-auth-updated"));
+    void fetch("/api/v1/auth/session", { method: "DELETE" }).catch(() => {});
   } catch {
     // ignore
   }

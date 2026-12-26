@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { validateAndNormalizePublicUrl } from "@/lib/url-security";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { createSignedSessionToken, verifySignedSessionToken } from "@/lib/signed-session";
 
 describe("URL Security & Rate Limiting", () => {
   it("blocks localhost and private IPs (SSRF protection)", () => {
@@ -28,5 +29,18 @@ describe("URL Security & Rate Limiting", () => {
     expect(checkRateLimit(key, 2, 60_000).allowed).toBe(true);
     expect(checkRateLimit(key, 2, 60_000).allowed).toBe(true);
     expect(checkRateLimit(key, 2, 60_000).allowed).toBe(false);
+  });
+
+  it("issues, verifies, rejects tampered and expired HMAC-signed session tokens", () => {
+    const token = createSignedSessionToken({ email: "admin@degepe.com", displayName: "Admin", role: "ADMIN" }, 60);
+    const verified = verifySignedSessionToken(token);
+    expect(verified?.email).toBe("admin@degepe.com");
+    expect(verified?.role).toBe("ADMIN");
+
+    const tampered = `${token.slice(0, -2)}xx`;
+    expect(verifySignedSessionToken(tampered)).toBeNull();
+
+    const expired = createSignedSessionToken({ email: "admin@degepe.com", displayName: "Admin", role: "ADMIN" }, -5);
+    expect(verifySignedSessionToken(expired)).toBeNull();
   });
 });

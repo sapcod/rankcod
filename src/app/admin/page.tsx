@@ -677,16 +677,18 @@ function AdminPanelContent() {
       {/* AUDIT & SYSTEM */}
       {tab === "audit" && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-xs">
-            <span className="text-[var(--fg-muted)]">Restore initial sample dataset (local environment only)</span>
-            <button
-              type="button"
-              onClick={resetDemoData}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-3.5 py-1.5 font-semibold hover:bg-[var(--surface-muted)] cursor-pointer"
-            >
-              <RotateCcw className="h-3.5 w-3.5" /> Reset Local Data
-            </button>
-          </div>
+          {process.env.NODE_ENV !== "production" && (
+            <div className="flex items-center justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-xs">
+              <span className="text-[var(--fg-muted)]">Restore initial sample dataset (local environment only)</span>
+              <button
+                type="button"
+                onClick={resetDemoData}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-3.5 py-1.5 font-semibold hover:bg-[var(--surface-muted)] cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" /> Reset Local Data
+              </button>
+            </div>
+          )}
           <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] divide-y divide-[var(--border)]">
             {state.auditLogs.map((log) => (
               <div key={log.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-5 py-3.5 text-xs">

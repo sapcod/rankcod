@@ -43,7 +43,7 @@ export default function MarketplacePage() {
       <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200 flex items-center gap-2">
         <ShieldCheck className="h-4 w-4 shrink-0" />
         <span>
-          <strong>Settlement notice:</strong> Local demo uses inquiry workflow only. Live marketplace payouts require approved Stripe Connect / Razorpay Route activation. No custodial wallet or escrow is operated.
+          <strong>Settlement notice:</strong> Inquiry-only workflow is active. Live marketplace payouts require approved Stripe Connect / Razorpay Route activation. No custodial wallet or escrow is operated.
         </span>
       </div>
 

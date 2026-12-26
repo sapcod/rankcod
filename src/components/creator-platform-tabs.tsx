@@ -42,7 +42,7 @@ import { PLATFORM_GROUPS } from "@/data/catalog";
 import { PlatformIcon } from "@/components/creator-media";
 import { formatUsdCents, cn } from "@/lib/utils";
 
-const ALL_PLATFORMS = PLATFORM_GROUPS.flatMap((g) => g.items);
+const ALL_PLATFORMS = [...PLATFORM_GROUPS.flatMap((g) => g.items), "Website"];
 
 const CPC_PACKAGE_DETAILS: Record<
   string,

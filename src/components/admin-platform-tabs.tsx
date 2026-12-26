@@ -308,8 +308,8 @@ export function AdminPlatformSettingsTab() {
             <input
               type="number"
               min={0}
-              max={6}
-              value={hs.maxCpcPerPage}
+              max={12}
+              value={Math.min(12, Math.max(0, hs.maxCpcPerPage))}
               onChange={(e) => updateHomepageSettings({ maxCpcPerPage: Number(e.target.value) })}
               className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-[var(--fg)]"
             />

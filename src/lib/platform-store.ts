@@ -436,7 +436,7 @@ export const INITIAL_PLATFORM_STATE: PlatformStoreState = {
     showSidebarAds: true,
     maxTopCpcAds: 6,
     cpcInlineInterval: 12,
-    maxCpcPerPage: 8,
+    maxCpcPerPage: 6,
   },
   categoryIconOverrides: {},
   creatorMedia: {},

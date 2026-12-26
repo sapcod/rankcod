@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { getEnabledSocialPlatformCount } from "@/services/destination-registry";
+
+const SOCIAL_PLATFORM_COUNT = getEnabledSocialPlatformCount();
 
 const ALL_PAGES = [
   {
     href: "/creators",
     title: "Creators Directory",
-    desc: "Discover verified creators across 31+ social platforms.",
+    desc: `Discover verified creators across ${SOCIAL_PLATFORM_COUNT} enabled social platforms & websites.`,
   },
   {
     href: "/collaborations",

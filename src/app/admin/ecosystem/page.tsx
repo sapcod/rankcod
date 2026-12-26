@@ -167,10 +167,16 @@ function AdminEcosystemInner() {
             <span className="text-xs font-bold text-[var(--fg-muted)]">Total: {totalWeight}%</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {(Object.keys(ecosystem.growthWeights) as Array<keyof typeof ecosystem.growthWeights>).map((key) => (
+            {(Object.keys(ecosystem.growthWeights) as Array<keyof typeof ecosystem.growthWeights>).map((key) => {
+              const label = key
+                .replace(/([A-Z])/g, " $1")
+                .replace(/^./, (s) => s.toUpperCase());
+              return (
               <label key={key} className="space-y-1 text-[11px]">
-                <span className="block font-bold text-[var(--fg-muted)] truncate">{key}</span>
+                <span className="block font-bold text-[var(--fg-muted)] truncate">{label}</span>
                 <input
+                  id={`gw-${key}`}
+                  name={`gw-${key}`}
                   type="number"
                   min={0}
                   max={100}
@@ -184,7 +190,8 @@ function AdminEcosystemInner() {
                   className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 font-bold text-[var(--fg)]"
                 />
               </label>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}

@@ -125,13 +125,23 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
     router.push(roleHome);
   }
 
-  function handleLoginSubmit(e: React.FormEvent) {
+  async function handleLoginSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     const res = loginWithDemoCredentials(email, password);
     if (!res.ok) {
       setError("Invalid email or password. Check credentials and try again.");
       return;
+    }
+    // Issue HttpOnly HMAC-signed server session cookie so /api/v1/state persists securely
+    try {
+      await fetch("/api/v1/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+    } catch {
+      // proceed with local auth fallback if offline
     }
     finishRedirect(res.user.role);
   }
