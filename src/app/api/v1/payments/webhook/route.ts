@@ -6,7 +6,13 @@ import { verifyWebhookSignature, isPaymentReconciled } from "@/services/payments
 const webhookSchema = z.object({
   eventId: z.string().min(4),
   provider: z.string().min(2),
-  eventType: z.enum(["payment.succeeded", "payment.failed", "payment.refunded", "payment.chargeback"]),
+  eventType: z.enum([
+    "payment.succeeded",
+    "payment.failed",
+    "payment.refunded",
+    "payment.partial_refund",
+    "payment.chargeback",
+  ]),
   paymentOrderId: z.string().uuid(),
   settledUsdCents: z.number().int().nonnegative(),
   settlementCurrency: z.string().length(3).toUpperCase().default("USD"),
@@ -97,9 +103,9 @@ export async function POST(req: NextRequest) {
           return;
         }
 
-        // Row-level lock on competition_entries inside PostgreSQL transaction
+        // MySQL-compatible row-level lock on competition_entries inside transaction
         await tx.$queryRaw`
-          SELECT id FROM competition_entries WHERE id = ${order.competitionEntryId}::uuid FOR UPDATE
+          SELECT id FROM competition_entries WHERE id = ${order.competitionEntryId} FOR UPDATE
         `;
 
         const entry = await tx.competitionEntry.findUniqueOrThrow({
@@ -179,15 +185,65 @@ export async function POST(req: NextRequest) {
           where: { id: order.id },
           data: { status: "FAILED" },
         });
-      } else if (data.eventType === "payment.refunded") {
-        await tx.paymentOrder.update({
-          where: { id: order.id },
-          data: { status: "REFUNDED" },
+      } else if (
+        data.eventType === "payment.refunded" ||
+        data.eventType === "payment.partial_refund" ||
+        data.eventType === "payment.chargeback"
+      ) {
+        // Atomic compensating ledger entry + rank balance recalculation
+        await tx.$queryRaw`
+          SELECT id FROM competition_entries WHERE id = ${order.competitionEntryId} FOR UPDATE
+        `;
+        const entry = await tx.competitionEntry.findUniqueOrThrow({
+          where: { id: order.competitionEntryId },
         });
-      } else if (data.eventType === "payment.chargeback") {
+        const debitCents = Math.min(
+          entry.currentBidUsdCents,
+          data.settledUsdCents > 0 ? Math.min(data.settledUsdCents, order.usdAmountCents) : order.usdAmountCents
+        );
+        const entryType =
+          data.eventType === "payment.partial_refund"
+            ? "PARTIAL_REFUND_DEBIT"
+            : data.eventType === "payment.chargeback"
+              ? "CHARGEBACK_DEBIT"
+              : "REFUND_DEBIT";
+        const nextStatus =
+          data.eventType === "payment.partial_refund"
+            ? "PARTIALLY_REFUNDED"
+            : data.eventType === "payment.chargeback"
+              ? "CHARGEBACK"
+              : "REFUNDED";
+
+        await tx.financialLedger.create({
+          data: {
+            paymentOrderId: order.id,
+            entryType,
+            amountUsdCents: -debitCents,
+            currency: "USD",
+            description: `Compensating reversal (${data.eventType}) for order ${order.id}`,
+          },
+        });
+
+        await tx.bidTransaction.create({
+          data: {
+            competitionEntryId: entry.id,
+            paymentOrderId: order.id,
+            deltaUsdCents: -debitCents,
+            balanceAfterCents: Math.max(0, entry.currentBidUsdCents - debitCents),
+            reason: nextStatus,
+          },
+        });
+
+        await tx.competitionEntry.update({
+          where: { id: entry.id },
+          data: {
+            currentBidUsdCents: Math.max(0, entry.currentBidUsdCents - debitCents),
+          },
+        });
+
         await tx.paymentOrder.update({
           where: { id: order.id },
-          data: { status: "CHARGEBACK" },
+          data: { status: nextStatus },
         });
       }
     });

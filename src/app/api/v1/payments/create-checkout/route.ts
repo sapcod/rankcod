@@ -80,6 +80,17 @@ export async function POST(req: NextRequest) {
         },
       });
 
+      // Enforce ONE pending checkout per listing and competition period
+      const existingPending = await tx.paymentOrder.findFirst({
+        where: {
+          competitionEntryId: entry.id,
+          status: { in: ["CREATED", "PENDING"] },
+        },
+      });
+      if (existingPending) {
+        throw new Error("PENDING_CHECKOUT_EXISTS");
+      }
+
       return tx.paymentOrder.create({
         data: {
           userId: user.id,
@@ -100,6 +111,12 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ paymentOrder }, { status: 201 });
   } catch (err) {
+    if (err instanceof Error && err.message === "PENDING_CHECKOUT_EXISTS") {
+      return NextResponse.json(
+        { error: "A pending checkout already exists for this listing and competition period." },
+        { status: 409 }
+      );
+    }
     console.error("POST /payments/create-checkout error:", err);
     return NextResponse.json({ error: "Failed to initiate checkout." }, { status: 500 });
   }

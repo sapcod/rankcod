@@ -15,16 +15,16 @@ import {
   Trophy,
   ThumbsUp,
 } from "lucide-react";
-import { INITIAL_CATEGORIES, PLATFORM_GROUPS } from "@/data/catalog";
+import { INITIAL_CATEGORIES } from "@/data/catalog";
+import { getEnabledAdapters, getEnabledPlatformCount, detectAndValidateDestination } from "@/services/destination-registry";
 import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
 import { HeroFloatingIcons } from "@/components/hero-floating-icons";
 import { validateExternalLinkSafety } from "@/services/trust-safety";
 import { findDuplicateListingByUrl } from "@/services/ownership";
 import { useDemoStore } from "@/lib/demo-store";
 
-const ALL_PLATFORMS = PLATFORM_GROUPS.flatMap((g) =>
-  g.items.map((name) => ({ name, group: g.group }))
-);
+const ALL_PLATFORMS = getEnabledAdapters().map((a) => ({ name: a.name, group: a.categoryGroup }));
+const ENABLED_PLATFORM_COUNT = getEnabledPlatformCount();
 
 function PromoteFormContent() {
   const searchParams = useSearchParams();
@@ -57,12 +57,20 @@ function PromoteFormContent() {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const safety = validateExternalLinkSafety(form.publicUrl);
+    const detected = detectAndValidateDestination(form.publicUrl, form.platform);
+    if (!detected.ok) {
+      setUrlError(detected.message);
+      if (detected.suggestedPlatform) {
+        setForm((prev) => ({ ...prev, platform: detected.suggestedPlatform! }));
+      }
+      return;
+    }
+    const safety = validateExternalLinkSafety(detected.canonicalUrl ?? form.publicUrl);
     if (!safety.safe) {
       setUrlError(safety.reason ?? "Enter a valid safe public URL starting with https://");
       return;
     }
-    const dup = findDuplicateListingByUrl(state.listings, form.publicUrl);
+    const dup = findDuplicateListingByUrl(state.listings, detected.canonicalUrl ?? form.publicUrl);
     if (dup) {
       setUrlError(`This profile URL is already claimed by "${dup.displayName}". Use /report-abuse if you own it.`);
       return;
@@ -87,7 +95,7 @@ function PromoteFormContent() {
             Get Discovered Worldwide
           </h1>
           <p className="mx-auto max-w-2xl text-sm text-[var(--fg-muted)] leading-relaxed">
-            List your social media profile or channel across 31 platforms. Sponsored rankings start at{" "}
+            List your social media profile, public channel, or website across {ENABLED_PLATFORM_COUNT} enabled adapters. Sponsored rankings start at{" "}
             <strong className="text-[var(--fg)]">$1.00 USD</strong> with a{" "}
             <strong className="text-[var(--fg)]">$1.00 minimum increment</strong>, and every approved creator also receives equal free Organic Discovery.
           </p>

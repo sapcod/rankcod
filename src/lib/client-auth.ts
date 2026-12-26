@@ -157,6 +157,9 @@ function readSession(): LocalAuthUser | null {
   }
 }
 
+const PRIVILEGED_ROLES: DemoRole[] = ["SUPER_ADMIN", "ADMIN", "STAFF"];
+const SELF_SERVICE_WORKSPACE_ROLES: DemoRole[] = ["USER", "CREATOR", "BRAND", "AGENCY"];
+
 export function loginWithDemoCredentials(
   email: string,
   password: string
@@ -170,7 +173,11 @@ export function loginWithDemoCredentials(
   });
   if (!match) return { ok: false };
 
-  const availableRoles: DemoRole[] = [match.role];
+  // One identity may switch between personal, creator, brand and agency workspaces,
+  // NEVER escalate to privileged admin/staff roles.
+  const availableRoles: DemoRole[] = PRIVILEGED_ROLES.includes(match.role)
+    ? [match.role, ...SELF_SERVICE_WORKSPACE_ROLES]
+    : [...SELF_SERVICE_WORKSPACE_ROLES];
 
   const user: LocalAuthUser = {
     email: match.email,
@@ -191,6 +198,11 @@ export function loginWithDemoCredentials(
 export function switchActiveRole(nextRole: DemoRole): LocalAuthUser | null {
   const current = readSession();
   if (!current) return null;
+  const allowed = current.availableRoles ?? [current.role];
+  if (!allowed.includes(nextRole)) {
+    // Deny unauthorized role escalation
+    return current;
+  }
   const updated: LocalAuthUser = {
     ...current,
     role: nextRole,
@@ -213,11 +225,13 @@ export function registerLocalDemoAccount(input: {
   const normalized = input.email.trim().toLowerCase();
   if (!normalized.includes("@")) return { ok: false, error: "Enter a valid email address." };
   if (input.password.length < 8) return { ok: false, error: "Password must be at least 8 characters." };
+  // Never allow self-registration into privileged roles
+  const safeRole: DemoRole = PRIVILEGED_ROLES.includes(input.role) ? "USER" : input.role;
   const user: LocalAuthUser = {
     email: normalized,
     displayName: input.name.trim() || normalized.split("@")[0],
-    role: input.role,
-    availableRoles: [input.role],
+    role: safeRole,
+    availableRoles: [...SELF_SERVICE_WORKSPACE_ROLES],
     loggedInAt: new Date().toISOString(),
   };
   try {

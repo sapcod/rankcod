@@ -403,7 +403,7 @@ export const INITIAL_DEMO_STATE: DemoAppState = {
       title: "Advertise Here — Slot #1",
       subtitle: "High-visibility sidebar placement next to live Daily & All-Time rankings.",
       ctaLabel: "Book Slot",
-      targetUrl: "/admin?tab=ads",
+      targetUrl: "/advertise",
       badge: "Ad · 1/3",
       gradient: "from-blue-600 to-indigo-600",
       isActive: true,

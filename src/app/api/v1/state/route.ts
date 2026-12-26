@@ -6,6 +6,7 @@ import {
   readStateSnapshot,
   writeStateSnapshot,
 } from "@/lib/mysql-state";
+import { getSessionUser, hasRole } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +55,10 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
+  // Server-enforced authorization: in production require authenticated session (and admin role for app_version_config)
+  const isProd = process.env.NODE_ENV === "production";
+  const allowDemoSync = process.env.ALLOW_UNAUTHENTICATED_STATE_SYNC === "true";
+
   try {
     const body = (await req.json()) as { key?: string; value?: unknown };
     const key = typeof body?.key === "string" ? body.key.trim() : "";
@@ -63,6 +68,25 @@ export async function PUT(req: NextRequest) {
         { error: "Invalid or missing state key", allowedKeys: ALLOWED_STATE_KEYS },
         { status: 400 }
       );
+    }
+
+    if (isProd && !allowDemoSync) {
+      const user = await getSessionUser();
+      if (!user) {
+        return NextResponse.json(
+          { error: "Authentication required to persist state snapshots." },
+          { status: 401 }
+        );
+      }
+      if (
+        (key === "app_version_config" || key === "crestrank_platform_v1") &&
+        !hasRole(user, ["SUPER_ADMIN", "ADMIN"])
+      ) {
+        return NextResponse.json(
+          { error: "Admin role required to update platform configuration snapshots." },
+          { status: 403 }
+        );
+      }
     }
 
     if (body.value === undefined) {

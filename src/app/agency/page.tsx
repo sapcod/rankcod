@@ -14,6 +14,7 @@ import { AuthGuard } from "@/components/auth-guard";
 import { PanelShell } from "@/components/panel-shell";
 import { PlatformIcon } from "@/components/creator-media";
 import { useEcosystemStore } from "@/lib/ecosystem-store";
+import { snapshotAgencyCommissionSplit } from "@/services/marketplace-engine";
 
 type AgencyTab = "overview" | "roster" | "campaigns" | "commissions";
 
@@ -152,16 +153,37 @@ function AgencyPanelInner() {
       )}
 
       {tab === "commissions" && (
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-2 text-xs">
-          <h2 className="text-base font-bold text-[var(--fg)] mb-2">Per-Creator Settlement Rules</h2>
-          {ecosystem.agencyRoster.map((m) => (
-            <div key={m.id} className="flex items-center justify-between border-b border-[var(--border)] py-2.5 last:border-b-0">
-              <span className="font-bold text-[var(--fg)]">{m.creatorName}</span>
-              <span className="tabular-nums text-[var(--fg-muted)]">
-                Agency {m.commissionPct}% · Creator {100 - m.commissionPct}%
-              </span>
-            </div>
-          ))}
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4 text-xs">
+          <div>
+            <h2 className="text-base font-bold text-[var(--fg)]">Per-Creator Settlement Rules</h2>
+            <p className="text-[11px] text-[var(--fg-muted)]">
+              Commission splits are snapshotted once at acceptance and never double-applied. Inquiry-only mode is active; no custodial wallet or escrow is operated.
+            </p>
+          </div>
+          {(() => {
+            const sample = snapshotAgencyCommissionSplit({
+              grossCommissionBaseCents: 100000,
+              agencySharePct: 15,
+            });
+            return (
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5 flex flex-wrap items-center justify-between gap-2">
+                <span className="font-bold text-[var(--fg)]">Example split ($1,000 base · 15% agency share):</span>
+                <span className="tabular-nums font-semibold" style={{ color: "var(--accent)" }}>
+                  Agency ${(sample.agencyShareCents / 100).toFixed(0)} · Creator ${(sample.creatorShareCents / 100).toFixed(0)}
+                </span>
+              </div>
+            );
+          })()}
+          <div>
+            {ecosystem.agencyRoster.map((m) => (
+              <div key={m.id} className="flex items-center justify-between border-b border-[var(--border)] py-2.5 last:border-b-0">
+                <span className="font-bold text-[var(--fg)]">{m.creatorName}</span>
+                <span className="tabular-nums text-[var(--fg-muted)]">
+                  Agency {m.commissionPct}% · Creator {100 - m.commissionPct}%
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </PanelShell>

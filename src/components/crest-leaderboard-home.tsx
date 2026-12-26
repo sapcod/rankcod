@@ -27,7 +27,7 @@ import {
   Sparkles,
   Link2,
 } from "lucide-react";
-import { PLATFORM_GROUPS } from "@/data/catalog";
+import { getEnabledAdapters, detectAndValidateDestination } from "@/services/destination-registry";
 import { useDemoStore } from "@/lib/demo-store";
 import { useEngagementStore } from "@/lib/engagement-store";
 import { usePlatformStore } from "@/lib/platform-store";
@@ -47,7 +47,7 @@ const ARENA_TABS: Array<{ key: ArenaKey; slug: string; label: string; icon: type
   { key: "DAILY", slug: "daily", label: "Daily", icon: Clock },
 ];
 
-const HERO_PLATFORMS = PLATFORM_GROUPS.flatMap((g) => g.items);
+const HERO_PLATFORMS = getEnabledAdapters().map((a) => a.name);
 
 function rankDemoListings(listings: DemoListing[], arena: ArenaKey): DemoListing[] {
   return [...listings]
@@ -79,6 +79,7 @@ export function CrestLeaderboardHome() {
   const [selectedArena, setSelectedArena] = useState<ArenaKey>("ALL_TIME");
   const [urlInput, setUrlInput] = useState("");
   const [selectedPlatform, setSelectedPlatform] = useState("YouTube");
+  const [destError, setDestError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [selectedInlineAd, setSelectedInlineAd] = useState<DemoAdBanner | null>(null);
   const sidebarRef = useRef<HTMLElement>(null);
@@ -144,10 +145,42 @@ export function CrestLeaderboardHome() {
     setTimeout(() => setToast(null), 2600);
   }
 
+  function handleUrlInputChange(value: string) {
+    setUrlInput(value);
+    setDestError(null);
+    const trimmed = value.trim();
+    if (!trimmed) return;
+    // Auto-detect known host and preselect matching adapter without forcing bare @handles
+    if (/^https?:\/\//i.test(trimmed) || (trimmed.includes(".") && !trimmed.startsWith("@"))) {
+      const check = detectAndValidateDestination(trimmed, null);
+      if (check.suggestedPlatform && HERO_PLATFORMS.includes(check.suggestedPlatform)) {
+        setSelectedPlatform(check.suggestedPlatform);
+      }
+    }
+  }
+
   function handleClaimSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const trimmed = urlInput.trim();
+    if (trimmed) {
+      const check = detectAndValidateDestination(trimmed, selectedPlatform);
+      if (!check.ok) {
+        setDestError(check.message);
+        if (check.suggestedPlatform && HERO_PLATFORMS.includes(check.suggestedPlatform)) {
+          setSelectedPlatform(check.suggestedPlatform);
+        }
+        return;
+      }
+      setDestError(null);
+      const params = new URLSearchParams();
+      params.set("url", check.canonicalUrl ?? trimmed);
+      params.set("platform", check.detectedPlatformName ?? selectedPlatform);
+      params.set("bid", String(bidDollars));
+      params.set("arena", activeArenaMeta.slug);
+      router.push(`/checkout?${params.toString()}`);
+      return;
+    }
     const params = new URLSearchParams();
-    if (urlInput.trim()) params.set("url", urlInput.trim());
     params.set("platform", selectedPlatform);
     params.set("bid", String(bidDollars));
     params.set("arena", activeArenaMeta.slug);
@@ -326,8 +359,9 @@ export function CrestLeaderboardHome() {
                         id="hero-url-input"
                         type="text"
                         value={urlInput}
-                        onChange={(e) => setUrlInput(e.target.value)}
-                        placeholder="Public URL or @handle"
+                        onChange={(e) => handleUrlInputChange(e.target.value)}
+                        placeholder="Public URL, Website or @handle"
+                        aria-invalid={Boolean(destError)}
                         className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] pl-10 pr-3.5 text-sm text-[var(--fg)] placeholder:text-[var(--fg-muted)]/75 focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20"
                       />
                     </div>
@@ -359,6 +393,12 @@ export function CrestLeaderboardHome() {
                       Claim Rank
                     </button>
                   </form>
+
+                  {destError && (
+                    <p role="alert" className="text-xs font-semibold text-rose-600 dark:text-rose-400 max-w-xl">
+                      {destError}
+                    </p>
+                  )}
 
                   <p className="text-[11px] sm:text-xs text-[var(--fg-muted)] max-w-lg">
                     Minimum $1 entry &amp; $1 increment · Independent {activeArenaMeta.label} balance · Server-verified pricing before payment. Positions are never permanent.
@@ -988,9 +1028,9 @@ export function CrestLeaderboardHome() {
             <Megaphone className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
             <span>Featured Display Banners</span>
           </div>
-          <Link href="/admin?tab=ads" className="text-xs font-medium hover:underline" style={{ color: "var(--accent)" }}>
-            Manage ads in Admin →
-          </Link>
+          <span className="text-[11px] font-medium text-[var(--fg-muted)]">
+            Paid Promotional Slots
+          </span>
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

@@ -15,6 +15,9 @@ import { useAuthModal } from "@/components/auth-modal";
 import { useLocalAuth } from "@/lib/client-auth";
 import { useEcosystemStore } from "@/lib/ecosystem-store";
 import { RelatedPagesStrip } from "@/components/related-pages-strip";
+import { getEnabledSocialPlatformCount } from "@/services/destination-registry";
+
+const SOCIAL_PLATFORM_COUNT = getEnabledSocialPlatformCount();
 
 export default function BrandsLandingPage() {
   const { openAuthModal } = useAuthModal();
@@ -45,7 +48,7 @@ export default function BrandsLandingPage() {
             Launch Transparent Creator Campaigns
           </h1>
           <p className="mx-auto max-w-2xl text-sm text-[var(--fg-muted)] leading-relaxed">
-            Discover verified creators across 31 social media platforms, compare Growth Scores side by side, hire fixed-price services, and manage deliverables from one clean Brand Panel.
+            Discover verified creators across {SOCIAL_PLATFORM_COUNT} enabled social platforms and websites, compare Growth Scores side by side, send inquiries, and manage deliverables from one clean Brand Panel.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
             <button

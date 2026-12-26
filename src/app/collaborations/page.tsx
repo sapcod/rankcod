@@ -64,7 +64,7 @@ export default function CollaborationsPage() {
             Collaborate With Creators, Brands &amp; Agencies
           </h1>
           <p className="mx-auto max-w-2xl text-sm text-[var(--fg-muted)] leading-relaxed">
-            Discover joint videos, local barter deals, long-term brand partnerships, and escrow-safe paid UGC campaigns — updated live across desktop and mobile.
+            Discover joint videos, local barter deals, long-term brand partnerships, and milestone-based UGC inquiries — updated live across desktop and mobile. Inquiry-only mode is active; no custodial wallet or escrow is operated.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
             <a
@@ -89,7 +89,7 @@ export default function CollaborationsPage() {
         {[
           { icon: Users, title: "Local & Barter Deals", desc: "Product reviews, store visits, and barter collaborations ideal for growing micro creators." },
           { icon: ShieldCheck, title: "Long-Term Partnerships", desc: "Multi-month brand campaigns, ambassador deals, and transparent agency-managed contracts." },
-          { icon: Globe2, title: "Paid UGC & Escrow", desc: "Global collaborations with client-funded escrow protection and clear payout milestones." },
+          { icon: Globe2, title: "Paid UGC & Agreements", desc: "Structured proposals, revision rounds, and documented milestone terms. Payments require approved providers — no escrow wallet is operated." },
           { icon: Sparkles, title: "Joint Creator Collabs", desc: "Co-host videos, podcasts, livestreams, and cross-promotions with verified peers." },
         ].map((item) => {
           const Icon = item.icon;

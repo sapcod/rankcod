@@ -5,11 +5,13 @@ export interface CompetitionPeriodBounds {
   periodKey: string;
   startsAt: Date;
   endsAt: Date | null;
+  /** Half-open exclusive boundary: active iff startsAt <= now < endsAtExclusive */
+  endsAtExclusive: Date | null;
 }
 
 /**
- * Calculates authoritative UTC boundaries for each of the four
- * independent competitions.
+ * Calculates authoritative half-open UTC boundaries [startsAt, endsAtExclusive)
+ * for each of the four independent competitions.
  */
 export function getUtcPeriodBounds(type: CompetitionType, now = new Date()): CompetitionPeriodBounds {
   const year = now.getUTCFullYear();
@@ -19,12 +21,14 @@ export function getUtcPeriodBounds(type: CompetitionType, now = new Date()): Com
   switch (type) {
     case "DAILY": {
       const startsAt = new Date(Date.UTC(year, month, day, 0, 0, 0, 0));
-      const endsAt = new Date(Date.UTC(year, month, day, 23, 59, 59, 999));
+      const endsAtExclusive = new Date(Date.UTC(year, month, day + 1, 0, 0, 0, 0));
+      const endsAt = new Date(endsAtExclusive.getTime() - 1);
       return {
         type,
         periodKey: startsAt.toISOString().slice(0, 10),
         startsAt,
         endsAt,
+        endsAtExclusive,
       };
     }
     case "WEEKLY": {
@@ -33,24 +37,27 @@ export function getUtcPeriodBounds(type: CompetitionType, now = new Date()): Com
       const diffToMonday = weekday === 0 ? -6 : 1 - weekday;
       const startsAt = new Date(base);
       startsAt.setUTCDate(base.getUTCDate() + diffToMonday);
-      const endsAt = new Date(startsAt);
-      endsAt.setUTCDate(startsAt.getUTCDate() + 6);
-      endsAt.setUTCHours(23, 59, 59, 999);
+      const endsAtExclusive = new Date(startsAt);
+      endsAtExclusive.setUTCDate(startsAt.getUTCDate() + 7);
+      const endsAt = new Date(endsAtExclusive.getTime() - 1);
       return {
         type,
         periodKey: `W-${startsAt.toISOString().slice(0, 10)}`,
         startsAt,
         endsAt,
+        endsAtExclusive,
       };
     }
     case "MONTHLY": {
       const startsAt = new Date(Date.UTC(year, month, 1, 0, 0, 0, 0));
-      const endsAt = new Date(Date.UTC(year, month + 1, 0, 23, 59, 59, 999));
+      const endsAtExclusive = new Date(Date.UTC(year, month + 1, 1, 0, 0, 0, 0));
+      const endsAt = new Date(endsAtExclusive.getTime() - 1);
       return {
         type,
         periodKey: startsAt.toISOString().slice(0, 7),
         startsAt,
         endsAt,
+        endsAtExclusive,
       };
     }
     case "ALL_TIME": {
@@ -59,9 +66,17 @@ export function getUtcPeriodBounds(type: CompetitionType, now = new Date()): Com
         periodKey: "all-time",
         startsAt: new Date(Date.UTC(2026, 0, 1, 0, 0, 0, 0)),
         endsAt: null,
+        endsAtExclusive: null,
       };
     }
   }
+}
+
+export function isTimestampInPeriod(bounds: CompetitionPeriodBounds, ts: Date): boolean {
+  const t = ts.getTime();
+  if (t < bounds.startsAt.getTime()) return false;
+  if (bounds.endsAtExclusive && t >= bounds.endsAtExclusive.getTime()) return false;
+  return true;
 }
 
 export function normalizeCompetitionTypeSlug(slug: string): CompetitionType | null {

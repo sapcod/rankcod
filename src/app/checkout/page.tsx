@@ -20,6 +20,8 @@ import { useDemoStore } from "@/lib/demo-store";
 import { usePlatformStore } from "@/lib/platform-store";
 import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
 import { EXCHANGE_RATES, type ArenaKey, type PaymentGateway } from "@/data/demo-data";
+import { buildRankQuote } from "@/services/bidding";
+import { getUtcPeriodBounds } from "@/services/competitions";
 import { formatUsdCents, formatCurrencyMinor, cn } from "@/lib/utils";
 
 function slugToArena(slug: string | null): ArenaKey {
@@ -153,6 +155,26 @@ function CheckoutContent() {
   const totalLocalMinor =
     currency === "USD" ? totalUsdCents : Math.ceil(totalUsdCents * fxRate);
 
+  const periodBounds = useMemo(() => getUtcPeriodBounds(arena), [arena]);
+  const liveRankQuote = useMemo(() => {
+    if (!selectedListing) return null;
+    const rankedBoard = eligibleListings
+      .filter((l) => l.bids[arena] > 0)
+      .map((l) => ({
+        id: l.id,
+        listingId: l.id,
+        currentBidUsdCents: l.bids[arena],
+        firstConfirmedPaymentAt: new Date(l.firstPaidAt),
+      }));
+    return buildRankQuote({
+      listingId: selectedListing.id,
+      rankedBoard,
+      targetMode: "CUSTOM",
+      customTotalUsdCents: Math.max(minNewBidDollars * 100, liveBidCents),
+      wholeDollarsOnly: true,
+    });
+  }, [selectedListing, eligibleListings, arena, minNewBidDollars, liveBidCents]);
+
   const availableCurrencies = Object.keys(fx.rates);
 
   async function handlePay(e: React.FormEvent) {
@@ -218,6 +240,25 @@ function CheckoutContent() {
           </span>
         </div>
       </div>
+
+      {liveRankQuote && (
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-xs space-y-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-bold text-[var(--fg)]">
+              {liveRankQuote.alreadyFirst
+                ? "Already #1 — voluntary raise only"
+                : `Estimated position: #${liveRankQuote.estimatedPosition}`}
+            </span>
+            <span className="text-[11px] text-[var(--fg-muted)]">
+              Period: {periodBounds.periodKey}
+              {periodBounds.endsAt
+                ? ` (ends ${periodBounds.endsAt.toISOString().slice(0, 16).replace("T", " ")} UTC)`
+                : " (never resets)"}
+            </span>
+          </div>
+          <p className="text-[11px] text-[var(--fg-muted)]">{liveRankQuote.disclaimer}</p>
+        </div>
+      )}
 
       <form onSubmit={handlePay} className="grid gap-6 lg:grid-cols-3 lg:items-start">
         {/* Left 2 Columns */}
