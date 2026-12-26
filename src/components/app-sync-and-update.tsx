@@ -1,9 +1,15 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { RefreshCw, Download, X } from "lucide-react";
+import { RefreshCw, Download, X, AlertTriangle } from "lucide-react";
 import { APP_VERSION_CONFIG, type AppVersionPayload } from "@/config/app-version";
-import { flushPendingDbSyncs, hydrateAllStatesFromDb } from "@/lib/db-sync";
+import {
+  flushPendingDbSyncs,
+  hydrateAllStatesFromDb,
+  pollRemoteStateChanges,
+  SYNC_STATUS_EVENT,
+  type DbSyncStatus,
+} from "@/lib/db-sync";
 
 declare global {
   interface Window {
@@ -32,6 +38,11 @@ export function AppSyncAndUpdate() {
   const [updateInfo, setUpdateInfo] = useState<AppVersionPayload | null>(null);
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
   const [isMandatory, setIsMandatory] = useState(false);
+  const [syncNotice, setSyncNotice] = useState<{
+    status: DbSyncStatus;
+    message: string;
+    pendingCount: number;
+  } | null>(null);
 
   const checkForUpdate = useCallback(async () => {
     try {
@@ -58,7 +69,33 @@ export function AppSyncAndUpdate() {
     void hydrateAllStatesFromDb();
     void checkForUpdate();
 
-    // 2. Register Service Worker for Web/PWA/Android Home Screen updates
+    // 2. Listen for sync status alerts so failed saves are never silent
+    const onSyncStatus = (evt: Event) => {
+      const detail = (evt as CustomEvent<{
+        status: DbSyncStatus;
+        lastError?: string | null;
+        pendingCount?: number;
+      }>).detail;
+      if (!detail) return;
+      if (detail.status === "auth_required" && detail.lastError) {
+        setSyncNotice({
+          status: detail.status,
+          message: detail.lastError,
+          pendingCount: detail.pendingCount ?? 0,
+        });
+      } else if (detail.status === "offline" && (detail.pendingCount ?? 0) > 0 && detail.lastError) {
+        setSyncNotice({
+          status: detail.status,
+          message: detail.lastError,
+          pendingCount: detail.pendingCount ?? 0,
+        });
+      } else if (detail.status === "saved") {
+        setSyncNotice(null);
+      }
+    };
+    window.addEventListener(SYNC_STATUS_EVENT, onSyncStatus);
+
+    // 3. Register Service Worker for Web/PWA/Android Home Screen updates
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
       navigator.serviceWorker
         .register("/sw.js", { scope: "/" })
@@ -75,7 +112,6 @@ export function AppSyncAndUpdate() {
               }
             });
           });
-          // Periodically check for SW updates
           void reg.update();
         })
         .catch(() => {
@@ -83,7 +119,12 @@ export function AppSyncAndUpdate() {
         });
     }
 
-    // 3. Sync with MySQL whenever tab/app returns to foreground or network reconnects
+    // 4. Lightweight 8s real-time version poll so Web & Android stay automatically synced
+    const pollInterval = window.setInterval(() => {
+      void pollRemoteStateChanges();
+    }, 8000);
+
+    // 5. Sync with MySQL whenever tab/app returns to foreground or network reconnects
     const onVisible = () => {
       if (document.visibilityState === "visible") {
         void hydrateAllStatesFromDb();
@@ -108,6 +149,8 @@ export function AppSyncAndUpdate() {
     document.addEventListener("visibilitychange", onVisible);
 
     return () => {
+      window.clearInterval(pollInterval);
+      window.removeEventListener(SYNC_STATUS_EVENT, onSyncStatus);
       window.removeEventListener("focus", onFocus);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("pagehide", onPageHide);
@@ -116,7 +159,6 @@ export function AppSyncAndUpdate() {
   }, [checkForUpdate]);
 
   const handleUpdateNow = useCallback(async () => {
-    // If a native Android APK download URL is configured and the WebView reports an older build
     if (
       updateInfo?.androidDownloadUrl &&
       typeof window !== "undefined" &&
@@ -126,12 +168,10 @@ export function AppSyncAndUpdate() {
       return;
     }
 
-    // Activate waiting service worker if present
     if (waitingWorker) {
       waitingWorker.postMessage({ type: "SKIP_WAITING" });
     }
 
-    // Clear app shell caches so the latest web/PWA assets load immediately
     if (typeof window !== "undefined" && "caches" in window) {
       try {
         const keys = await window.caches.keys();
@@ -152,62 +192,90 @@ export function AppSyncAndUpdate() {
     setWaitingWorker(null);
   }, [isMandatory, updateInfo]);
 
-  const showBanner = Boolean(updateInfo || waitingWorker);
-  if (!showBanner) return null;
+  const showUpdate = Boolean(updateInfo || waitingWorker);
 
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="fixed bottom-20 left-3 right-3 z-50 mx-auto max-w-md rounded-2xl border border-blue-500/40 bg-slate-950/95 p-4 text-white shadow-2xl backdrop-blur md:bottom-5 md:left-auto md:right-5"
-    >
-      <div className="flex items-start gap-3">
-        <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600/20 text-blue-400">
-          {updateInfo?.androidDownloadUrl ? (
-            <Download className="h-4 w-4" />
-          ) : (
-            <RefreshCw className="h-4 w-4" />
-          )}
+    <>
+      {syncNotice && (
+        <div
+          role="alert"
+          className="fixed bottom-20 left-3 right-3 z-50 mx-auto max-w-md rounded-xl border border-amber-500/40 bg-amber-950/95 px-3.5 py-2.5 text-xs text-amber-100 shadow-lg backdrop-blur md:bottom-5 md:left-5 md:right-auto flex items-center gap-2.5"
+        >
+          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
+          <span className="flex-1">{syncNotice.message}</span>
+          <button
+            type="button"
+            onClick={() => flushPendingDbSyncs()}
+            className="rounded-lg bg-amber-500/20 px-2 py-1 text-[10px] font-bold hover:bg-amber-500/30 cursor-pointer"
+          >
+            Retry
+          </button>
+          <button
+            type="button"
+            onClick={() => setSyncNotice(null)}
+            aria-label="Dismiss sync notice"
+            className="p-0.5 text-amber-200 hover:text-white cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold">
-            {updateInfo ? `New Update Available (v${updateInfo.version})` : "App Update Ready"}
-          </p>
-          <p className="mt-0.5 text-xs text-slate-300">
-            {updateInfo?.releaseNotes ||
-              "A newer version of Degepe is ready. Tap Update Now to get the latest features."}
-          </p>
-          <div className="mt-3 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleUpdateNow}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-500"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Update Now
-            </button>
+      )}
+
+      {showUpdate && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 left-3 right-3 z-50 mx-auto max-w-md rounded-2xl border border-blue-500/40 bg-slate-950/95 p-4 text-white shadow-2xl backdrop-blur md:bottom-5 md:left-auto md:right-5"
+        >
+          <div className="flex items-start gap-3">
+            <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600/20 text-blue-400">
+              {updateInfo?.androidDownloadUrl ? (
+                <Download className="h-4 w-4" />
+              ) : (
+                <RefreshCw className="h-4 w-4" />
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold">
+                {updateInfo ? `New Update Available (v${updateInfo.version})` : "App Update Ready"}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-300">
+                {updateInfo?.releaseNotes ||
+                  "A newer version of Degepe is ready. Tap Update Now to get the latest features."}
+              </p>
+              <div className="mt-3 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleUpdateNow}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-500 cursor-pointer"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Update Now
+                </button>
+                {!isMandatory && (
+                  <button
+                    type="button"
+                    onClick={handleDismiss}
+                    className="rounded-lg px-2.5 py-1.5 text-xs text-slate-300 transition hover:bg-white/10 hover:text-white cursor-pointer"
+                  >
+                    Later
+                  </button>
+                )}
+              </div>
+            </div>
             {!isMandatory && (
               <button
                 type="button"
                 onClick={handleDismiss}
-                className="rounded-lg px-2.5 py-1.5 text-xs text-slate-300 transition hover:bg-white/10 hover:text-white"
+                aria-label="Dismiss update notification"
+                className="rounded-lg p-1 text-slate-400 transition hover:bg-white/10 hover:text-white cursor-pointer"
               >
-                Later
+                <X className="h-4 w-4" />
               </button>
             )}
           </div>
         </div>
-        {!isMandatory && (
-          <button
-            type="button"
-            onClick={handleDismiss}
-            aria-label="Dismiss update notification"
-            className="rounded-lg p-1 text-slate-400 transition hover:bg-white/10 hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
-      </div>
-    </div>
+      )}
+    </>
   );
 }

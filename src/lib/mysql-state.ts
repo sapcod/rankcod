@@ -17,6 +17,15 @@ export function isAllowedStateKey(key: string): key is AllowedStateKey {
   return ALLOWED_KEY_SET.has(key);
 }
 
+export function isEmptyObjectValue(value: unknown): boolean {
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    Object.keys(value as Record<string, unknown>).length === 0
+  );
+}
+
 let tableEnsured = false;
 
 /**
@@ -44,6 +53,31 @@ export async function ensureAppStateTable(): Promise<boolean> {
   }
 }
 
+export async function readStateMeta(): Promise<{
+  connected: boolean;
+  versions: Record<string, { version: number; updatedAt: string }>;
+}> {
+  if (!isDatabaseConfigured()) {
+    return { connected: false, versions: {} };
+  }
+  const ok = await ensureAppStateTable();
+  if (!ok) {
+    return { connected: false, versions: {} };
+  }
+  const rows = await prisma.appStateSnapshot.findMany({
+    select: { key: true, version: true, updatedAt: true },
+  });
+  const versions: Record<string, { version: number; updatedAt: string }> = {};
+  for (const row of rows) {
+    if (!isAllowedStateKey(row.key)) continue;
+    versions[row.key] = {
+      version: row.version,
+      updatedAt: row.updatedAt.toISOString(),
+    };
+  }
+  return { connected: true, versions };
+}
+
 export async function readAllStateSnapshots(): Promise<{
   connected: boolean;
   items: Record<string, { value: unknown; version: number; updatedAt: string }>;
@@ -61,8 +95,11 @@ export async function readAllStateSnapshots(): Promise<{
   for (const row of rows) {
     if (!isAllowedStateKey(row.key)) continue;
     try {
+      const parsed = JSON.parse(row.valueJson) as unknown;
+      // Ignore corrupt/empty `{}` placeholder snapshots so clients keep valid data
+      if (isEmptyObjectValue(parsed)) continue;
       items[row.key] = {
-        value: JSON.parse(row.valueJson),
+        value: parsed,
         version: row.version,
         updatedAt: row.updatedAt.toISOString(),
       };
@@ -92,10 +129,14 @@ export async function readStateSnapshot(key: AllowedStateKey): Promise<{
     return { connected: true, found: false };
   }
   try {
+    const parsed = JSON.parse(row.valueJson) as unknown;
+    if (isEmptyObjectValue(parsed)) {
+      return { connected: true, found: false };
+    }
     return {
       connected: true,
       found: true,
-      value: JSON.parse(row.valueJson),
+      value: parsed,
       version: row.version,
       updatedAt: row.updatedAt.toISOString(),
     };
@@ -106,15 +147,21 @@ export async function readStateSnapshot(key: AllowedStateKey): Promise<{
 
 export async function writeStateSnapshot(
   key: AllowedStateKey,
-  value: unknown
+  value: unknown,
+  expectedVersion?: number
 ): Promise<{
   saved: boolean;
+  conflict?: boolean;
   reason?: string;
   version?: number;
   updatedAt?: string;
+  currentValue?: unknown;
 }> {
   if (!isDatabaseConfigured()) {
     return { saved: false, reason: "DATABASE_URL is not configured on this server." };
+  }
+  if (isEmptyObjectValue(value)) {
+    return { saved: false, reason: "Refusing to overwrite state snapshot with an empty object." };
   }
   const ok = await ensureAppStateTable();
   if (!ok) {
@@ -123,6 +170,33 @@ export async function writeStateSnapshot(
 
   const valueJson = JSON.stringify(value);
   const existing = await prisma.appStateSnapshot.findUnique({ where: { key } });
+
+  // Optimistic concurrency check so Web & Android never silently wipe out each other's updates
+  if (
+    existing &&
+    typeof expectedVersion === "number" &&
+    expectedVersion > 0 &&
+    existing.version > expectedVersion
+  ) {
+    let currentValue: unknown;
+    try {
+      const parsed = JSON.parse(existing.valueJson) as unknown;
+      currentValue = isEmptyObjectValue(parsed) ? undefined : parsed;
+    } catch {
+      currentValue = undefined;
+    }
+    if (currentValue !== undefined) {
+      return {
+        saved: false,
+        conflict: true,
+        reason: "Remote state was updated on another device. Syncing latest copy first.",
+        version: existing.version,
+        updatedAt: existing.updatedAt.toISOString(),
+        currentValue,
+      };
+    }
+  }
+
   const nextVersion = existing ? existing.version + 1 : 1;
 
   const saved = await prisma.appStateSnapshot.upsert({

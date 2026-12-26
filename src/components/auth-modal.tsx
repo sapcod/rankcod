@@ -30,6 +30,7 @@ import {
 } from "@/lib/client-auth";
 import { ROLE_META } from "@/services/ecosystem";
 import { isDisposableEmail } from "@/services/trust-safety";
+import { flushPendingDbSyncs } from "@/lib/db-sync";
 import { cn } from "@/lib/utils";
 
 type AuthMode = "login" | "register" | "forgot" | "verify";
@@ -135,18 +136,22 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
     }
     // Issue HttpOnly HMAC-signed server session cookie so /api/v1/state persists securely
     try {
-      await fetch("/api/v1/auth/session", {
+      const sRes = await fetch("/api/v1/auth/session", {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), password }),
+        body: JSON.stringify({ mode: "login", email: email.trim(), password }),
       });
+      if (sRes.ok) {
+        flushPendingDbSyncs();
+      }
     } catch {
       // proceed with local auth fallback if offline
     }
     finishRedirect(res.user.role);
   }
 
-  function handleRegisterSubmit(e: React.FormEvent) {
+  async function handleRegisterSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     if (!agreeTerms) {
@@ -165,6 +170,25 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
     if (!res.ok) {
       setError(res.error);
       return;
+    }
+    // Issue non-privileged signed session cookie so newly registered users can persist to MySQL
+    try {
+      const sRes = await fetch("/api/v1/auth/session", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "register",
+          email: res.user.email,
+          displayName: res.user.displayName,
+          role: res.user.role,
+        }),
+      });
+      if (sRes.ok) {
+        flushPendingDbSyncs();
+      }
+    } catch {
+      // ignore offline error; retry queue persists locally
     }
     setMode("verify");
     setSuccess(`Verification instructions sent to ${email} (local preview mode).`);

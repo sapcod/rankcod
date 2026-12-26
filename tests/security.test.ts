@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { validateAndNormalizePublicUrl } from "@/lib/url-security";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { createSignedSessionToken, verifySignedSessionToken } from "@/lib/signed-session";
+import { isEmptyObjectValue } from "@/lib/mysql-state";
 
 describe("URL Security & Rate Limiting", () => {
   it("blocks localhost and private IPs (SSRF protection)", () => {
@@ -42,5 +43,12 @@ describe("URL Security & Rate Limiting", () => {
 
     const expired = createSignedSessionToken({ email: "admin@degepe.com", displayName: "Admin", role: "ADMIN" }, -5);
     expect(verifySignedSessionToken(expired)).toBeNull();
+  });
+
+  it("refuses empty object state snapshots from corrupting persistent MySQL state", () => {
+    expect(isEmptyObjectValue({})).toBe(true);
+    expect(isEmptyObjectValue({ listings: [] })).toBe(false);
+    expect(isEmptyObjectValue(null)).toBe(false);
+    expect(isEmptyObjectValue([])).toBe(false);
   });
 });

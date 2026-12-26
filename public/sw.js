@@ -1,4 +1,4 @@
-const SW_CACHE_VERSION = "degepe-shell-v2";
+const SW_CACHE_VERSION = "degepe-shell-v3";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
@@ -25,7 +25,7 @@ self.addEventListener("message", (event) => {
   }
 });
 
-// Always network-first; never cache API responses so Hostinger MySQL data stays fresh.
+// Always network-first; never cache API responses or POST/PUT mutations so Hostinger MySQL stays authoritative.
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;

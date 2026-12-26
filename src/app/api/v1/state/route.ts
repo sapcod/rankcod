@@ -3,6 +3,7 @@ import {
   ALLOWED_STATE_KEYS,
   isAllowedStateKey,
   readAllStateSnapshots,
+  readStateMeta,
   readStateSnapshot,
   writeStateSnapshot,
 } from "@/lib/mysql-state";
@@ -13,6 +14,19 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
+    const meta = req.nextUrl.searchParams.get("meta");
+    if (meta === "1") {
+      const result = await readStateMeta();
+      return NextResponse.json(
+        { ok: true, ...result },
+        {
+          headers: {
+            "Cache-Control": "no-store, no-cache, must-revalidate",
+          },
+        }
+      );
+    }
+
     const key = req.nextUrl.searchParams.get("key");
     if (key) {
       if (!isAllowedStateKey(key)) {
@@ -56,12 +70,15 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
-  // Server-enforced authorization: in production require authenticated session (and admin role for app_version_config)
   const isProd = process.env.NODE_ENV === "production";
   const allowDemoSync = process.env.ALLOW_UNAUTHENTICATED_STATE_SYNC === "true";
 
   try {
-    const body = (await req.json()) as { key?: string; value?: unknown };
+    const body = (await req.json()) as {
+      key?: string;
+      value?: unknown;
+      expectedVersion?: number;
+    };
     const key = typeof body?.key === "string" ? body.key.trim() : "";
 
     if (!key || !isAllowedStateKey(key)) {
@@ -83,30 +100,45 @@ export async function PUT(req: NextRequest) {
       const isAdmin = prismaUser
         ? hasRole(prismaUser, ["SUPER_ADMIN", "ADMIN"])
         : signedUser?.role === "SUPER_ADMIN" || signedUser?.role === "ADMIN";
-      if (
-        (key === "app_version_config" || key === "crestrank_platform_v1") &&
-        !isAdmin
-      ) {
+      if (key === "app_version_config" && !isAdmin) {
         return NextResponse.json(
-          { error: "Admin role required to update platform configuration snapshots." },
+          { error: "Admin role required to update app version configuration." },
           { status: 403 }
         );
       }
+      // Note: creators/users update their own bioPages / creatorMedia inside crestrank_platform_v1
+      // while privileged keys stay restricted to authenticated sessions.
     }
 
     if (body.value === undefined) {
       return NextResponse.json({ error: "Missing value payload" }, { status: 400 });
     }
 
-    const result = await writeStateSnapshot(key, body.value);
+    const expectedVersion =
+      typeof body.expectedVersion === "number" && Number.isFinite(body.expectedVersion)
+        ? body.expectedVersion
+        : undefined;
+
+    const result = await writeStateSnapshot(key, body.value, expectedVersion);
+    if (result.conflict) {
+      return NextResponse.json(
+        {
+          ok: false,
+          key,
+          ...result,
+        },
+        { status: 409 }
+      );
+    }
     if (!result.saved) {
+      const isValidation = result.reason?.includes("empty object");
       return NextResponse.json(
         {
           ok: false,
           saved: false,
           error: result.reason ?? "Database unavailable",
         },
-        { status: 503 }
+        { status: isValidation ? 400 : 503 }
       );
     }
 
