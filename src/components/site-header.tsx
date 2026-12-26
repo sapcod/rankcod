@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { AppDownloadButtons } from "@/components/app-download-buttons";
 import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
 import { SearchModal } from "@/components/search-modal";
 import { useLocalAuth } from "@/lib/client-auth";
@@ -190,8 +191,9 @@ export function SiteHeader() {
             })}
           </nav>
 
-          {/* Right: Search Popup, Theme, Auth Chip, Promote, Mobile Toggle */}
+          {/* Right: App Downloads, Search Popup, Theme, Auth Chip, Promote, Mobile Toggle */}
           <div className="flex items-center justify-end gap-1.5 sm:gap-2">
+            <AppDownloadButtons variant="header" />
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
@@ -401,6 +403,7 @@ export function SiteHeader() {
                 mobileMenuOpen ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
               )}
             >
+              <AppDownloadButtons variant="drawer" onAction={() => setMobileMenuOpen(false)} />
               <Link
                 href="/promote"
                 tabIndex={mobileMenuOpen ? 0 : -1}

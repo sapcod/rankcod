@@ -8,6 +8,7 @@ import { GlobalThemeApplier } from "@/components/global-theme-applier";
 import { AuthModalProvider } from "@/components/auth-modal";
 import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 import { AppSyncAndUpdate } from "@/components/app-sync-and-update";
+import { WelcomeGuideModal } from "@/components/welcome-guide-modal";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <SiteFooter />
             <MobileBottomNav />
             <CookieBanner />
+            <WelcomeGuideModal />
             <AppSyncAndUpdate />
           </AuthModalProvider>
         </ThemeProvider>

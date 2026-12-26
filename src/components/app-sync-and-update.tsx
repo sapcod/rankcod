@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { RefreshCw, Download, X, AlertTriangle } from "lucide-react";
+import { useEffect, useState, useCallback, useRef } from "react";
+import { RefreshCw, Download, X, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { APP_VERSION_CONFIG, type AppVersionPayload } from "@/config/app-version";
 import {
   flushPendingDbSyncs,
@@ -18,6 +18,7 @@ declare global {
 }
 
 const DISMISSED_BUILD_KEY = "degepe_dismissed_update_build";
+const JUST_UPDATED_KEY = "degepe_just_updated_version";
 
 function getClientBuildNumber(): number {
   if (typeof window === "undefined") return APP_VERSION_CONFIG.build;
@@ -43,6 +44,19 @@ export function AppSyncAndUpdate() {
     message: string;
     pendingCount: number;
   } | null>(null);
+  const [savedPopup, setSavedPopup] = useState<{
+    title: string;
+    description: string;
+  } | null>(null);
+
+  const sawSyncingRef = useRef(false);
+  const popupTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showSuccessPopup = useCallback((title: string, description: string, ms = 3200) => {
+    setSavedPopup({ title, description });
+    if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
+    popupTimerRef.current = setTimeout(() => setSavedPopup(null), ms);
+  }, []);
 
   const checkForUpdate = useCallback(async () => {
     try {
@@ -65,11 +79,26 @@ export function AppSyncAndUpdate() {
   }, []);
 
   useEffect(() => {
+    // Show one-time confirmation if user just completed an app update reload
+    try {
+      const justUpdated = window.sessionStorage.getItem(JUST_UPDATED_KEY);
+      if (justUpdated) {
+        window.sessionStorage.removeItem(JUST_UPDATED_KEY);
+        showSuccessPopup(
+          `Updated to v${justUpdated}!`,
+          "Latest features and live data sync are now active.",
+          4500
+        );
+      }
+    } catch {
+      // ignore storage errors
+    }
+
     // 1. Hydrate all client stores from Hostinger MySQL on load
     void hydrateAllStatesFromDb();
     void checkForUpdate();
 
-    // 2. Listen for sync status alerts so failed saves are never silent
+    // 2. Listen for sync status events (confirm saves visually + alert on errors)
     const onSyncStatus = (evt: Event) => {
       const detail = (evt as CustomEvent<{
         status: DbSyncStatus;
@@ -77,13 +106,17 @@ export function AppSyncAndUpdate() {
         pendingCount?: number;
       }>).detail;
       if (!detail) return;
-      if (detail.status === "auth_required" && detail.lastError) {
+      if (detail.status === "syncing") {
+        sawSyncingRef.current = true;
+      } else if (detail.status === "auth_required" && detail.lastError) {
+        sawSyncingRef.current = false;
         setSyncNotice({
           status: detail.status,
           message: detail.lastError,
           pendingCount: detail.pendingCount ?? 0,
         });
       } else if (detail.status === "offline" && (detail.pendingCount ?? 0) > 0 && detail.lastError) {
+        sawSyncingRef.current = false;
         setSyncNotice({
           status: detail.status,
           message: detail.lastError,
@@ -91,6 +124,14 @@ export function AppSyncAndUpdate() {
         });
       } else if (detail.status === "saved") {
         setSyncNotice(null);
+        // Only pop up when an actual user-triggered save finished (not initial silent hydration)
+        if (sawSyncingRef.current) {
+          sawSyncingRef.current = false;
+          showSuccessPopup(
+            "Update Saved!",
+            "Your changes are permanently saved & synced across Web and Android."
+          );
+        }
       }
     };
     window.addEventListener(SYNC_STATUS_EVENT, onSyncStatus);
@@ -114,9 +155,7 @@ export function AppSyncAndUpdate() {
           });
           void reg.update();
         })
-        .catch(() => {
-          // ignore SW registration failure in unsupported webviews
-        });
+        .catch(() => {});
     }
 
     // 4. Lightweight 8s real-time version poll so Web & Android stay automatically synced
@@ -149,6 +188,7 @@ export function AppSyncAndUpdate() {
     document.addEventListener("visibilitychange", onVisible);
 
     return () => {
+      if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
       window.clearInterval(pollInterval);
       window.removeEventListener(SYNC_STATUS_EVENT, onSyncStatus);
       window.removeEventListener("focus", onFocus);
@@ -156,7 +196,7 @@ export function AppSyncAndUpdate() {
       window.removeEventListener("pagehide", onPageHide);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [checkForUpdate]);
+  }, [checkForUpdate, showSuccessPopup]);
 
   const handleUpdateNow = useCallback(async () => {
     if (
@@ -166,6 +206,15 @@ export function AppSyncAndUpdate() {
     ) {
       window.location.href = updateInfo.androidDownloadUrl;
       return;
+    }
+
+    try {
+      window.sessionStorage.setItem(
+        JUST_UPDATED_KEY,
+        updateInfo?.version ?? APP_VERSION_CONFIG.version
+      );
+    } catch {
+      // ignore
     }
 
     if (waitingWorker) {
@@ -196,10 +245,37 @@ export function AppSyncAndUpdate() {
 
   return (
     <>
+      {/* Update / Save Confirmation Popup */}
+      {savedPopup && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 left-3 right-3 z-[125] mx-auto max-w-sm rounded-2xl border border-emerald-500/40 bg-emerald-950/95 px-4 py-3 text-white shadow-2xl backdrop-blur md:bottom-5 md:left-5 md:right-auto flex items-start gap-3 cr-modal-pop"
+        >
+          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
+            <CheckCircle2 className="h-4 w-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-extrabold">{savedPopup.title}</p>
+            <p className="mt-0.5 text-[11px] text-emerald-100/85 leading-snug">
+              {savedPopup.description}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSavedPopup(null)}
+            aria-label="Close confirmation"
+            className="rounded-lg p-1 text-emerald-200/80 hover:text-white cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
       {syncNotice && (
         <div
           role="alert"
-          className="fixed bottom-20 left-3 right-3 z-50 mx-auto max-w-md rounded-xl border border-amber-500/40 bg-amber-950/95 px-3.5 py-2.5 text-xs text-amber-100 shadow-lg backdrop-blur md:bottom-5 md:left-5 md:right-auto flex items-center gap-2.5"
+          className="fixed bottom-20 left-3 right-3 z-[124] mx-auto max-w-md rounded-xl border border-amber-500/40 bg-amber-950/95 px-3.5 py-2.5 text-xs text-amber-100 shadow-lg backdrop-blur md:bottom-5 md:left-5 md:right-auto flex items-center gap-2.5"
         >
           <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
           <span className="flex-1">{syncNotice.message}</span>
@@ -225,7 +301,7 @@ export function AppSyncAndUpdate() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 left-3 right-3 z-50 mx-auto max-w-md rounded-2xl border border-blue-500/40 bg-slate-950/95 p-4 text-white shadow-2xl backdrop-blur md:bottom-5 md:left-auto md:right-5"
+          className="fixed bottom-20 left-3 right-3 z-[126] mx-auto max-w-md rounded-2xl border border-blue-500/40 bg-slate-950/95 p-4 text-white shadow-2xl backdrop-blur md:bottom-5 md:left-auto md:right-5"
         >
           <div className="flex items-start gap-3">
             <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600/20 text-blue-400">

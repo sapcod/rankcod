@@ -1,34 +1,53 @@
 "use client";
 
 import { useEffect } from "react";
-import { getThemePresetById, getTodayRotatedThemeId } from "@/config/themes";
+import { getThemePresetById, getTodayRotatedThemeId, type ThemePreset } from "@/config/themes";
+import { scheduleDbSync } from "@/lib/db-sync";
 
 const STORAGE_KEY = "crestrank_theme_config_v1";
+
+export type CustomThemeColors = Partial<
+  Pick<
+    ThemePreset,
+    | "primary"
+    | "hover"
+    | "pageBgLight"
+    | "surfaceMutedLight"
+    | "softLight"
+    | "borderLight"
+    | "pageBgDark"
+    | "surfaceDark"
+    | "softDark"
+    | "borderDark"
+  >
+>;
 
 export interface StoredThemeConfig {
   activeThemeId: string;
   autoRotateDaily: boolean;
+  customColors?: CustomThemeColors;
 }
 
 /**
  * Applies centralized theme CSS variables across the entire project,
- * including a very light, subtle background tint of the chosen color
+ * supporting both the 12 presets AND Admin-defined custom layout colors
  * in both light and dark modes.
  */
-export function applyThemeCssVars(themeId: string) {
-  const preset = getThemePresetById(themeId);
+export function applyThemeCssVars(themeId: string, customColors?: CustomThemeColors) {
+  const base = getThemePresetById(themeId);
+  const preset: ThemePreset = customColors ? { ...base, ...customColors } : base;
   const root = document.documentElement;
   root.style.setProperty("--accent", preset.primary);
   root.style.setProperty("--accent-hover", preset.hover);
   root.style.setProperty("--accent-soft", preset.softLight);
   root.style.setProperty("--accent-soft-dark", preset.softDark);
 
-  // Very light full-site tint tokens (light mode)
+  // Full-site background/surface/border tint tokens (light mode)
   root.style.setProperty("--theme-bg-light", preset.pageBgLight);
   root.style.setProperty("--theme-muted-light", preset.surfaceMutedLight);
   root.style.setProperty("--theme-border-light", preset.borderLight);
 
-  // Subtle full-site tint tokens (dark mode)
+  // Full-site background/surface/border tint tokens (dark mode)
   root.style.setProperty("--theme-bg-dark", preset.pageBgDark);
   root.style.setProperty("--theme-surface-dark", preset.surfaceDark);
   root.style.setProperty("--theme-border-dark", preset.borderDark);
@@ -47,7 +66,7 @@ export function GlobalThemeApplier() {
         const resolvedId = cfg.autoRotateDaily
           ? getTodayRotatedThemeId()
           : cfg.activeThemeId || "ocean-blue";
-        applyThemeCssVars(resolvedId);
+        applyThemeCssVars(resolvedId, cfg.customColors);
       } catch {
         applyThemeCssVars("ocean-blue");
       }
@@ -69,8 +88,10 @@ export function saveGlobalThemeConfig(cfg: StoredThemeConfig) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
     const resolvedId = cfg.autoRotateDaily ? getTodayRotatedThemeId() : cfg.activeThemeId;
-    applyThemeCssVars(resolvedId);
+    applyThemeCssVars(resolvedId, cfg.customColors);
     window.dispatchEvent(new CustomEvent("crestrank-theme-updated"));
+    // Persist globally to Hostinger MySQL so Web & Android reflect Admin's theme colors
+    scheduleDbSync(STORAGE_KEY, cfg);
   } catch {
     // ignore storage errors
   }

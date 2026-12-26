@@ -1,4 +1,4 @@
-const SW_CACHE_VERSION = "degepe-shell-v3";
+const SW_CACHE_VERSION = "degepe-shell-v4";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());

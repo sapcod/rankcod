@@ -6,6 +6,7 @@ export const ALLOWED_STATE_KEYS = [
   "degepe_ecosystem_v1",
   "crestrank_engagement_v4",
   "degepe_account_profiles_v1",
+  "crestrank_theme_config_v1",
   "app_version_config",
 ] as const;
 

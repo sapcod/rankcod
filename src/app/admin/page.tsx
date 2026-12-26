@@ -22,8 +22,8 @@ import {
 } from "lucide-react";
 import { useDemoStore } from "@/lib/demo-store";
 import { useEngagementStore } from "@/lib/engagement-store";
-import { THEME_PRESETS, getTodayRotatedThemeId } from "@/config/themes";
-import { loadGlobalThemeConfig, saveGlobalThemeConfig } from "@/components/global-theme-applier";
+import { THEME_PRESETS, getThemePresetById, getTodayRotatedThemeId } from "@/config/themes";
+import { loadGlobalThemeConfig, saveGlobalThemeConfig, type CustomThemeColors } from "@/components/global-theme-applier";
 import { AuthGuard } from "@/components/auth-guard";
 import { AdminCpcTab, AdminPlatformSettingsTab } from "@/components/admin-platform-tabs";
 import { AdminTrustSafetyTab, AdminMediaManagerTab } from "@/components/admin-trust-media-tabs";
@@ -89,13 +89,40 @@ function AdminPanelContent() {
   const [themeCfg, setThemeCfg] = useState(() => loadGlobalThemeConfig());
 
   function selectThemePreset(id: string) {
-    const next = { activeThemeId: id, autoRotateDaily: false };
+    const next = { activeThemeId: id, autoRotateDaily: false, customColors: undefined };
+    setThemeCfg(next);
+    saveGlobalThemeConfig(next);
+  }
+
+  function updateCustomThemeColor(field: keyof CustomThemeColors, value: string) {
+    const next = {
+      ...themeCfg,
+      autoRotateDaily: false,
+      customColors: {
+        ...(themeCfg.customColors ?? {}),
+        [field]: value,
+      },
+    };
+    setThemeCfg(next);
+    saveGlobalThemeConfig(next);
+  }
+
+  function resetCustomThemeColors() {
+    const next = {
+      activeThemeId: themeCfg.activeThemeId,
+      autoRotateDaily: false,
+      customColors: undefined,
+    };
     setThemeCfg(next);
     saveGlobalThemeConfig(next);
   }
 
   function toggleDailyRotation() {
-    const next = { activeThemeId: themeCfg.activeThemeId, autoRotateDaily: !themeCfg.autoRotateDaily };
+    const next = {
+      activeThemeId: themeCfg.activeThemeId,
+      autoRotateDaily: !themeCfg.autoRotateDaily,
+      customColors: themeCfg.customColors,
+    };
     setThemeCfg(next);
     saveGlobalThemeConfig(next);
   }
@@ -659,6 +686,81 @@ function AdminPanelContent() {
               );
             })}
           </div>
+
+          {/* Admin Custom Theme Layout Color Controls */}
+          {(() => {
+            const base = getThemePresetById(themeCfg.activeThemeId);
+            const activeColors = { ...base, ...(themeCfg.customColors ?? {}) };
+            const fields: Array<{ key: keyof CustomThemeColors; label: string; group: string }> = [
+              { key: "primary", label: "Primary Accent", group: "Brand" },
+              { key: "hover", label: "Accent Hover", group: "Brand" },
+              { key: "pageBgLight", label: "Light Page Background", group: "Light Mode" },
+              { key: "surfaceMutedLight", label: "Light Muted Surface", group: "Light Mode" },
+              { key: "softLight", label: "Light Badge Tint", group: "Light Mode" },
+              { key: "borderLight", label: "Light Border", group: "Light Mode" },
+              { key: "pageBgDark", label: "Dark Page Background", group: "Dark Mode" },
+              { key: "surfaceDark", label: "Dark Card Surface", group: "Dark Mode" },
+              { key: "softDark", label: "Dark Badge Tint", group: "Dark Mode" },
+              { key: "borderDark", label: "Dark Border", group: "Dark Mode" },
+            ];
+            return (
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-[var(--fg)]">Custom Layout Colors (Synced Globally)</h3>
+                    <p className="text-xs text-[var(--fg-muted)]">
+                      Fine-tune exact background, surface, border &amp; accent colors across both light and dark modes. Changes save to MySQL for Web &amp; Android.
+                    </p>
+                  </div>
+                  {themeCfg.customColors && Object.keys(themeCfg.customColors).length > 0 && (
+                    <button
+                      type="button"
+                      onClick={resetCustomThemeColors}
+                      className="rounded-full border border-[var(--border)] px-3.5 py-1.5 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] cursor-pointer"
+                    >
+                      Reset to {base.name}
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                  {fields.map((f) => {
+                    const hex = activeColors[f.key] ?? "#2563EB";
+                    return (
+                      <label
+                        key={f.key}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 space-y-1.5 cursor-pointer"
+                      >
+                        <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--fg-muted)]">
+                          {f.group}
+                        </span>
+                        <span className="block text-xs font-bold text-[var(--fg)] truncate">
+                          {f.label}
+                        </span>
+                        <div className="flex items-center gap-2 pt-0.5">
+                          <input
+                            id={`theme-${f.key}`}
+                            name={`theme-${f.key}`}
+                            type="color"
+                            value={hex}
+                            onChange={(e) => updateCustomThemeColor(f.key, e.target.value)}
+                            className="h-8 w-10 shrink-0 rounded-lg border border-[var(--border)] bg-transparent cursor-pointer"
+                          />
+                          <input
+                            type="text"
+                            readOnly
+                            aria-label={`${f.label} hex color`}
+                            value={hex.toUpperCase()}
+                            className="h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 font-mono text-[11px] text-[var(--fg)] select-all"
+                          />
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
 
