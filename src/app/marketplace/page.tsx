@@ -7,6 +7,7 @@ import { useEcosystemStore, type MarketplaceService } from "@/lib/ecosystem-stor
 import { useLocalAuth } from "@/lib/client-auth";
 import { useAuthModal } from "@/components/auth-modal";
 import { calculateMarketplaceSplit } from "@/services/ecosystem";
+import { VisualInfoGuide, PANEL_GUIDE_CONFIGS } from "@/components/visual-info-guide";
 
 export default function MarketplacePage() {
   const { ecosystem, createMarketplaceOrder } = useEcosystemStore();
@@ -39,6 +40,8 @@ export default function MarketplacePage() {
           Fixed-price Reels, YouTube integrations, threads, and audio branding with transparent deliverables &amp; disclosure rules.
         </p>
       </div>
+
+      <VisualInfoGuide config={PANEL_GUIDE_CONFIGS.marketplace} />
 
       <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200 flex items-center gap-2">
         <ShieldCheck className="h-4 w-4 shrink-0" />

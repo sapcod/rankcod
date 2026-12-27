@@ -15,6 +15,7 @@ import {
   Save,
 } from "lucide-react";
 import { AuthGuard } from "@/components/auth-guard";
+import { VisualInfoGuide, PANEL_GUIDE_CONFIGS } from "@/components/visual-info-guide";
 import { cn } from "@/lib/utils";
 
 type GatewayCode = "RAZORPAY" | "CASHFREE" | "PAYPAL" | "STRIPE";
@@ -187,6 +188,8 @@ function AdminPaymentsContent() {
           <Save className="h-4 w-4" /> Save All Settings
         </button>
       </div>
+
+      <VisualInfoGuide config={PANEL_GUIDE_CONFIGS["payments-admin"]} />
 
       {/* Security Warning Banner */}
       <div className="flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-950 dark:text-amber-200">

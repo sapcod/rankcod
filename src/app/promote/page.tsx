@@ -19,6 +19,7 @@ import { INITIAL_CATEGORIES } from "@/data/catalog";
 import { getEnabledAdapters, getEnabledPlatformCount, detectAndValidateDestination } from "@/services/destination-registry";
 import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
 import { HeroFloatingIcons } from "@/components/hero-floating-icons";
+import { VisualInfoGuide, PANEL_GUIDE_CONFIGS } from "@/components/visual-info-guide";
 import { validateExternalLinkSafety } from "@/services/trust-safety";
 import { findDuplicateListingByUrl } from "@/services/ownership";
 import { useDemoStore } from "@/lib/demo-store";
@@ -116,6 +117,8 @@ function PromoteFormContent() {
           </div>
         </div>
       </section>
+
+      <VisualInfoGuide config={PANEL_GUIDE_CONFIGS.promote} />
 
       {/* 3-Step How It Works Strip */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-4">

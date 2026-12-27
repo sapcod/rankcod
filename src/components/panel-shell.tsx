@@ -6,6 +6,7 @@ import { User, ShieldCheck, Compass } from "lucide-react";
 import { CreatorAvatar } from "@/components/creator-media";
 import { useLocalAuth } from "@/lib/client-auth";
 import { usePlatformStore } from "@/lib/platform-store";
+import { VisualInfoGuide, PANEL_GUIDE_CONFIGS } from "@/components/visual-info-guide";
 import { cn } from "@/lib/utils";
 
 export interface PanelNavItem<T extends string = string> {
@@ -166,6 +167,22 @@ export function PanelShell<T extends string>({
             </div>
             {headerActions && <div className="flex flex-wrap items-center gap-2 shrink-0">{headerActions}</div>}
           </div>
+
+          {(() => {
+            const roleKey = roleLabel.toLowerCase();
+            const guideConfig = roleKey.includes("super")
+              ? PANEL_GUIDE_CONFIGS["super-admin"]
+              : roleKey.includes("brand")
+                ? PANEL_GUIDE_CONFIGS.brand
+                : roleKey.includes("agency")
+                  ? PANEL_GUIDE_CONFIGS.agency
+                  : roleKey.includes("advertiser")
+                    ? PANEL_GUIDE_CONFIGS.advertiser
+                    : roleKey.includes("staff") || roleKey.includes("moderator")
+                      ? PANEL_GUIDE_CONFIGS.staff
+                      : undefined;
+            return guideConfig ? <VisualInfoGuide config={guideConfig} /> : null;
+          })()}
 
           {children}
         </div>

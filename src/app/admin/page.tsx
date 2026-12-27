@@ -27,6 +27,7 @@ import { loadGlobalThemeConfig, saveGlobalThemeConfig, type CustomThemeColors } 
 import { AuthGuard } from "@/components/auth-guard";
 import { AdminCpcTab, AdminPlatformSettingsTab } from "@/components/admin-platform-tabs";
 import { AdminTrustSafetyTab, AdminMediaManagerTab } from "@/components/admin-trust-media-tabs";
+import { VisualInfoGuide, PANEL_GUIDE_CONFIGS } from "@/components/visual-info-guide";
 import { formatUsdCents, cn } from "@/lib/utils";
 
 type AdminTab =
@@ -198,6 +199,9 @@ function AdminPanelContent() {
           </Link>
         </div>
       </div>
+
+      {/* Visual Guide */}
+      <VisualInfoGuide config={PANEL_GUIDE_CONFIGS.admin} />
 
       {/* Single-Row Scrollable Navigation Tabs */}
       <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-[var(--border)] pb-3">

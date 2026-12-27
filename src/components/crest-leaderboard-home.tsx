@@ -28,6 +28,7 @@ import {
   Link2,
 } from "lucide-react";
 import { getEnabledAdapters, detectAndValidateDestination } from "@/services/destination-registry";
+import { HomepageVisualOverview } from "@/components/visual-info-guide";
 import { useDemoStore } from "@/lib/demo-store";
 import { useEngagementStore } from "@/lib/engagement-store";
 import { usePlatformStore } from "@/lib/platform-store";
@@ -1064,6 +1065,8 @@ export function CrestLeaderboardHome() {
           ))}
         </div>
       </section>
+
+      <HomepageVisualOverview />
 
       {/* Inline Promo Ad Space Booking Info Popup */}
       {selectedInlineAd && (
