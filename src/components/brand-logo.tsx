@@ -20,20 +20,29 @@ export function BrandLogo({
         className
       )}
     >
-      {/* Light theme: original transparent navy + emerald logo */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/degepe-logo-uploaded.png"
-        alt="DEGEPE"
-        className={cn(heightClass, "w-auto object-contain block dark:hidden")}
-      />
-      {/* Dark theme: transparent white + emerald logo (zero white background box) */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/degepe-logo-dark.png"
-        alt="DEGEPE"
-        className={cn(heightClass, "w-auto object-contain hidden dark:block")}
-      />
+      {/* Theme-adaptive logo: automatically matches admin --accent theme color */}
+      <span className="relative inline-flex items-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/degepe-logo-uploaded.png"
+          alt="DEGEPE"
+          className={cn(heightClass, "w-auto object-contain opacity-0 pointer-events-none select-none")}
+        />
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 bg-[var(--accent,#2563eb)] transition-colors duration-300"
+          style={{
+            WebkitMaskImage: "url(/degepe-logo-uploaded.png)",
+            maskImage: "url(/degepe-logo-uploaded.png)",
+            WebkitMaskSize: "contain",
+            maskSize: "contain",
+            WebkitMaskRepeat: "no-repeat",
+            maskRepeat: "no-repeat",
+            WebkitMaskPosition: "center",
+            maskPosition: "center",
+          }}
+        />
+      </span>
     </Link>
   );
 }
