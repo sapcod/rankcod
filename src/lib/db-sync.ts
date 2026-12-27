@@ -16,7 +16,7 @@ const SYNC_STATUS_EVENT = "degepe:db-sync-status";
 const PENDING_QUEUE_STORAGE_KEY = "degepe_pending_sync_v1";
 const VERSIONS_STORAGE_KEY = "degepe_state_versions_v1";
 const FRESH_SLATE_MARKER_KEY = "degepe_fresh_slate_epoch";
-const FRESH_SLATE_EPOCH = "fresh_slate_2026_12_27_v1";
+const FRESH_SLATE_EPOCH = "fresh_slate_2026_12_27_v2";
 const STALE_DUMMY_KEYS = [
   "crestrank_demo_state_v5",
   "crestrank_engagement_v4",
