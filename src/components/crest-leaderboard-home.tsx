@@ -732,19 +732,20 @@ export function CrestLeaderboardHome() {
 
                   {inlineAd && (
                     inlineAd.imageUrl ? (
-                      <button
-                        type="button"
-                        onClick={() => setSelectedInlineAd(inlineAd)}
+                      <a
+                        href={inlineAd.targetUrl || "/contact"}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         aria-label={inlineAd.title}
-                        className="my-3 block w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] transition-transform hover:-translate-y-0.5 cursor-pointer"
+                        className="my-3 block w-full aspect-[4/1] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] transition-transform hover:-translate-y-0.5"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={inlineAd.imageUrl}
                           alt={inlineAd.title}
-                          className="block w-full h-auto object-contain"
+                          className="block h-full w-full object-cover"
                         />
-                      </button>
+                      </a>
                     ) : (
                       <button
                         type="button"
@@ -1028,25 +1029,29 @@ export function CrestLeaderboardHome() {
               <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3">
                 {sidebarAds.map((ad) =>
                   ad.imageUrl ? (
-                    <Link
+                    <a
                       key={ad.id}
                       href={ad.targetUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       aria-label={ad.title}
-                      className="block overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] transition-transform hover:-translate-y-0.5"
+                      className="block w-full aspect-[6/5] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] transition-transform hover:-translate-y-0.5"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={ad.imageUrl}
                         alt={ad.title}
-                        className="block w-full h-auto object-contain"
+                        className="block h-full w-full object-cover"
                       />
-                    </Link>
+                    </a>
                   ) : (
-                    <Link
+                    <a
                       key={ad.id}
                       href={ad.targetUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className={cn(
-                        "group block rounded-2xl bg-gradient-to-br p-4 text-white transition-transform hover:-translate-y-0.5",
+                        "group flex flex-col justify-between w-full aspect-[6/5] rounded-2xl bg-gradient-to-br p-4 text-white transition-transform hover:-translate-y-0.5",
                         ad.gradient
                       )}
                     >
@@ -1058,10 +1063,10 @@ export function CrestLeaderboardHome() {
                       </div>
                       <h3 className="text-sm font-bold leading-snug">{ad.title}</h3>
                       <p className="mt-1 text-xs text-white/85 leading-relaxed">{ad.subtitle}</p>
-                      <span className="mt-3 inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1 text-[11px] font-bold text-[#0B1221]">
+                      <span className="mt-3 inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1 text-[11px] font-bold text-[#0B1221] self-start">
                         {ad.ctaLabel}
                       </span>
-                    </Link>
+                    </a>
                   )
                 )}
               </div>
@@ -1088,25 +1093,29 @@ export function CrestLeaderboardHome() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {bottomBannerAds.map((ad) =>
             ad.imageUrl ? (
-              <Link
+              <a
                 key={ad.id}
                 href={ad.targetUrl}
+                target="_blank"
+                rel="noopener noreferrer"
                 aria-label={ad.title}
-                className="flex items-center justify-center overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] transition-transform hover:-translate-y-0.5"
+                className="block w-full aspect-[8/3] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] transition-transform hover:-translate-y-0.5"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={ad.imageUrl}
                   alt={ad.title}
-                  className="block w-full h-auto object-contain"
+                  className="block h-full w-full object-cover"
                 />
-              </Link>
+              </a>
             ) : (
-              <Link
+              <a
                 key={ad.id}
                 href={ad.targetUrl}
+                target="_blank"
+                rel="noopener noreferrer"
                 className={cn(
-                  "group relative flex min-h-[180px] flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br p-6 text-white transition-transform hover:-translate-y-0.5",
+                  "group relative flex w-full aspect-[8/3] flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br p-4 sm:p-5 text-white transition-transform hover:-translate-y-0.5",
                   ad.gradient
                 )}
               >
@@ -1116,18 +1125,18 @@ export function CrestLeaderboardHome() {
                   </span>
                   <span className="text-[11px] text-white/75 tabular-nums">{ad.clicks} clicks</span>
                 </div>
-                <div className="my-3 flex-1 space-y-1.5">
-                  <h3 className="text-lg font-extrabold leading-tight line-clamp-2 min-h-[2.75rem]">{ad.title}</h3>
-                  <p className="text-xs text-white/85 leading-relaxed line-clamp-2">{ad.subtitle}</p>
+                <div className="my-1.5 flex-1 space-y-1 min-h-0">
+                  <h3 className="text-sm sm:text-base font-extrabold leading-tight line-clamp-1">{ad.title}</h3>
+                  <p className="text-[11px] text-white/85 leading-snug line-clamp-2">{ad.subtitle}</p>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-1.5 text-xs font-bold text-[#0B1221]">
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1 text-[11px] font-bold text-[#0B1221]">
                     {ad.ctaLabel}
-                    <ArrowUpRight className="h-3.5 w-3.5" />
+                    <ArrowUpRight className="h-3 w-3" />
                   </span>
-                  <span className="text-[10px] text-white/70">Sponsored Banner</span>
+                  <span className="text-[10px] text-white/70">Sponsored</span>
                 </div>
-              </Link>
+              </a>
             )
           )}
         </div>
@@ -1196,14 +1205,16 @@ export function CrestLeaderboardHome() {
             </div>
 
             <div className="flex flex-wrap gap-2.5">
-              <Link
+              <a
                 href={selectedInlineAd.targetUrl || "/contact"}
+                target="_blank"
+                rel="noopener noreferrer"
                 onClick={() => setSelectedInlineAd(null)}
                 className="flex-1 rounded-xl py-2.5 text-center text-xs font-bold text-white hover:opacity-90"
                 style={{ backgroundColor: "var(--accent)" }}
               >
                 Book This Space
-              </Link>
+              </a>
               <Link
                 href="/promote"
                 onClick={() => setSelectedInlineAd(null)}
