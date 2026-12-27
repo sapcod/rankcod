@@ -1373,3 +1373,683 @@ model AppStateSnapshot {
 
   @@map("app_state_snapshots")
 }
+
+// ============================================================
+// DEGEPE CREATOR STUDIO (ADDITIVE, PREFIX: studio_*)
+// Strictly isolated from sponsored leaderboard bids & free votes.
+// ============================================================
+
+model StudioStore {
+  id                  String   @id @default(uuid())
+  ownerUserId         String   @map("owner_user_id")
+  ownerEmail          String   @map("owner_email")
+  handle              String   @unique
+  displayName         String   @map("display_name")
+  bio                 String?  @db.Text
+  avatarUrl           String?  @map("avatar_url")
+  coverUrl            String?  @map("cover_url")
+  template            String   @default("STOREFRONT") // MINIMAL | BOLD | STOREFRONT
+  themePalette        String   @default("ivory-orange") @map("theme_palette")
+  themeMode           String   @default("light") @map("theme_mode")
+  buttonShape         String   @default("rounded") @map("button_shape")
+  hideBranding        Boolean  @default(false) @map("hide_branding")
+  isVerified          Boolean  @default(false) @map("is_verified")
+  status              String   @default("DRAFT") // DRAFT | LIVE | UNPUBLISHED | SUSPENDED
+  currency            String   @default("INR")
+  payoutConnected     Boolean  @default(false) @map("payout_connected")
+  draftRevisionNumber Int      @default(1) @map("draft_revision_number")
+  publishedRevisionId String?  @map("published_revision_id")
+  legacyBioUsername   String?  @map("legacy_bio_username")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  aliases       StudioHandleAlias[]
+  revisions     StudioPageRevision[]
+  blocks        StudioBlock[]
+  customDomains StudioCustomDomain[]
+  mediaAssets   StudioMediaAsset[]
+  offers        StudioOffer[]
+  orders        StudioOrder[]
+  contacts      StudioContact[]
+  automations   StudioAutomationRule[]
+  teamGrants    StudioTeamGrant[]
+
+  @@index([ownerUserId])
+  @@index([ownerEmail])
+  @@index([status])
+  @@map("studio_stores")
+}
+
+model StudioHandleAlias {
+  id        String   @id @default(uuid())
+  storeId   String   @map("store_id")
+  alias     String   @unique
+  isPrimary Boolean  @default(false) @map("is_primary")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  store StudioStore @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId])
+  @@map("studio_handle_aliases")
+}
+
+model StudioPageRevision {
+  id             String    @id @default(uuid())
+  storeId        String    @map("store_id")
+  revisionNumber Int       @map("revision_number")
+  snapshotJson   String    @map("snapshot_json") @db.LongText
+  status         String    @default("DRAFT") // DRAFT | PUBLISHED | ARCHIVED
+  publishedBy    String?   @map("published_by")
+  publishedAt    DateTime? @map("published_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  store StudioStore @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, revisionNumber])
+  @@index([storeId, status])
+  @@map("studio_page_revisions")
+}
+
+model StudioBlock {
+  id           String   @id @default(uuid())
+  storeId      String   @map("store_id")
+  type         String   // PROFILE | LINK | OFFER | HEADLINE | TEXT | IMAGE | VIDEO | LEAD_FORM | NEWSLETTER | WORK_WITH_ME
+  title        String
+  subtitle     String?
+  offerId      String?  @map("offer_id")
+  targetUrl    String?  @map("target_url")
+  thumbnailUrl String?  @map("thumbnail_url")
+  configJson   Json?    @map("config_json")
+  displayOrder Int      @default(0) @map("display_order")
+  isVisible    Boolean  @default(true) @map("is_visible")
+  isFeatured   Boolean  @default(false) @map("is_featured")
+  scheduledAt  DateTime? @map("scheduled_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  store StudioStore @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, displayOrder])
+  @@map("studio_blocks")
+}
+
+model StudioCustomDomain {
+  id                String    @id @default(uuid())
+  storeId           String    @map("store_id")
+  domain            String    @unique
+  verificationToken String    @map("verification_token")
+  verificationState String    @default("PENDING_DNS") @map("verification_state") // PENDING_DNS | VERIFIED | ACTIVE | FAILED | DETACHED
+  tlsStatus         String    @default("UNPROVISIONED") @map("tls_status")
+  verifiedAt        DateTime? @map("verified_at")
+  expiresAt         DateTime? @map("expires_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+
+  store StudioStore @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId])
+  @@map("studio_custom_domains")
+}
+
+model StudioMediaAsset {
+  id            String   @id @default(uuid())
+  storeId       String   @map("store_id")
+  ownerEmail    String   @map("owner_email")
+  storageKey    String   @unique @map("storage_key")
+  mimeType      String   @map("mime_type")
+  detectedType  String   @map("detected_type")
+  sizeBytes     Int      @map("size_bytes")
+  isPrivate     Boolean  @default(false) @map("is_private")
+  scanStatus    String   @default("CLEAN") @map("scan_status") // QUARANTINED | CLEAN | REJECTED
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  store StudioStore @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, isPrivate])
+  @@map("studio_media_assets")
+}
+
+model StudioOffer {
+  id              String   @id @default(uuid())
+  storeId         String   @map("store_id")
+  slug            String
+  type            String   // DIGITAL_DOWNLOAD | COURSE | BOOKING | EVENT | MEMBERSHIP | LEAD_MAGNET | TIP
+  title           String
+  subtitle        String?
+  description     String?  @db.Text
+  coverUrl        String?  @map("cover_url")
+  currency        String   @default("INR")
+  priceMinor      Int      @default(0) @map("price_minor")
+  status          String   @default("DRAFT") // DRAFT | READY | LIVE | PAUSED | SOLD_OUT | ARCHIVED
+  fulfillmentNote String?  @map("fulfillment_note")
+  accessDuration  String?  @map("access_duration")
+  refundPolicy    String?  @map("refund_policy")
+  ctaLabel        String?  @map("cta_label")
+  addOnOfferId    String?  @map("add_on_offer_id")
+  privateAssetKey String?  @map("private_asset_key")
+  metadataJson    Json?    @map("metadata_json")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  store         StudioStore          @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  priceVersions StudioPriceVersion[]
+  lessons       StudioCourseLesson[]
+  events        StudioEvent[]
+  slotHolds     StudioSlotHold[]
+  bookings      StudioBooking[]
+  orderItems    StudioOrderItem[]
+
+  @@unique([storeId, slug])
+  @@index([storeId, status])
+  @@map("studio_offers")
+}
+
+model StudioPriceVersion {
+  id         String   @id @default(uuid())
+  offerId    String   @map("offer_id")
+  version    Int
+  currency   String   @default("INR")
+  priceMinor Int      @map("price_minor")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  offer StudioOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  @@unique([offerId, version])
+  @@map("studio_price_versions")
+}
+
+model StudioCoupon {
+  id               String    @id @default(uuid())
+  storeId          String    @map("store_id")
+  code             String
+  discountType     String    @map("discount_type") // PERCENT | FIXED_MINOR
+  discountValue    Int       @map("discount_value")
+  maxRedemptions   Int?      @map("max_redemptions")
+  perCustomerLimit Int       @default(1) @map("per_customer_limit")
+  redeemedCount    Int       @default(0) @map("redeemed_count")
+  expiresAt        DateTime? @map("expires_at")
+  isActive         Boolean   @default(true) @map("is_active")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  redemptions StudioCouponRedemption[]
+
+  @@unique([storeId, code])
+  @@map("studio_coupons")
+}
+
+model StudioCouponRedemption {
+  id            String   @id @default(uuid())
+  couponId      String   @map("coupon_id")
+  orderId       String   @map("order_id")
+  customerEmail String   @map("customer_email")
+  discountMinor Int      @map("discount_minor")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  coupon StudioCoupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+
+  @@index([couponId, customerEmail])
+  @@map("studio_coupon_redemptions")
+}
+
+model StudioCourseLesson {
+  id           String   @id @default(uuid())
+  offerId      String   @map("offer_id")
+  sectionTitle String   @default("Module 1") @map("section_title")
+  title        String
+  isSample     Boolean  @default(false) @map("is_sample")
+  displayOrder Int      @default(0) @map("display_order")
+  assetKey     String?  @map("asset_key")
+  liveUrl      String?  @map("live_url")
+  releaseAt    DateTime? @map("release_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  offer    StudioOffer            @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  progress StudioLessonProgress[]
+
+  @@index([offerId, displayOrder])
+  @@map("studio_course_lessons")
+}
+
+model StudioLessonProgress {
+  id          String    @id @default(uuid())
+  lessonId    String    @map("lesson_id")
+  buyerEmail  String    @map("buyer_email")
+  completed   Boolean   @default(false)
+  positionSec Int       @default(0) @map("position_sec")
+  completedAt DateTime? @map("completed_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  lesson StudioCourseLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([lessonId, buyerEmail])
+  @@map("studio_lesson_progress")
+}
+
+model StudioEvent {
+  id          String   @id @default(uuid())
+  offerId     String   @map("offer_id")
+  startsAt    DateTime @map("starts_at")
+  endsAt      DateTime @map("ends_at")
+  timezone    String   @default("Asia/Kolkata")
+  capacity    Int      @default(50)
+  bookedCount Int      @default(0) @map("booked_count")
+  meetingUrl  String?  @map("meeting_url")
+  replayUrl   String?  @map("replay_url")
+  status      String   @default("SCHEDULED")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  offer StudioOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  @@index([offerId, startsAt])
+  @@map("studio_events")
+}
+
+model StudioSlotHold {
+  id         String   @id @default(uuid())
+  offerId    String   @map("offer_id")
+  slotStart  DateTime @map("slot_start")
+  slotEnd    DateTime @map("slot_end")
+  buyerEmail String   @map("buyer_email")
+  orderId    String?  @map("order_id")
+  status     String   @default("HELD") // HELD | CONFIRMED | EXPIRED | RELEASED
+  expiresAt  DateTime @map("expires_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  offer StudioOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  @@index([offerId, slotStart, status])
+  @@map("studio_slot_holds")
+}
+
+model StudioBooking {
+  id            String   @id @default(uuid())
+  offerId       String   @map("offer_id")
+  orderId       String?  @map("order_id")
+  buyerEmail    String   @map("buyer_email")
+  slotStart     DateTime @map("slot_start")
+  slotEnd       DateTime @map("slot_end")
+  buyerTimezone String   @default("Asia/Kolkata") @map("buyer_timezone")
+  meetingUrl    String?  @map("meeting_url")
+  status        String   @default("CONFIRMED") // CONFIRMED | RESCHEDULED | CANCELLED | REFUND_PENDING
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  offer StudioOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  @@unique([offerId, slotStart])
+  @@index([buyerEmail])
+  @@map("studio_bookings")
+}
+
+model StudioMembership {
+  id               String    @id @default(uuid())
+  offerId          String    @map("offer_id")
+  buyerEmail       String    @map("buyer_email")
+  telegramUserId   String?   @map("telegram_user_id")
+  status           String    @default("ACTIVE") // ACTIVE | GRACE | CANCELLED | EXPIRED | REVOKED
+  currentPeriodEnd DateTime? @map("current_period_end")
+  graceEndsAt      DateTime? @map("grace_ends_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@unique([offerId, buyerEmail])
+  @@map("studio_memberships")
+}
+
+model StudioOrder {
+  id                 String    @id @default(uuid())
+  storeId            String    @map("store_id")
+  purpose            String    @default("STORE_ORDER") // STORE_ORDER | STUDIO_SUBSCRIPTION
+  idempotencyKey     String    @unique @map("idempotency_key")
+  buyerEmail         String    @map("buyer_email")
+  buyerName          String?   @map("buyer_name")
+  currency           String    @default("INR")
+  subtotalMinor      Int       @map("subtotal_minor")
+  discountMinor      Int       @default(0) @map("discount_minor")
+  taxMinor           Int       @default(0) @map("tax_minor")
+  feeBasisMinor      Int       @map("fee_basis_minor")
+  platformFeeBps     Int       @map("platform_fee_bps")
+  platformFeeMinor   Int       @map("platform_fee_minor")
+  providerFeeMinor   Int       @default(0) @map("provider_fee_minor")
+  sellerNetMinor     Int       @map("seller_net_minor")
+  totalPayableMinor  Int       @map("total_payable_minor")
+  planCodeSnapshot   String    @map("plan_code_snapshot")
+  planVersionSnap    Int       @map("plan_version_snapshot")
+  status             String    @default("CREATED") // CREATED | PENDING | SUCCEEDED | FAILED | CANCELLED | REFUNDED | PARTIALLY_REFUNDED | DISPUTED
+  attributionSource  String?   @map("attribution_source")
+  quoteExpiresAt     DateTime  @map("quote_expires_at")
+  paidAt             DateTime? @map("paid_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  store         StudioStore            @relation(fields: [storeId], references: [id])
+  items         StudioOrderItem[]
+  attempts      StudioPaymentAttempt[]
+  ledgerEntries StudioLedgerEntry[]
+  refunds       StudioRefund[]
+  disputes      StudioDispute[]
+  transfers     StudioTransfer[]
+  entitlements  StudioEntitlement[]
+
+  @@index([storeId, status, createdAt])
+  @@index([buyerEmail])
+  @@map("studio_orders")
+}
+
+model StudioOrderItem {
+  id           String @id @default(uuid())
+  orderId      String @map("order_id")
+  offerId      String @map("offer_id")
+  priceMinor   Int    @map("price_minor")
+  priceVersion Int    @map("price_version")
+  isAddOn      Boolean @default(false) @map("is_add_on")
+
+  order StudioOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  offer StudioOffer @relation(fields: [offerId], references: [id])
+
+  @@index([orderId])
+  @@map("studio_order_items")
+}
+
+model StudioPaymentAttempt {
+  id              String   @id @default(uuid())
+  orderId         String   @map("order_id")
+  provider        String
+  providerOrderId String?  @map("provider_order_id")
+  status          String   @default("CREATED")
+  amountMinor     Int      @map("amount_minor")
+  currency        String
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  order StudioOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("studio_payment_attempts")
+}
+
+model StudioProviderEvent {
+  id              String   @id @default(uuid())
+  provider        String
+  accountId       String   @default("default") @map("account_id")
+  providerEventId String   @map("provider_event_id")
+  eventType       String   @map("event_type")
+  payload         Json
+  signatureValid  Boolean  @map("signature_valid")
+  processedAt     DateTime @default(now()) @map("processed_at")
+
+  @@unique([provider, accountId, providerEventId])
+  @@map("studio_provider_events")
+}
+
+model StudioLedgerEntry {
+  id          String   @id @default(uuid())
+  orderId     String   @map("order_id")
+  entryType   String   @map("entry_type") // GROSS_CREDIT | PLATFORM_FEE | PROVIDER_FEE | SELLER_NET | REFUND_DEBIT | FEE_REVERSAL
+  amountMinor Int      @map("amount_minor")
+  currency    String   @default("INR")
+  description String
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  order StudioOrder @relation(fields: [orderId], references: [id])
+
+  @@index([orderId, createdAt])
+  @@map("studio_ledger_entries")
+}
+
+model StudioRefund {
+  id                 String    @id @default(uuid())
+  orderId            String    @map("order_id")
+  amountMinor        Int       @map("amount_minor")
+  feeReversalMinor   Int       @default(0) @map("fee_reversal_minor")
+  reason             String
+  status             String    @default("REQUESTED")
+  revokesEntitlement Boolean   @default(false) @map("revokes_entitlement")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  processedAt        DateTime? @map("processed_at")
+
+  order StudioOrder @relation(fields: [orderId], references: [id])
+
+  @@index([orderId])
+  @@map("studio_refunds")
+}
+
+model StudioDispute {
+  id          String   @id @default(uuid())
+  orderId     String   @map("order_id")
+  amountMinor Int      @map("amount_minor")
+  reason      String
+  status      String   @default("OPEN")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  order StudioOrder @relation(fields: [orderId], references: [id])
+
+  @@index([orderId])
+  @@map("studio_disputes")
+}
+
+model StudioTransfer {
+  id                 String   @id @default(uuid())
+  orderId            String   @map("order_id")
+  providerTransferId String?  @map("provider_transfer_id")
+  amountMinor        Int      @map("amount_minor")
+  currency           String   @default("INR")
+  status             String   @default("PENDING") // PENDING | SETTLED | FAILED | REVERSED | UNCERTAIN
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  order StudioOrder @relation(fields: [orderId], references: [id])
+
+  @@index([orderId, status])
+  @@map("studio_transfers")
+}
+
+model StudioEntitlement {
+  id         String    @id @default(uuid())
+  orderId    String    @map("order_id")
+  offerId    String    @map("offer_id")
+  buyerEmail String    @map("buyer_email")
+  status     String    @default("ACTIVE") // ACTIVE | REVOKED | EXPIRED
+  grantedAt  DateTime  @default(now()) @map("granted_at")
+  expiresAt  DateTime? @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+
+  order StudioOrder @relation(fields: [orderId], references: [id])
+
+  @@unique([orderId, offerId, buyerEmail])
+  @@index([buyerEmail, status])
+  @@map("studio_entitlements")
+}
+
+model StudioPlanVersion {
+  id                String   @id @default(uuid())
+  code              String   // FREE | PRO | AGENCY
+  version           Int
+  name              String
+  priceMonthlyMinor Int      @map("price_monthly_minor")
+  priceAnnualMinor  Int      @map("price_annual_minor")
+  currency          String   @default("INR")
+  platformFeeBps    Int      @map("platform_fee_bps") // 500=5%, 200=2%, 100=1%
+  maxOffers         Int?     @map("max_offers")
+  maxCreators       Int      @default(1) @map("max_creators")
+  isActive          Boolean  @default(true) @map("is_active")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  @@unique([code, version])
+  @@map("studio_plan_versions")
+}
+
+model StudioSubscription {
+  id                 String    @id @default(uuid())
+  ownerEmail         String    @map("owner_email")
+  planCode           String    @map("plan_code")
+  planVersion        Int       @map("plan_version")
+  billingInterval    String    @default("MONTHLY") @map("billing_interval")
+  status             String    @default("ACTIVE")
+  currentPeriodStart DateTime  @default(now()) @map("current_period_start")
+  currentPeriodEnd   DateTime? @map("current_period_end")
+  cancelAtPeriodEnd  Boolean   @default(false) @map("cancel_at_period_end")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  @@index([ownerEmail, status])
+  @@map("studio_subscriptions")
+}
+
+model StudioBenefitAssignment {
+  id         String   @id @default(uuid())
+  storeId    String   @map("store_id")
+  payerEmail String   @map("payer_email")
+  planCode   String   @map("plan_code")
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([storeId, active])
+  @@map("studio_benefit_assignments")
+}
+
+model StudioTeamGrant {
+  id              String    @id @default(uuid())
+  storeId         String    @map("store_id")
+  granteeEmail    String    @map("grantee_email")
+  permissionsJson Json      @map("permissions_json")
+  consentedAt     DateTime? @map("consented_at")
+  revokedAt       DateTime? @map("revoked_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  store StudioStore @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, granteeEmail])
+  @@map("studio_team_grants")
+}
+
+model StudioContact {
+  id            String   @id @default(uuid())
+  storeId       String   @map("store_id")
+  email         String
+  name          String?
+  source        String   @default("LEAD_MAGNET")
+  tagsJson      Json?    @map("tags_json")
+  unsubscribed  Boolean  @default(false)
+  marketingOpt  Boolean  @default(false) @map("marketing_opt")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  store    StudioStore     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  consents StudioConsent[]
+
+  @@unique([storeId, email])
+  @@map("studio_contacts")
+}
+
+model StudioConsent {
+  id         String   @id @default(uuid())
+  contactId  String   @map("contact_id")
+  purpose    String
+  granted    Boolean
+  evidence   String?
+  recordedAt DateTime @default(now()) @map("recorded_at")
+
+  contact StudioContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@index([contactId])
+  @@map("studio_consents")
+}
+
+model StudioSocialConnection {
+  id          String   @id @default(uuid())
+  storeId     String   @map("store_id")
+  provider    String   // INSTAGRAM | MESSENGER | TELEGRAM
+  accountName String   @map("account_name")
+  status      String   @default("DISCONNECTED")
+  tokenRef    String?  @map("token_ref")
+  scopesJson  Json?    @map("scopes_json")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([storeId, provider])
+  @@map("studio_social_connections")
+}
+
+model StudioAutomationRule {
+  id           String   @id @default(uuid())
+  storeId      String   @map("store_id")
+  name         String
+  triggerType  String   @map("trigger_type") // COMMENT | INBOUND_DM | STORY_REPLY
+  keywordsJson Json     @map("keywords_json")
+  replyText    String   @map("reply_text") @db.Text
+  offerId      String?  @map("offer_id")
+  priority     Int      @default(10)
+  status       String   @default("DRAFT") // DRAFT | ENABLED | PAUSED
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  store    StudioStore            @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  attempts StudioMessageAttempt[]
+
+  @@index([storeId, status, priority])
+  @@map("studio_automation_rules")
+}
+
+model StudioMessageAttempt {
+  id              String   @id @default(uuid())
+  ruleId          String   @map("rule_id")
+  eventKey        String   @unique @map("event_key")
+  recipientHandle String   @map("recipient_handle")
+  status          String   // SIMULATED | SENT | SUPPRESSED | FAILED
+  reason          String?
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  rule StudioAutomationRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
+  @@index([ruleId, status])
+  @@map("studio_message_attempts")
+}
+
+model StudioCampaign {
+  id          String    @id @default(uuid())
+  storeId     String    @map("store_id")
+  subject     String
+  bodyText    String    @map("body_text") @db.Text
+  status      String    @default("DRAFT") // DRAFT | SCHEDULED | SENT | CANCELLED
+  scheduledAt DateTime? @map("scheduled_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([storeId, status])
+  @@map("studio_campaigns")
+}
+
+model StudioAnalyticsEvent {
+  id        String   @id @default(uuid())
+  storeId   String   @map("store_id")
+  eventType String   @map("event_type") // PAGE_VIEW | OFFER_CLICK | CHECKOUT_START | ORDER_CAPTURED | REFUND
+  offerId   String?  @map("offer_id")
+  visitorId String?  @map("visitor_id")
+  source    String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([storeId, eventType, createdAt])
+  @@map("studio_analytics_events")
+}
+
+model StudioOutboxJob {
+  id           String    @id @default(uuid())
+  jobType      String    @map("job_type")
+  businessKey  String    @unique @map("business_key")
+  payloadJson  Json      @map("payload_json")
+  status       String    @default("PENDING") // PENDING | PROCESSING | COMPLETED | DEAD_LETTER
+  attempts     Int       @default(0)
+  nextRetryAt  DateTime  @default(now()) @map("next_retry_at")
+  lastError    String?   @map("last_error")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  @@index([status, nextRetryAt])
+  @@map("studio_outbox_jobs")
+}
+
+model StudioAuditEvent {
+  id         String   @id @default(uuid())
+  actorEmail String   @map("actor_email")
+  action     String
+  targetType String   @map("target_type")
+  targetId   String?  @map("target_id")
+  reason     String?
+  details    Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([action, createdAt])
+  @@map("studio_audit_events")
+}

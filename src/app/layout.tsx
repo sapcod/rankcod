@@ -11,6 +11,7 @@ import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 import { AppSyncAndUpdate } from "@/components/app-sync-and-update";
 import { AppLaunchSplash } from "@/components/app-launch-splash";
 import { WelcomeGuideModal } from "@/components/welcome-guide-modal";
+import { HideOnStudioChrome } from "@/components/creator-studio/studio-chrome-guard";
 import "./globals.css";
 
 const DEFAULT_OG_IMAGE = buildOgImageUrl({
@@ -180,14 +181,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider>
           <AuthModalProvider>
             <GlobalThemeApplier />
-            <AppLaunchSplash />
-            <SiteHeader />
+            <HideOnStudioChrome>
+              <AppLaunchSplash />
+              <SiteHeader />
+            </HideOnStudioChrome>
             <main className="flex-1 pb-16 md:pb-0">{children}</main>
-            <SiteFooter />
-            <MobileBottomNav />
-            <CookieBanner />
-            <WelcomeGuideModal />
-            <AppSyncAndUpdate />
+            <HideOnStudioChrome>
+              <SiteFooter />
+              <MobileBottomNav />
+              <CookieBanner />
+              <WelcomeGuideModal />
+              <AppSyncAndUpdate />
+            </HideOnStudioChrome>
           </AuthModalProvider>
         </ThemeProvider>
       </body>

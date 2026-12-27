@@ -37,6 +37,7 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import { CreatorCollabsTab, CreatorMarketplaceTab } from "@/components/creator-ecosystem-tabs";
+import { NativeCreatorToolkit } from "@/components/creator-studio/native-creator-tools";
 import { useEcosystemStore } from "@/lib/ecosystem-store";
 import { useDemoStore } from "@/lib/demo-store";
 import { useEngagementStore } from "@/lib/engagement-store";
@@ -83,6 +84,7 @@ const ALL_PLATFORMS = PLATFORM_GROUPS.flatMap((g) => g.items);
 type DashTab =
   | "overview"
   | "accounts"
+  | "studio"
   | "bio"
   | "collabs"
   | "marketplace"
@@ -126,7 +128,7 @@ function DashboardContent() {
   const { user } = useLocalAuth();
 
   const [tab, setTab] = useState<DashTab>(
-    ["overview", "accounts", "bio", "collabs", "marketplace", "subscription", "cpc", "plans", "following", "transactions", "profile"].includes(initialTab)
+    ["overview", "accounts", "studio", "bio", "collabs", "marketplace", "subscription", "cpc", "plans", "following", "transactions", "profile"].includes(initialTab)
       ? initialTab
       : "overview"
   );
@@ -508,6 +510,7 @@ function DashboardContent() {
   ).length;
   const navItems: Array<{ id: DashTab; label: string; icon: typeof LayoutDashboard; badge?: string }> = [
     { id: "overview", label: "Dashboard", icon: LayoutDashboard },
+    { id: "studio", label: "Creator Tools (Store)", icon: ShoppingBag, badge: "NEW" },
     { id: "accounts", label: "Social Channels", icon: Users, badge: String(myListings.length) },
     { id: "bio", label: "Bio Page", icon: Link2 },
     { id: "collabs", label: "Collabs", icon: Handshake, badge: String(myCollabCount > 0 ? myCollabCount : ecosystem.collaborations.length) },
@@ -612,6 +615,13 @@ function DashboardContent() {
             >
               <Plus className="h-4 w-4" /> Connect Channel / Site
             </button>
+
+            <Link
+              href="/studio"
+              className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-[#EB5000]/35 bg-[#FFF1E8] dark:bg-[#EB5000]/15 px-3 text-xs font-bold text-[#EB5000] hover:bg-[#EB5000] hover:text-white transition-colors"
+            >
+              <Sparkles className="h-3.5 w-3.5" /> {myBioPage?.published ? "Creator Studio" : "Create my page"}
+            </Link>
           </div>
 
           {/* Dedicated Section Navigation */}
@@ -1396,6 +1406,14 @@ function DashboardContent() {
           )}
 
           {/* BIO PAGE */}
+          {tab === "studio" && (
+            <NativeCreatorToolkit
+              initialTab="digital-products"
+              ownerEmail={ownerEmail}
+              compact
+            />
+          )}
+
           {tab === "bio" && <CreatorBioBuilderTab />}
 
           {/* COLLABORATIONS (In-Panel Workspace) */}

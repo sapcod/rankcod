@@ -21,6 +21,11 @@ import {
   resolveBioAvatar,
   resolveBioBanner,
 } from "@/services/media";
+import {
+  resolveStoreByHandle,
+  useCreatorStudioStore,
+} from "@/services/creator-studio/store";
+import { StudioPublicBioView } from "@/components/creator-studio/public-bio-view";
 import { cn } from "@/lib/utils";
 
 export default function BioPage({
@@ -32,6 +37,28 @@ export default function BioPage({
   const { user } = useLocalAuth();
   const { platform, recordBioLinkClick } = usePlatformStore();
   const { state } = useDemoStore();
+  const { studio, hydrated: studioHydrated, trackEvent, recordSandboxOrder } = useCreatorStudioStore();
+  const [buySlug, setBuySlug] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search);
+      setBuySlug(sp.get("buy"));
+    }
+  }, []);
+
+  // Check if a published Creator Studio Storefront exists for this handle or alias
+  const studioStore = useMemo(
+    () => resolveStoreByHandle(studio, username),
+    [studio, username]
+  );
+
+  useEffect(() => {
+    if (studioHydrated && studioStore?.status === "LIVE") {
+      trackEvent(studioStore.id, "PAGE_VIEW", undefined, "bio");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [studioHydrated, studioStore?.id]);
 
   const bio = platform.bioPages[username];
   const listing = state.listings.find((l) => l.slug === username);
@@ -57,8 +84,8 @@ export default function BioPage({
       ? (DEFAULT_BIO_BANNERS[bio?.username ?? username] ?? undefined)
       : rawBannerUrl;
 
-  // Automatically fetch social media profile pics for every visible link
   useEffect(() => {
+    if (studioStore?.status === "LIVE") return;
     if (typeof window === "undefined" || visibleLinks.length === 0) return;
 
     for (const link of visibleLinks.slice(0, 12)) {
@@ -88,37 +115,66 @@ export default function BioPage({
         .catch(() => {});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visibleLinks.length, state.listings.length]);
+  }, [studioStore?.status, visibleLinks.length, state.listings.length]);
 
+  // Serve merged Bio + Store (Digital Products & Courses + inline Checkout)
+  if (studioStore && studioStore.status === "LIVE" && studioStore.publishedSnapshot) {
+    const storeOffers = studio.offers.filter(
+      (o) =>
+        o.storeId === studioStore.id &&
+        o.status === "LIVE" &&
+        (o.type === "DIGITAL_DOWNLOAD" || o.type === "COURSE")
+    );
+    return (
+      <StudioPublicBioView
+        store={studioStore}
+        snapshot={studioStore.publishedSnapshot}
+        offers={storeOffers}
+        initialBuySlug={buySlug}
+        onOfferClick={(offerId) => trackEvent(studioStore.id, "OFFER_CLICK", offerId, "bio")}
+        onQuickCheckout={({ offer, buyerName, buyerEmail }) => {
+          const { order } = recordSandboxOrder({
+            storeId: studioStore.id,
+            offer,
+            buyerName,
+            buyerEmail,
+            marketingOptIn: false,
+            attributionSource: "merged_bio_store",
+          });
+          return { orderNumber: order.orderNumber, totalMinor: order.totalPayableMinor };
+        }}
+      />
+    );
+  }
+
+  // Seamless legacy fallback so existing published Bio Pages are never lost
   if (!bio || !bio.published) {
     return (
-      <div className="mx-auto max-w-md px-4 py-20 text-center space-y-4">
-        <div
-          className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl"
-          style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
-        >
-          <Link2 className="h-6 w-6" />
-        </div>
-        <h1 className="text-xl font-bold text-[var(--fg)]">Bio Page Not Published Yet</h1>
-        <p className="text-sm text-[var(--fg-muted)]">
-          This creator hasn&apos;t published a unified multi-account Bio Page yet.
-        </p>
-        <div className="flex flex-wrap justify-center gap-2">
-          {listing && (
+      <div className="bio-scope min-h-screen flex items-center justify-center px-4 py-20">
+        <div className="mx-auto max-w-md text-center space-y-4">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFF1E8] text-[#EB5000]">
+            <Link2 className="h-6 w-6" />
+          </div>
+          <h1 className="text-xl font-bold text-[#0B101C]">Bio Page Not Published Yet</h1>
+          <p className="text-sm text-[#495467]">
+            This creator hasn&apos;t published their storefront page yet.
+          </p>
+          <div className="flex flex-wrap justify-center gap-2">
+            {listing && (
+              <Link
+                href={`/creator/${listing.slug}`}
+                className="inline-flex h-10 items-center rounded-xl border border-[#EADBD1] bg-white px-4 text-xs font-semibold text-[#0B101C]"
+              >
+                View Profile
+              </Link>
+            )}
             <Link
-              href={`/creator/${listing.slug}`}
-              className="inline-flex h-10 items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-semibold text-[var(--fg)]"
+              href="/studio"
+              className="inline-flex h-10 items-center rounded-xl bg-[#EB5000] px-4 text-xs font-semibold text-white hover:bg-[#CF4500]"
             >
-              View Free Profile
+              Create My Page
             </Link>
-          )}
-          <Link
-            href="/pricing"
-            className="inline-flex h-10 items-center rounded-xl px-4 text-xs font-semibold text-white"
-            style={{ backgroundColor: "var(--accent)" }}
-          >
-            Create Your Bio Page
-          </Link>
+          </div>
         </div>
       </div>
     );
@@ -159,7 +215,6 @@ export default function BioPage({
           isAccent && "border-[var(--accent)]/40"
         )}
       >
-        {/* Header Banner */}
         <div className={cn("relative aspect-[3/1] w-full overflow-hidden bg-gradient-to-r", bio.coverGradient)}>
           {bannerUrl && !bannerFailed && (
             /* eslint-disable-next-line @next/next/no-img-element */
@@ -176,10 +231,10 @@ export default function BioPage({
           <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent pointer-events-none" />
           {isOwner && (
             <Link
-              href="/dashboard?tab=bio"
+              href="/studio"
               className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/50 backdrop-blur-md px-3 py-1 text-[11px] font-bold text-white border border-white/20 hover:bg-black/65 transition-colors"
             >
-              <ImagePlus className="h-3 w-3" /> Edit Banner
+              <ImagePlus className="h-3 w-3" /> Open Studio
             </Link>
           )}
         </div>
@@ -205,9 +260,7 @@ export default function BioPage({
             <h1 className={cn("text-xl font-bold text-[var(--fg)]", isEditorial && "tracking-tight text-2xl")}>
               {bio.displayName}
             </h1>
-            {listing?.isVerified && (
-              <ShieldCheck className="h-4 w-4 text-[#10B981]" />
-            )}
+            {listing?.isVerified && <ShieldCheck className="h-4 w-4 text-[#10B981]" />}
           </div>
 
           <p className="mt-1 text-xs font-medium" style={{ color: "var(--accent)" }}>
@@ -218,13 +271,7 @@ export default function BioPage({
             {bio.bio}
           </p>
 
-          {/* Links with Auto-Fetched Social Profile Pics */}
-          <div
-            className={cn(
-              "mt-6",
-              isGrid ? "grid grid-cols-1 sm:grid-cols-2 gap-2.5" : "space-y-2.5"
-            )}
-          >
+          <div className={cn("mt-6", isGrid ? "grid grid-cols-1 sm:grid-cols-2 gap-2.5" : "space-y-2.5")}>
             {visibleLinks.map((link) => {
               const linkSrc = link.avatarUrl ?? fetchedAvatars[link.id];
               return (
@@ -245,12 +292,7 @@ export default function BioPage({
                   style={isAccent ? { backgroundColor: "var(--accent)" } : undefined}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <SocialLinkAvatar
-                      platform={link.platform}
-                      label={link.label}
-                      src={linkSrc}
-                      sizePx={40}
-                    />
+                    <SocialLinkAvatar platform={link.platform} label={link.label} src={linkSrc} sizePx={40} />
                     <div className="min-w-0">
                       <p className={cn("text-sm font-bold truncate", isAccent ? "text-white" : "text-[var(--fg)]")}>
                         {link.label}
@@ -263,18 +305,12 @@ export default function BioPage({
                       </p>
                     </div>
                   </div>
-                  <ExternalLink
-                    className={cn(
-                      "h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5",
-                      isAccent ? "text-white/90" : "text-[var(--fg-muted)]"
-                    )}
-                  />
+                  <ExternalLink className={cn("h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5", isAccent ? "text-white/90" : "text-[var(--fg-muted)]")} />
                 </a>
               );
             })}
           </div>
 
-          {/* QR Info Row */}
           <div className="mt-6 flex items-center justify-center gap-2 text-[11px] text-[var(--fg-muted)]">
             <QrCode className="h-3.5 w-3.5" />
             <span>{visibleLinks.length} connected destination{visibleLinks.length === 1 ? "" : "s"}</span>

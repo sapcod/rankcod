@@ -1,5 +1,13 @@
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import { buildPageMetadata } from "@/lib/seo";
+
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-inter",
+  display: "swap",
+});
 
 export async function generateMetadata({
   params,
@@ -22,5 +30,5 @@ export async function generateMetadata({
 }
 
 export default function BioLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <div className={inter.variable}>{children}</div>;
 }

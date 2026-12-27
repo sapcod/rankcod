@@ -1,0 +1,53 @@
+/* Scoped tokens for Degepe Creator Studio & Public Bio — unified with primary Degepe theme */
+.studio-scope,
+.bio-scope {
+  --studio-bg: var(--bg, #f5f8ff);
+  --studio-surface: var(--surface, #ffffff);
+  --studio-surface-subtle: var(--surface-muted, #edf3ff);
+  --studio-border: var(--border, #dce6f8);
+  --studio-border-strong: var(--border, #c8d8f2);
+  --studio-fg: var(--fg, #0b1221);
+  --studio-fg-secondary: var(--fg-secondary, #334155);
+  --studio-fg-muted: var(--fg-muted, #64748b);
+  --studio-accent: var(--accent, #2563eb);
+  --studio-accent-hover: var(--accent-hover, #1d4ed8);
+  --studio-accent-soft: var(--accent-soft, #e6efff);
+  --studio-live-bg: #e9f7ee;
+  --studio-live-fg: #15803d;
+  --studio-live-dot: #16a34a;
+  font-family: var(--font-inter), Inter, system-ui, -apple-system, sans-serif;
+  background-color: var(--studio-bg);
+  color: var(--studio-fg);
+}
+
+.dark .studio-scope,
+.dark .bio-scope {
+  --studio-bg: var(--bg, #070c17);
+  --studio-surface: var(--surface, #0d1526);
+  --studio-surface-subtle: var(--surface-muted, #122142);
+  --studio-border: var(--border, #1c2b47);
+  --studio-border-strong: var(--border, #283b61);
+  --studio-fg: var(--fg, #f8fafc);
+  --studio-fg-secondary: var(--fg-secondary, #cbd5e1);
+  --studio-fg-muted: var(--fg-muted, #94a3b8);
+  --studio-accent: var(--accent, #3b82f6);
+  --studio-accent-hover: var(--accent-hover, #2563eb);
+  --studio-accent-soft: var(--accent-soft-dark, #122142);
+  --studio-live-bg: rgba(22, 163, 74, 0.16);
+  --studio-live-fg: #4ade80;
+  --studio-live-dot: #22c55e;
+}
+
+.studio-scope .studio-switch {
+  transition: background-color 160ms ease;
+}
+.studio-scope .studio-switch-thumb {
+  transition: transform 160ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-scope .studio-switch,
+  .studio-scope .studio-switch-thumb {
+    transition: none;
+  }
+}

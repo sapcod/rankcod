@@ -1,0 +1,424 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  Share,
+  Mail,
+  Briefcase,
+  ArrowUpRight,
+  Check,
+  CheckCircle2,
+  ExternalLink,
+  Flag,
+  HelpCircle,
+  Lock,
+  ShieldCheck,
+  ShoppingBag,
+  GraduationCap,
+  X,
+  Download,
+} from "lucide-react";
+import {
+  formatStudioMoney,
+} from "@/services/creator-studio/pricing";
+import {
+  sanitizePaymentLinkUrl,
+  sanitizeSafeExternalUrl,
+} from "@/services/creator-studio/security";
+import type {
+  StudioOffer,
+  StudioPageRevision,
+  StudioStore,
+} from "@/services/creator-studio/types";
+import {
+  InstagramOutlineIcon,
+  StudioWordmark,
+  VerifiedBlueBadge,
+  XOutlineIcon,
+  YoutubeOutlineIcon,
+} from "./studio-brand";
+import { cn } from "@/lib/utils";
+import "./studio.css";
+
+function getOfferCtaLabel(offer: StudioOffer): string {
+  if (offer.priceMinor === 0) return "Get free";
+  const price = formatStudioMoney(offer.priceMinor, offer.currency, { compact: true });
+  return offer.type === "COURSE" ? `Enroll ${price}` : `Buy ${price}`;
+}
+
+/**
+ * Merged Public Creator Bio + Store + Inline Checkout Sheet.
+ * Strictly shows Digital Products & Courses only — zero separate hops required.
+ */
+export function StudioPublicBioView({
+  store,
+  snapshot,
+  offers,
+  initialBuySlug,
+  onOfferClick,
+  onQuickCheckout,
+}: {
+  store: StudioStore;
+  snapshot: StudioPageRevision;
+  offers: StudioOffer[];
+  initialBuySlug?: string | null;
+  onOfferClick?: (offerId: string) => void;
+  onQuickCheckout?: (input: {
+    offer: StudioOffer;
+    buyerName: string;
+    buyerEmail: string;
+  }) => { orderNumber: string; totalMinor: number };
+}) {
+  const [copied, setCopied] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
+  const [storeFilter, setStoreFilter] = useState<"ALL" | "DIGITAL_DOWNLOAD" | "COURSE">("ALL");
+  const [activeOffer, setActiveOffer] = useState<StudioOffer | null>(null);
+  const [buyerName, setBuyerName] = useState("");
+  const [buyerEmail, setBuyerEmail] = useState("");
+  const [receipt, setReceipt] = useState<{ orderNumber: string; totalMinor: number; offer: StudioOffer } | null>(null);
+
+  const allowedOffers = offers.filter(
+    (o) => o.status === "LIVE" && (o.type === "DIGITAL_DOWNLOAD" || o.type === "COURSE")
+  );
+  const digitalCount = allowedOffers.filter((o) => o.type === "DIGITAL_DOWNLOAD").length;
+  const courseCount = allowedOffers.filter((o) => o.type === "COURSE").length;
+
+  const displayedOffers =
+    storeFilter === "ALL"
+      ? allowedOffers
+      : allowedOffers.filter((o) => o.type === storeFilter);
+
+  const featuredOffer =
+    storeFilter === "ALL" ? displayedOffers[0] : undefined;
+  const remainingOffers = featuredOffer
+    ? displayedOffers.filter((o) => o.id !== featuredOffer.id)
+    : displayedOffers;
+
+  useEffect(() => {
+    if (!initialBuySlug) return;
+    const matched = allowedOffers.find((o) => o.slug === initialBuySlug);
+    if (matched) setActiveOffer(matched);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialBuySlug]);
+
+  function openCheckout(offer: StudioOffer) {
+    onOfferClick?.(offer.id);
+    setReceipt(null);
+    setActiveOffer(offer);
+  }
+
+  async function handleShare() {
+    const shareUrl =
+      typeof window !== "undefined"
+        ? window.location.href
+        : `https://www.degepe.com/bio/${store.handle}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: snapshot.displayName, url: shareUrl });
+        return;
+      }
+    } catch {
+      // fallback
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // ignore
+    }
+  }
+
+  function safeHref(raw?: string): string | null {
+    if (!raw) return null;
+    const res = sanitizeSafeExternalUrl(raw);
+    return res.valid && res.url ? res.url : null;
+  }
+
+  const igHref = safeHref(snapshot.socialLinks.instagram);
+  const ytHref = safeHref(snapshot.socialLinks.youtube);
+  const xHref = safeHref(snapshot.socialLinks.x);
+  const mailHref = snapshot.socialLinks.email ? safeHref(`mailto:${snapshot.socialLinks.email}`) : null;
+
+  const safeDirectPay =
+    activeOffer && activeOffer.priceMinor > 0 && activeOffer.paymentLinkUrl && activeOffer.paymentMode !== "DEGEPE_CHECKOUT"
+      ? sanitizePaymentLinkUrl(activeOffer.paymentLinkUrl)
+      : null;
+
+  function handleCheckoutSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeOffer || !buyerEmail.trim()) return;
+    if (onQuickCheckout) {
+      const res = onQuickCheckout({
+        offer: activeOffer,
+        buyerName: buyerName.trim() || buyerEmail.split("@")[0],
+        buyerEmail: buyerEmail.trim(),
+      });
+      setReceipt({ orderNumber: res.orderNumber, totalMinor: res.totalMinor, offer: activeOffer });
+    } else {
+      setReceipt({ orderNumber: `DGP-${Math.floor(100000 + Math.random() * 899999)}`, totalMinor: activeOffer.priceMinor, offer: activeOffer });
+    }
+  }
+
+  return (
+    <div className={cn("bio-scope min-h-screen w-full", snapshot.themeMode === "dark" && "dark")}>
+      <div className="mx-auto w-full max-w-[520px] min-h-screen bg-[var(--studio-bg)] flex flex-col sm:border-x sm:border-[var(--studio-border)]">
+        {/* Clean Public Header */}
+        <header className="flex h-[56px] items-center justify-between bg-[var(--studio-surface)] px-4 border-b border-[var(--studio-border)]">
+          <StudioWordmark href="/" widthPx={112} />
+          <div className="flex items-center gap-2">
+            <Link
+              href="/me/purchases"
+              className="inline-flex h-[34px] items-center rounded-full border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 text-[11px] font-semibold text-[var(--studio-fg)] hover:border-[var(--studio-accent)]"
+            >
+              My Purchases
+            </Link>
+            <button
+              type="button"
+              onClick={handleShare}
+              aria-label="Share page"
+              className="flex h-[36px] w-[36px] items-center justify-center rounded-full border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-fg)] cursor-pointer hover:border-[var(--studio-accent)]"
+            >
+              {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Share className="h-4 w-4" />}
+            </button>
+          </div>
+        </header>
+
+        {/* Cover */}
+        <div className="relative h-[168px] w-full overflow-hidden bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#0EA5E9]">
+          {snapshot.coverUrl && (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img src={snapshot.coverUrl} alt={`${snapshot.displayName} cover`} className="h-full w-full object-cover object-center" />
+          )}
+        </div>
+
+        {/* Creator Profile */}
+        <section className="px-4 text-center -mt-[70px] relative z-10">
+          <div className="mx-auto h-[132px] w-[132px] rounded-full border-[5px] border-[var(--studio-surface)] bg-[var(--studio-bg)] overflow-hidden shadow-sm">
+            {snapshot.avatarUrl ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img src={snapshot.avatarUrl} alt={snapshot.displayName} className="h-full w-full object-cover" />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-3xl font-bold" style={{ color: "var(--studio-accent)" }}>
+                {snapshot.displayName.slice(0, 2).toUpperCase()}
+              </div>
+            )}
+          </div>
+
+          <div className="mt-3 flex items-center justify-center gap-1.5 flex-wrap">
+            <h1 className="text-[26px] font-bold tracking-[-0.025em] text-[var(--studio-fg)]">{snapshot.displayName}</h1>
+            {store.isVerified && <VerifiedBlueBadge className="h-[20px] w-[20px]" />}
+          </div>
+          {snapshot.bio && <p className="mt-1 text-[14px] text-[var(--studio-fg-secondary)] max-w-[380px] mx-auto">{snapshot.bio}</p>}
+
+          {(igHref || ytHref || xHref || mailHref) && (
+            <nav aria-label="Social links" className="mt-3.5 flex items-center justify-center gap-6 text-[var(--studio-fg)]">
+              {igHref && <a href={igHref} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="p-1 hover:text-[var(--studio-accent)]"><InstagramOutlineIcon className="h-5 w-5" /></a>}
+              {ytHref && <a href={ytHref} target="_blank" rel="noopener noreferrer" aria-label="YouTube" className="p-1 hover:text-[var(--studio-accent)]"><YoutubeOutlineIcon className="h-5 w-5" /></a>}
+              {xHref && <a href={xHref} target="_blank" rel="noopener noreferrer" aria-label="X" className="p-1 hover:text-[var(--studio-accent)]"><XOutlineIcon className="h-[18px] w-[18px]" /></a>}
+              {mailHref && <a href={mailHref} aria-label="Email" className="p-1 hover:text-[var(--studio-accent)]"><Mail className="h-5 w-5" strokeWidth={1.75} /></a>}
+            </nav>
+          )}
+        </section>
+
+        {/* Merged Store Filter Pills (Digital Products & Courses only!) */}
+        <div className="mt-6 px-4 flex items-center justify-center gap-2 flex-wrap">
+          {[
+            { id: "ALL" as const, label: `Store (${allowedOffers.length})` },
+            { id: "DIGITAL_DOWNLOAD" as const, label: `Digital Products (${digitalCount})`, icon: ShoppingBag },
+            { id: "COURSE" as const, label: `Courses (${courseCount})`, icon: GraduationCap },
+          ].map((pill) => (
+            <button
+              key={pill.id}
+              type="button"
+              onClick={() => setStoreFilter(pill.id)}
+              className={cn(
+                "h-8 rounded-full px-3.5 text-xs font-bold border transition-colors cursor-pointer",
+                storeFilter === pill.id
+                  ? "border-transparent text-white"
+                  : "border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-fg-secondary)]"
+              )}
+              style={storeFilter === pill.id ? { backgroundColor: "var(--studio-accent)" } : undefined}
+            >
+              {pill.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Merged Store Catalog */}
+        <main className="mt-4 flex-1 space-y-3 px-4">
+          {featuredOffer && (
+            <article className="overflow-hidden rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)]">
+              {featuredOffer.coverUrl && (
+                <button type="button" onClick={() => openCheckout(featuredOffer)} className="block aspect-[16/9] w-full overflow-hidden bg-[var(--studio-bg)] cursor-pointer">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={featuredOffer.coverUrl} alt={featuredOffer.title} className="h-full w-full object-cover" />
+                </button>
+              )}
+              <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+                <div className="min-w-0">
+                  <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--studio-accent)" }}>
+                    {featuredOffer.type === "COURSE" ? "Course" : "Digital Product"}
+                  </span>
+                  <h2 className="text-[18px] font-bold text-[var(--studio-fg)] truncate">{featuredOffer.title}</h2>
+                  <p className="text-[13px] text-[var(--studio-fg-secondary)] truncate">{featuredOffer.subtitle}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openCheckout(featuredOffer)}
+                  className="inline-flex h-[42px] shrink-0 items-center justify-center rounded-xl bg-[var(--studio-accent)] px-4 text-[14px] font-bold text-white whitespace-nowrap cursor-pointer hover:bg-[var(--studio-accent-hover)]"
+                >
+                  {getOfferCtaLabel(featuredOffer)}
+                </button>
+              </div>
+            </article>
+          )}
+
+          {remainingOffers.map((offer) => (
+            <div key={offer.id} className="flex items-center gap-3 rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-2.5 pr-3">
+              <div className="h-[60px] w-[60px] shrink-0 overflow-hidden rounded-xl bg-[var(--studio-bg)]">
+                {offer.coverUrl && (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={offer.coverUrl} alt="" className="h-full w-full object-cover" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--studio-fg-muted)]">
+                  {offer.type === "COURSE" ? "Course" : "Digital Product"}
+                </span>
+                <h3 className="text-[15px] font-bold text-[var(--studio-fg)] truncate leading-snug">{offer.title}</h3>
+                <p className="text-[12px] text-[var(--studio-fg-secondary)] truncate">{offer.subtitle}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => openCheckout(offer)}
+                className="inline-flex h-[40px] min-w-[96px] shrink-0 items-center justify-center rounded-xl border-[1.5px] border-[var(--studio-accent)] bg-transparent px-3 text-[13px] font-bold text-[var(--studio-accent)] whitespace-nowrap cursor-pointer hover:bg-[var(--studio-accent-soft)]"
+              >
+                {getOfferCtaLabel(offer)}
+              </button>
+            </div>
+          ))}
+
+          {displayedOffers.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-[var(--studio-border)] bg-[var(--studio-surface)] py-10 text-center text-xs text-[var(--studio-fg-muted)]">
+              No items in this category yet.
+            </div>
+          )}
+        </main>
+
+        {/* Footer */}
+        <footer className="mt-7 pb-8 px-4 text-center space-y-3">
+          <Link
+            href={`/collaborations?creator=${encodeURIComponent(store.handle)}`}
+            className="inline-flex min-h-[42px] items-center justify-center gap-2 px-4 text-[14px] font-semibold text-[var(--studio-fg)] hover:text-[var(--studio-accent)]"
+          >
+            <Briefcase className="h-4 w-4" strokeWidth={1.75} />
+            <span>Work with me</span>
+            <ArrowUpRight className="h-4 w-4" />
+          </Link>
+
+          {!snapshot.hideBranding && (
+            <div className="flex items-center justify-center gap-1.5 text-[12px] text-[var(--studio-fg-secondary)]">
+              <span>Powered by</span>
+              <StudioWordmark href="/" widthPx={64} />
+            </div>
+          )}
+
+          <div>
+            <button type="button" onClick={() => setSupportOpen((v) => !v)} className="text-[11px] text-[var(--studio-fg-muted)] hover:underline cursor-pointer">
+              Support &amp; Report
+            </button>
+            {supportOpen && (
+              <div className="mt-2 inline-flex flex-wrap items-center justify-center gap-3 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 py-2 text-[11px]">
+                <Link href="/me/purchases" className="inline-flex items-center gap-1 font-medium text-[var(--studio-fg)] hover:underline"><HelpCircle className="h-3 w-3" /> My Purchases</Link>
+                <Link href={`/report-abuse?target=${encodeURIComponent(`/bio/${store.handle}`)}`} className="inline-flex items-center gap-1 font-medium text-rose-600 hover:underline"><Flag className="h-3 w-3" /> Report page</Link>
+              </div>
+            )}
+          </div>
+        </footer>
+      </div>
+
+      {/* IN-PAGE MERGED PURCHASE / CHECKOUT SHEET */}
+      {activeOffer && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4 overflow-y-auto" role="dialog" aria-modal="true" onClick={() => setActiveOffer(null)}>
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[460px] rounded-t-3xl sm:rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] overflow-hidden shadow-2xl max-h-[92vh] overflow-y-auto">
+            {activeOffer.coverUrl && (
+              <div className="relative aspect-[16/9] bg-[var(--studio-bg)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={activeOffer.coverUrl} alt={activeOffer.title} className="h-full w-full object-cover" />
+                <button type="button" onClick={() => setActiveOffer(null)} aria-label="Close checkout" className="absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white cursor-pointer">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+
+            <div className="p-5 space-y-4">
+              {receipt ? (
+                <div className="text-center space-y-3 py-2">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/14 text-emerald-600">
+                    <CheckCircle2 className="h-7 w-7" />
+                  </div>
+                  <h3 className="text-xl font-bold text-[var(--studio-fg)]">
+                    {receipt.totalMinor === 0 ? "Access unlocked!" : "Order confirmed (Sandbox)"}
+                  </h3>
+                  <p className="text-xs text-[var(--studio-fg-secondary)]">Receipt {receipt.orderNumber} · {receipt.offer.title}</p>
+                  <Link href={`/me/purchases?email=${encodeURIComponent(buyerEmail)}`} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--studio-accent)] text-sm font-bold text-white">
+                    <Download className="h-4 w-4" /> Open in My Purchases
+                  </Link>
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: "var(--studio-accent)" }}>
+                      {activeOffer.type === "COURSE" ? "Course" : "Digital Product"}
+                    </span>
+                    <h2 className="text-xl font-bold text-[var(--studio-fg)]">{activeOffer.title}</h2>
+                    <p className="text-sm font-semibold text-[var(--studio-fg-secondary)] mt-0.5">{activeOffer.subtitle}</p>
+                    <p className="text-xs text-[var(--studio-fg-secondary)] mt-2 leading-relaxed">{activeOffer.description}</p>
+                  </div>
+
+                  {activeOffer.lessons && activeOffer.lessons.length > 0 && (
+                    <div className="rounded-xl bg-[var(--studio-bg)] p-3 text-xs space-y-1">
+                      <p className="font-bold text-[var(--studio-fg)]">What&apos;s inside ({activeOffer.lessons.length} lessons)</p>
+                      {activeOffer.lessons.map((l) => (
+                        <p key={l.id} className="text-[var(--studio-fg-secondary)]">• {l.title} {l.isSample ? "(Free preview)" : ""}</p>
+                      ))}
+                    </div>
+                  )}
+
+                  {safeDirectPay?.valid && safeDirectPay.url && (
+                    <a
+                      href={safeDirectPay.url}
+                      target={safeDirectPay.kind === "UPI" ? undefined : "_blank"}
+                      rel={safeDirectPay.kind === "UPI" ? undefined : "noopener noreferrer"}
+                      className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 text-sm font-bold text-white hover:bg-emerald-700"
+                    >
+                      <ExternalLink className="h-4 w-4" />
+                      {safeDirectPay.kind === "UPI" ? "Pay via UPI App" : "Pay via Direct Payment Link"} · {formatStudioMoney(activeOffer.priceMinor, activeOffer.currency, { compact: true })}
+                    </a>
+                  )}
+
+                  <form onSubmit={handleCheckoutSubmit} className="space-y-3 border-t border-[var(--studio-border)] pt-3">
+                    <p className="text-xs font-bold text-[var(--studio-fg)]">
+                      {activeOffer.priceMinor === 0 ? "Get instant free download" : "Or complete sandbox order"}
+                    </p>
+                    <input id="bio-buyer-name" name="buyerName" required value={buyerName} onChange={(e) => setBuyerName(e.target.value)} placeholder="Your name" className="h-10 w-full rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] px-3 text-sm" />
+                    <input id="bio-buyer-email" name="buyerEmail" required type="email" value={buyerEmail} onChange={(e) => setBuyerEmail(e.target.value)} placeholder="Email for instant access" className="h-10 w-full rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] px-3 text-sm" />
+                    <button type="submit" className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--studio-accent)] text-sm font-bold text-white cursor-pointer hover:bg-[var(--studio-accent-hover)]">
+                      {activeOffer.priceMinor === 0 ? "Get free download" : <><Lock className="h-4 w-4" /> Order now · {formatStudioMoney(activeOffer.priceMinor, activeOffer.currency, { compact: true })}</>}
+                    </button>
+                  </form>
+
+                  <p className="flex items-center justify-center gap-1.5 text-[11px] text-[var(--studio-fg-muted)]">
+                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" /> {activeOffer.fulfillmentNote}
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

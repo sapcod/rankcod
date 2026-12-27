@@ -43,12 +43,20 @@ import { AuthGuard } from "@/components/auth-guard";
 import { AdminCpcTab, AdminPlatformSettingsTab, AdminBioPagesTab } from "@/components/admin-platform-tabs";
 import { AdminTrustSafetyTab, AdminMediaManagerTab } from "@/components/admin-trust-media-tabs";
 import { AdminEmailSettingsTab } from "@/components/admin-email-tab";
+import { AdminNativeStudioTab } from "@/components/creator-studio/native-admin-studio";
+import { AdminReferralsPanel } from "@/components/creator-studio/admin-referrals-panel";
+import {
+  AdminStyleFullScreenShell,
+  type SidebarNavGroup,
+} from "@/components/creator-studio/admin-layout-shell";
 import { VisualInfoGuide, PANEL_GUIDE_CONFIGS } from "@/components/visual-info-guide";
 import type { DemoListing } from "@/data/demo-data";
 import { formatUsdCents, cn } from "@/lib/utils";
 
 type AdminTab =
   | "overview"
+  | "studio"
+  | "referrals"
   | "ads"
   | "listings"
   | "bios"
@@ -457,23 +465,62 @@ function AdminPanelContent() {
     setTimeout(() => setAdminNotice(null), 4000);
   }
 
-  return (
-    <div className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
-            Master Admin Control Center
-          </p>
-          <h1 className="text-3xl font-bold tracking-tight text-[var(--fg)]">
-            Manage Everything
-          </h1>
-          <p className="text-sm text-[var(--fg-muted)]">
-            Ads, listings, creator battles, Stripe &amp; PayPal, global themes, and audit logs.
-          </p>
-        </div>
+  const pendingTxCount = state.transactions.filter((t) => t.status === "PENDING").length;
+  const adminSidebarGroups: SidebarNavGroup[] = [
+    {
+      label: "Core",
+      items: [
+        { id: "overview", label: "Overview", icon: LayoutDashboard },
+        { id: "studio", label: "Creator Studio", icon: Megaphone },
+        { id: "referrals", label: "Refer & Earn", icon: Crown },
+      ],
+    },
+    {
+      label: "Growth & Discovery",
+      items: [
+        { id: "ads", label: "Ads & Banners", icon: Megaphone, badge: `${activeAdsCount}/${state.ads.length}` },
+        { id: "cpc", label: "CPC & Fraud", icon: ShieldCheck },
+        { id: "listings", label: "Listings", icon: ClipboardCheck, badge: String(state.listings.length) },
+        { id: "bios", label: "Bio Pages", icon: Link2, badge: String(Object.keys(platform.bioPages).length) },
+        { id: "battles", label: "Battles", icon: Swords, badge: String(engagement.battles.length) },
+      ],
+    },
+    {
+      label: "Revenue & Safety",
+      items: [
+        { id: "transactions", label: "Payments", icon: CreditCard, badge: pendingTxCount > 0 ? `${pendingTxCount}!` : String(state.transactions.length) },
+        { id: "gateways", label: "Gateways", icon: Settings },
+        { id: "safety", label: "Trust & Safety", icon: ShieldCheck },
+        { id: "audit", label: "Audit Logs", icon: FileText, badge: String(state.auditLogs.length) },
+      ],
+    },
+    {
+      label: "Platform Settings",
+      items: [
+        { id: "platform", label: "Plans, Hero & Icons", icon: Settings },
+        { id: "media", label: "Media Manager", icon: ImageIcon },
+        { id: "email", label: "Email / SMTP", icon: Mail },
+        { id: "theme", label: "Themes", icon: Palette },
+      ],
+    },
+  ];
 
-        <div className="flex flex-wrap items-center gap-2">
+  return (
+    <AdminStyleFullScreenShell
+      eyebrow="Master Admin Control Center"
+      title="Manage Everything"
+      subtitle="Full-screen control for Creator Studio, Refer & Earn, Ads, Listings, Battles, Payments, Themes & Automation."
+      groups={adminSidebarGroups}
+      activeId={tab}
+      onSelect={(id) => setTab(id as AdminTab)}
+      headerActions={
+        <>
+          <Link
+            href="/admin/studio"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold hover:border-[var(--accent)]"
+          >
+            Studio Console
+          </Link>
           <Link
             href="/admin/ecosystem"
             className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white"
@@ -482,71 +529,35 @@ function AdminPanelContent() {
             Ecosystem Controls
           </Link>
           <Link
-            href="/account/profile"
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold hover:bg-[var(--surface-muted)]"
-          >
-            My Profile
-          </Link>
-          <Link
             href="/"
             className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold hover:bg-[var(--surface-muted)]"
           >
             View Live Site <ExternalLink className="h-3.5 w-3.5" />
           </Link>
-        </div>
-      </div>
-
+        </>
+      }
+      sidebarFooter={
+        <Link
+          href="/account/profile"
+          className="flex h-9 items-center justify-center rounded-xl border border-[var(--border)] text-xs font-semibold text-[var(--fg)] hover:border-[var(--accent)]"
+        >
+          My Profile
+        </Link>
+      }
+    >
       {/* Visual Guide */}
       <VisualInfoGuide config={PANEL_GUIDE_CONFIGS.admin} />
 
-      {/* Single-Row Scrollable Navigation Tabs */}
-      <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-[var(--border)] pb-3">
-        {[
-          { id: "overview" as const, label: "Overview", icon: LayoutDashboard },
-          { id: "ads" as const, label: `Ads (${activeAdsCount}/${state.ads.length})`, icon: Megaphone },
-          { id: "cpc" as const, label: "CPC & Fraud", icon: ShieldCheck },
-          { id: "safety" as const, label: "Trust & Safety", icon: ShieldCheck },
-          { id: "media" as const, label: "Media Manager", icon: Palette },
-          { id: "platform" as const, label: "Plans, Hero & Icons", icon: Settings },
-          { id: "listings" as const, label: `Listings (${state.listings.length})`, icon: ClipboardCheck },
-          { id: "bios" as const, label: `Bio Pages (${Object.keys(platform.bioPages).length})`, icon: Link2 },
-          { id: "battles" as const, label: `Battles (${engagement.battles.length})`, icon: Swords },
-          {
-            id: "transactions" as const,
-            label: (() => {
-              const pCount = state.transactions.filter((t) => t.status === "PENDING").length;
-              return pCount > 0 ? `Payments (${pCount} Pending)` : `Payments (${state.transactions.length})`;
-            })(),
-            icon: CreditCard,
-          },
-          { id: "gateways" as const, label: "Gateways", icon: Settings },
-          { id: "email" as const, label: "Email / SMTP", icon: Mail },
-          { id: "theme" as const, label: "Themes", icon: Palette },
-          { id: "audit" as const, label: `Audit (${state.auditLogs.length})`, icon: FileText },
-        ].map((item) => {
-          const Icon = item.icon;
-          const active = tab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id)}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap",
-                active
-                  ? "text-white shadow-sm"
-                  : "border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
-              )}
-              style={active ? { backgroundColor: "var(--accent)" } : undefined}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {item.label}
-            </button>
-          );
-        })}
-      </div>
+      {/* CREATOR STUDIO & AUTOMATION */}
+      {tab === "studio" && (
+        <AdminNativeStudioTab actorEmail="admin@degepe.com" />
+      )}
 
-      {/* OVERVIEW */}
+      {/* REFER & EARN FULL MANAGEMENT */}
+      {tab === "referrals" && (
+        <AdminReferralsPanel actorEmail="admin@degepe.com" />
+      )}
+
       {tab === "overview" && (
         <div className="space-y-6">
           {/* Quick Access to ALL Promotion Options */}
@@ -575,6 +586,9 @@ function AdminPanelContent() {
               </button>
               <Link href="/admin/payments" className="shrink-0 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[var(--accent)]">
                 Gateways →
+              </Link>
+              <Link href="/admin/studio" className="shrink-0 whitespace-nowrap rounded-xl border border-[#EB5000]/35 bg-[#FFF1E8] dark:bg-[#EB5000]/15 px-3 py-2 text-xs font-semibold text-[#EB5000] hover:bg-[#EB5000] hover:text-white transition-colors">
+                Studio Ops →
               </Link>
               <Link href="/dashboard/plans" className="shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold text-white" style={{ backgroundColor: "var(--accent)" }}>
                 Plans Center →
@@ -2040,7 +2054,7 @@ function AdminPanelContent() {
           </div>
         </div>
       )}
-    </div>
+    </AdminStyleFullScreenShell>
   );
 }
 
