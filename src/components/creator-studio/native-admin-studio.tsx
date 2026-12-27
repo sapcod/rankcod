@@ -175,14 +175,9 @@ export function AdminNativeStudioTab({
               </div>
             ))}
           </div>
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-bold text-[var(--fg)] flex items-center gap-2"><Shield className="h-4 w-4" style={{ color: "var(--accent)" }} /> Unified Studio &amp; Referral Control</h3>
-              <p className="text-xs text-[var(--fg-muted)] mt-0.5">Manage Digital Products, Courses, Merged Bio Stores, Payment Links, Automation Queue &amp; Refer &amp; Earn analytics.</p>
-            </div>
-            <Link href="/dashboard?tab=digital-products" className="inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white" style={{ backgroundColor: "var(--accent)" }}>
-              Open Creator Panel <ExternalLink className="h-3.5 w-3.5" />
-            </Link>
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+            <h3 className="text-sm font-bold text-[var(--fg)] flex items-center gap-2"><Shield className="h-4 w-4" style={{ color: "var(--accent)" }} /> Unified Studio &amp; Referral Control</h3>
+            <p className="text-xs text-[var(--fg-muted)] mt-0.5">Manage Digital Products, Courses, Merged Bio Stores, Payment Links, Automation Queue &amp; Refer &amp; Earn analytics directly from this Admin Panel.</p>
           </div>
           <AdminReferralsPanel actorEmail={actorEmail} />
         </div>

@@ -252,7 +252,14 @@ function loadState(): EcosystemState {
       ...parsed,
       branding: { ...DEFAULT_BRANDING, ...(parsed.branding ?? {}) },
       growthWeights: { ...DEFAULT_GROWTH_WEIGHTS, ...(parsed.growthWeights ?? {}) },
-      featureFlags: parsed.featureFlags ?? DEFAULT_FEATURE_FLAGS,
+      featureFlags: (() => {
+        const saved = Array.isArray(parsed.featureFlags) ? parsed.featureFlags : [];
+        const savedByKey = new Map(saved.map((f) => [f.key, f]));
+        return DEFAULT_FEATURE_FLAGS.map((def) => {
+          const prev = savedByKey.get(def.key);
+          return prev ? { ...def, enabled: prev.enabled } : def;
+        });
+      })(),
       revenueStreams: parsed.revenueStreams ?? DEFAULT_REVENUE_STREAMS,
       collabMemberships: parsed.collabMemberships ?? [],
     };

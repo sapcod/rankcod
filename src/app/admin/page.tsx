@@ -59,6 +59,7 @@ import {
   AdminStyleFullScreenShell,
   type SidebarNavGroup,
 } from "@/components/creator-studio/admin-layout-shell";
+import { AdminPaymentsGatewayManager } from "@/components/creator-studio/admin-payments-manager";
 import { VisualInfoGuide, PANEL_GUIDE_CONFIGS } from "@/components/visual-info-guide";
 import type { DemoListing } from "@/data/demo-data";
 import { formatUsdCents, cn } from "@/lib/utils";
@@ -579,21 +580,13 @@ function AdminPanelContent() {
       activeId={tab}
       onSelect={(id) => setTab(id as AdminTab)}
       headerActions={
-        <>
-          <Link
-            href="/dashboard?tab=digital-products"
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold hover:border-[var(--accent)]"
-          >
-            Creator Panel
-          </Link>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white"
-            style={{ backgroundColor: "var(--accent)" }}
-          >
-            View Live Site <ExternalLink className="h-3.5 w-3.5" />
-          </Link>
-        </>
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white"
+          style={{ backgroundColor: "var(--accent)" }}
+        >
+          View Live Site <ExternalLink className="h-3.5 w-3.5" />
+        </Link>
       }
       sidebarFooter={
         <Link
@@ -677,15 +670,15 @@ function AdminPanelContent() {
               <button type="button" onClick={() => setTab("bios")} className="shrink-0 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[var(--accent)] cursor-pointer">
                 Bio Pages ({Object.keys(platform.bioPages).length})
               </button>
-              <Link href="/admin/payments" className="shrink-0 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[var(--accent)]">
+              <button type="button" onClick={() => setTab("gateways")} className="shrink-0 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[var(--accent)] cursor-pointer">
                 Gateways →
-              </Link>
-              <Link href="/admin/studio" className="shrink-0 whitespace-nowrap rounded-xl border border-[#EB5000]/35 bg-[#FFF1E8] dark:bg-[#EB5000]/15 px-3 py-2 text-xs font-semibold text-[#EB5000] hover:bg-[#EB5000] hover:text-white transition-colors">
+              </button>
+              <button type="button" onClick={() => setTab("studio")} className="shrink-0 whitespace-nowrap rounded-xl border border-[#EB5000]/35 bg-[#FFF1E8] dark:bg-[#EB5000]/15 px-3 py-2 text-xs font-semibold text-[#EB5000] hover:bg-[#EB5000] hover:text-white transition-colors cursor-pointer">
                 Studio Ops →
-              </Link>
-              <Link href="/dashboard/plans" className="shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold text-white" style={{ backgroundColor: "var(--accent)" }}>
+              </button>
+              <button type="button" onClick={() => setTab("studio-plans")} className="shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
                 Plans Center →
-              </Link>
+              </button>
             </div>
           </div>
 
@@ -1758,22 +1751,10 @@ function AdminPanelContent() {
       {/* EMAIL / SMTP SETTINGS */}
       {tab === "email" && <AdminEmailSettingsTab />}
 
-      {/* GATEWAYS (Stripe, PayPal & Skrill) */}
+      {/* GATEWAYS (All 5 Gateways rendered directly inside Admin Panel) */}
       {tab === "gateways" && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
-            <div className="text-xs">
-              <p className="font-bold text-[var(--fg)]">Full Multi-Gateway Console (Stripe, PayPal, Skrill, Razorpay &amp; Cashfree)</p>
-              <p className="text-[var(--fg-muted)]">Configure API keys, merchant emails, and webhook secrets below — or open the dedicated payments page for Razorpay &amp; Cashfree.</p>
-            </div>
-            <Link
-              href="/admin/payments"
-              className="rounded-full px-4 py-2 text-xs font-semibold text-white whitespace-nowrap hover:opacity-90"
-              style={{ backgroundColor: "var(--accent)" }}
-            >
-              Open Full Gateway Manager →
-            </Link>
-          </div>
+        <div className="space-y-6">
+          <AdminPaymentsGatewayManager />
           <div className="grid gap-4 lg:grid-cols-3">
             {state.gateways.map((gw) => {
               const revealed = Boolean(showSecrets[gw.id]);

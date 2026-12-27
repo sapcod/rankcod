@@ -135,7 +135,13 @@ export type EcosystemModuleKey =
   | "advertising"
   | "events"
   | "ai_assistant"
-  | "awards";
+  | "awards"
+  | "creator_store"
+  | "courses_builder"
+  | "direct_payment_links"
+  | "unified_bio_store"
+  | "refer_and_earn"
+  | "affiliate_program";
 
 export interface FeatureFlag {
   key: EcosystemModuleKey;
@@ -165,6 +171,12 @@ export const DEFAULT_FEATURE_FLAGS: FeatureFlag[] = [
   { key: "events", label: "Creator Events", description: "Webinars, workshops & award ceremonies.", enabled: true },
   { key: "ai_assistant", label: "AI Creator Assistant", description: "Bios, captions, hashtags, pitches & ideas.", enabled: true, requiresExternalConfig: true, externalNote: "Runs structured template engine until LLM API key is set." },
   { key: "awards", label: "Global Creator Awards", description: "Hall of Fame, milestones & organic awards.", enabled: true },
+  { key: "creator_store", label: "Creator Store (Products & Courses)", description: "Digital Products & Courses storefront managed right inside Creator Panel.", enabled: true },
+  { key: "courses_builder", label: "Course Curriculum Builder", description: "3-step module/lesson builder with live student preview modal.", enabled: true },
+  { key: "direct_payment_links", label: "Direct Payment Links (UPI / Card)", description: "Receive direct payments via Razorpay, Stripe, PayPal, PhonePe, or UPI links.", enabled: true },
+  { key: "unified_bio_store", label: "Unified 2-Tab Bio & Store", description: "Single /bio/[username] page with Bio & Social Links tab + Store tab.", enabled: true },
+  { key: "refer_and_earn", label: "Refer & Earn Engine", description: "Admin-managed referral impressions, clicks, CTR%, conversions & payouts.", enabled: true },
+  { key: "affiliate_program", label: "Auto-Join Affiliate Program", description: "Dedicated Affiliate tab auto-enabled for every creator connected to Admin.", enabled: true },
 ];
 
 export interface GrowthScoreWeights {

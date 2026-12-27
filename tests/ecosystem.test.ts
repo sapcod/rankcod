@@ -70,8 +70,12 @@ describe("Degepe Ecosystem Domain Logic", () => {
     expect(hasRoleAccess("ADVERTISER", ["ADVERTISER"])).toBe(true);
   });
 
-  it("ships 18 feature flags and 15 revenue streams", () => {
-    expect(DEFAULT_FEATURE_FLAGS.length).toBe(18);
+  it("ships 24 feature flags (incl. Creator Studio & Referral updates) and 15 revenue streams", () => {
+    expect(DEFAULT_FEATURE_FLAGS.length).toBe(24);
+    expect(DEFAULT_FEATURE_FLAGS.some((f) => f.key === "creator_store")).toBe(true);
+    expect(DEFAULT_FEATURE_FLAGS.some((f) => f.key === "unified_bio_store")).toBe(true);
+    expect(DEFAULT_FEATURE_FLAGS.some((f) => f.key === "refer_and_earn")).toBe(true);
+    expect(DEFAULT_FEATURE_FLAGS.some((f) => f.key === "affiliate_program")).toBe(true);
     expect(DEFAULT_REVENUE_STREAMS.length).toBe(15);
   });
 });
