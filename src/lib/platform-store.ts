@@ -546,8 +546,12 @@ export function resolveActiveBioPage(
   return undefined;
 }
 
+let lastInMemoryPlatformState: PlatformStoreState | null = null;
+let platformQuotaFailed = false;
+
 function readState(): PlatformStoreState {
   if (typeof window === "undefined") return INITIAL_PLATFORM_STATE;
+  if (platformQuotaFailed && lastInMemoryPlatformState) return lastInMemoryPlatformState;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return INITIAL_PLATFORM_STATE;
@@ -582,14 +586,17 @@ function readState(): PlatformStoreState {
 }
 
 function writeState(next: PlatformStoreState) {
+  lastInMemoryPlatformState = next;
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    window.dispatchEvent(new CustomEvent(SYNC_EVENT));
-    scheduleDbSync(STORAGE_KEY, next);
+    platformQuotaFailed = false;
   } catch {
-    // ignore quota errors
+    platformQuotaFailed = true;
+    console.warn("localStorage quota reached for platform state; still syncing to MySQL.");
   }
+  window.dispatchEvent(new CustomEvent(SYNC_EVENT));
+  scheduleDbSync(STORAGE_KEY, next);
 }
 
 function getVisitorKey(): string {
@@ -1451,6 +1458,25 @@ export function usePlatformStore() {
     [update]
   );
 
+  const restoreStarterBioPages = useCallback(() => {
+    let addedCount = 0;
+    update((prev) => {
+      const nextBioPages = { ...prev.bioPages };
+      for (const [k, page] of Object.entries(INITIAL_PLATFORM_STATE.bioPages)) {
+        if (!nextBioPages[k]) {
+          nextBioPages[k] = page;
+          addedCount += 1;
+        }
+      }
+      if (addedCount === 0) return prev;
+      return {
+        ...prev,
+        bioPages: nextBioPages,
+      };
+    });
+    return addedCount;
+  }, [update]);
+
   return {
     platform: state,
     getSubscription,
@@ -1459,6 +1485,7 @@ export function usePlatformStore() {
     saveBioPage,
     renameBioPage,
     deleteBioPage,
+    restoreStarterBioPages,
     removeLinkedChannelData,
     addBioLink,
     recordBioLinkClick,

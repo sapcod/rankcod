@@ -600,8 +600,12 @@ export const INITIAL_ECOSYSTEM_STATE: EcosystemState = {
   ],
 };
 
+let lastInMemoryEcosystem: EcosystemState | null = null;
+let ecosystemQuotaFailed = false;
+
 function loadState(): EcosystemState {
   if (typeof window === "undefined") return INITIAL_ECOSYSTEM_STATE;
+  if (ecosystemQuotaFailed && lastInMemoryEcosystem) return lastInMemoryEcosystem;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return INITIAL_ECOSYSTEM_STATE;
@@ -621,14 +625,17 @@ function loadState(): EcosystemState {
 }
 
 function persistState(state: EcosystemState) {
+  lastInMemoryEcosystem = state;
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    window.dispatchEvent(new CustomEvent("crestrank-ecosystem-updated"));
-    scheduleDbSync(STORAGE_KEY, state);
+    ecosystemQuotaFailed = false;
   } catch {
-    // ignore quota errors
+    ecosystemQuotaFailed = true;
+    console.warn("localStorage quota reached for ecosystem state; still syncing to MySQL.");
   }
+  window.dispatchEvent(new CustomEvent("crestrank-ecosystem-updated"));
+  scheduleDbSync(STORAGE_KEY, state);
 }
 
 export function useEcosystemStore() {

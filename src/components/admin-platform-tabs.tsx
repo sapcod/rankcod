@@ -567,6 +567,7 @@ export function AdminBioPagesTab() {
     platform,
     saveBioPage,
     deleteBioPage,
+    restoreStarterBioPages,
     removeLinkedChannelData,
   } = usePlatformStore();
   const { state: demoState, deleteListing, deleteListingsByIds } = useDemoStore();
@@ -577,7 +578,7 @@ export function AdminBioPagesTab() {
   const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmBio, setConfirmBio] = useState<CreatorBioPageState | null>(null);
-  const [cascadeChannels, setCascadeChannels] = useState(true);
+  const [cascadeChannels, setCascadeChannels] = useState(false);
   const [confirmChannel, setConfirmChannel] = useState<DemoListing | null>(null);
 
   const allPages = Object.values(platform.bioPages).sort(
@@ -767,8 +768,25 @@ export function AdminBioPagesTab() {
 
       {/* Bio Pages List */}
       {filteredPages.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center text-xs text-[var(--fg-muted)]">
-          No bio pages match your search or filter.
+        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center space-y-3">
+          <p className="text-xs text-[var(--fg-muted)]">
+            {allPages.length === 0
+              ? "No bio pages currently exist in MySQL."
+              : "No bio pages match your search or filter."}
+          </p>
+          {allPages.length === 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const n = restoreStarterBioPages();
+                flash(n > 0 ? `Restored ${n} starter Bio Page(s) into MySQL!` : "Starter bio pages already exist.");
+              }}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white cursor-pointer hover:opacity-90"
+              style={{ backgroundColor: "var(--accent)" }}
+            >
+              Restore Starter Bio Pages
+            </button>
+          )}
         </div>
       ) : (
         <div className="space-y-4">
@@ -876,7 +894,7 @@ export function AdminBioPagesTab() {
                       <button
                         type="button"
                         onClick={() => {
-                          setCascadeChannels(true);
+                          setCascadeChannels(false);
                           setConfirmBio(page);
                         }}
                         className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 text-[11px] font-bold text-rose-600 cursor-pointer hover:bg-rose-500/20"

@@ -78,6 +78,7 @@ function AdminPanelContent() {
     setListingStatus,
     toggleListingVerified,
     deleteListing,
+    restoreStarterListings,
     refundTransaction,
     toggleGateway,
     resetDemoData,
@@ -91,7 +92,7 @@ function AdminPanelContent() {
     updateChallengeStatus,
     removeEngagementForListings,
   } = useEngagementStore();
-  const { platform, removeLinkedChannelData } = usePlatformStore();
+  const { platform, restoreStarterBioPages, removeLinkedChannelData } = usePlatformStore();
 
   const [tab, setTab] = useState<AdminTab>(
     [
@@ -862,8 +863,30 @@ function AdminPanelContent() {
                   ))}
                   {filteredListings.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-xs text-[var(--fg-muted)]">
-                        No listings match your search or status filter.
+                      <td colSpan={6} className="px-4 py-10 text-center space-y-3">
+                        <p className="text-xs text-[var(--fg-muted)]">
+                          {state.listings.length === 0
+                            ? "No listings currently exist in the database."
+                            : "No listings match your search or status filter."}
+                        </p>
+                        {state.listings.length === 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const n = restoreStarterListings();
+                              setAdminNotice(
+                                n > 0
+                                  ? `Restored ${n} starter listing(s) into MySQL!`
+                                  : "All starter listings already exist."
+                              );
+                              setTimeout(() => setAdminNotice(null), 3500);
+                            }}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white cursor-pointer hover:opacity-90"
+                            style={{ backgroundColor: "var(--accent)" }}
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" /> Restore Starter Listings
+                          </button>
+                        )}
                       </td>
                     </tr>
                   )}
@@ -1655,18 +1678,41 @@ function AdminPanelContent() {
       {/* AUDIT & SYSTEM */}
       {tab === "audit" && (
         <div className="space-y-4">
-          {process.env.NODE_ENV !== "production" && (
-            <div className="flex items-center justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-xs">
-              <span className="text-[var(--fg-muted)]">Restore initial sample dataset (local environment only)</span>
-              <button
-                type="button"
-                onClick={resetDemoData}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-3.5 py-1.5 font-semibold hover:bg-[var(--surface-muted)] cursor-pointer"
-              >
-                <RotateCcw className="h-3.5 w-3.5" /> Reset Local Data
-              </button>
+          {adminNotice && (
+            <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-[#10B981]">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              {adminNotice}
             </div>
           )}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-xs">
+            <span className="text-[var(--fg-muted)]">
+              Non-destructive recovery: restores any deleted starter Listings &amp; Bio Pages without overwriting your existing edits.
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const nl = restoreStarterListings();
+                  const nb = restoreStarterBioPages();
+                  setAdminNotice(`Restored ${nl} missing listing(s) & ${nb} missing bio page(s) to MySQL.`);
+                  setTimeout(() => setAdminNotice(null), 4000);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-bold text-white hover:opacity-90 cursor-pointer"
+                style={{ backgroundColor: "var(--accent)" }}
+              >
+                <RotateCcw className="h-3.5 w-3.5" /> Restore Missing Starter Data
+              </button>
+              {process.env.NODE_ENV !== "production" && (
+                <button
+                  type="button"
+                  onClick={resetDemoData}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-3.5 py-1.5 font-semibold hover:bg-[var(--surface-muted)] cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" /> Reset Local Data
+                </button>
+              )}
+            </div>
+          </div>
           <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] divide-y divide-[var(--border)]">
             {state.auditLogs.map((log) => (
               <div key={log.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-5 py-3.5 text-xs">

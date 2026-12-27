@@ -52,13 +52,12 @@ function persistState(state: DemoAppState) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     localStorageQuotaFailed = false;
-    window.dispatchEvent(new CustomEvent("crestrank-state-updated"));
-    scheduleDbSync(STORAGE_KEY, state);
   } catch {
     localStorageQuotaFailed = true;
-    window.dispatchEvent(new CustomEvent("crestrank-state-updated"));
-    console.warn("localStorage quota reached; state kept in memory.");
+    console.warn("localStorage quota reached; state kept in memory and still syncing to MySQL.");
   }
+  window.dispatchEvent(new CustomEvent("crestrank-state-updated"));
+  scheduleDbSync(STORAGE_KEY, state);
 }
 
 export function useDemoStore() {
@@ -601,6 +600,35 @@ export function useDemoStore() {
     [update]
   );
 
+  const restoreStarterListings = useCallback(() => {
+    let addedCount = 0;
+    update((prev) => {
+      const existingIds = new Set(prev.listings.map((l) => l.id));
+      const existingSlugs = new Set(prev.listings.map((l) => l.slug));
+      const missing = INITIAL_DEMO_STATE.listings.filter(
+        (l) => !existingIds.has(l.id) && !existingSlugs.has(l.slug)
+      );
+      addedCount = missing.length;
+      if (missing.length === 0) return prev;
+      return {
+        ...prev,
+        listings: [...prev.listings, ...missing],
+        auditLogs: [
+          {
+            id: `aud-${Date.now()}`,
+            actor: "admin@degepe.com",
+            action: "STARTER_LISTINGS_RESTORED",
+            target: `${missing.length} listing(s)`,
+            details: `Restored ${missing.length} missing starter listing(s) without overwriting existing data.`,
+            createdAt: new Date().toISOString(),
+          },
+          ...prev.auditLogs,
+        ],
+      };
+    });
+    return addedCount;
+  }, [update]);
+
   const resetDemoData = useCallback(() => {
     persistState(INITIAL_DEMO_STATE);
     setState(INITIAL_DEMO_STATE);
@@ -622,6 +650,7 @@ export function useDemoStore() {
     recordOrderTransaction,
     updateTransactionStatus,
     completeBidCheckout,
+    restoreStarterListings,
     resetDemoData,
   };
 }

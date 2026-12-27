@@ -63,9 +63,15 @@ function persistQueue() {
     for (const [k, v] of pendingPayloads.entries()) {
       obj[k] = v;
     }
-    window.localStorage.setItem(PENDING_QUEUE_STORAGE_KEY, JSON.stringify(obj));
+    const serialized = JSON.stringify(obj);
+    // Avoid doubling localStorage quota pressure for multi-MB snapshots; keep in memory queue instead
+    if (serialized.length > 1_500_000) {
+      window.localStorage.removeItem(PENDING_QUEUE_STORAGE_KEY);
+      return;
+    }
+    window.localStorage.setItem(PENDING_QUEUE_STORAGE_KEY, serialized);
   } catch {
-    // ignore quota errors
+    // Keep queue in memory if localStorage is full so DB sync still retries cleanly
   }
 }
 
@@ -185,12 +191,15 @@ async function pushKeyToMySql(key: string, value: unknown): Promise<boolean> {
         version?: number;
         currentValue?: unknown;
       };
-      if (data.currentValue !== undefined && !isEmptyObject(data.currentValue)) {
-        applyRemoteSnapshot(key, data.currentValue, data.version);
+      if (typeof data.version === "number" && Number.isFinite(data.version)) {
+        remoteVersions.set(key, data.version);
+        persistVersions();
       }
-      pendingPayloads.delete(key);
-      persistQueue();
-      emitStatus("offline", "Synced newer update from another device — please re-apply if needed.");
+      // Keep the user's latest edit queued instead of silently wiping it out!
+      emitStatus(
+        "offline",
+        "Another tab/device updated this record. Click Retry to save your latest changes."
+      );
       return false;
     }
 

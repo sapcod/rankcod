@@ -279,13 +279,12 @@ function saveEngagement(next: EngagementState) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     engagementQuotaFailed = false;
-    window.dispatchEvent(new CustomEvent("crestrank-engagement-updated"));
-    scheduleDbSync(STORAGE_KEY, next);
   } catch {
     engagementQuotaFailed = true;
-    window.dispatchEvent(new CustomEvent("crestrank-engagement-updated"));
-    console.warn("localStorage quota reached; engagement state kept in memory.");
+    console.warn("localStorage quota reached for engagement state; still syncing to MySQL.");
   }
+  window.dispatchEvent(new CustomEvent("crestrank-engagement-updated"));
+  scheduleDbSync(STORAGE_KEY, next);
 }
 
 export function useEngagementStore() {
