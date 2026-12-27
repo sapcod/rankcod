@@ -30,7 +30,7 @@ export function BrandLogo({
         />
         <span
           aria-hidden="true"
-          className="absolute inset-0 bg-[var(--accent,#2563eb)] transition-colors duration-300"
+          className="absolute inset-0 bg-[var(--accent,#1818F5)] transition-colors duration-300"
           style={{
             WebkitMaskImage: "url(/degepe-logo-uploaded.png)",
             maskImage: "url(/degepe-logo-uploaded.png)",

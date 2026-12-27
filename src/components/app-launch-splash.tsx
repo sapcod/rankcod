@@ -41,7 +41,7 @@ export function AppLaunchSplash() {
     >
       <div className="flex flex-col items-center gap-5 animate-in fade-in zoom-in-95 duration-500">
         <div className="relative">
-          <div className="absolute -inset-3 rounded-3xl bg-[var(--accent,#2563eb)] opacity-25 blur-xl animate-pulse" />
+          <div className="absolute -inset-3 rounded-3xl bg-[var(--accent,#1818F5)] opacity-25 blur-xl animate-pulse" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/icon-192.png"
@@ -59,7 +59,7 @@ export function AppLaunchSplash() {
             className="h-9 w-auto object-contain opacity-0 select-none"
           />
           <span
-            className="absolute inset-0 bg-[var(--accent,#2563eb)]"
+            className="absolute inset-0 bg-[var(--accent,#1818F5)]"
             style={{
               WebkitMaskImage: "url(/degepe-logo-uploaded.png)",
               maskImage: "url(/degepe-logo-uploaded.png)",
@@ -74,7 +74,7 @@ export function AppLaunchSplash() {
         </span>
 
         <div className="h-1 w-28 overflow-hidden rounded-full bg-[var(--border,rgba(255,255,255,0.12))]">
-          <div className="h-full w-full origin-left animate-pulse rounded-full bg-[var(--accent,#2563eb)]" />
+          <div className="h-full w-full origin-left animate-pulse rounded-full bg-[var(--accent,#1818F5)]" />
         </div>
       </div>
     </div>

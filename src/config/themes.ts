@@ -24,9 +24,9 @@ export interface ThemePreset {
 export const THEME_PRESETS: ThemePreset[] = [
   {
     id: "ocean-blue",
-    name: "Ocean Blue",
-    primary: "#2563EB",
-    hover: "#1D4ED8",
+    name: "Degepe Blue",
+    primary: "#1818F5",
+    hover: "#1212D4",
     pageBgLight: "#F5F8FF",
     surfaceMutedLight: "#EDF3FF",
     softLight: "#E6EFFF",
