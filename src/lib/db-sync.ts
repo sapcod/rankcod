@@ -15,6 +15,16 @@ const SYNCED_KEYS = Object.keys(STATE_EVENT_MAP);
 const SYNC_STATUS_EVENT = "degepe:db-sync-status";
 const PENDING_QUEUE_STORAGE_KEY = "degepe_pending_sync_v1";
 const VERSIONS_STORAGE_KEY = "degepe_state_versions_v1";
+const FRESH_SLATE_MARKER_KEY = "degepe_fresh_slate_epoch";
+const FRESH_SLATE_EPOCH = "fresh_slate_2026_12_27_v1";
+const STALE_DUMMY_KEYS = [
+  "crestrank_demo_state_v5",
+  "crestrank_engagement_v4",
+  "crestrank_platform_v1",
+  "degepe_ecosystem_v1",
+  PENDING_QUEUE_STORAGE_KEY,
+  VERSIONS_STORAGE_KEY,
+] as const;
 
 let isApplyingRemote = false;
 let currentStatus: DbSyncStatus = "idle";
@@ -102,7 +112,45 @@ function persistVersions() {
   }
 }
 
+/**
+ * One-time automatic browser cache reset after clearing dummy seed data on the server.
+ * Preserves login session, cookies, account profiles, and theme preferences.
+ */
+export function ensureFreshSlateCacheReset(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    if (window.localStorage.getItem(FRESH_SLATE_MARKER_KEY) === FRESH_SLATE_EPOCH) {
+      return false;
+    }
+    for (const timer of pendingTimers.values()) {
+      clearTimeout(timer);
+    }
+    pendingTimers.clear();
+    pendingPayloads.clear();
+    remoteVersions.clear();
+
+    for (const k of STALE_DUMMY_KEYS) {
+      window.localStorage.removeItem(k);
+    }
+    window.localStorage.setItem(FRESH_SLATE_MARKER_KEY, FRESH_SLATE_EPOCH);
+
+    for (const key of [
+      "crestrank_demo_state_v5",
+      "crestrank_engagement_v4",
+      "crestrank_platform_v1",
+      "degepe_ecosystem_v1",
+    ]) {
+      const evtName = STATE_EVENT_MAP[key];
+      if (evtName) window.dispatchEvent(new CustomEvent(evtName));
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 if (typeof window !== "undefined") {
+  ensureFreshSlateCacheReset();
   loadPersistedQueue();
   loadPersistedVersions();
 }
@@ -280,6 +328,7 @@ export function flushPendingDbSyncs() {
  */
 export async function hydrateAllStatesFromDb(): Promise<boolean> {
   if (typeof window === "undefined") return false;
+  ensureFreshSlateCacheReset();
   if (hydrateInFlight) return hydrateInFlight;
 
   hydrateInFlight = (async () => {
