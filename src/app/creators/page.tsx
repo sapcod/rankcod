@@ -490,6 +490,51 @@ function CreatorsDiscoveryInner() {
       </div>
 
       {/* 6-COLUMN DESKTOP ORGANIC DISCOVERY GRID (30 organic creators/page) */}
+      {/* 3-Column Row of Admin-Managed Featured Paid Promotions */}
+      {activeCpcCampaigns.length > 0 && (
+        <section aria-label="Featured Paid Promotions" className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          {activeCpcCampaigns.slice(0, 3).map((ad) => (
+            <button
+              key={`featured-top-${ad.id}`}
+              type="button"
+              onClick={() => handleAdClick(ad.id, ad.targetUrl)}
+              className="group flex flex-col justify-between gap-3 rounded-2xl border border-dashed border-[var(--accent)]/50 bg-[var(--surface-tint-1)] p-4 text-left transition-all hover:border-[var(--accent)] hover:shadow-xs cursor-pointer"
+            >
+              <div className="flex items-start gap-3 min-w-0">
+                <div
+                  className={cn(
+                    "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-xs font-bold text-white",
+                    ad.accentColor
+                  )}
+                >
+                  {ad.initials}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <span
+                    className="inline-block rounded-md px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide mb-1"
+                    style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
+                  >
+                    Featured · Paid Promotion
+                  </span>
+                  <p className="truncate text-sm font-bold text-[var(--fg)] group-hover:underline">
+                    {ad.displayName}
+                  </p>
+                  <p className="line-clamp-1 text-xs text-[var(--fg-muted)]">
+                    {ad.title} · {ad.platform}
+                  </p>
+                </div>
+              </div>
+              <span
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-white"
+                style={{ backgroundColor: "var(--accent)" }}
+              >
+                <Megaphone className="h-3.5 w-3.5" /> Visit Featured →
+              </span>
+            </button>
+          ))}
+        </section>
+      )}
+
       {paginated.items.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-12 text-center space-y-3">
           <p className="text-sm font-semibold text-[var(--fg)]">No creators matched your filters.</p>
@@ -506,48 +551,7 @@ function CreatorsDiscoveryInner() {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {interleaved.slots.map((slot) => {
             if (slot.kind === "FEATURED_CPC") {
-              const ad = slot.ad;
-              return (
-                <button
-                  key={`cpc-inline-${ad.id}`}
-                  type="button"
-                  onClick={() => handleAdClick(ad.id, ad.targetUrl)}
-                  className="col-span-full group flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-dashed border-[var(--accent)]/50 bg-[var(--surface-tint-1)] px-5 py-3.5 text-left transition-all hover:border-[var(--accent)] cursor-pointer"
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div
-                      className={cn(
-                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-xs font-bold text-white",
-                        ad.accentColor
-                      )}
-                    >
-                      {ad.initials}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="truncate text-sm font-bold text-[var(--fg)] group-hover:underline">
-                          {ad.displayName}
-                        </p>
-                        <span
-                          className="rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide"
-                          style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
-                        >
-                          Featured · Paid Promotion
-                        </span>
-                      </div>
-                      <p className="truncate text-xs text-[var(--fg-muted)]">
-                        {ad.title} · {ad.platform} · {ad.category}
-                      </p>
-                    </div>
-                  </div>
-                  <span
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-white whitespace-nowrap"
-                    style={{ backgroundColor: "var(--accent)" }}
-                  >
-                    <Megaphone className="h-3.5 w-3.5" /> Visit Featured →
-                  </span>
-                </button>
-              );
+              return null;
             }
 
             const creator = slot.item;

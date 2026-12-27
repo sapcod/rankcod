@@ -927,6 +927,80 @@ export function usePlatformStore() {
     [update]
   );
 
+  const addCpcCampaign = useCallback(
+    (input: {
+      displayName: string;
+      title: string;
+      platform: string;
+      category: string;
+      targetUrl: string;
+      totalCredits?: number;
+    }) => {
+      const slug = input.displayName.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "featured";
+      const initials = input.displayName
+        .split(/\s+/)
+        .map((w) => w[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase() || "FP";
+      const palettes = [
+        "from-blue-600 to-indigo-600",
+        "from-emerald-500 to-teal-600",
+        "from-violet-600 to-purple-600",
+        "from-rose-500 to-orange-500",
+      ];
+      const newCampaign: CpcCampaignState = {
+        id: `cpc-${Date.now()}`,
+        ownerEmail: "admin@degepe.com",
+        listingId: `lst-${slug}`,
+        listingSlug: slug,
+        displayName: input.displayName,
+        title: input.title,
+        platform: input.platform || "YouTube",
+        category: input.category || input.platform || "YouTube",
+        categorySlug: (input.category || "youtube").toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+        initials,
+        accentColor: palettes[Math.floor(Math.random() * palettes.length)],
+        packageId: "admin-custom",
+        packageName: "Admin Featured",
+        pricePaidUsdCents: 0,
+        totalCredits: input.totalCredits ?? 1000,
+        remainingCredits: input.totalCredits ?? 1000,
+        validClicks: 0,
+        rejectedClicks: 0,
+        impressions: 0,
+        status: "ACTIVE",
+        createdAt: new Date().toISOString(),
+        targetUrl: input.targetUrl || "/promote",
+      };
+      update((prev) => ({
+        ...prev,
+        cpcCampaigns: [newCampaign, ...prev.cpcCampaigns],
+      }));
+    },
+    [update]
+  );
+
+  const updateCpcCampaign = useCallback(
+    (campaignId: string, patch: Partial<CpcCampaignState>) => {
+      update((prev) => ({
+        ...prev,
+        cpcCampaigns: prev.cpcCampaigns.map((c) => (c.id === campaignId ? { ...c, ...patch } : c)),
+      }));
+    },
+    [update]
+  );
+
+  const deleteCpcCampaign = useCallback(
+    (campaignId: string) => {
+      update((prev) => ({
+        ...prev,
+        cpcCampaigns: prev.cpcCampaigns.filter((c) => c.id !== campaignId),
+      }));
+    },
+    [update]
+  );
+
   const updateHomepageSettings = useCallback(
     (patch: Partial<HomepageSettingsState>) => {
       update((prev) => ({
@@ -1066,6 +1140,9 @@ export function usePlatformStore() {
     invalidateClickAndRestoreCredit,
     updateCpcPackage,
     addCpcPackage,
+    addCpcCampaign,
+    updateCpcCampaign,
+    deleteCpcCampaign,
     updateHomepageSettings,
     setCategoryIconOverride,
     setCreatorMedia,

@@ -10,6 +10,8 @@ import {
   Search,
   Pause,
   Play,
+  Trash2,
+  Plus,
 } from "lucide-react";
 import { usePlatformStore } from "@/lib/platform-store";
 import { SUBSCRIPTION_PLANS } from "@/services/subscriptions";
@@ -22,8 +24,15 @@ export function AdminCpcTab() {
     platform,
     updateCpcPackage,
     setCpcCampaignStatus,
+    addCpcCampaign,
+    updateCpcCampaign,
+    deleteCpcCampaign,
     invalidateClickAndRestoreCredit,
   } = usePlatformStore();
+  const [newPromoName, setNewPromoName] = useState("");
+  const [newPromoTitle, setNewPromoTitle] = useState("");
+  const [newPromoPlatform, setNewPromoPlatform] = useState("YouTube");
+  const [newPromoUrl, setNewPromoUrl] = useState("");
 
   const totalCpcRevenue = platform.cpcCampaigns.reduce(
     (sum, c) => sum + c.pricePaidUsdCents,
@@ -91,30 +100,113 @@ export function AdminCpcTab() {
         </div>
       </div>
 
-      {/* Campaigns Moderation */}
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
-        <h2 className="text-sm font-bold text-[var(--fg)]">CPC Campaigns</h2>
+      {/* Campaigns Moderation & Add / Delete Featured Paid Promotions */}
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-[var(--fg)]">Featured · Paid Promotions ({platform.cpcCampaigns.length})</h2>
+            <p className="text-[11px] text-[var(--fg-muted)]">Shown in a 3-column row on /creators — add, edit, pause, or delete anytime.</p>
+          </div>
+        </div>
+
+        {/* Add Featured Promo Form */}
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3">
+          <input
+            type="text"
+            placeholder="Creator / Brand Name"
+            value={newPromoName}
+            onChange={(e) => setNewPromoName(e.target.value)}
+            className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs"
+          />
+          <input
+            type="text"
+            placeholder="Short Promo Headline"
+            value={newPromoTitle}
+            onChange={(e) => setNewPromoTitle(e.target.value)}
+            className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs"
+          />
+          <select
+            value={newPromoPlatform}
+            onChange={(e) => setNewPromoPlatform(e.target.value)}
+            className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs"
+          >
+            <option>YouTube</option>
+            <option>Instagram</option>
+            <option>TikTok</option>
+            <option>X / Twitter</option>
+            <option>Website</option>
+          </select>
+          <input
+            type="text"
+            placeholder="Target URL (https://...)"
+            value={newPromoUrl}
+            onChange={(e) => setNewPromoUrl(e.target.value)}
+            className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              if (!newPromoName.trim() || !newPromoTitle.trim()) return;
+              addCpcCampaign({
+                displayName: newPromoName.trim(),
+                title: newPromoTitle.trim(),
+                platform: newPromoPlatform,
+                category: newPromoPlatform,
+                targetUrl: newPromoUrl.trim() || "/promote",
+              });
+              setNewPromoName("");
+              setNewPromoTitle("");
+              setNewPromoUrl("");
+            }}
+            className="inline-flex items-center justify-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold text-white cursor-pointer hover:opacity-90"
+            style={{ backgroundColor: "var(--accent)" }}
+          >
+            <Plus className="h-3.5 w-3.5" /> Add Featured
+          </button>
+        </div>
+
         <div className="divide-y divide-[var(--border)]">
           {platform.cpcCampaigns.map((c) => (
             <div key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
-              <div>
-                <p className="font-bold text-[var(--fg)]">
-                  {c.displayName} <span className="font-normal text-[var(--fg-muted)]">({c.packageName})</span>
-                </p>
-                <p className="text-[var(--fg-muted)] tabular-nums">
-                  {c.remainingCredits}/{c.totalCredits} credits · {c.validClicks} valid · {c.rejectedClicks} rejected · {c.status}
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={c.displayName}
+                    onChange={(e) => updateCpcCampaign(c.id, { displayName: e.target.value })}
+                    className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 text-xs font-bold text-[var(--fg)]"
+                  />
+                  <input
+                    type="text"
+                    value={c.title}
+                    onChange={(e) => updateCpcCampaign(c.id, { title: e.target.value })}
+                    className="min-w-[180px] flex-1 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 text-xs text-[var(--fg-muted)]"
+                  />
+                </div>
+                <p className="text-[11px] text-[var(--fg-muted)] tabular-nums">
+                  {c.platform} · {c.remainingCredits}/{c.totalCredits} credits · {c.validClicks} valid · {c.rejectedClicks} rejected · {c.status}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() =>
-                  setCpcCampaignStatus(c.id, c.status === "ACTIVE" ? "PAUSED" : "ACTIVE")
-                }
-                className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 font-semibold text-[var(--fg)] cursor-pointer"
-              >
-                {c.status === "ACTIVE" ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                {c.status === "ACTIVE" ? "Pause" : "Resume"}
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCpcCampaignStatus(c.id, c.status === "ACTIVE" ? "PAUSED" : "ACTIVE")
+                  }
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 font-semibold text-[var(--fg)] cursor-pointer"
+                >
+                  {c.status === "ACTIVE" ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                  {c.status === "ACTIVE" ? "Pause" : "Resume"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => deleteCpcCampaign(c.id)}
+                  title="Delete Featured Promotion"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-500/30 text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           ))}
         </div>
