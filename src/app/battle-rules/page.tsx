@@ -20,6 +20,7 @@ import {
   Award,
 } from "lucide-react";
 import { BattleArenaNav } from "@/components/battle-arena-nav";
+import { HeroFloatingIcons } from "@/components/hero-floating-icons";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata = buildPageMetadata({
@@ -147,99 +148,92 @@ const DONTS_LIST = [
 export default function BattleRulesPage() {
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6 space-y-8">
-      {/* Visual Hero Banner with Custom SVG Battle Fairness Graphic */}
-      <section
-        className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-sm"
-        style={{
-          background:
-            "radial-gradient(circle at 82% 18%, var(--accent-soft) 0%, transparent 58%), var(--surface)",
-        }}
-      >
-        <div className="grid items-center gap-6 p-6 sm:p-8 lg:grid-cols-12">
-          <div className="lg:col-span-7 space-y-3">
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-wider"
-              style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
+      {/* Unified Centered Animated Hero */}
+      <section className="relative w-full overflow-hidden py-10 sm:py-14 text-center">
+        <HeroFloatingIcons density="HIGH" opacityPercent={24} />
+        <div className="relative z-10 space-y-4">
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold"
+            style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
+          >
+            <Scale className="h-3.5 w-3.5" /> Official Fair-Play Guide
+          </span>
+          <h1 className="text-[clamp(1.9rem,4vw,2.9rem)] font-extrabold tracking-tight text-[var(--fg)] leading-tight">
+            Creator Battle Rules
+          </h1>
+          <p className="mx-auto max-w-2xl text-sm text-[var(--fg-muted)] leading-relaxed">
+            Every battle on Degepe is built on <strong className="text-[var(--fg)]">100% free, transparent community voting</strong> with zero paid advantage and strict anti-fraud protection.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+            <Link
+              href="/battles"
+              className="inline-flex h-11 items-center gap-1.5 rounded-xl px-5 text-sm font-bold text-white hover:opacity-90"
+              style={{ backgroundColor: "var(--accent)" }}
             >
-              <Scale className="h-3.5 w-3.5" /> Official Fair-Play Guide
-            </span>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--fg)] leading-tight">
-              Creator Battle Rules
-            </h1>
-            <p className="max-w-xl text-sm text-[var(--fg-muted)] leading-relaxed">
-              Every battle on Degepe is built on <strong className="text-[var(--fg)]">100% free, transparent community voting</strong> with zero paid advantage and strict anti-fraud protection.
+              <Swords className="h-4 w-4" /> Open Live Battles
+            </Link>
+            <Link
+              href="/battles/challenge"
+              className="inline-flex h-11 items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 text-sm font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]"
+            >
+              Challenge a Creator
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <BattleArenaNav />
+
+      {/* Crisp Visual Fair-Battle Diagram Banner */}
+      <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8">
+        <div className="grid items-center gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-6 space-y-2.5">
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[var(--fg)]">
+              How Fair 1v1 Voting Works
+            </h2>
+            <p className="text-xs sm:text-sm text-[var(--fg-muted)] leading-relaxed">
+              Every verified user gets exactly 1 free vote per matchup — no money buys battle votes, and suspicious bursts are automatically audited and filtered.
             </p>
-            <div className="flex flex-wrap gap-2.5 pt-2">
-              <Link
-                href="/battles"
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl px-5 text-xs font-bold text-white hover:opacity-90"
-                style={{ backgroundColor: "var(--accent)" }}
-              >
-                <Swords className="h-3.5 w-3.5" /> Open Live Battles
-              </Link>
-              <Link
-                href="/battles/challenge"
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]"
-              >
-                Challenge a Creator
-              </Link>
+            <div className="pt-1">
               <Link
                 href="/report-abuse"
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/5 px-4 text-xs font-bold text-rose-600 hover:bg-rose-500/10"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/5 px-4 text-xs font-bold text-rose-600 hover:bg-rose-500/10"
               >
                 <Flag className="h-3.5 w-3.5" /> Report Violation
               </Link>
             </div>
           </div>
 
-          {/* Crisp Inline SVG Visual Diagram */}
-          <div className="lg:col-span-5 flex items-center justify-center">
+          <div className="lg:col-span-6 flex items-center justify-center">
             <svg
               viewBox="0 0 380 220"
               className="w-full max-w-[380px] rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3"
               aria-label="Fair 1v1 Battle Diagram"
             >
-              {/* Subtle rings */}
               <circle cx="190" cy="110" r="88" fill="none" stroke="currentColor" strokeOpacity="0.06" strokeDasharray="5 5" />
               <circle cx="190" cy="110" r="60" fill="none" stroke="currentColor" strokeOpacity="0.08" />
-
-              {/* Top pill */}
               <rect x="115" y="14" width="150" height="24" rx="12" fill="var(--accent)" />
-              <text x="190" y="30" textAnchor="middle" fontSize="10" fontWeight="800" fill="#FFFFFF">
-                100% FREE FAIR VOTE
-              </text>
-
-              {/* Creator A card */}
+              <text x="190" y="30" textAnchor="middle" fontSize="10" fontWeight="800" fill="#FFFFFF">100% FREE FAIR VOTE</text>
               <rect x="20" y="58" width="122" height="106" rx="16" fill="var(--surface)" stroke="var(--accent)" strokeWidth="2" />
               <circle cx="81" cy="92" r="20" fill="var(--accent)" fillOpacity="0.16" />
               <text x="81" y="97" textAnchor="middle" fontSize="14" fontWeight="900" fill="var(--accent)">A</text>
               <text x="81" y="128" textAnchor="middle" fontSize="11" fontWeight="800" fill="currentColor">Creator A</text>
               <rect x="40" y="138" width="82" height="8" rx="4" fill="var(--accent)" />
               <text x="81" y="156" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--accent)">1 Vote / User</text>
-
-              {/* VS Badge */}
               <circle cx="190" cy="111" r="20" fill="var(--surface)" stroke="var(--border)" strokeWidth="2" />
               <text x="190" y="115.5" textAnchor="middle" fontSize="12" fontWeight="900" fill="currentColor">VS</text>
-
-              {/* Creator B card */}
               <rect x="238" y="58" width="122" height="106" rx="16" fill="var(--surface)" stroke="#F43F5E" strokeWidth="2" />
               <circle cx="299" cy="92" r="20" fill="#F43F5E" fillOpacity="0.16" />
               <text x="299" y="97" textAnchor="middle" fontSize="14" fontWeight="900" fill="#F43F5E">B</text>
               <text x="299" y="128" textAnchor="middle" fontSize="11" fontWeight="800" fill="currentColor">Creator B</text>
               <rect x="258" y="138" width="82" height="8" rx="4" fill="#F43F5E" />
               <text x="299" y="156" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#F43F5E">1 Vote / User</text>
-
-              {/* Bottom bar */}
               <rect x="52" y="180" width="276" height="26" rx="13" fill="rgba(16,185,129,0.14)" />
-              <text x="190" y="197" textAnchor="middle" fontSize="10" fontWeight="800" fill="#059669">
-                ✓ Zero Paid Boosts  ·  ✓ Anti-Bot Shield  ·  ✓ Audited
-              </text>
+              <text x="190" y="197" textAnchor="middle" fontSize="10" fontWeight="800" fill="#059669">✓ Zero Paid Boosts  ·  ✓ Anti-Bot Shield  ·  ✓ Audited</text>
             </svg>
           </div>
         </div>
       </section>
-
-      <BattleArenaNav />
 
       {/* 4 Core Rule Pillars */}
       <section className="space-y-3">

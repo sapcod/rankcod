@@ -1,13 +1,18 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { GitCompare, BadgeCheck } from "lucide-react";
+import Link from "next/link";
+import { GitCompare, BadgeCheck, ArrowUpRight, ShieldCheck, BarChart3, ThumbsUp, Sparkles } from "lucide-react";
+import { HeroFloatingIcons } from "@/components/hero-floating-icons";
 import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
+import { RelatedPagesStrip } from "@/components/related-pages-strip";
 import { useDemoStore } from "@/lib/demo-store";
 import { usePlatformStore } from "@/lib/platform-store";
 import { useEngagementStore } from "@/lib/engagement-store";
 import { useEcosystemStore } from "@/lib/ecosystem-store";
 import { calculateGrowthScore } from "@/services/ecosystem";
+
+const BAR_COLORS = ["var(--accent)", "#10B981", "#7C3AED", "#F59E0B"];
 
 export default function CompareCreatorsPage() {
   const { state } = useDemoStore();
@@ -34,38 +39,123 @@ export default function CompareCreatorsPage() {
   }
 
   const chosen = publicCreators.filter((c) => selectedIds.includes(c.id));
+  const maxVotes = Math.max(1, ...chosen.map((c) => engagement.listingVotes[c.id] ?? 0));
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6 space-y-6">
-      <div className="space-y-1.5">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold" style={{ color: "var(--accent)" }}>
-          <GitCompare className="h-3.5 w-3.5" /> Side-by-Side Comparison
-        </span>
-        <h1 className="text-3xl font-extrabold tracking-tight text-[var(--fg)]">Compare Creators</h1>
-        <p className="text-sm text-[var(--fg-muted)]">
-          Select 2 to 4 creators to compare platform, country, organic votes, verification, and Growth Score. Paid spend does not raise Growth Score.
-        </p>
-      </div>
-
-      {/* Picker */}
-      <div className="flex flex-wrap gap-2">
-        {publicCreators.slice(0, 12).map((c) => {
-          const active = selectedIds.includes(c.id);
-          return (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => toggleId(c.id)}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold cursor-pointer ${
-                active ? "text-white border-transparent" : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg)]"
-              }`}
-              style={active ? { backgroundColor: "var(--accent)" } : undefined}
+    <div className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6 space-y-8">
+      {/* Unified Centered Animated Hero */}
+      <section className="relative w-full overflow-hidden py-10 sm:py-14 text-center">
+        <HeroFloatingIcons density="HIGH" opacityPercent={24} />
+        <div className="relative z-10 space-y-4">
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold"
+            style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
+          >
+            <GitCompare className="h-3.5 w-3.5" /> Side-by-Side Comparison
+          </span>
+          <h1 className="text-[clamp(1.9rem,4vw,2.9rem)] font-extrabold tracking-tight text-[var(--fg)] leading-tight">
+            Compare Creators Fairly
+          </h1>
+          <p className="mx-auto max-w-2xl text-sm text-[var(--fg-muted)] leading-relaxed">
+            Pick 2 to 4 creators to compare platform, country, organic votes, verification, and Growth Score side by side. Paid spend never raises Growth Score.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+            <Link
+              href="/creators"
+              className="inline-flex h-11 items-center gap-1.5 rounded-xl px-5 text-sm font-bold text-white hover:opacity-90"
+              style={{ backgroundColor: "var(--accent)" }}
             >
-              <PlatformIcon platform={c.platform} sizePx={13} className="rounded-full" />
-              {c.displayName}
-            </button>
-          );
-        })}
+              Browse All Creators <ArrowUpRight className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/brands"
+              className="inline-flex h-11 items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 text-sm font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]"
+            >
+              For Brands
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Growth Score Fairness Bento Strip */}
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="lg:col-span-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-5 w-5 text-[#10B981]" />
+            <h2 className="text-sm font-extrabold text-[var(--fg)]">What Drives Growth Score?</h2>
+          </div>
+          <p className="text-xs text-[var(--fg-muted)] leading-relaxed">
+            Organic performance and community trust drive rankings — <strong className="text-[var(--fg)]">paid ads contribute 0%</strong> to Growth Score.
+          </p>
+          <div className="grid grid-cols-2 gap-2 text-[11px] font-bold">
+            <div className="rounded-xl bg-emerald-500/10 text-[#10B981] px-3 py-2">✓ Free Organic Votes</div>
+            <div className="rounded-xl bg-[var(--accent-soft)] px-3 py-2" style={{ color: "var(--accent)" }}>✓ Verified Ownership</div>
+            <div className="rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-300 px-3 py-2">✓ Battle Activity</div>
+            <div className="rounded-xl bg-rose-500/10 text-rose-600 px-3 py-2">✕ Paid Bid Spend (0%)</div>
+          </div>
+        </div>
+
+        {/* Live Visual Vote Bar Chart */}
+        <div className="lg:col-span-7 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-1.5">
+              <BarChart3 className="h-4 w-4" style={{ color: "var(--accent)" }} /> Live Free Organic Votes Comparison
+            </h2>
+            <span className="text-[11px] font-bold text-[var(--fg-muted)]">{chosen.length}/4 selected</span>
+          </div>
+          <div className="space-y-3 pt-1">
+            {chosen.map((c, idx) => {
+              const votes = engagement.listingVotes[c.id] ?? 0;
+              const pct = Math.round((votes / maxVotes) * 100);
+              return (
+                <div key={c.id} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <span className="flex items-center gap-1.5 text-[var(--fg)]">
+                      <PlatformIcon platform={c.platform} sizePx={14} className="rounded-full" />
+                      {c.displayName}
+                    </span>
+                    <span className="inline-flex items-center gap-1 tabular-nums text-[var(--fg-muted)]">
+                      <ThumbsUp className="h-3 w-3 text-[#10B981]" /> {votes.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
+                    <div
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{ width: `${pct}%`, backgroundColor: BAR_COLORS[idx % BAR_COLORS.length] }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Creator Picker */}
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2.5">
+        <p className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--fg-muted)] flex items-center gap-1.5">
+          <Sparkles className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
+          Select 2 to 4 Creators to Compare
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {publicCreators.slice(0, 12).map((c) => {
+            const active = selectedIds.includes(c.id);
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => toggleId(c.id)}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold cursor-pointer transition ${
+                  active ? "text-white border-transparent shadow-xs" : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] hover:border-[var(--accent)]"
+                }`}
+                style={active ? { backgroundColor: "var(--accent)" } : undefined}
+              >
+                <PlatformIcon platform={c.platform} sizePx={13} className="rounded-full" />
+                {c.displayName}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Comparison Table */}
@@ -119,47 +209,44 @@ export default function CompareCreatorsPage() {
               ))}
             </tr>
             <tr>
-              <td className="p-4 font-bold text-[var(--fg-muted)]">Growth Score (0–100)</td>
-              {chosen.map((c, idx) => {
-                const gs = calculateGrowthScore(
+              <td className="p-4 font-bold text-[var(--fg-muted)]">Verified Ownership</td>
+              {chosen.map((c) => (
+                <td key={c.id} className="p-4 font-semibold">
+                  {c.isVerified ? (
+                    <span className="text-[#10B981]">Verified</span>
+                  ) : (
+                    <span className="text-[var(--fg-muted)]">Pending</span>
+                  )}
+                </td>
+              ))}
+            </tr>
+            <tr>
+              <td className="p-4 font-bold text-[var(--fg-muted)]">Growth Score</td>
+              {chosen.map((c) => {
+                const score = calculateGrowthScore(
                   {
-                    audienceGrowthPct: 68 + (idx * 7) % 24,
-                    genuineEngagementPct: 72 + (idx * 5) % 22,
-                    contentConsistencyPct: 75 + (idx * 6) % 20,
-                    communityParticipationPct: Math.min(98, 55 + ((engagement.listingVotes[c.id] ?? 0) % 40)),
+                    audienceGrowthPct: 70 + (c.displayName.length % 25),
+                    genuineEngagementPct: Math.min(95, 50 + Math.round((engagement.listingVotes[c.id] ?? 0) / 10)),
+                    contentConsistencyPct: 78,
+                    communityParticipationPct: 74,
                     profileCompletenessPct: c.isVerified ? 95 : 70,
-                    organicPerformancePct: 74,
-                    achievementsPct: c.isVerified ? 82 : 58,
-                    paidSpendCents: c.bids.ALL_TIME,
+                    organicPerformancePct: 76,
+                    achievementsPct: c.isVerified ? 82 : 60,
                   },
                   ecosystem.growthWeights
                 );
                 return (
-                  <td key={c.id} className="p-4 font-extrabold tabular-nums text-emerald-600">
-                    {gs.score} / 100
+                  <td key={c.id} className="p-4 font-extrabold tabular-nums" style={{ color: "var(--accent)" }}>
+                    {score.score}/100
                   </td>
                 );
               })}
             </tr>
-            <tr>
-              <td className="p-4 font-bold text-[var(--fg-muted)]">Verified Ownership</td>
-              {chosen.map((c) => (
-                <td key={c.id} className="p-4 font-bold">
-                  {c.isVerified ? <span className="text-emerald-600">Verified</span> : <span className="text-[var(--fg-muted)]">Pending</span>}
-                </td>
-              ))}
-            </tr>
-            <tr>
-              <td className="p-4 font-bold text-[var(--fg-muted)]">Sponsored All-Time (Paid)</td>
-              {chosen.map((c) => (
-                <td key={c.id} className="p-4 font-bold tabular-nums" style={{ color: "var(--accent)" }}>
-                  ${Math.round(c.bids.ALL_TIME / 100)}
-                </td>
-              ))}
-            </tr>
           </tbody>
         </table>
       </div>
+
+      <RelatedPagesStrip currentHref="/compare" />
     </div>
   );
 }

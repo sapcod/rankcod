@@ -9,6 +9,10 @@ import {
   ShoppingBag,
   ArrowUpRight,
   CheckCircle2,
+  XCircle,
+  Sparkles,
+  Globe2,
+  BarChart3,
 } from "lucide-react";
 import { HeroFloatingIcons } from "@/components/hero-floating-icons";
 import { useAuthModal } from "@/components/auth-modal";
@@ -34,7 +38,7 @@ export default function BrandsLandingPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6 space-y-10">
-      {/* Transparent Animated Hero */}
+      {/* Unified Centered Animated Hero */}
       <section className="relative w-full overflow-hidden py-10 sm:py-14 text-center">
         <HeroFloatingIcons density="HIGH" opacityPercent={24} />
         <div className="relative z-10 space-y-4">
@@ -69,7 +73,93 @@ export default function BrandsLandingPage() {
         </div>
       </section>
 
-      {/* Feature Grid */}
+      {/* UNIQUE BENTO VISUAL INFOGRAPHIC */}
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Big Left Bento Card: Campaign Lifecycle SVG */}
+        <div className="lg:col-span-7 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5 flex flex-col justify-between">
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider" style={{ color: "var(--accent)" }}>
+              <Sparkles className="h-3 w-3" /> End-to-End Campaign Pipeline
+            </span>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[var(--fg)]">
+              From Brand Brief to Verified Results
+            </h2>
+            <p className="text-xs text-[var(--fg-muted)]">
+              Every step is transparent, auditable, and backed by verified creator ownership.
+            </p>
+          </div>
+
+          <svg viewBox="0 0 560 150" className="w-full rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3" aria-label="Brand Campaign Pipeline">
+            <line x1="65" y1="62" x2="495" y2="62" stroke="var(--border)" strokeWidth="4" strokeDasharray="6 6" />
+            {[
+              { x: 65, n: "01", label: "Post Brief", sub: "Goal & budget", color: "#1818F5" },
+              { x: 172, n: "02", label: "Shortlist", sub: "Verified profiles", color: "#7C3AED" },
+              { x: 280, n: "03", label: "Compare", sub: "Growth score", color: "#0284C7" },
+              { x: 388, n: "04", label: "Launch #ad", sub: "Clear disclosure", color: "#D97706" },
+              { x: 495, n: "05", label: "Measure", sub: "Clicks & ROI", color: "#10B981" },
+            ].map((s) => (
+              <g key={s.n}>
+                <circle cx={s.x} cy="62" r="24" fill={s.color} />
+                <text x={s.x} y="67" textAnchor="middle" fontSize="13" fontWeight="900" fill="#FFFFFF">{s.n}</text>
+                <text x={s.x} y="108" textAnchor="middle" fontSize="11.5" fontWeight="800" fill="currentColor">{s.label}</text>
+                <text x={s.x} y="124" textAnchor="middle" fontSize="9.5" fill="#64748B">{s.sub}</text>
+              </g>
+            ))}
+          </svg>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+            {[
+              { val: `${SOCIAL_PLATFORM_COUNT}+`, lbl: "Platforms" },
+              { val: "100%", lbl: "Verified Owners" },
+              { val: "$0", lbl: "Hidden Fees" },
+              { val: "#ad", lbl: "FTC/ASCI Ready" },
+            ].map((stat) => (
+              <div key={stat.lbl} className="rounded-xl border border-[var(--border)] bg-[var(--bg)] py-2.5 px-2">
+                <p className="text-lg font-extrabold tabular-nums" style={{ color: "var(--accent)" }}>{stat.val}</p>
+                <p className="text-[10px] font-bold text-[var(--fg-muted)]">{stat.lbl}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Right Bento Card: Degepe vs Traditional Outreach */}
+        <div className="lg:col-span-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-extrabold text-[var(--fg)]">Why Brands Choose Degepe</h2>
+            <BarChart3 className="h-5 w-5" style={{ color: "var(--accent)" }} />
+          </div>
+          <div className="space-y-2 text-xs">
+            <div className="grid grid-cols-12 pb-2 border-b border-[var(--border)] text-[10px] font-extrabold uppercase tracking-wider text-[var(--fg-muted)]">
+              <span className="col-span-6">Capability</span>
+              <span className="col-span-3 text-center text-[#10B981]">Degepe</span>
+              <span className="col-span-3 text-center">Manual DM</span>
+            </div>
+            {[
+              "Verified Profile Ownership",
+              "Side-by-Side Growth Scores",
+              "Transparent Fixed-Price Gigs",
+              "Enforced #sponsored Disclosure",
+              "Multi-Currency Checkout",
+            ].map((cap) => (
+              <div key={cap} className="grid grid-cols-12 items-center py-2 border-b border-[var(--border)]/60 last:border-0">
+                <span className="col-span-6 font-semibold text-[var(--fg)]">{cap}</span>
+                <span className="col-span-3 flex justify-center">
+                  <CheckCircle2 className="h-4 w-4 text-[#10B981]" />
+                </span>
+                <span className="col-span-3 flex justify-center">
+                  <XCircle className="h-4 w-4 text-rose-500/70" />
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="rounded-xl bg-[var(--accent-soft)]/50 px-3.5 py-2.5 text-[11px] font-semibold text-[var(--fg)] flex items-center gap-2">
+            <Globe2 className="h-4 w-4 shrink-0" style={{ color: "var(--accent)" }} />
+            Inquiry-only workflow active — connect directly with verified creators worldwide.
+          </div>
+        </div>
+      </section>
+
+      {/* Live Capabilities Strip */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { icon: Users, title: "Verified Creator Search", desc: "Filter by platform, country, category, and verified ownership badges." },
@@ -79,11 +169,11 @@ export default function BrandsLandingPage() {
         ].map((item) => {
           const Icon = item.icon;
           return (
-            <div key={item.title} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-2.5">
+            <div key={item.title} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-2">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)]" style={{ color: "var(--accent)" }}>
                 <Icon className="h-5 w-5" />
               </div>
-              <h2 className="text-base font-bold text-[var(--fg)]">{item.title}</h2>
+              <h3 className="text-sm font-extrabold text-[var(--fg)]">{item.title}</h3>
               <p className="text-xs text-[var(--fg-muted)] leading-relaxed">{item.desc}</p>
             </div>
           );
@@ -110,23 +200,6 @@ export default function BrandsLandingPage() {
               <p className="text-xs font-extrabold tabular-nums pt-1" style={{ color: "var(--accent)" }}>
                 Budget: ${Math.round(c.budgetCents / 100).toLocaleString()} · Due {c.deadlineLabel}
               </p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* How It Works */}
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
-        <h2 className="text-lg font-extrabold text-[var(--fg)]">How Brands Work on Degepe</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-          {[
-            "1. Create a brief with target platform, category, budget, and disclosure rules.",
-            "2. Shortlist verified creators using transparent Growth Scores and Media Kits.",
-            "3. Track applicants, deliverables, and invoices inside one Brand Panel.",
-          ].map((step) => (
-            <div key={step} className="flex items-start gap-2 rounded-xl bg-[var(--bg)] border border-[var(--border)] p-4 font-semibold text-[var(--fg)]">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500 mt-0.5" />
-              <span>{step}</span>
             </div>
           ))}
         </div>

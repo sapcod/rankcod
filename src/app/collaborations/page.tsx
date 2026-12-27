@@ -105,99 +105,97 @@ export default function CollaborationsPage() {
         })}
       </section>
 
-      {/* Visual Collaboration Network Graphic & 4-Step Flow */}
-      <section
-        className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8 space-y-6"
-        style={{
-          background:
-            "radial-gradient(circle at 85% 15%, var(--accent-soft) 0%, transparent 55%), var(--surface)",
-        }}
-      >
-        <div className="grid items-center gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-6 space-y-3">
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
-              style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
-            >
-              <Sparkles className="h-3.5 w-3.5" /> Visual Workflow Guide
-            </span>
-            <h2 className="text-2xl font-extrabold tracking-tight text-[var(--fg)]">
-              How Creators, Brands &amp; Agencies Connect
-            </h2>
-            <p className="text-xs sm:text-sm text-[var(--fg-muted)] leading-relaxed">
-              Every partnership starts with clear deliverables, verified profiles, and transparent <strong className="text-[var(--fg)]">#sponsored</strong> disclosures — keeping audiences safe and deals fast.
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 text-xs">
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3">
-                <p className="font-extrabold text-[var(--fg)]">Micro &amp; Pro Creators</p>
-                <p className="text-[11px] text-[var(--fg-muted)] mt-0.5">Pitch ideas &amp; grow reach</p>
-              </div>
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3">
-                <p className="font-extrabold text-[var(--fg)]">Brands &amp; Startups</p>
-                <p className="text-[11px] text-[var(--fg-muted)] mt-0.5">Book authentic reviews</p>
-              </div>
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3">
-                <p className="font-extrabold text-[var(--fg)]">Agencies &amp; Teams</p>
-                <p className="text-[11px] text-[var(--fg-muted)] mt-0.5">Multi-creator deals</p>
-              </div>
+      {/* UNIQUE BENTO COLLABORATION INFOGRAPHIC */}
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Left Bento: Deal Types Visual Breakdown */}
+        <div className="lg:col-span-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider" style={{ color: "var(--accent)" }}>
+                <Sparkles className="h-3 w-3" /> Popular Deal Types
+              </span>
+              <h2 className="mt-2 text-lg font-extrabold text-[var(--fg)]">What Creators Book Most</h2>
             </div>
           </div>
-
-          <div className="lg:col-span-6 flex items-center justify-center">
-            <svg
-              viewBox="0 0 420 210"
-              className="w-full max-w-[420px] rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3"
-              aria-label="Collaboration Connection Diagram"
-            >
-              {/* Connection lines */}
-              <path d="M108 105 C148 105, 148 105, 168 105" stroke="var(--accent)" strokeWidth="2.5" strokeDasharray="5 4" fill="none" />
-              <path d="M252 105 C272 105, 272 105, 312 105" stroke="#10B981" strokeWidth="2.5" strokeDasharray="5 4" fill="none" />
-
-              {/* Left Node: Creator */}
-              <rect x="14" y="54" width="96" height="102" rx="16" fill="var(--surface)" stroke="var(--accent)" strokeWidth="2" />
-              <circle cx="62" cy="88" r="18" fill="var(--accent)" fillOpacity="0.15" />
-              <text x="62" y="93" textAnchor="middle" fontSize="13" fontWeight="900" fill="var(--accent)">CR</text>
-              <text x="62" y="124" textAnchor="middle" fontSize="11" fontWeight="800" fill="currentColor">Creators</text>
-              <text x="62" y="140" textAnchor="middle" fontSize="9" fill="var(--accent)">Verified Profiles</text>
-
-              {/* Center Node: Degepe Hub */}
-              <rect x="166" y="42" width="88" height="126" rx="18" fill="var(--accent)" />
-              <circle cx="210" cy="78" r="20" fill="#FFFFFF" fillOpacity="0.2" />
-              <text x="210" y="84" textAnchor="middle" fontSize="16" fontWeight="900" fill="#FFFFFF">d</text>
-              <text x="210" y="118" textAnchor="middle" fontSize="11" fontWeight="800" fill="#FFFFFF">Degepe</text>
-              <text x="210" y="134" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#E0E7FF">Brief &amp; Match</text>
-              <rect x="178" y="144" width="64" height="14" rx="7" fill="#FFFFFF" fillOpacity="0.22" />
-              <text x="210" y="154" textAnchor="middle" fontSize="7.5" fontWeight="800" fill="#FFFFFF">#sponsored</text>
-
-              {/* Right Node: Brands & Agencies */}
-              <rect x="310" y="54" width="96" height="102" rx="16" fill="var(--surface)" stroke="#10B981" strokeWidth="2" />
-              <circle cx="358" cy="88" r="18" fill="#10B981" fillOpacity="0.15" />
-              <text x="358" y="93" textAnchor="middle" fontSize="13" fontWeight="900" fill="#059669">BA</text>
-              <text x="358" y="124" textAnchor="middle" fontSize="11" fontWeight="800" fill="currentColor">Brands</text>
-              <text x="358" y="140" textAnchor="middle" fontSize="9" fill="#059669">&amp; Agencies</text>
-
-              {/* Bottom trust pill */}
-              <rect x="74" y="180" width="272" height="22" rx="11" fill="rgba(16,185,129,0.14)" />
-              <text x="210" y="194" textAnchor="middle" fontSize="9" fontWeight="800" fill="#059669">
-                ✓ Inquiry-Only  ·  ✓ Zero Custodial Escrow  ·  ✓ Transparent Terms
-              </text>
-            </svg>
+          <div className="space-y-3 text-xs">
+            {[
+              { label: "Joint Videos & Shorts", pct: 84, color: "var(--accent)" },
+              { label: "Paid UGC & Product Reviews", pct: 72, color: "#10B981" },
+              { label: "Long-Term Brand Partnerships", pct: 61, color: "#7C3AED" },
+              { label: "Local & Barter Collaborations", pct: 48, color: "#F59E0B" },
+              { label: "Podcast Guests & Livestreams", pct: 41, color: "#0284C7" },
+            ].map((row) => (
+              <div key={row.label} className="space-y-1">
+                <div className="flex items-center justify-between font-bold">
+                  <span className="text-[var(--fg)]">{row.label}</span>
+                  <span className="tabular-nums text-[var(--fg-muted)]">{row.pct}% demand</span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
+                  <div className="h-full rounded-full" style={{ width: `${row.pct}%`, backgroundColor: row.color }} />
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* 4-Step Collaboration Timeline */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-[var(--border)]">
-          {[
-            { step: "1. Post Brief", desc: "Add title, platform, deliverables & timeline" },
-            { step: "2. Match & Pitch", desc: "Verified creators & brands send inquiries" },
-            { step: "3. Agree Terms", desc: "Confirm revisions, rights & #sponsored tag" },
-            { step: "4. Deliver & Grow", desc: "Launch content & build long-term deals" },
-          ].map((item) => (
-            <div key={item.step} className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5 text-center">
-              <p className="text-xs font-extrabold" style={{ color: "var(--accent)" }}>{item.step}</p>
-              <p className="text-[11px] text-[var(--fg-muted)] mt-0.5 leading-snug">{item.desc}</p>
+        {/* Right Bento: SVG Network + 4-Stage Pipeline */}
+        <div
+          className="lg:col-span-7 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5 flex flex-col justify-between"
+          style={{
+            background:
+              "radial-gradient(circle at 85% 15%, var(--accent-soft) 0%, transparent 55%), var(--surface)",
+          }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-extrabold text-[var(--fg)]">3-Way Collaboration Ecosystem</h2>
+              <p className="text-xs text-[var(--fg-muted)]">Clear terms, verified ownership &amp; transparent <strong className="text-[var(--fg)]">#sponsored</strong> tags.</p>
             </div>
-          ))}
+            <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-[10.5px] font-bold text-[#10B981]">
+              Inquiry-Only · Zero Escrow
+            </span>
+          </div>
+
+          <svg
+            viewBox="0 0 460 155"
+            className="w-full rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3"
+            aria-label="Collaboration Connection Diagram"
+          >
+            <path d="M118 76 L180 76" stroke="var(--accent)" strokeWidth="3" strokeDasharray="5 4" fill="none" />
+            <path d="M280 76 L342 76" stroke="#10B981" strokeWidth="3" strokeDasharray="5 4" fill="none" />
+
+            <rect x="16" y="28" width="102" height="96" rx="16" fill="var(--surface)" stroke="var(--accent)" strokeWidth="2" />
+            <circle cx="67" cy="60" r="17" fill="var(--accent)" fillOpacity="0.16" />
+            <text x="67" y="65" textAnchor="middle" fontSize="12" fontWeight="900" fill="var(--accent)">CR</text>
+            <text x="67" y="96" textAnchor="middle" fontSize="11" fontWeight="800" fill="currentColor">Creators</text>
+            <text x="67" y="111" textAnchor="middle" fontSize="9" fill="var(--accent)">Verified Profiles</text>
+
+            <rect x="180" y="18" width="100" height="116" rx="18" fill="var(--accent)" />
+            <circle cx="230" cy="54" r="19" fill="#FFFFFF" fillOpacity="0.22" />
+            <text x="230" y="60" textAnchor="middle" fontSize="16" fontWeight="900" fill="#FFFFFF">d</text>
+            <text x="230" y="94" textAnchor="middle" fontSize="11" fontWeight="800" fill="#FFFFFF">Degepe Hub</text>
+            <text x="230" y="110" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#E0E7FF">#sponsored safe</text>
+
+            <rect x="342" y="28" width="102" height="96" rx="16" fill="var(--surface)" stroke="#10B981" strokeWidth="2" />
+            <circle cx="393" cy="60" r="17" fill="#10B981" fillOpacity="0.16" />
+            <text x="393" y="65" textAnchor="middle" fontSize="12" fontWeight="900" fill="#059669">BA</text>
+            <text x="393" y="96" textAnchor="middle" fontSize="11" fontWeight="800" fill="currentColor">Brands &amp;</text>
+            <text x="393" y="111" textAnchor="middle" fontSize="9" fill="#059669">Agencies</text>
+          </svg>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {[
+              { n: "01", t: "Post Brief" },
+              { n: "02", t: "Match & Pitch" },
+              { n: "03", t: "Agree Terms" },
+              { n: "04", t: "Launch Deal" },
+            ].map((st) => (
+              <div key={st.n} className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-2.5 text-center">
+                <p className="text-[10px] font-black" style={{ color: "var(--accent)" }}>STEP {st.n}</p>
+                <p className="text-xs font-bold text-[var(--fg)] mt-0.5">{st.t}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
