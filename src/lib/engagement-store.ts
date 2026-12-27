@@ -258,9 +258,12 @@ const INITIAL_ENGAGEMENT: EngagementState = {
   ],
 };
 
+let lastInMemoryEngagement: EngagementState | null = null;
+let engagementQuotaFailed = false;
+
 function loadEngagement(): EngagementState {
   if (typeof window === "undefined") return INITIAL_ENGAGEMENT;
-  if (lastInMemoryEngagement) return lastInMemoryEngagement;
+  if (engagementQuotaFailed && lastInMemoryEngagement) return lastInMemoryEngagement;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return INITIAL_ENGAGEMENT;
@@ -270,16 +273,16 @@ function loadEngagement(): EngagementState {
   }
 }
 
-let lastInMemoryEngagement: EngagementState | null = null;
-
 function saveEngagement(next: EngagementState) {
   lastInMemoryEngagement = next;
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    engagementQuotaFailed = false;
     window.dispatchEvent(new CustomEvent("crestrank-engagement-updated"));
     scheduleDbSync(STORAGE_KEY, next);
   } catch {
+    engagementQuotaFailed = true;
     window.dispatchEvent(new CustomEvent("crestrank-engagement-updated"));
     console.warn("localStorage quota reached; engagement state kept in memory.");
   }

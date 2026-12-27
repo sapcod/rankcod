@@ -145,10 +145,28 @@ function AdminPanelContent() {
     });
   }
 
+  async function uploadBannerToServer(dataUrl: string, prefix: string): Promise<string> {
+    try {
+      const res = await fetch("/api/v1/media/banner", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dataUrl, prefix }),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as { ok?: boolean; url?: string };
+        if (json?.ok && json.url) return json.url;
+      }
+    } catch {
+      // fall back to compressed data URL
+    }
+    return dataUrl;
+  }
+
   function handleImageUpload(
     file: File | undefined,
-    onLoaded: (dataUrl: string) => void,
-    maxWidth = 960
+    onLoaded: (url: string) => void,
+    maxWidth = 1200,
+    prefix = "banner"
   ) {
     if (!file) return;
     if (file.size > 8 * 1024 * 1024) {
@@ -158,29 +176,32 @@ function AdminPanelContent() {
     const reader = new FileReader();
     reader.onload = async () => {
       if (typeof reader.result !== "string") return;
-      const compressed = await compressDataUrl(reader.result, maxWidth, 0.78);
-      onLoaded(compressed);
+      const compressed = await compressDataUrl(reader.result, maxWidth, 0.82);
+      const savedUrl = await uploadBannerToServer(compressed, prefix);
+      onLoaded(savedUrl);
     };
     reader.readAsDataURL(file);
   }
 
-  // One-time automatic compression of any oversized banners already saved in browser storage
+  // One-time automatic migration: move any heavy base64 banners in localStorage to /api/v1/media/banner
   useEffect(() => {
     let cancelled = false;
     (async () => {
       for (const b of engagement.battles) {
-        if (b.bannerUrl && b.bannerUrl.startsWith("data:image/") && b.bannerUrl.length > 140_000) {
-          const smaller = await compressDataUrl(b.bannerUrl, 960, 0.75);
-          if (!cancelled && smaller.length < b.bannerUrl.length) {
-            updateBattle(b.id, { bannerUrl: smaller });
+        if (b.bannerUrl && b.bannerUrl.startsWith("data:image/")) {
+          const smaller = await compressDataUrl(b.bannerUrl, 1200, 0.8);
+          const url = await uploadBannerToServer(smaller, `battle-${b.id}`);
+          if (!cancelled && url !== b.bannerUrl) {
+            updateBattle(b.id, { bannerUrl: url });
           }
         }
       }
       for (const ad of state.ads) {
-        if (ad.imageUrl && ad.imageUrl.startsWith("data:image/") && ad.imageUrl.length > 140_000) {
-          const smaller = await compressDataUrl(ad.imageUrl, 960, 0.75);
-          if (!cancelled && smaller.length < ad.imageUrl.length) {
-            updateAdBanner(ad.id, { imageUrl: smaller });
+        if (ad.imageUrl && ad.imageUrl.startsWith("data:image/")) {
+          const smaller = await compressDataUrl(ad.imageUrl, 1200, 0.8);
+          const url = await uploadBannerToServer(smaller, `ad-${ad.id}`);
+          if (!cancelled && url !== ad.imageUrl) {
+            updateAdBanner(ad.id, { imageUrl: url });
           }
         }
       }

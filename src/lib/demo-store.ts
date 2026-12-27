@@ -16,10 +16,11 @@ import {
 const STORAGE_KEY = "crestrank_demo_state_v5";
 
 let lastInMemoryDemoState: DemoAppState | null = null;
+let localStorageQuotaFailed = false;
 
 function loadState(): DemoAppState {
   if (typeof window === "undefined") return INITIAL_DEMO_STATE;
-  if (lastInMemoryDemoState) return lastInMemoryDemoState;
+  if (localStorageQuotaFailed && lastInMemoryDemoState) return lastInMemoryDemoState;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return INITIAL_DEMO_STATE;
@@ -49,9 +50,11 @@ function persistState(state: DemoAppState) {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorageQuotaFailed = false;
     window.dispatchEvent(new CustomEvent("crestrank-state-updated"));
     scheduleDbSync(STORAGE_KEY, state);
   } catch {
+    localStorageQuotaFailed = true;
     window.dispatchEvent(new CustomEvent("crestrank-state-updated"));
     console.warn("localStorage quota reached; state kept in memory.");
   }
