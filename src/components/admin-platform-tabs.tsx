@@ -15,12 +15,25 @@ import {
   CheckCircle2,
   XCircle,
   Bell,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  Link2,
+  ShieldCheck,
+  ChevronDown,
+  ChevronUp,
+  MousePointerClick,
+  Globe2,
 } from "lucide-react";
-import { usePlatformStore } from "@/lib/platform-store";
+import { usePlatformStore, type CreatorBioPageState } from "@/lib/platform-store";
 import { useDemoStore } from "@/lib/demo-store";
+import { useEngagementStore } from "@/lib/engagement-store";
 import { SUBSCRIPTION_PLANS } from "@/services/subscriptions";
 import { INITIAL_CATEGORIES } from "@/data/catalog";
 import { ALLOWLISTED_ICON_NAMES, CategoryIcon } from "@/components/category-icon";
+import { CreatorAvatar, PlatformIcon, SocialLinkAvatar } from "@/components/creator-media";
+import { resolveBioAvatar, resolveBioBanner } from "@/services/media";
+import type { DemoListing } from "@/data/demo-data";
 import { formatUsdCents, cn } from "@/lib/utils";
 
 export function AdminCpcTab() {
@@ -545,6 +558,570 @@ export function AdminPlatformSettingsTab() {
           })}
         </div>
       </div>
+    </div>
+  );
+}
+
+export function AdminBioPagesTab() {
+  const {
+    platform,
+    saveBioPage,
+    deleteBioPage,
+    removeLinkedChannelData,
+  } = usePlatformStore();
+  const { state: demoState, deleteListing, deleteListingsByIds } = useDemoStore();
+  const { removeEngagementForListings } = useEngagementStore();
+
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "PUBLISHED" | "DRAFT">("ALL");
+  const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>({});
+  const [notice, setNotice] = useState<string | null>(null);
+  const [confirmBio, setConfirmBio] = useState<CreatorBioPageState | null>(null);
+  const [cascadeChannels, setCascadeChannels] = useState(true);
+  const [confirmChannel, setConfirmChannel] = useState<DemoListing | null>(null);
+
+  const allPages = Object.values(platform.bioPages).sort(
+    (a, b) => Date.parse(b.updatedAt || "0") - Date.parse(a.updatedAt || "0")
+  );
+  const publishedCount = allPages.filter((p) => p.published).length;
+  const totalLinks = allPages.reduce((sum, p) => sum + p.links.length, 0);
+  const totalClicks = allPages.reduce(
+    (sum, p) => sum + p.links.reduce((ls, l) => ls + l.clicks, 0),
+    0
+  );
+
+  const filteredPages = allPages.filter((p) => {
+    if (statusFilter === "PUBLISHED" && !p.published) return false;
+    if (statusFilter === "DRAFT" && p.published) return false;
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    const linkBlob = p.links.map((l) => `${l.platform} ${l.label} ${l.url}`).join(" ");
+    return `${p.username} ${p.displayName} ${p.ownerEmail} ${p.headline} ${linkBlob}`
+      .toLowerCase()
+      .includes(q);
+  });
+
+  function flash(text: string) {
+    setNotice(text);
+    setTimeout(() => setNotice(null), 3500);
+  }
+
+  function getConnectedListings(page: CreatorBioPageState): DemoListing[] {
+    const ownerLower = page.ownerEmail.toLowerCase();
+    return demoState.listings.filter(
+      (l) =>
+        l.ownerEmail.toLowerCase() === ownerLower ||
+        l.slug.toLowerCase() === page.username.toLowerCase()
+    );
+  }
+
+  function toggleExpand(uname: string) {
+    setExpandedMap((prev) => ({ ...prev, [uname]: !prev[uname] }));
+  }
+
+  function handleTogglePublish(page: CreatorBioPageState) {
+    saveBioPage({
+      ...page,
+      published: !page.published,
+      updatedAt: new Date().toISOString(),
+    });
+    flash(`@${page.username} is now ${!page.published ? "Published (Live)" : "Hidden (Draft)"}.`);
+  }
+
+  function handleToggleLinkVisibility(page: CreatorBioPageState, linkId: string) {
+    const nextLinks = page.links.map((l) =>
+      l.id === linkId ? { ...l, isVisible: !l.isVisible } : l
+    );
+    saveBioPage({
+      ...page,
+      links: nextLinks,
+      updatedAt: new Date().toISOString(),
+    });
+    flash(`Updated link visibility on @${page.username}.`);
+  }
+
+  function handleDeleteBioLink(page: CreatorBioPageState, linkId: string, label: string) {
+    const nextLinks = page.links.filter((l) => l.id !== linkId);
+    saveBioPage({
+      ...page,
+      links: nextLinks,
+      updatedAt: new Date().toISOString(),
+    });
+    flash(`Removed link "${label}" from @${page.username}.`);
+  }
+
+  function handleConfirmDeleteChannel() {
+    if (!confirmChannel) return;
+    const target = confirmChannel;
+    deleteListing(target.id);
+    removeLinkedChannelData({
+      listingId: target.id,
+      slug: target.slug,
+      publicUrl: target.publicUrl,
+    });
+    removeEngagementForListings([target.id]);
+    setConfirmChannel(null);
+    flash(`Deleted channel "${target.displayName}" (${target.platform}) & all linked bio/CPC/vote data.`);
+  }
+
+  function handleConfirmDeleteBio() {
+    if (!confirmBio) return;
+    const page = confirmBio;
+    const ownerListings = getConnectedListings(page);
+    const ids = cascadeChannels ? ownerListings.map((l) => l.id) : [];
+    const slugs = cascadeChannels ? ownerListings.map((l) => l.slug) : [];
+
+    deleteBioPage(page.username, {
+      ownerEmail: page.ownerEmail,
+      channelListingIds: ids,
+      channelSlugs: slugs,
+      onlySingleBio: !cascadeChannels,
+    });
+    if (cascadeChannels && ids.length > 0) {
+      deleteListingsByIds(ids);
+      removeEngagementForListings(ids);
+    }
+    setConfirmBio(null);
+    flash(
+      `Deleted Bio Page @${page.username}${cascadeChannels ? ` and ${ids.length} connected channel(s)` : " (channels preserved)"}.`
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      {notice && (
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-[#10B981]">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          {notice}
+        </div>
+      )}
+
+      {/* KPI Strip */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+          <p className="text-[11px] font-semibold text-[var(--fg-muted)]">Total Bio Pages</p>
+          <p className="mt-1 text-2xl font-extrabold text-[var(--fg)] tabular-nums">{allPages.length}</p>
+        </div>
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+          <p className="text-[11px] font-semibold text-[var(--fg-muted)]">Published Live</p>
+          <p className="mt-1 text-2xl font-extrabold text-[#10B981] tabular-nums">{publishedCount}</p>
+        </div>
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+          <p className="text-[11px] font-semibold text-[var(--fg-muted)] flex items-center gap-1">
+            <Link2 className="h-3 w-3" style={{ color: "var(--accent)" }} /> Total Bio Links
+          </p>
+          <p className="mt-1 text-2xl font-extrabold tabular-nums" style={{ color: "var(--accent)" }}>
+            {totalLinks}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+          <p className="text-[11px] font-semibold text-[var(--fg-muted)] flex items-center gap-1">
+            <MousePointerClick className="h-3 w-3 text-blue-500" /> Total Bio Clicks
+          </p>
+          <p className="mt-1 text-2xl font-extrabold text-blue-600 tabular-nums">
+            {totalClicks.toLocaleString("en-US")}
+          </p>
+        </div>
+      </div>
+
+      {/* Search & Filters */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="relative w-full sm:w-80">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--fg-muted)]" />
+          <input
+            aria-label="Search bio pages"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search @username, owner email, or social URL..."
+            className="w-full rounded-full border border-[var(--border)] bg-[var(--surface)] pl-9 pr-4 py-2 text-xs text-[var(--fg)]"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(["ALL", "PUBLISHED", "DRAFT"] as const).map((st) => {
+            const count =
+              st === "ALL"
+                ? allPages.length
+                : st === "PUBLISHED"
+                  ? publishedCount
+                  : allPages.length - publishedCount;
+            const active = statusFilter === st;
+            return (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={cn(
+                  "rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors cursor-pointer",
+                  active
+                    ? "text-white"
+                    : "border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
+                )}
+                style={active ? { backgroundColor: "var(--accent)" } : undefined}
+              >
+                {st} ({count})
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Bio Pages List */}
+      {filteredPages.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center text-xs text-[var(--fg-muted)]">
+          No bio pages match your search or filter.
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {filteredPages.map((page, idx) => {
+            const isExpanded = expandedMap[page.username] ?? idx === 0;
+            const bannerUrl = resolveBioBanner(page, platform.bioPages);
+            const avatar = resolveBioAvatar(page, platform.creatorMedia, page.linkedProfileSlug);
+            const connectedListings = getConnectedListings(page);
+            const pageClicks = page.links.reduce((s, l) => s + l.clicks, 0);
+
+            return (
+              <div
+                key={page.username}
+                className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]"
+              >
+                {/* Header Summary Bar */}
+                <div className="relative h-20 w-full overflow-hidden bg-[var(--surface-muted)]">
+                  {bannerUrl ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={bannerUrl}
+                      alt={`${page.displayName} banner`}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className={cn("h-full w-full bg-gradient-to-r", page.coverGradient || "from-slate-800 to-slate-600")} />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/20 to-transparent" />
+                  <div className="absolute top-2.5 right-3 flex items-center gap-1.5">
+                    <span className="rounded-full bg-black/55 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
+                      {page.template}
+                    </span>
+                    <span
+                      className={cn(
+                        "rounded-full px-2.5 py-0.5 text-[10px] font-bold backdrop-blur-sm",
+                        page.published
+                          ? "bg-emerald-500/90 text-white"
+                          : "bg-amber-500/90 text-white"
+                      )}
+                    >
+                      {page.published ? "LIVE" : "DRAFT"}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-4 sm:p-5 space-y-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="-mt-10 relative z-10 rounded-2xl ring-4 ring-[var(--surface)] bg-[var(--surface)] shrink-0">
+                        <CreatorAvatar
+                          name={page.displayName}
+                          initials={page.initials}
+                          src={avatar.src}
+                          imageType={avatar.imageType}
+                          accentGradient={page.accentColor}
+                          sizePx={52}
+                          roundedClass="rounded-2xl"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-sm font-extrabold text-[var(--fg)] truncate">
+                            {page.displayName}
+                          </h3>
+                          <span className="font-mono text-[11px] font-bold" style={{ color: "var(--accent)" }}>
+                            @{page.username}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[var(--fg-muted)] truncate">
+                          Owner: <strong className="text-[var(--fg)]">{page.ownerEmail}</strong> · {page.links.length} bio link(s) · {connectedListings.length} connected channel(s) · {pageClicks.toLocaleString()} clicks
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      <a
+                        href={`/bio/${page.username}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 text-[11px] font-bold text-[var(--fg)] hover:border-[var(--accent)]"
+                      >
+                        <ExternalLink className="h-3 w-3" /> Live Bio
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => handleTogglePublish(page)}
+                        className={cn(
+                          "inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-bold cursor-pointer",
+                          page.published
+                            ? "border-amber-500/35 text-amber-600 hover:bg-amber-500/10"
+                            : "border-emerald-500/35 text-[#10B981] hover:bg-emerald-500/10"
+                        )}
+                      >
+                        {page.published ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+                        {page.published ? "Hide" : "Publish"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleExpand(page.username)}
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 text-[11px] font-bold text-[var(--fg)] cursor-pointer hover:border-[var(--accent)]"
+                      >
+                        {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                        {isExpanded ? "Collapse" : `Manage Links (${page.links.length + connectedListings.length})`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCascadeChannels(true);
+                          setConfirmBio(page);
+                        }}
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 text-[11px] font-bold text-rose-600 cursor-pointer hover:bg-rose-500/20"
+                      >
+                        <Trash2 className="h-3 w-3" /> Delete Bio
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Expanded Social Connects Inspector */}
+                  {isExpanded && (
+                    <div className="grid gap-4 border-t border-[var(--border)] pt-4 lg:grid-cols-2">
+                      {/* Left: Bio Page Links */}
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--fg-muted)] flex items-center gap-1.5">
+                            <Link2 className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
+                            Bio Social &amp; Website Links ({page.links.length})
+                          </p>
+                        </div>
+                        {page.links.length === 0 ? (
+                          <p className="rounded-xl border border-dashed border-[var(--border)] p-4 text-center text-[11px] text-[var(--fg-muted)]">
+                            No links added on this Bio Page yet.
+                          </p>
+                        ) : (
+                          <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                            {page.links.map((lnk) => (
+                              <div
+                                key={lnk.id}
+                                className={cn(
+                                  "flex items-center justify-between gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5",
+                                  !lnk.isVisible && "opacity-60"
+                                )}
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <SocialLinkAvatar
+                                    platform={lnk.platform}
+                                    label={lnk.label}
+                                    src={lnk.avatarUrl}
+                                    sizePx={30}
+                                  />
+                                  <div className="min-w-0">
+                                    <p className="truncate text-xs font-bold text-[var(--fg)]">
+                                      {lnk.label}{" "}
+                                      <span className="font-normal text-[var(--fg-muted)]">
+                                        ({lnk.platform})
+                                      </span>
+                                    </p>
+                                    <a
+                                      href={lnk.url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="block truncate text-[10.5px] text-[var(--fg-muted)] hover:underline"
+                                    >
+                                      {lnk.url}
+                                    </a>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <span className="mr-1 text-[10.5px] font-semibold tabular-nums text-[var(--fg-muted)]">
+                                    {lnk.clicks} clicks
+                                  </span>
+                                  <button
+                                    type="button"
+                                    title={lnk.isVisible ? "Hide link" : "Show link"}
+                                    onClick={() => handleToggleLinkVisibility(page, lnk.id)}
+                                    className="rounded-lg border border-[var(--border)] p-1.5 text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
+                                  >
+                                    {lnk.isVisible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    title="Delete this link from Bio"
+                                    onClick={() => handleDeleteBioLink(page, lnk.id, lnk.label)}
+                                    className="rounded-lg border border-rose-500/30 p-1.5 text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Right: Connected Directory Channels / Listings */}
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--fg-muted)] flex items-center gap-1.5">
+                            <Globe2 className="h-3.5 w-3.5 text-blue-500" />
+                            Connected Channels / Listings ({connectedListings.length})
+                          </p>
+                        </div>
+                        {connectedListings.length === 0 ? (
+                          <p className="rounded-xl border border-dashed border-[var(--border)] p-4 text-center text-[11px] text-[var(--fg-muted)]">
+                            No directory listings connected to {page.ownerEmail}.
+                          </p>
+                        ) : (
+                          <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                            {connectedListings.map((lst) => (
+                              <div
+                                key={lst.id}
+                                className="flex items-center justify-between gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5"
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <PlatformIcon platform={lst.platform} sizePx={28} className="rounded-lg shrink-0" />
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1.5">
+                                      <p className="truncate text-xs font-bold text-[var(--fg)]">
+                                        {lst.displayName}
+                                      </p>
+                                      {lst.isVerified && (
+                                        <ShieldCheck className="h-3 w-3 shrink-0 text-[#10B981]" />
+                                      )}
+                                      <span className="rounded bg-[var(--surface-muted)] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--fg-muted)]">
+                                        {lst.status.replace("_", " ")}
+                                      </span>
+                                    </div>
+                                    <a
+                                      href={lst.publicUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="block truncate text-[10.5px] text-[var(--fg-muted)] hover:underline"
+                                    >
+                                      {lst.platform} · {lst.handle}
+                                    </a>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <a
+                                    href={`/creator/${lst.slug}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    title="View public profile"
+                                    className="rounded-lg border border-[var(--border)] p-1.5 text-[var(--fg-muted)] hover:text-[var(--fg)]"
+                                  >
+                                    <ExternalLink className="h-3.5 w-3.5" />
+                                  </a>
+                                  <button
+                                    type="button"
+                                    title="Delete channel & all linked data"
+                                    onClick={() => setConfirmChannel(lst)}
+                                    className="rounded-lg border border-rose-500/30 p-1.5 text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Confirm Delete Bio Page Modal */}
+      {confirmBio && (
+        <div
+          className="fixed inset-0 z-[95] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          onClick={() => setConfirmBio(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl border border-rose-500/40 bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
+          >
+            <h3 className="text-lg font-extrabold text-rose-600">
+              Delete Bio Page @{confirmBio.username}?
+            </h3>
+            <p className="text-xs text-[var(--fg-muted)] leading-relaxed">
+              This permanently removes <strong>{confirmBio.displayName}</strong> (<code>@{confirmBio.username}</code>), its banner, avatar, and all{" "}
+              <strong>{confirmBio.links.length}</strong> bio link(s).
+            </p>
+            <label className="flex items-start gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-xs cursor-pointer">
+              <input
+                type="checkbox"
+                checked={cascadeChannels}
+                onChange={(e) => setCascadeChannels(e.target.checked)}
+                className="mt-0.5 accent-rose-600"
+              />
+              <span>
+                Also delete all <strong>{getConnectedListings(confirmBio).length}</strong> connected social channel(s)/website(s) &amp; CPC campaigns owned by{" "}
+                <strong>{confirmBio.ownerEmail}</strong>
+              </span>
+            </label>
+            <div className="flex gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setConfirmBio(null)}
+                className="h-10 flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-xs font-bold text-[var(--fg)] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteBio}
+                className="h-10 flex-1 rounded-xl bg-rose-600 text-xs font-bold text-white cursor-pointer hover:bg-rose-700"
+              >
+                Yes, Delete Bio
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Delete Connected Channel Modal */}
+      {confirmChannel && (
+        <div
+          className="fixed inset-0 z-[95] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          onClick={() => setConfirmChannel(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl border border-rose-500/40 bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
+          >
+            <h3 className="text-lg font-extrabold text-rose-600">
+              Delete Channel &ldquo;{confirmChannel.displayName}&rdquo;?
+            </h3>
+            <p className="text-xs text-[var(--fg-muted)] leading-relaxed">
+              This removes <strong>{confirmChannel.platform}</strong> (<code>{confirmChannel.handle}</code>) from the directory, deletes matching bio links, uploaded media, CPC campaigns, votes, and follows.
+            </p>
+            <div className="flex gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setConfirmChannel(null)}
+                className="h-10 flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-xs font-bold text-[var(--fg)] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteChannel}
+                className="h-10 flex-1 rounded-xl bg-rose-600 text-xs font-bold text-white cursor-pointer hover:bg-rose-700"
+              >
+                Yes, Delete Channel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

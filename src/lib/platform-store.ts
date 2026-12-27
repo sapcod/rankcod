@@ -524,6 +524,28 @@ export const INITIAL_PLATFORM_STATE: PlatformStoreState = {
   blockedCreatorIds: [],
 };
 
+export function resolveActiveBioPage(
+  bioPages: Record<string, CreatorBioPageState>,
+  ownerEmail?: string | null,
+  preferredUsername?: string | null
+): CreatorBioPageState | undefined {
+  const cleanPref = preferredUsername?.trim().toLowerCase().replace(/^@+/, "");
+  const ownerLower = ownerEmail?.trim().toLowerCase() ?? "";
+
+  if (cleanPref && bioPages[cleanPref]) {
+    const candidate = bioPages[cleanPref];
+    if (!ownerLower || candidate.ownerEmail.toLowerCase() === ownerLower) {
+      return candidate;
+    }
+  }
+  if (ownerLower) {
+    return Object.values(bioPages).find(
+      (p) => p.ownerEmail.toLowerCase() === ownerLower
+    );
+  }
+  return undefined;
+}
+
 function readState(): PlatformStoreState {
   if (typeof window === "undefined") return INITIAL_PLATFORM_STATE;
   try {
@@ -533,10 +555,10 @@ function readState(): PlatformStoreState {
     return {
       ...INITIAL_PLATFORM_STATE,
       ...parsed,
-      bioPages: {
-        ...INITIAL_PLATFORM_STATE.bioPages,
-        ...(parsed.bioPages ?? {}),
-      },
+      bioPages:
+        parsed.bioPages !== undefined
+          ? parsed.bioPages
+          : INITIAL_PLATFORM_STATE.bioPages,
       subscriptions: {
         ...INITIAL_PLATFORM_STATE.subscriptions,
         ...(parsed.subscriptions ?? {}),
@@ -800,7 +822,15 @@ export function usePlatformStore() {
   );
 
   const deleteBioPage = useCallback(
-    (username: string, options?: { ownerEmail?: string; channelListingIds?: string[]; channelSlugs?: string[] }) => {
+    (
+      username: string,
+      options?: {
+        ownerEmail?: string;
+        channelListingIds?: string[];
+        channelSlugs?: string[];
+        onlySingleBio?: boolean;
+      }
+    ) => {
       const idSet = new Set(options?.channelListingIds ?? []);
       const slugSet = new Set([username, ...(options?.channelSlugs ?? [])]);
       const ownerLower = options?.ownerEmail?.toLowerCase();
@@ -808,7 +838,7 @@ export function usePlatformStore() {
       update((prev) => {
         const nextBioPages = { ...prev.bioPages };
         delete nextBioPages[username];
-        if (ownerLower) {
+        if (ownerLower && !options?.onlySingleBio) {
           for (const [uname, page] of Object.entries(nextBioPages)) {
             if (page.ownerEmail.toLowerCase() === ownerLower) {
               delete nextBioPages[uname];
@@ -827,7 +857,7 @@ export function usePlatformStore() {
               (c) =>
                 idSet.has(c.listingId) ||
                 slugSet.has(c.listingSlug) ||
-                (ownerLower && c.ownerEmail.toLowerCase() === ownerLower)
+                (ownerLower && !options?.onlySingleBio && c.ownerEmail.toLowerCase() === ownerLower)
             )
             .map((c) => c.id)
         );

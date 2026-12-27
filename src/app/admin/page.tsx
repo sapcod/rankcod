@@ -29,22 +29,26 @@ import {
   MousePointerClick,
   TrendingUp,
   Image as ImageIcon,
+  Link2,
 } from "lucide-react";
 import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
 import { useDemoStore } from "@/lib/demo-store";
 import { useEngagementStore } from "@/lib/engagement-store";
+import { usePlatformStore } from "@/lib/platform-store";
 import { THEME_PRESETS, getThemePresetById, getTodayRotatedThemeId } from "@/config/themes";
 import { loadGlobalThemeConfig, saveGlobalThemeConfig, type CustomThemeColors } from "@/components/global-theme-applier";
 import { AuthGuard } from "@/components/auth-guard";
-import { AdminCpcTab, AdminPlatformSettingsTab } from "@/components/admin-platform-tabs";
+import { AdminCpcTab, AdminPlatformSettingsTab, AdminBioPagesTab } from "@/components/admin-platform-tabs";
 import { AdminTrustSafetyTab, AdminMediaManagerTab } from "@/components/admin-trust-media-tabs";
 import { VisualInfoGuide, PANEL_GUIDE_CONFIGS } from "@/components/visual-info-guide";
+import type { DemoListing } from "@/data/demo-data";
 import { formatUsdCents, cn } from "@/lib/utils";
 
 type AdminTab =
   | "overview"
   | "ads"
   | "listings"
+  | "bios"
   | "battles"
   | "cpc"
   | "platform"
@@ -72,6 +76,7 @@ function AdminPanelContent() {
     updateAdBanner,
     setListingStatus,
     toggleListingVerified,
+    deleteListing,
     refundTransaction,
     toggleGateway,
     resetDemoData,
@@ -83,13 +88,16 @@ function AdminPanelContent() {
     deleteBattle,
     updateNominationStatus,
     updateChallengeStatus,
+    removeEngagementForListings,
   } = useEngagementStore();
+  const { platform, removeLinkedChannelData } = usePlatformStore();
 
   const [tab, setTab] = useState<AdminTab>(
     [
       "overview",
       "ads",
       "listings",
+      "bios",
       "battles",
       "cpc",
       "platform",
@@ -105,6 +113,8 @@ function AdminPanelContent() {
   );
   const [listingSearch, setListingSearch] = useState("");
   const [listingStatusFilter, setListingStatusFilter] = useState<string>("ALL");
+  const [listingToDelete, setListingToDelete] = useState<DemoListing | null>(null);
+  const [adminNotice, setAdminNotice] = useState<string | null>(null);
   const [txSearch, setTxSearch] = useState("");
   const [editingBattleId, setEditingBattleId] = useState<string | null>(null);
   const [battleSubTab, setBattleSubTab] = useState<"ALL" | "CHALLENGES" | "NOMINATIONS">("ALL");
@@ -347,6 +357,7 @@ function AdminPanelContent() {
           { id: "media" as const, label: "Media Manager", icon: Palette },
           { id: "platform" as const, label: "Plans, Hero & Icons", icon: Settings },
           { id: "listings" as const, label: `Listings (${state.listings.length})`, icon: ClipboardCheck },
+          { id: "bios" as const, label: `Bio Pages (${Object.keys(platform.bioPages).length})`, icon: Link2 },
           { id: "battles" as const, label: `Battles (${engagement.battles.length})`, icon: Swords },
           { id: "transactions" as const, label: `Payments (${state.transactions.length})`, icon: CreditCard },
           { id: "gateways" as const, label: "Gateways", icon: Settings },
@@ -398,6 +409,9 @@ function AdminPanelContent() {
               </button>
               <button type="button" onClick={() => setTab("listings")} className="shrink-0 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[var(--accent)] cursor-pointer">
                 Sponsored Listings
+              </button>
+              <button type="button" onClick={() => setTab("bios")} className="shrink-0 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[var(--accent)] cursor-pointer">
+                Bio Pages ({Object.keys(platform.bioPages).length})
               </button>
               <Link href="/admin/payments" className="shrink-0 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[var(--accent)]">
                 Gateways →
@@ -678,6 +692,12 @@ function AdminPanelContent() {
       {/* ADVANCED LISTINGS MANAGER */}
       {tab === "listings" && (
         <div className="space-y-4">
+          {adminNotice && (
+            <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-[#10B981]">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              {adminNotice}
+            </div>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="relative w-full sm:w-72">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--fg-muted)]" />
@@ -785,6 +805,9 @@ function AdminPanelContent() {
                           </button>
                           <button type="button" onClick={() => setListingStatus(l.id, "REJECTED", "Policy violation")} title="Reject" className="rounded-lg border border-rose-500/30 p-1.5 text-rose-600 cursor-pointer">
                             <XCircle className="h-3.5 w-3.5" />
+                          </button>
+                          <button type="button" onClick={() => setListingToDelete(l)} title="Delete Listing Permanently" className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-1.5 text-rose-600 hover:bg-rose-500/20 cursor-pointer">
+                            <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </td>
@@ -1567,6 +1590,9 @@ function AdminPanelContent() {
         </div>
       )}
 
+      {/* BIO PAGES MANAGER */}
+      {tab === "bios" && <AdminBioPagesTab />}
+
       {/* CPC CAMPAIGNS & FRAUD REVIEW */}
       {tab === "cpc" && <AdminCpcTab />}
 
@@ -1609,6 +1635,53 @@ function AdminPanelContent() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+      {/* Admin Listing Delete Confirmation Modal */}
+      {listingToDelete && (
+        <div
+          className="fixed inset-0 z-[95] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          onClick={() => setListingToDelete(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl border border-rose-500/40 bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
+          >
+            <h3 className="text-lg font-extrabold text-rose-600">
+              Delete Listing &ldquo;{listingToDelete.displayName}&rdquo;?
+            </h3>
+            <p className="text-xs text-[var(--fg-muted)] leading-relaxed">
+              This permanently removes <strong>{listingToDelete.platform}</strong> (<code>{listingToDelete.handle}</code>) owned by <strong>{listingToDelete.ownerEmail}</strong>, along with its matching Bio Page link, uploaded media, CPC campaigns, votes, and follows.
+            </p>
+            <div className="flex gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setListingToDelete(null)}
+                className="h-10 flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-xs font-bold text-[var(--fg)] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = listingToDelete;
+                  deleteListing(target.id);
+                  removeLinkedChannelData({
+                    listingId: target.id,
+                    slug: target.slug,
+                    publicUrl: target.publicUrl,
+                  });
+                  removeEngagementForListings([target.id]);
+                  setListingToDelete(null);
+                  setAdminNotice(`Deleted "${target.displayName}" (${target.platform}) and cascaded all linked data.`);
+                  setTimeout(() => setAdminNotice(null), 3500);
+                }}
+                className="h-10 flex-1 rounded-xl bg-rose-600 text-xs font-bold text-white cursor-pointer hover:bg-rose-700"
+              >
+                Yes, Delete Permanently
+              </button>
+            </div>
           </div>
         </div>
       )}

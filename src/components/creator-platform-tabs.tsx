@@ -40,12 +40,18 @@ import { useEngagementStore } from "@/lib/engagement-store";
 import type { DemoTransaction } from "@/data/demo-data";
 import {
   usePlatformStore,
+  resolveActiveBioPage,
   type BioTemplateId,
   type BioLinkItem,
   type CreatorBioPageState,
 } from "@/lib/platform-store";
 import { useDemoStore } from "@/lib/demo-store";
-import { useLocalAuth, saveAccountProfilePrefs } from "@/lib/client-auth";
+import {
+  useLocalAuth,
+  readAccountProfilePrefs,
+  saveAccountProfilePrefs,
+} from "@/lib/client-auth";
+import { normalizeUsername } from "@/services/username";
 import {
   SUBSCRIPTION_PLANS,
   getEffectiveAccountLimit,
@@ -166,10 +172,26 @@ export function CreatorBioBuilderTab() {
     [demoState.listings, ownerEmail]
   );
 
+  const [preferredUsername, setPreferredUsername] = useState<string | undefined>(() =>
+    readAccountProfilePrefs(ownerEmail).username
+  );
+
+  useEffect(() => {
+    const syncPrefs = () => {
+      setPreferredUsername(readAccountProfilePrefs(ownerEmail).username);
+    };
+    syncPrefs();
+    window.addEventListener("crestrank-auth-updated", syncPrefs);
+    window.addEventListener("storage", syncPrefs);
+    return () => {
+      window.removeEventListener("crestrank-auth-updated", syncPrefs);
+      window.removeEventListener("storage", syncPrefs);
+    };
+  }, [ownerEmail]);
+
   const existingPage =
-    Object.values(platform.bioPages).find(
-      (p) => p.ownerEmail.toLowerCase() === ownerEmail.toLowerCase()
-    ) ?? platform.bioPages["creator-demo"];
+    resolveActiveBioPage(platform.bioPages, ownerEmail, preferredUsername) ??
+    platform.bioPages["creator-demo"];
 
   const [username, setUsername] = useState(existingPage?.username ?? "creator-demo");
   const [displayName, setDisplayName] = useState(existingPage?.displayName ?? user?.displayName ?? "My Creator Bio");
@@ -200,12 +222,19 @@ export function CreatorBioBuilderTab() {
   const [usernameAvailable, setUsernameAvailable] = useState(true);
   const [showDeleteBioModal, setShowDeleteBioModal] = useState(false);
 
+  const myListingSlugs = useMemo(
+    () => new Set(myListings.map((l) => normalizeUsername(l.slug))),
+    [myListings]
+  );
+
   const takenUsernamesLocal = useMemo(
     () => [
       ...Object.keys(platform.bioPages),
-      ...demoState.listings.map((l) => l.slug),
+      ...demoState.listings
+        .filter((l) => !myListingSlugs.has(normalizeUsername(l.slug)))
+        .map((l) => l.slug),
     ],
-    [platform.bioPages, demoState.listings]
+    [platform.bioPages, demoState.listings, myListingSlugs]
   );
 
   // Hydrate editor when stored Bio page loads on refresh/login
@@ -321,7 +350,7 @@ export function CreatorBioBuilderTab() {
   }
 
   function handleSaveUsername() {
-    const clean = draftUsername.trim().toLowerCase().replace(/^@+/, "");
+    const clean = normalizeUsername(draftUsername);
     if (!usernameAvailable || !clean || !activeBio) {
       flash(false, "Please choose an available unique username first.");
       return;
@@ -332,9 +361,11 @@ export function CreatorBioBuilderTab() {
       username: clean,
       updatedAt: new Date().toISOString(),
     };
+    setPreferredUsername(clean);
+    setUsername(clean);
+    setDraftUsername(clean);
     renameBioPage(oldName, clean, nextPage);
     saveAccountProfilePrefs(ownerEmail, { username: clean });
-    setUsername(clean);
     flash(true, `Username updated to @${clean}! Your live bio URL is now /bio/${clean}.`);
   }
 
@@ -352,6 +383,7 @@ export function CreatorBioBuilderTab() {
       removeEngagementForListings(myIds);
     }
     saveAccountProfilePrefs(ownerEmail, { username: undefined });
+    setPreferredUsername(undefined);
     setShowDeleteBioModal(false);
     flash(true, `Deleted Bio Page @${activeBio.username} and ${myIds.length} connected social channel(s).`);
   }

@@ -16,7 +16,8 @@ import { AuthGuard } from "@/components/auth-guard";
 import { ImageUploadWidget } from "@/components/image-upload-widget";
 import { UsernamePicker } from "@/components/username-picker";
 import { useLocalAuth, readAccountProfilePrefs, saveAccountProfilePrefs } from "@/lib/client-auth";
-import { usePlatformStore } from "@/lib/platform-store";
+import { usePlatformStore, resolveActiveBioPage } from "@/lib/platform-store";
+import { normalizeUsername } from "@/services/username";
 import { useDemoStore } from "@/lib/demo-store";
 import { useEngagementStore } from "@/lib/engagement-store";
 import { ROLE_META } from "@/services/ecosystem";
@@ -42,14 +43,13 @@ function ProfileContent() {
         ? "creator-demo"
         : "user-profile";
 
-  const myBioPage = Object.values(platform.bioPages).find(
-    (p) => ownerEmail && p.ownerEmail.toLowerCase() === ownerEmail.toLowerCase()
-  );
+  const prefs = readAccountProfilePrefs(ownerEmail);
+  const myBioPage = resolveActiveBioPage(platform.bioPages, ownerEmail, prefs.username);
   const myListings = demoState.listings.filter(
     (l) => ownerEmail && l.ownerEmail.toLowerCase() === ownerEmail.toLowerCase()
   );
+  const myListingSlugSet = new Set(myListings.map((l) => normalizeUsername(l.slug)));
 
-  const prefs = readAccountProfilePrefs(ownerEmail);
   const [displayName, setDisplayName] = useState(prefs.displayName ?? user?.displayName ?? "");
   const [username, setUsername] = useState(prefs.username ?? myBioPage?.username ?? "");
   const [usernameOk, setUsernameOk] = useState(true);
@@ -71,7 +71,7 @@ function ProfileContent() {
   function handleSaveBasicInfo(e: React.FormEvent) {
     e.preventDefault();
     setInfoError(null);
-    const cleanUser = username.trim().toLowerCase().replace(/^@+/, "");
+    const cleanUser = normalizeUsername(username);
     if (cleanUser && !usernameOk) {
       setInfoError("Please choose an available unique username before saving.");
       return;
@@ -84,6 +84,7 @@ function ProfileContent() {
           displayName: displayName.trim() || myBioPage.displayName,
         });
       }
+      if (cleanUser) setUsername(cleanUser);
       saveAccountProfilePrefs(ownerEmail, {
         displayName: displayName.trim() || user?.displayName,
         username: cleanUser || undefined,
@@ -182,7 +183,9 @@ function ProfileContent() {
             currentUsername={myBioPage?.username}
             takenLocal={[
               ...Object.keys(platform.bioPages),
-              ...demoState.listings.map((l) => l.slug),
+              ...demoState.listings
+                .filter((l) => !myListingSlugSet.has(normalizeUsername(l.slug)))
+                .map((l) => l.slug),
             ]}
             onChange={setUsername}
             onAvailabilityChange={(avail) => setUsernameOk(avail)}

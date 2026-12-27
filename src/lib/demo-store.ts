@@ -525,21 +525,52 @@ export function useDemoStore() {
 
   const deleteListing = useCallback(
     (id: string) => {
-      update((prev) => ({
-        ...prev,
-        listings: prev.listings.filter((l) => l.id !== id),
-      }));
+      update((prev) => {
+        const target = prev.listings.find((l) => l.id === id);
+        return {
+          ...prev,
+          listings: prev.listings.filter((l) => l.id !== id),
+          auditLogs: [
+            {
+              id: `aud-${Date.now()}`,
+              actor: "admin@degepe.com",
+              action: "LISTING_DELETED",
+              target: target?.displayName ?? id,
+              details: `Deleted listing ${target ? `${target.platform} (${target.handle})` : id} and cascaded linked data.`,
+              createdAt: new Date().toISOString(),
+            },
+            ...prev.auditLogs,
+          ],
+        };
+      });
     },
     [update]
   );
 
   const deleteListingsByIds = useCallback(
     (ids: string[]) => {
+      if (ids.length === 0) return;
       const idSet = new Set(ids);
-      update((prev) => ({
-        ...prev,
-        listings: prev.listings.filter((l) => !idSet.has(l.id)),
-      }));
+      update((prev) => {
+        const removedNames = prev.listings
+          .filter((l) => idSet.has(l.id))
+          .map((l) => l.displayName);
+        return {
+          ...prev,
+          listings: prev.listings.filter((l) => !idSet.has(l.id)),
+          auditLogs: [
+            {
+              id: `aud-${Date.now()}`,
+              actor: "admin@degepe.com",
+              action: "LISTINGS_BULK_DELETED",
+              target: `${removedNames.length} listing(s)`,
+              details: `Removed: ${removedNames.slice(0, 5).join(", ")}${removedNames.length > 5 ? ` (+${removedNames.length - 5} more)` : ""}.`,
+              createdAt: new Date().toISOString(),
+            },
+            ...prev.auditLogs,
+          ],
+        };
+      });
     },
     [update]
   );

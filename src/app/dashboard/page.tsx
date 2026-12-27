@@ -40,7 +40,8 @@ import { CreatorCollabsTab, CreatorMarketplaceTab } from "@/components/creator-e
 import { useEcosystemStore } from "@/lib/ecosystem-store";
 import { useDemoStore } from "@/lib/demo-store";
 import { useEngagementStore } from "@/lib/engagement-store";
-import { usePlatformStore } from "@/lib/platform-store";
+import { usePlatformStore, resolveActiveBioPage } from "@/lib/platform-store";
+import { normalizeUsername } from "@/services/username";
 import {
   detectOwnershipTarget,
   findDuplicateListingByUrl,
@@ -189,13 +190,23 @@ function DashboardContent() {
         : "user-profile";
   const myMedia = platform.creatorMedia[profileSlug];
 
+  const [prefsRev, setPrefsRev] = useState(0);
+
+  useEffect(() => {
+    const bump = () => setPrefsRev((n) => n + 1);
+    window.addEventListener("crestrank-auth-updated", bump);
+    window.addEventListener("storage", bump);
+    return () => {
+      window.removeEventListener("crestrank-auth-updated", bump);
+      window.removeEventListener("storage", bump);
+    };
+  }, []);
+
   // Hydrate persisted profile settings on refresh & re-login
   useEffect(() => {
     if (!ownerEmail) return;
     const prefs = readAccountProfilePrefs(ownerEmail);
-    const bioMatch = Object.values(platform.bioPages).find(
-      (p) => p.ownerEmail.toLowerCase() === ownerEmail.toLowerCase()
-    );
+    const bioMatch = resolveActiveBioPage(platform.bioPages, ownerEmail, prefs.username);
     setProfileDisplayName(prefs.displayName ?? user?.displayName ?? "");
     setProfileUsername(prefs.username ?? bioMatch?.username ?? "");
     setProfileHeadline(prefs.headline ?? "Creator & Digital Brand");
@@ -206,7 +217,7 @@ function DashboardContent() {
     setTwoFactorEnabled(Boolean(prefs.twoFactorEnabled));
     setPasswordUpdatedAt(prefs.passwordUpdatedAt ?? null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ownerEmail, user?.displayName]);
+  }, [ownerEmail, user?.displayName, prefsRev]);
 
   const myListings = useMemo(
     () =>
@@ -322,8 +333,19 @@ function DashboardContent() {
     [platform.cpcCampaigns, ownerEmail, user?.role]
   );
 
-  const myBioPage = Object.values(platform.bioPages).find(
-    (p) => p.ownerEmail.toLowerCase() === ownerEmail.toLowerCase()
+  const preferredBioUsername = useMemo(() => {
+    void prefsRev;
+    return readAccountProfilePrefs(ownerEmail).username;
+  }, [ownerEmail, prefsRev]);
+
+  const myBioPage = resolveActiveBioPage(
+    platform.bioPages,
+    ownerEmail,
+    preferredBioUsername
+  );
+  const myListingSlugSet = useMemo(
+    () => new Set(myListings.map((l) => normalizeUsername(l.slug))),
+    [myListings]
   );
   const totalBioClicks = (myBioPage?.links ?? []).reduce((s, l) => s + l.clicks, 0);
 
@@ -1204,7 +1226,7 @@ function DashboardContent() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  const cleanUser = profileUsername.trim().toLowerCase().replace(/^@+/, "");
+                  const cleanUser = normalizeUsername(profileUsername);
                   if (cleanUser && !profileUsernameOk) {
                     flashProfile(false, "Please select an available unique username before saving.");
                     return;
@@ -1216,6 +1238,7 @@ function DashboardContent() {
                       displayName: profileDisplayName.trim() || myBioPage.displayName,
                     });
                   }
+                  if (cleanUser) setProfileUsername(cleanUser);
                   saveAccountProfilePrefs(ownerEmail, {
                     displayName: profileDisplayName.trim() || user?.displayName || "Creator",
                     username: cleanUser || undefined,
@@ -1243,7 +1266,9 @@ function DashboardContent() {
                   currentUsername={myBioPage?.username}
                   takenLocal={[
                     ...Object.keys(platform.bioPages),
-                    ...state.listings.map((l) => l.slug),
+                    ...state.listings
+                      .filter((l) => !myListingSlugSet.has(normalizeUsername(l.slug)))
+                      .map((l) => l.slug),
                   ]}
                   onChange={setProfileUsername}
                   onAvailabilityChange={(avail) => setProfileUsernameOk(avail)}
