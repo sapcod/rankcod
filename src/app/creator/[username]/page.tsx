@@ -43,7 +43,7 @@ export default function CreatorProfilePage({
   params: Promise<{ username: string }>;
 }) {
   const { username } = use(params);
-  const { state } = useDemoStore();
+  const { state, hydrated } = useDemoStore();
   const { engagement, hasVotedCategoryToday, castDailyVote, toggleFollow } = useEngagementStore();
   const { platform } = usePlatformStore();
   const { ecosystem } = useEcosystemStore();
@@ -53,10 +53,66 @@ export default function CreatorProfilePage({
   const [bannerFailed, setBannerFailed] = useState(false);
   const [autoAvatars, setAutoAvatars] = useState<Record<string, string>>({});
 
-  const creator = state.listings.find(
-    (l) => l.slug === username || l.id === username
+  const normalizedParam = username.trim().toLowerCase();
+  const bioPage =
+    platform.bioPages[username] ??
+    platform.bioPages[normalizedParam] ??
+    Object.values(platform.bioPages).find(
+      (b) => b.username.trim().toLowerCase() === normalizedParam
+    );
+
+  const directCreator = state.listings.find(
+    (l) =>
+      l.slug.toLowerCase() === normalizedParam ||
+      l.id === username ||
+      l.handle.replace(/^@/, "").toLowerCase() === normalizedParam
   );
-  const bioPage = platform.bioPages[username];
+
+  // If URL is a Bio Page username (e.g. /creator/sanjeev), resolve to the owner's primary listing
+  const ownerListings = useMemo(() => {
+    if (!bioPage?.ownerEmail) return [];
+    return state.listings
+      .filter((l) => l.ownerEmail.toLowerCase() === bioPage.ownerEmail.toLowerCase())
+      .sort((a, b) => {
+        const aLive = a.status === "ACTIVE" || a.status === "APPROVED" ? 1 : 0;
+        const bLive = b.status === "ACTIVE" || b.status === "APPROVED" ? 1 : 0;
+        if (bLive !== aLive) return bLive - aLive;
+        return (b.bids.ALL_TIME ?? 0) - (a.bids.ALL_TIME ?? 0);
+      });
+  }, [state.listings, bioPage?.ownerEmail]);
+
+  const creator = useMemo(() => {
+    if (directCreator) return directCreator;
+    if (ownerListings.length > 0) return ownerListings[0];
+    // Fallback profile view when a creator has a Bio Page but no connected listings yet
+    if (bioPage) {
+      return {
+        id: `bio-${bioPage.username}`,
+        slug: bioPage.username,
+        ownerEmail: bioPage.ownerEmail,
+        displayName: bioPage.displayName || bioPage.username,
+        title: bioPage.headline || `@${bioPage.username}`,
+        description: bioPage.bio || `Official Degepe creator profile for @${bioPage.username}.`,
+        platform: "Website",
+        platformSlug: "website",
+        handle: `@${bioPage.username}`,
+        category: "Creator",
+        categorySlug: "creator",
+        countryCode: "US",
+        publicUrl: `https://degepe.com/bio/${bioPage.username}`,
+        accentColor: "from-blue-600 to-indigo-600",
+        initials: (bioPage.displayName || bioPage.username).slice(0, 2).toUpperCase(),
+        isVerified: true,
+        status: "ACTIVE" as const,
+        outboundClicks: 0,
+        bids: { ALL_TIME: 0, MONTHLY: 0, WEEKLY: 0, DAILY: 0 },
+        firstPaidAt: bioPage.updatedAt ?? new Date().toISOString(),
+        createdAt: bioPage.updatedAt ?? new Date().toISOString(),
+      };
+    }
+    return undefined;
+  }, [directCreator, ownerListings, bioPage]);
+
   const resolvedBannerUrl = resolveBioBanner(bioPage, platform.bioPages);
 
   useEffect(() => {
@@ -106,6 +162,14 @@ export default function CreatorProfilePage({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [creator?.slug, similarCreators.length]);
+
+  if (!hydrated && !creator) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-20 text-center text-sm text-[var(--fg-muted)]">
+        Loading creator profile…
+      </div>
+    );
+  }
 
   if (!creator) {
     return (
