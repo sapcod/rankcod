@@ -112,10 +112,14 @@ export function NativeCreatorToolkit({
   initialTab = "digital-products",
   ownerEmail,
   compact = false,
+  hideNav = false,
+  onNavigateTab,
 }: {
   initialTab?: CreatorToolTab;
   ownerEmail: string;
   compact?: boolean;
+  hideNav?: boolean;
+  onNavigateTab?: (tab: CreatorToolTab) => void;
 }) {
   const {
     studio,
@@ -135,6 +139,14 @@ export function NativeCreatorToolkit({
   } = useCreatorStudioStore();
 
   const [activeTab, setActiveTab] = useState<CreatorToolTab>(initialTab);
+  const currentTab: CreatorToolTab = hideNav ? initialTab : activeTab;
+  const goTab = (next: CreatorToolTab) => {
+    if (onNavigateTab) {
+      onNavigateTab(next);
+      return;
+    }
+    setActiveTab(next);
+  };
   const [modalOffer, setModalOffer] = useState<{ open: boolean; editing: StudioOffer | null; defaultType: AllowedSellType }>({
     open: false,
     editing: null,
@@ -232,13 +244,13 @@ export function NativeCreatorToolkit({
         </div>
       )}
 
-      {activeTab === "digital-products" && (
+      {currentTab === "digital-products" && (
         <DigitalProductsHub
           store={store}
           offers={storeOffers}
           hasDefaultPayLink={Boolean(studio.automationConfig?.defaultPaymentLinkUrl || studio.automationConfig?.defaultUpiId)}
-          onOpenPayments={() => setActiveTab("payments")}
-          onOpenStore={() => setActiveTab("store")}
+          onOpenPayments={() => goTab("payments")}
+          onOpenStore={() => goTab("store")}
           onCreate={() => setModalOffer({ open: true, editing: null, defaultType: "DIGITAL_DOWNLOAD" })}
           onEdit={(o) => setModalOffer({ open: true, editing: o, defaultType: o.type === "COURSE" ? "COURSE" : "DIGITAL_DOWNLOAD" })}
           onToggleStatus={(o) => {
@@ -258,7 +270,7 @@ export function NativeCreatorToolkit({
         />
       )}
 
-      {activeTab === "courses" && (
+      {currentTab === "courses" && (
         <CoursesPanel
           offers={courses}
           storeHandle={store.handle}
@@ -273,7 +285,7 @@ export function NativeCreatorToolkit({
         />
       )}
 
-      {activeTab === "store" && (
+      {currentTab === "store" && (
         <MergedStorePanel
           store={store}
           offers={storeOffers}
@@ -307,7 +319,7 @@ export function NativeCreatorToolkit({
         />
       )}
 
-      {activeTab === "payments" && (
+      {currentTab === "payments" && (
         <PaymentsPanel
           store={store}
           studio={studio}
@@ -322,7 +334,7 @@ export function NativeCreatorToolkit({
         />
       )}
 
-      {activeTab === "refer" && (
+      {currentTab === "refer" && (
         <CreatorReferAndEarnPanel
           store={store}
           studio={studio}
@@ -383,19 +395,23 @@ export function NativeCreatorToolkit({
     </>
   );
 
-  // Embedded compact mode inside /dashboard?tab=studio
+  // Embedded compact mode inside /dashboard (Creator Panel)
+  if (compact && hideNav) {
+    return <div className="space-y-4">{panelContent}</div>;
+  }
+
   if (compact) {
     return (
       <div className="space-y-4">
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
           {sidebarGroups.flatMap((g) => g.items).map((item) => {
             const Icon = item.icon;
-            const active = activeTab === item.id;
+            const active = currentTab === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setActiveTab(item.id as CreatorToolTab)}
+                onClick={() => goTab(item.id as CreatorToolTab)}
                 className={cn(
                   "flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold cursor-pointer",
                   active

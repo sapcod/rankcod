@@ -180,8 +180,8 @@ export function AdminNativeStudioTab({
               <h3 className="text-sm font-bold text-[var(--fg)] flex items-center gap-2"><Shield className="h-4 w-4" style={{ color: "var(--accent)" }} /> Unified Studio &amp; Referral Control</h3>
               <p className="text-xs text-[var(--fg-muted)] mt-0.5">Manage Digital Products, Courses, Merged Bio Stores, Payment Links, Automation Queue &amp; Refer &amp; Earn analytics.</p>
             </div>
-            <Link href="/studio" className="inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white" style={{ backgroundColor: "var(--accent)" }}>
-              Open Creator Studio <ExternalLink className="h-3.5 w-3.5" />
+            <Link href="/dashboard?tab=digital-products" className="inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white" style={{ backgroundColor: "var(--accent)" }}>
+              Open Creator Panel <ExternalLink className="h-3.5 w-3.5" />
             </Link>
           </div>
           <AdminReferralsPanel actorEmail={actorEmail} />

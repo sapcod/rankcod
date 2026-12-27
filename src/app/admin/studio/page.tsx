@@ -75,8 +75,8 @@ function AdminStudioPageInner() {
           <Link href="/admin" className="inline-flex h-9 items-center rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-semibold hover:border-[var(--accent)]">
             ← Main Admin Panel
           </Link>
-          <Link href="/studio" className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-bold text-white" style={{ backgroundColor: "var(--accent)" }}>
-            Creator Studio <ExternalLink className="h-3.5 w-3.5" />
+          <Link href="/dashboard?tab=digital-products" className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-bold text-white" style={{ backgroundColor: "var(--accent)" }}>
+            Creator Panel <ExternalLink className="h-3.5 w-3.5" />
           </Link>
         </>
       }

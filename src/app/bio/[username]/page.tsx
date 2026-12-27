@@ -290,10 +290,10 @@ export default function BioPage({
             </Link>
           )}
           <Link
-            href="/studio"
+            href="/dashboard?tab=bio"
             className="inline-flex h-10 items-center rounded-xl bg-[#EB5000] px-4 text-xs font-semibold text-white hover:bg-[#CF4500]"
           >
-            Create My Page
+            Open Creator Panel
           </Link>
         </div>
       </div>

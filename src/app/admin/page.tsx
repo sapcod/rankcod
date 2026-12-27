@@ -581,10 +581,10 @@ function AdminPanelContent() {
       headerActions={
         <>
           <Link
-            href="/studio"
+            href="/dashboard?tab=digital-products"
             className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold hover:border-[var(--accent)]"
           >
-            Creator Studio
+            Creator Panel
           </Link>
           <Link
             href="/"

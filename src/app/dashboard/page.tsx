@@ -33,13 +33,19 @@ import {
   TrendingUp,
   Globe2,
   Database,
+  GraduationCap,
   Handshake,
   ShoppingBag,
   Gift,
+  Wallet,
 } from "lucide-react";
 import { CreatorCollabsTab, CreatorMarketplaceTab } from "@/components/creator-ecosystem-tabs";
 import { NativeCreatorToolkit } from "@/components/creator-studio/native-creator-tools";
 import { CreatorAffiliateTab } from "@/components/creator-studio/creator-affiliate-tab";
+import {
+  resolveStoreForOwner,
+  useCreatorStudioStore,
+} from "@/services/creator-studio/store";
 import { useEcosystemStore } from "@/lib/ecosystem-store";
 import { useDemoStore } from "@/lib/demo-store";
 import { useEngagementStore } from "@/lib/engagement-store";
@@ -85,10 +91,12 @@ const ALL_PLATFORMS = PLATFORM_GROUPS.flatMap((g) => g.items);
 
 type DashTab =
   | "overview"
-  | "accounts"
-  | "studio"
-  | "affiliate"
+  | "digital-products"
+  | "courses"
   | "bio"
+  | "studio-payments"
+  | "affiliate"
+  | "accounts"
   | "collabs"
   | "marketplace"
   | "subscription"
@@ -97,6 +105,33 @@ type DashTab =
   | "following"
   | "transactions"
   | "profile";
+
+const VALID_DASH_TABS: DashTab[] = [
+  "overview",
+  "digital-products",
+  "courses",
+  "bio",
+  "studio-payments",
+  "affiliate",
+  "accounts",
+  "collabs",
+  "marketplace",
+  "subscription",
+  "cpc",
+  "plans",
+  "following",
+  "transactions",
+  "profile",
+];
+
+function resolveInitialDashTab(raw: string | null): DashTab {
+  if (!raw) return "overview";
+  if (raw === "studio") return "digital-products";
+  if (raw === "store") return "bio";
+  if (raw === "payments") return "studio-payments";
+  if (raw === "refer") return "affiliate";
+  return VALID_DASH_TABS.includes(raw as DashTab) ? (raw as DashTab) : "overview";
+}
 
 export default function DashboardPage() {
   return (
@@ -116,10 +151,11 @@ export default function DashboardPage() {
 
 function DashboardContent() {
   const searchParams = useSearchParams();
-  const initialTab = (searchParams.get("tab") ?? "overview") as DashTab;
+  const initialTab = resolveInitialDashTab(searchParams.get("tab"));
   const { state, addListing, updateListing, deleteListing, deleteListingsByIds, setListingStatus } = useDemoStore();
   const { engagement, toggleFollow, removeEngagementForListings } = useEngagementStore();
   const { ecosystem } = useEcosystemStore();
+  const { studio } = useCreatorStudioStore();
   const {
     platform,
     setCreatorMedia,
@@ -130,12 +166,10 @@ function DashboardContent() {
   } = usePlatformStore();
   const { user } = useLocalAuth();
 
-  const [tab, setTab] = useState<DashTab>(
-    ["overview", "accounts", "studio", "affiliate", "bio", "collabs", "marketplace", "subscription", "cpc", "plans", "following", "transactions", "profile"].includes(initialTab)
-      ? initialTab
-      : "overview"
+  const [tab, setTab] = useState<DashTab>(initialTab);
+  const [bioSubTab, setBioSubTab] = useState<"bio" | "store">(
+    searchParams.get("tab") === "store" ? "store" : "bio"
   );
-  const [bioSubTab, setBioSubTab] = useState<"bio" | "store">("bio");
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingListing, setEditingListing] = useState<DemoListing | null>(null);
   const [editForm, setEditForm] = useState({ displayName: "", title: "", description: "", publicUrl: "" });
@@ -509,22 +543,48 @@ function DashboardContent() {
     URL.revokeObjectURL(url);
   }
 
+  const myStudioStore = useMemo(
+    () => (ownerEmail ? resolveStoreForOwner(studio, ownerEmail) : undefined),
+    [studio, ownerEmail]
+  );
+  const myDigitalProductsCount = useMemo(
+    () =>
+      myStudioStore
+        ? studio.offers.filter(
+            (o) => o.storeId === myStudioStore.id && o.type === "DIGITAL_DOWNLOAD"
+          ).length
+        : 0,
+    [studio.offers, myStudioStore]
+  );
+  const myCoursesCount = useMemo(
+    () =>
+      myStudioStore
+        ? studio.offers.filter(
+            (o) => o.storeId === myStudioStore.id && o.type === "COURSE"
+          ).length
+        : 0,
+    [studio.offers, myStudioStore]
+  );
+
   const myCollabCount = (ecosystem.collabMemberships ?? []).filter(
     (m) => m.memberEmail.toLowerCase() === ownerEmail.toLowerCase()
   ).length;
+  // All Creator Panel + Studio menus merged here with zero duplicates
   const navItems: Array<{ id: DashTab; label: string; icon: typeof LayoutDashboard; badge?: string }> = [
     { id: "overview", label: "Dashboard", icon: LayoutDashboard },
-    { id: "studio", label: "Creator Tools (Store)", icon: ShoppingBag, badge: "NEW" },
-    { id: "affiliate", label: "Affiliate Program", icon: Gift, badge: "EARN" },
+    { id: "digital-products", label: "Digital Products", icon: ShoppingBag, badge: myDigitalProductsCount > 0 ? String(myDigitalProductsCount) : undefined },
+    { id: "courses", label: "Courses", icon: GraduationCap, badge: myCoursesCount > 0 ? String(myCoursesCount) : undefined },
+    { id: "bio", label: "Store & Bio Page", icon: Link2, badge: myBioPage?.published || myStudioStore?.status === "LIVE" ? "Live" : undefined },
+    { id: "studio-payments", label: "Store Payments & Links", icon: Wallet },
+    { id: "affiliate", label: "Affiliate & Refer", icon: Gift, badge: "EARN" },
     { id: "accounts", label: "Social Channels", icon: Users, badge: String(myListings.length) },
-    { id: "bio", label: "Bio Page", icon: Link2 },
     { id: "collabs", label: "Collabs", icon: Handshake, badge: String(myCollabCount > 0 ? myCollabCount : ecosystem.collaborations.length) },
     { id: "marketplace", label: "Marketplace", icon: ShoppingBag, badge: String(ecosystem.services.length) },
     { id: "subscription", label: "Bio Plan", icon: CreditCard, badge: plan.name.replace("Creator ", "") },
     { id: "cpc", label: "CPC Campaigns", icon: Megaphone, badge: myCampaigns.length > 0 ? String(myCampaigns.length) : undefined },
     { id: "plans", label: "Plans & Promotions", icon: Sparkles },
     { id: "following", label: "Following & Votes", icon: Heart, badge: String(followedListings.length) },
-    { id: "transactions", label: "Payments", icon: Receipt, badge: String(myTransactions.length) },
+    { id: "transactions", label: "Invoices & Billing", icon: Receipt, badge: String(myTransactions.length) },
     { id: "profile", label: "Profile Settings", icon: Settings },
   ];
 
@@ -620,13 +680,6 @@ function DashboardContent() {
             >
               <Plus className="h-4 w-4" /> Connect Channel / Site
             </button>
-
-            <Link
-              href="/studio"
-              className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-[#EB5000]/35 bg-[#FFF1E8] dark:bg-[#EB5000]/15 px-3 text-xs font-bold text-[#EB5000] hover:bg-[#EB5000] hover:text-white transition-colors"
-            >
-              <Sparkles className="h-3.5 w-3.5" /> {myBioPage?.published ? "Creator Studio" : "Create my page"}
-            </Link>
           </div>
 
           {/* Dedicated Section Navigation */}
@@ -1410,12 +1463,57 @@ function DashboardContent() {
             </div>
           )}
 
-          {/* BIO PAGE */}
-          {tab === "studio" && (
+          {/* DIGITAL PRODUCTS (merged from Creator Studio) */}
+          {tab === "digital-products" && (
             <NativeCreatorToolkit
               initialTab="digital-products"
               ownerEmail={ownerEmail}
               compact
+              hideNav
+              onNavigateTab={(next) => {
+                if (next === "payments") setTab("studio-payments");
+                else if (next === "store") {
+                  setBioSubTab("store");
+                  setTab("bio");
+                } else if (next === "refer") setTab("affiliate");
+                else setTab(next);
+              }}
+            />
+          )}
+
+          {/* COURSES (merged from Creator Studio) */}
+          {tab === "courses" && (
+            <NativeCreatorToolkit
+              initialTab="courses"
+              ownerEmail={ownerEmail}
+              compact
+              hideNav
+              onNavigateTab={(next) => {
+                if (next === "payments") setTab("studio-payments");
+                else if (next === "store") {
+                  setBioSubTab("store");
+                  setTab("bio");
+                } else if (next === "refer") setTab("affiliate");
+                else setTab(next);
+              }}
+            />
+          )}
+
+          {/* STORE PAYMENTS & DIRECT PAYMENT LINKS (merged from Creator Studio) */}
+          {tab === "studio-payments" && (
+            <NativeCreatorToolkit
+              initialTab="payments"
+              ownerEmail={ownerEmail}
+              compact
+              hideNav
+              onNavigateTab={(next) => {
+                if (next === "payments") setTab("studio-payments");
+                else if (next === "store") {
+                  setBioSubTab("store");
+                  setTab("bio");
+                } else if (next === "refer") setTab("affiliate");
+                else setTab(next);
+              }}
             />
           )}
 
@@ -1458,12 +1556,12 @@ function DashboardContent() {
                     style={bioSubTab === "store" ? { backgroundColor: "var(--accent)" } : undefined}
                   >
                     <ShoppingBag className="h-4 w-4" />
-                    <span>Store (Products &amp; Courses)</span>
+                    <span>Store Builder &amp; Products</span>
                   </button>
                 </div>
-                {myBioPage?.username && (
+                {(myBioPage?.username || myStudioStore?.handle) && (
                   <Link
-                    href={`/bio/${myBioPage.username}`}
+                    href={`/bio/${myStudioStore?.handle ?? myBioPage?.username}`}
                     target="_blank"
                     className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-bold text-[var(--fg)] hover:border-[var(--accent)]"
                   >
@@ -1476,9 +1574,16 @@ function DashboardContent() {
                 <CreatorBioBuilderTab />
               ) : (
                 <NativeCreatorToolkit
-                  initialTab="digital-products"
+                  initialTab="store"
                   ownerEmail={ownerEmail}
                   compact
+                  hideNav
+                  onNavigateTab={(next) => {
+                    if (next === "payments") setTab("studio-payments");
+                    else if (next === "refer") setTab("affiliate");
+                    else if (next === "store") setBioSubTab("store");
+                    else setTab(next);
+                  }}
                 />
               )}
             </div>

@@ -257,7 +257,7 @@ export function StudioPublicBioView({
           <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent pointer-events-none" />
           {isOwner && (
             <Link
-              href={store.isDevFixture || allowedOffers.length > 0 ? "/studio" : "/dashboard?tab=bio"}
+              href="/dashboard?tab=bio"
               className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/55 backdrop-blur-md px-3 py-1 text-[11px] font-bold text-white border border-white/20 hover:bg-black/75 transition-colors"
             >
               Edit page
