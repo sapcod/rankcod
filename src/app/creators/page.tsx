@@ -237,6 +237,20 @@ function CreatorsDiscoveryInner() {
             Discover Creators
           </a>
         </div>
+        <div className="mx-auto grid max-w-2xl grid-cols-3 gap-2.5 pt-2">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/90 backdrop-blur px-3 py-2.5">
+            <p className="text-base font-extrabold tabular-nums" style={{ color: "var(--accent)" }}>100%</p>
+            <p className="text-[10.5px] font-bold text-[var(--fg-muted)]">Fair Shuffle</p>
+          </div>
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/90 backdrop-blur px-3 py-2.5">
+            <p className="text-base font-extrabold tabular-nums text-[#10B981]">Free</p>
+            <p className="text-[10.5px] font-bold text-[var(--fg-muted)]">Daily Voting</p>
+          </div>
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/90 backdrop-blur px-3 py-2.5">
+            <p className="text-base font-extrabold tabular-nums text-violet-600 dark:text-violet-300">0%</p>
+            <p className="text-[10.5px] font-bold text-[var(--fg-muted)]">Pay-to-Rank Bias</p>
+          </div>
+        </div>
         </div>
       </section>
 

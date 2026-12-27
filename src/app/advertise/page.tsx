@@ -8,6 +8,10 @@ import {
   ShieldCheck,
   ArrowUpRight,
   Trophy,
+  Sparkles,
+  CheckCircle2,
+  Eye,
+  Ban,
 } from "lucide-react";
 import { HeroFloatingIcons } from "@/components/hero-floating-icons";
 import { useAuthModal } from "@/components/auth-modal";
@@ -105,6 +109,68 @@ export default function AdvertiseLandingPage() {
             </div>
           );
         })}
+      </section>
+
+      {/* VISUAL AD PLACEMENT SHOWCASE & EXACT BANNER SIZES */}
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="lg:col-span-7 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider" style={{ color: "var(--accent)" }}>
+              <Sparkles className="h-3 w-3" /> Exact Banner Placements &amp; Sizes
+            </span>
+            <h2 className="mt-2 text-xl font-extrabold text-[var(--fg)]">
+              Where Your Ads Appear Across Degepe
+            </h2>
+            <p className="text-xs text-[var(--fg-muted)]">
+              All promotional banners open in a new tab and display cleanly without text overlays when images are uploaded.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5 space-y-2">
+              <div className="mx-auto aspect-[2/1] w-full rounded-lg border border-dashed border-[var(--accent)]/60 bg-[var(--accent-soft)]/50 flex items-center justify-center text-[10px] font-extrabold" style={{ color: "var(--accent)" }}>
+                2 : 1
+              </div>
+              <p className="text-xs font-extrabold text-[var(--fg)]">Featured Banner</p>
+              <p className="text-[10.5px] text-[var(--fg-muted)]">1200 × 600 px · Bottom</p>
+            </div>
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5 space-y-2">
+              <div className="mx-auto aspect-[6/5] max-w-[96px] w-full rounded-lg border border-dashed border-violet-500/60 bg-violet-500/10 flex items-center justify-center text-[10px] font-extrabold text-violet-600 dark:text-violet-300">
+                6 : 5
+              </div>
+              <p className="text-xs font-extrabold text-[var(--fg)]">Right Sidebar</p>
+              <p className="text-[10.5px] text-[var(--fg-muted)]">600 × 500 px · Sticky</p>
+            </div>
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5 space-y-2">
+              <div className="mx-auto aspect-[4/1] w-full rounded-lg border border-dashed border-emerald-500/60 bg-emerald-500/10 flex items-center justify-center text-[10px] font-extrabold text-[#10B981]">
+                4 : 1
+              </div>
+              <p className="text-xs font-extrabold text-[var(--fg)]">Inline Feed</p>
+              <p className="text-[10.5px] text-[var(--fg-muted)]">1200 × 300 px · Every 10</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3.5 flex flex-col justify-between">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider text-[#10B981]">
+              <ShieldCheck className="h-3 w-3" /> Click-Fraud Shield
+            </span>
+            <h2 className="mt-2 text-xl font-extrabold text-[var(--fg)]">Pay Only for Real Visitors</h2>
+          </div>
+          <ul className="space-y-2.5 text-xs text-[var(--fg)]">
+            <li className="flex items-start gap-2"><CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981] mt-0.5" /> Duplicate &amp; self-clicks automatically filtered</li>
+            <li className="flex items-start gap-2"><Eye className="h-4 w-4 shrink-0 mt-0.5" style={{ color: "var(--accent)" }} /> Real-time impressions, valid clicks &amp; CTR tracking</li>
+            <li className="flex items-start gap-2"><Ban className="h-4 w-4 shrink-0 text-rose-500 mt-0.5" /> Bot bursts invalidated with instant credit restoration</li>
+          </ul>
+          <button
+            type="button"
+            onClick={openAdvertiserPanel}
+            className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-white cursor-pointer hover:opacity-90"
+            style={{ backgroundColor: "var(--accent)" }}
+          >
+            Launch Your Ad Campaign <ArrowUpRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </section>
 
       {/* CPC Packages */}
