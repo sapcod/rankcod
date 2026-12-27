@@ -191,9 +191,8 @@ export function SiteHeader() {
             })}
           </nav>
 
-          {/* Right: App Downloads, Search Popup, Theme, Auth Chip, Promote, Mobile Toggle */}
+          {/* Right: Search Popup, Theme, Auth Chip, Promote, Mobile Toggle */}
           <div className="flex items-center justify-end gap-1.5 sm:gap-2">
-            <AppDownloadButtons variant="header" />
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
