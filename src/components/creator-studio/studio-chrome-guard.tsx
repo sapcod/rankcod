@@ -4,14 +4,19 @@ import { usePathname } from "next/navigation";
 
 export function isStudioStandaloneRoute(pathname: string | null): boolean {
   if (!pathname) return false;
-  // Only public creator bio pages (/bio/*) hide global site chrome.
-  // /studio, /dashboard, /admin, /admin/studio, and /me/purchases live inside the primary Degepe shell.
-  return pathname.startsWith("/bio/");
+  // Hide public marketing Header, Footer, MobileBottomNav & popups on:
+  // 1) Public creator bio pages (/bio/*)
+  // 2) Dedicated Admin workspace (/admin and /admin/*)
+  return (
+    pathname.startsWith("/bio/") ||
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/")
+  );
 }
 
 /**
- * Hides Degepe's global marketing header/footer/bottom-nav ONLY on public /bio/* storefronts
- * so creators' shared bio links stay distraction-free for visitors.
+ * Hides Degepe's global public marketing header/footer/bottom-nav on /bio/* and /admin/*
+ * so both have clean, purpose-built chrome.
  */
 export function HideOnStudioChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

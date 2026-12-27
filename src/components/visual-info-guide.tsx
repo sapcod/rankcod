@@ -189,7 +189,7 @@ export const PANEL_GUIDE_CONFIGS: Record<string, VisualGuideConfig> = {
     ],
     highlights: ["Live Theme Sync", "Full Audit Trail", "Zero-Downtime Controls"],
     ctaLabel: "Ecosystem Controls",
-    ctaHref: "/admin/ecosystem",
+    ctaHref: "/admin",
   },
   "super-admin": {
     badge: "Super Admin Guide",

@@ -135,6 +135,7 @@ function DashboardContent() {
       ? initialTab
       : "overview"
   );
+  const [bioSubTab, setBioSubTab] = useState<"bio" | "store">("bio");
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingListing, setEditingListing] = useState<DemoListing | null>(null);
   const [editForm, setEditForm] = useState({ displayName: "", title: "", description: "", publicUrl: "" });
@@ -1426,7 +1427,62 @@ function DashboardContent() {
             />
           )}
 
-          {tab === "bio" && <CreatorBioBuilderTab />}
+          {tab === "bio" && (
+            <div className="space-y-4">
+              {/* Unified 2-Tab Switcher matching the public Bio & Store page */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2">
+                <div className="grid grid-cols-2 gap-1.5 w-full sm:w-auto">
+                  <button
+                    type="button"
+                    onClick={() => setBioSubTab("bio")}
+                    className={cn(
+                      "inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold transition-colors cursor-pointer",
+                      bioSubTab === "bio"
+                        ? "text-white shadow-xs"
+                        : "text-[var(--fg-muted)] hover:bg-[var(--bg)] hover:text-[var(--fg)]"
+                    )}
+                    style={bioSubTab === "bio" ? { backgroundColor: "var(--accent)" } : undefined}
+                  >
+                    <Link2 className="h-4 w-4" />
+                    <span>Bio Pic, Banner &amp; Socials</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBioSubTab("store")}
+                    className={cn(
+                      "inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold transition-colors cursor-pointer",
+                      bioSubTab === "store"
+                        ? "text-white shadow-xs"
+                        : "text-[var(--fg-muted)] hover:bg-[var(--bg)] hover:text-[var(--fg)]"
+                    )}
+                    style={bioSubTab === "store" ? { backgroundColor: "var(--accent)" } : undefined}
+                  >
+                    <ShoppingBag className="h-4 w-4" />
+                    <span>Store (Products &amp; Courses)</span>
+                  </button>
+                </div>
+                {myBioPage?.username && (
+                  <Link
+                    href={`/bio/${myBioPage.username}`}
+                    target="_blank"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-bold text-[var(--fg)] hover:border-[var(--accent)]"
+                  >
+                    Preview Live Page <ExternalLink className="h-3.5 w-3.5" />
+                  </Link>
+                )}
+              </div>
+
+              {bioSubTab === "bio" ? (
+                <CreatorBioBuilderTab />
+              ) : (
+                <NativeCreatorToolkit
+                  initialTab="digital-products"
+                  ownerEmail={ownerEmail}
+                  compact
+                />
+              )}
+            </div>
+          )}
 
           {/* COLLABORATIONS (In-Panel Workspace) */}
           {tab === "collabs" && <CreatorCollabsTab />}

@@ -18,7 +18,12 @@ import {
   GraduationCap,
   X,
   Download,
+  Globe,
+  Link2,
+  MousePointerClick,
+  User,
 } from "lucide-react";
+import { SocialLinkAvatar } from "@/components/creator-media";
 import {
   formatStudioMoney,
 } from "@/services/creator-studio/pricing";
@@ -47,29 +52,57 @@ function getOfferCtaLabel(offer: StudioOffer): string {
   return offer.type === "COURSE" ? `Enroll ${price}` : `Buy ${price}`;
 }
 
+export interface PublicBioSocialLink {
+  id: string;
+  platform: string;
+  label: string;
+  url: string;
+  avatarUrl?: string;
+  clicks: number;
+}
+
 /**
- * Merged Public Creator Bio + Store + Inline Checkout Sheet.
- * Strictly shows Digital Products & Courses only — zero separate hops required.
+ * Unified Public Creator Bio + Store + Inline Checkout Sheet.
+ * Displays 2 matching tabs in the exact same Store & Bio visual style:
+ *   1. "Bio & Links" — Creator's bio links & connected social media channels
+ *   2. "Store"       — Digital Products & Courses only (with inline checkout)
  */
 export function StudioPublicBioView({
   store,
   snapshot,
   offers,
+  legacyLinks = [],
+  defaultTab,
+  isOwner = false,
   initialBuySlug,
   onOfferClick,
+  onLegacyLinkClick,
   onQuickCheckout,
 }: {
   store: StudioStore;
   snapshot: StudioPageRevision;
   offers: StudioOffer[];
+  legacyLinks?: PublicBioSocialLink[];
+  defaultTab?: "bio" | "store";
+  isOwner?: boolean;
   initialBuySlug?: string | null;
   onOfferClick?: (offerId: string) => void;
+  onLegacyLinkClick?: (linkId: string) => void;
   onQuickCheckout?: (input: {
     offer: StudioOffer;
     buyerName: string;
     buyerEmail: string;
   }) => { orderNumber: string; totalMinor: number };
 }) {
+  const allowedOffers = offers.filter(
+    (o) => o.status === "LIVE" && (o.type === "DIGITAL_DOWNLOAD" || o.type === "COURSE")
+  );
+  const resolvedDefaultTab: "bio" | "store" =
+    initialBuySlug
+      ? "store"
+      : defaultTab ?? (allowedOffers.length > 0 ? "store" : "bio");
+
+  const [activeTab, setActiveTab] = useState<"bio" | "store">(resolvedDefaultTab);
   const [copied, setCopied] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
   const [storeFilter, setStoreFilter] = useState<"ALL" | "DIGITAL_DOWNLOAD" | "COURSE">("ALL");
@@ -78,9 +111,6 @@ export function StudioPublicBioView({
   const [buyerEmail, setBuyerEmail] = useState("");
   const [receipt, setReceipt] = useState<{ orderNumber: string; totalMinor: number; offer: StudioOffer } | null>(null);
 
-  const allowedOffers = offers.filter(
-    (o) => o.status === "LIVE" && (o.type === "DIGITAL_DOWNLOAD" || o.type === "COURSE")
-  );
   const digitalCount = allowedOffers.filter((o) => o.type === "DIGITAL_DOWNLOAD").length;
   const courseCount = allowedOffers.filter((o) => o.type === "COURSE").length;
 
@@ -95,10 +125,42 @@ export function StudioPublicBioView({
     ? displayedOffers.filter((o) => o.id !== featuredOffer.id)
     : displayedOffers;
 
+  // Combine legacy creator_bio_pages links + any published Studio LINK blocks (deduped by URL)
+  const bioLinks: Array<PublicBioSocialLink & { source: "legacy" | "block" }> = [];
+  const seenUrls = new Set<string>();
+  for (const link of legacyLinks) {
+    const clean = sanitizeSafeExternalUrl(link.url);
+    if (!clean.valid || !clean.url) continue;
+    const key = clean.url.toLowerCase().replace(/\/+$/, "");
+    if (seenUrls.has(key)) continue;
+    seenUrls.add(key);
+    bioLinks.push({ ...link, url: clean.url, source: "legacy" });
+  }
+  for (const block of [...snapshot.blocks].sort((a, b) => a.displayOrder - b.displayOrder)) {
+    if (!block.isVisible || block.type !== "LINK" || !block.targetUrl) continue;
+    const clean = sanitizeSafeExternalUrl(block.targetUrl);
+    if (!clean.valid || !clean.url) continue;
+    const key = clean.url.toLowerCase().replace(/\/+$/, "");
+    if (seenUrls.has(key)) continue;
+    seenUrls.add(key);
+    bioLinks.push({
+      id: block.id,
+      platform: block.subtitle || "Link",
+      label: block.title || block.targetUrl,
+      url: clean.url,
+      avatarUrl: block.thumbnailUrl,
+      clicks: 0,
+      source: "block",
+    });
+  }
+
   useEffect(() => {
     if (!initialBuySlug) return;
     const matched = allowedOffers.find((o) => o.slug === initialBuySlug);
-    if (matched) setActiveOffer(matched);
+    if (matched) {
+      setActiveTab("store");
+      setActiveOffer(matched);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialBuySlug]);
 
@@ -139,6 +201,7 @@ export function StudioPublicBioView({
   const igHref = safeHref(snapshot.socialLinks.instagram);
   const ytHref = safeHref(snapshot.socialLinks.youtube);
   const xHref = safeHref(snapshot.socialLinks.x);
+  const webHref = safeHref(snapshot.socialLinks.website);
   const mailHref = snapshot.socialLinks.email ? safeHref(`mailto:${snapshot.socialLinks.email}`) : null;
 
   const safeDirectPay =
@@ -191,6 +254,15 @@ export function StudioPublicBioView({
             /* eslint-disable-next-line @next/next/no-img-element */
             <img src={snapshot.coverUrl} alt={`${snapshot.displayName} cover`} className="h-full w-full object-cover object-center" />
           )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent pointer-events-none" />
+          {isOwner && (
+            <Link
+              href={store.isDevFixture || allowedOffers.length > 0 ? "/studio" : "/dashboard?tab=bio"}
+              className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/55 backdrop-blur-md px-3 py-1 text-[11px] font-bold text-white border border-white/20 hover:bg-black/75 transition-colors"
+            >
+              Edit page
+            </Link>
+          )}
         </div>
 
         {/* Creator Profile */}
@@ -210,102 +282,238 @@ export function StudioPublicBioView({
             <h1 className="text-[26px] font-bold tracking-[-0.025em] text-[var(--studio-fg)]">{snapshot.displayName}</h1>
             {store.isVerified && <VerifiedBlueBadge className="h-[20px] w-[20px]" />}
           </div>
+          <p className="text-[12px] font-semibold" style={{ color: "var(--studio-accent)" }}>
+            @{store.handle}
+          </p>
           {snapshot.bio && <p className="mt-1 text-[14px] text-[var(--studio-fg-secondary)] max-w-[380px] mx-auto">{snapshot.bio}</p>}
 
-          {(igHref || ytHref || xHref || mailHref) && (
-            <nav aria-label="Social links" className="mt-3.5 flex items-center justify-center gap-6 text-[var(--studio-fg)]">
+          {(igHref || ytHref || xHref || webHref || mailHref) && (
+            <nav aria-label="Social links" className="mt-3.5 flex items-center justify-center gap-5 text-[var(--studio-fg)]">
               {igHref && <a href={igHref} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="p-1 hover:text-[var(--studio-accent)]"><InstagramOutlineIcon className="h-5 w-5" /></a>}
               {ytHref && <a href={ytHref} target="_blank" rel="noopener noreferrer" aria-label="YouTube" className="p-1 hover:text-[var(--studio-accent)]"><YoutubeOutlineIcon className="h-5 w-5" /></a>}
               {xHref && <a href={xHref} target="_blank" rel="noopener noreferrer" aria-label="X" className="p-1 hover:text-[var(--studio-accent)]"><XOutlineIcon className="h-[18px] w-[18px]" /></a>}
+              {webHref && <a href={webHref} target="_blank" rel="noopener noreferrer" aria-label="Website" className="p-1 hover:text-[var(--studio-accent)]"><Globe className="h-5 w-5" strokeWidth={1.75} /></a>}
               {mailHref && <a href={mailHref} aria-label="Email" className="p-1 hover:text-[var(--studio-accent)]"><Mail className="h-5 w-5" strokeWidth={1.75} /></a>}
             </nav>
           )}
         </section>
 
-        {/* Merged Store Filter Pills (Digital Products & Courses only!) */}
-        <div className="mt-6 px-4 flex items-center justify-center gap-2 flex-wrap">
-          {[
-            { id: "ALL" as const, label: `Store (${allowedOffers.length})` },
-            { id: "DIGITAL_DOWNLOAD" as const, label: `Digital Products (${digitalCount})`, icon: ShoppingBag },
-            { id: "COURSE" as const, label: `Courses (${courseCount})`, icon: GraduationCap },
-          ].map((pill) => (
+        {/* Unified 2-Tab Bar: Bio & Links | Store (exact same Store & Bio style) */}
+        <div className="mt-6 px-4">
+          <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-1.5" role="tablist" aria-label="Creator page sections">
             <button
-              key={pill.id}
               type="button"
-              onClick={() => setStoreFilter(pill.id)}
+              role="tab"
+              aria-selected={activeTab === "bio"}
+              onClick={() => setActiveTab("bio")}
               className={cn(
-                "h-8 rounded-full px-3.5 text-xs font-bold border transition-colors cursor-pointer",
-                storeFilter === pill.id
-                  ? "border-transparent text-white"
-                  : "border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-fg-secondary)]"
+                "inline-flex h-10 items-center justify-center gap-2 rounded-xl text-[13px] font-bold transition-all cursor-pointer",
+                activeTab === "bio"
+                  ? "text-white shadow-xs"
+                  : "text-[var(--studio-fg-secondary)] hover:text-[var(--studio-fg)]"
               )}
-              style={storeFilter === pill.id ? { backgroundColor: "var(--studio-accent)" } : undefined}
+              style={activeTab === "bio" ? { backgroundColor: "var(--studio-accent)" } : undefined}
             >
-              {pill.label}
+              <User className="h-4 w-4" />
+              <span>Bio &amp; Links</span>
+              <span
+                className={cn(
+                  "rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
+                  activeTab === "bio" ? "bg-white/20 text-white" : "bg-[var(--studio-bg)] text-[var(--studio-fg-muted)]"
+                )}
+              >
+                {bioLinks.length}
+              </span>
             </button>
-          ))}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "store"}
+              onClick={() => setActiveTab("store")}
+              className={cn(
+                "inline-flex h-10 items-center justify-center gap-2 rounded-xl text-[13px] font-bold transition-all cursor-pointer",
+                activeTab === "store"
+                  ? "text-white shadow-xs"
+                  : "text-[var(--studio-fg-secondary)] hover:text-[var(--studio-fg)]"
+              )}
+              style={activeTab === "store" ? { backgroundColor: "var(--studio-accent)" } : undefined}
+            >
+              <ShoppingBag className="h-4 w-4" />
+              <span>Store</span>
+              <span
+                className={cn(
+                  "rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
+                  activeTab === "store" ? "bg-white/20 text-white" : "bg-[var(--studio-bg)] text-[var(--studio-fg-muted)]"
+                )}
+              >
+                {allowedOffers.length}
+              </span>
+            </button>
+          </div>
         </div>
 
-        {/* Merged Store Catalog */}
-        <main className="mt-4 flex-1 space-y-3 px-4">
-          {featuredOffer && (
-            <article className="overflow-hidden rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)]">
-              {featuredOffer.coverUrl && (
-                <button type="button" onClick={() => openCheckout(featuredOffer)} className="block aspect-[16/9] w-full overflow-hidden bg-[var(--studio-bg)] cursor-pointer">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={featuredOffer.coverUrl} alt={featuredOffer.title} className="h-full w-full object-cover" />
-                </button>
-              )}
-              <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-                <div className="min-w-0">
-                  <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--studio-accent)" }}>
-                    {featuredOffer.type === "COURSE" ? "Course" : "Digital Product"}
-                  </span>
-                  <h2 className="text-[18px] font-bold text-[var(--studio-fg)] truncate">{featuredOffer.title}</h2>
-                  <p className="text-[13px] text-[var(--studio-fg-secondary)] truncate">{featuredOffer.subtitle}</p>
+        {/* TAB 1: BIO & SOCIAL LINKS (exact same card style as Store) */}
+        {activeTab === "bio" && (
+          <main className="mt-4 flex-1 space-y-3 px-4" role="tabpanel" aria-label="Bio and social links">
+            {bioLinks.map((link) => (
+              <a
+                key={link.id}
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => {
+                  if (link.source === "legacy") onLegacyLinkClick?.(link.id);
+                }}
+                className="group flex items-center gap-3 rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-2.5 pr-3.5 transition-all hover:border-[var(--studio-accent)] hover:shadow-xs"
+              >
+                <div className="shrink-0 overflow-hidden rounded-xl">
+                  <SocialLinkAvatar
+                    platform={link.platform}
+                    label={link.label}
+                    src={link.avatarUrl}
+                    sizePx={52}
+                  />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => openCheckout(featuredOffer)}
-                  className="inline-flex h-[42px] shrink-0 items-center justify-center rounded-xl bg-[var(--studio-accent)] px-4 text-[14px] font-bold text-white whitespace-nowrap cursor-pointer hover:bg-[var(--studio-accent-hover)]"
-                >
-                  {getOfferCtaLabel(featuredOffer)}
-                </button>
-              </div>
-            </article>
-          )}
+                <div className="min-w-0 flex-1">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--studio-fg-muted)]">
+                    {link.platform}
+                  </span>
+                  <h3 className="text-[15px] font-bold text-[var(--studio-fg)] truncate leading-snug">
+                    {link.label}
+                  </h3>
+                  <p className="text-[11px] text-[var(--studio-fg-secondary)] inline-flex items-center gap-1.5 truncate">
+                    <span className="truncate">{link.url.replace(/^https?:\/\/(www\.)?/i, "").split("/")[0]}</span>
+                    {link.clicks > 0 && (
+                      <>
+                        <span>·</span>
+                        <span className="inline-flex items-center gap-0.5 tabular-nums">
+                          <MousePointerClick className="h-3 w-3" /> {link.clicks}
+                        </span>
+                      </>
+                    )}
+                  </p>
+                </div>
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-[var(--studio-accent)] text-[var(--studio-accent)] transition-colors group-hover:bg-[var(--studio-accent)] group-hover:text-white">
+                  <ArrowUpRight className="h-4 w-4" />
+                </span>
+              </a>
+            ))}
 
-          {remainingOffers.map((offer) => (
-            <div key={offer.id} className="flex items-center gap-3 rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-2.5 pr-3">
-              <div className="h-[60px] w-[60px] shrink-0 overflow-hidden rounded-xl bg-[var(--studio-bg)]">
-                {offer.coverUrl && (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img src={offer.coverUrl} alt="" className="h-full w-full object-cover" />
+            {bioLinks.length === 0 && (
+              <div className="rounded-2xl border border-dashed border-[var(--studio-border)] bg-[var(--studio-surface)] py-10 px-4 text-center space-y-2">
+                <Link2 className="h-6 w-6 mx-auto text-[var(--studio-fg-muted)]" />
+                <p className="text-sm font-bold text-[var(--studio-fg)]">No social links added yet</p>
+                <p className="text-xs text-[var(--studio-fg-muted)]">
+                  Switch to the Store tab to browse {snapshot.displayName}&apos;s digital products and courses.
+                </p>
+                {allowedOffers.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("store")}
+                    className="mt-1 inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white cursor-pointer"
+                    style={{ backgroundColor: "var(--studio-accent)" }}
+                  >
+                    <ShoppingBag className="h-3.5 w-3.5" /> Open Store ({allowedOffers.length})
+                  </button>
                 )}
               </div>
-              <div className="min-w-0 flex-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--studio-fg-muted)]">
-                  {offer.type === "COURSE" ? "Course" : "Digital Product"}
-                </span>
-                <h3 className="text-[15px] font-bold text-[var(--studio-fg)] truncate leading-snug">{offer.title}</h3>
-                <p className="text-[12px] text-[var(--studio-fg-secondary)] truncate">{offer.subtitle}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => openCheckout(offer)}
-                className="inline-flex h-[40px] min-w-[96px] shrink-0 items-center justify-center rounded-xl border-[1.5px] border-[var(--studio-accent)] bg-transparent px-3 text-[13px] font-bold text-[var(--studio-accent)] whitespace-nowrap cursor-pointer hover:bg-[var(--studio-accent-soft)]"
-              >
-                {getOfferCtaLabel(offer)}
-              </button>
-            </div>
-          ))}
+            )}
+          </main>
+        )}
 
-          {displayedOffers.length === 0 && (
-            <div className="rounded-2xl border border-dashed border-[var(--studio-border)] bg-[var(--studio-surface)] py-10 text-center text-xs text-[var(--studio-fg-muted)]">
-              No items in this category yet.
+        {/* TAB 2: STORE (Digital Products & Courses only) */}
+        {activeTab === "store" && (
+          <>
+            <div className="mt-4 px-4 flex items-center justify-center gap-2 flex-wrap">
+              {[
+                { id: "ALL" as const, label: `All (${allowedOffers.length})` },
+                { id: "DIGITAL_DOWNLOAD" as const, label: `Digital Products (${digitalCount})`, icon: ShoppingBag },
+                { id: "COURSE" as const, label: `Courses (${courseCount})`, icon: GraduationCap },
+              ].map((pill) => (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setStoreFilter(pill.id)}
+                  className={cn(
+                    "h-8 rounded-full px-3.5 text-xs font-bold border transition-colors cursor-pointer",
+                    storeFilter === pill.id
+                      ? "border-transparent text-white"
+                      : "border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-fg-secondary)]"
+                  )}
+                  style={storeFilter === pill.id ? { backgroundColor: "var(--studio-accent)" } : undefined}
+                >
+                  {pill.label}
+                </button>
+              ))}
             </div>
-          )}
-        </main>
+
+            <main className="mt-4 flex-1 space-y-3 px-4" role="tabpanel" aria-label="Creator store">
+              {featuredOffer && (
+                <article className="overflow-hidden rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)]">
+                  {featuredOffer.coverUrl && (
+                    <button type="button" onClick={() => openCheckout(featuredOffer)} className="block aspect-[16/9] w-full overflow-hidden bg-[var(--studio-bg)] cursor-pointer">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={featuredOffer.coverUrl} alt={featuredOffer.title} className="h-full w-full object-cover" />
+                    </button>
+                  )}
+                  <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+                    <div className="min-w-0">
+                      <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--studio-accent)" }}>
+                        {featuredOffer.type === "COURSE" ? "Course" : "Digital Product"}
+                      </span>
+                      <h2 className="text-[18px] font-bold text-[var(--studio-fg)] truncate">{featuredOffer.title}</h2>
+                      <p className="text-[13px] text-[var(--studio-fg-secondary)] truncate">{featuredOffer.subtitle}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openCheckout(featuredOffer)}
+                      className="inline-flex h-[42px] shrink-0 items-center justify-center rounded-xl bg-[var(--studio-accent)] px-4 text-[14px] font-bold text-white whitespace-nowrap cursor-pointer hover:bg-[var(--studio-accent-hover)]"
+                    >
+                      {getOfferCtaLabel(featuredOffer)}
+                    </button>
+                  </div>
+                </article>
+              )}
+
+              {remainingOffers.map((offer) => (
+                <div key={offer.id} className="flex items-center gap-3 rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-2.5 pr-3">
+                  <div className="h-[60px] w-[60px] shrink-0 overflow-hidden rounded-xl bg-[var(--studio-bg)]">
+                    {offer.coverUrl && (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img src={offer.coverUrl} alt="" className="h-full w-full object-cover" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--studio-fg-muted)]">
+                      {offer.type === "COURSE" ? "Course" : "Digital Product"}
+                    </span>
+                    <h3 className="text-[15px] font-bold text-[var(--studio-fg)] truncate leading-snug">{offer.title}</h3>
+                    <p className="text-[12px] text-[var(--studio-fg-secondary)] truncate">{offer.subtitle}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openCheckout(offer)}
+                    className="inline-flex h-[40px] min-w-[96px] shrink-0 items-center justify-center rounded-xl border-[1.5px] border-[var(--studio-accent)] bg-transparent px-3 text-[13px] font-bold text-[var(--studio-accent)] whitespace-nowrap cursor-pointer hover:bg-[var(--studio-accent-soft)]"
+                  >
+                    {getOfferCtaLabel(offer)}
+                  </button>
+                </div>
+              ))}
+
+              {displayedOffers.length === 0 && (
+                <div className="rounded-2xl border border-dashed border-[var(--studio-border)] bg-[var(--studio-surface)] py-10 px-4 text-center space-y-2">
+                  <ShoppingBag className="h-6 w-6 mx-auto text-[var(--studio-fg-muted)]" />
+                  <p className="text-sm font-bold text-[var(--studio-fg)]">No store items published yet</p>
+                  <p className="text-xs text-[var(--studio-fg-muted)]">
+                    {storeFilter === "ALL"
+                      ? "Digital products and courses will appear here once published."
+                      : "No items in this category yet."}
+                  </p>
+                </div>
+              )}
+            </main>
+          </>
+        )}
 
         {/* Footer */}
         <footer className="mt-7 pb-8 px-4 text-center space-y-3">
