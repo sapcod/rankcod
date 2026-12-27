@@ -83,33 +83,46 @@ export default function CreatorProfilePage({
 
   const creator = useMemo(() => {
     if (directCreator) return directCreator;
-    if (ownerListings.length > 0) return ownerListings[0];
-    // Fallback profile view when a creator has a Bio Page but no connected listings yet
+
+    // When URL matches a Bio Page username (e.g. /creator/sanjeev), ALWAYS show the
+    // creator's own Bio identity (name, headline, bio, @username) — NOT a connected social channel's bio!
     if (bioPage) {
+      const primary = ownerListings[0];
       return {
-        id: `bio-${bioPage.username}`,
+        id: primary?.id ?? `bio-${bioPage.username}`,
         slug: bioPage.username,
         ownerEmail: bioPage.ownerEmail,
         displayName: bioPage.displayName || bioPage.username,
         title: bioPage.headline || `@${bioPage.username}`,
-        description: bioPage.bio || `Official Degepe creator profile for @${bioPage.username}.`,
-        platform: "Website",
-        platformSlug: "website",
+        description:
+          bioPage.bio || `Official Degepe creator profile for @${bioPage.username}.`,
+        platform: primary?.platform ?? "Website",
+        platformSlug: primary?.platformSlug ?? "website",
         handle: `@${bioPage.username}`,
-        category: "Creator",
-        categorySlug: "creator",
-        countryCode: "US",
+        category: primary?.category ?? "Creator",
+        categorySlug: primary?.categorySlug ?? "creator",
+        countryCode: primary?.countryCode ?? "US",
         publicUrl: `https://degepe.com/bio/${bioPage.username}`,
-        accentColor: "from-blue-600 to-indigo-600",
+        accentColor: primary?.accentColor ?? "from-blue-600 to-indigo-600",
         initials: (bioPage.displayName || bioPage.username).slice(0, 2).toUpperCase(),
-        isVerified: true,
-        status: "ACTIVE" as const,
-        outboundClicks: 0,
-        bids: { ALL_TIME: 0, MONTHLY: 0, WEEKLY: 0, DAILY: 0 },
-        firstPaidAt: bioPage.updatedAt ?? new Date().toISOString(),
-        createdAt: bioPage.updatedAt ?? new Date().toISOString(),
+        isVerified: primary?.isVerified ?? false,
+        verificationMethod: primary?.verificationMethod,
+        verifiedAt: primary?.verifiedAt,
+        verifiedHost: primary?.verifiedHost,
+        detectedType: primary?.detectedType,
+        status: (primary?.status ?? "ACTIVE") as
+          | "ACTIVE"
+          | "APPROVED"
+          | "PENDING_REVIEW"
+          | "REJECTED"
+          | "SUSPENDED",
+        outboundClicks: ownerListings.reduce((sum, l) => sum + (l.outboundClicks ?? 0), 0),
+        bids: primary?.bids ?? { ALL_TIME: 0, MONTHLY: 0, WEEKLY: 0, DAILY: 0 },
+        firstPaidAt: primary?.firstPaidAt ?? bioPage.updatedAt ?? new Date().toISOString(),
+        createdAt: primary?.createdAt ?? bioPage.updatedAt ?? new Date().toISOString(),
       };
     }
+
     return undefined;
   }, [directCreator, ownerListings, bioPage]);
 
@@ -193,14 +206,25 @@ export default function CreatorProfilePage({
   const resolvedBioAvatar = bioPage
     ? resolveBioAvatar(bioPage, platform.creatorMedia)
     : undefined;
-  const heroAvatarSrc = media?.src ?? resolvedBioAvatar?.src ?? autoAvatars[creator.slug];
-  const heroAvatarType = media?.src
-    ? media.imageType
-    : resolvedBioAvatar?.src
+  const preferBioAvatar = Boolean(bioPage && !directCreator);
+  const heroAvatarSrc = preferBioAvatar
+    ? resolvedBioAvatar?.src ?? media?.src ?? autoAvatars[creator.slug]
+    : media?.src ?? resolvedBioAvatar?.src ?? autoAvatars[creator.slug];
+  const heroAvatarType = preferBioAvatar
+    ? resolvedBioAvatar?.src
       ? resolvedBioAvatar.imageType
-      : autoAvatars[creator.slug]
-        ? "SOCIAL_IMAGE"
-        : "INITIALS";
+      : media?.src
+        ? media.imageType
+        : autoAvatars[creator.slug]
+          ? "SOCIAL_IMAGE"
+          : "INITIALS"
+    : media?.src
+      ? media.imageType
+      : resolvedBioAvatar?.src
+        ? resolvedBioAvatar.imageType
+        : autoAvatars[creator.slug]
+          ? "SOCIAL_IMAGE"
+          : "INITIALS";
   const isOwner =
     Boolean(user?.email) &&
     (user!.email.toLowerCase() === creator.ownerEmail.toLowerCase() ||
