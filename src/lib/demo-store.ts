@@ -53,7 +53,7 @@ function persistState(state: DemoAppState) {
     scheduleDbSync(STORAGE_KEY, state);
   } catch {
     window.dispatchEvent(new CustomEvent("crestrank-state-updated"));
-    window.alert("Storage is nearly full. Please replace oversized banners with smaller images (or remove unused ones).");
+    console.warn("localStorage quota reached; state kept in memory.");
   }
 }
 

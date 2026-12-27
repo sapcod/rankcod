@@ -281,7 +281,7 @@ function saveEngagement(next: EngagementState) {
     scheduleDbSync(STORAGE_KEY, next);
   } catch {
     window.dispatchEvent(new CustomEvent("crestrank-engagement-updated"));
-    window.alert("Storage is nearly full. Please use compressed images or remove unused battle banners.");
+    console.warn("localStorage quota reached; engagement state kept in memory.");
   }
 }
 

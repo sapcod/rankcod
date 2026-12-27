@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, Suspense } from "react";
+import { useState, useMemo, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -118,19 +118,8 @@ function AdminPanelContent() {
   const [gwSavedId, setGwSavedId] = useState<string | null>(null);
   const [themeCfg, setThemeCfg] = useState(() => loadGlobalThemeConfig());
 
-  function handleImageUpload(
-    file: File | undefined,
-    onLoaded: (dataUrl: string) => void,
-    maxWidth = 1200
-  ) {
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      window.alert("Image too large. Please upload an image under 5 MB (PNG, JPG, or WebP).");
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result !== "string") return;
+  function compressDataUrl(rawUrl: string, maxWidth = 960, quality = 0.78): Promise<string> {
+    return new Promise((resolve) => {
       const img = new Image();
       img.onload = () => {
         const scale = img.width > maxWidth ? maxWidth / img.width : 1;
@@ -141,22 +130,66 @@ function AdminPanelContent() {
         canvas.height = h;
         const ctx = canvas.getContext("2d");
         if (!ctx) {
-          onLoaded(reader.result as string);
+          resolve(rawUrl);
           return;
         }
         ctx.drawImage(img, 0, 0, w, h);
-        // Compress to crisp WebP (~40-90 KB instead of 2 MB+) so all banners persist reliably
-        let compressed = canvas.toDataURL("image/webp", 0.82);
+        let compressed = canvas.toDataURL("image/webp", quality);
         if (!compressed.startsWith("data:image/webp")) {
-          compressed = canvas.toDataURL("image/jpeg", 0.82);
+          compressed = canvas.toDataURL("image/jpeg", quality);
         }
-        onLoaded(compressed);
+        resolve(compressed.length < rawUrl.length ? compressed : rawUrl);
       };
-      img.onerror = () => onLoaded(reader.result as string);
-      img.src = reader.result;
+      img.onerror = () => resolve(rawUrl);
+      img.src = rawUrl;
+    });
+  }
+
+  function handleImageUpload(
+    file: File | undefined,
+    onLoaded: (dataUrl: string) => void,
+    maxWidth = 960
+  ) {
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) {
+      window.alert("Image too large. Please upload an image under 8 MB (PNG, JPG, or WebP).");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async () => {
+      if (typeof reader.result !== "string") return;
+      const compressed = await compressDataUrl(reader.result, maxWidth, 0.78);
+      onLoaded(compressed);
     };
     reader.readAsDataURL(file);
   }
+
+  // One-time automatic compression of any oversized banners already saved in browser storage
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      for (const b of engagement.battles) {
+        if (b.bannerUrl && b.bannerUrl.startsWith("data:image/") && b.bannerUrl.length > 140_000) {
+          const smaller = await compressDataUrl(b.bannerUrl, 960, 0.75);
+          if (!cancelled && smaller.length < b.bannerUrl.length) {
+            updateBattle(b.id, { bannerUrl: smaller });
+          }
+        }
+      }
+      for (const ad of state.ads) {
+        if (ad.imageUrl && ad.imageUrl.startsWith("data:image/") && ad.imageUrl.length > 140_000) {
+          const smaller = await compressDataUrl(ad.imageUrl, 960, 0.75);
+          if (!cancelled && smaller.length < ad.imageUrl.length) {
+            updateAdBanner(ad.id, { imageUrl: smaller });
+          }
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function selectThemePreset(id: string) {
     const next = { activeThemeId: id, autoRotateDaily: false, customColors: undefined };
