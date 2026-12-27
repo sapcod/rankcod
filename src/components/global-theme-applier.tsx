@@ -5,6 +5,7 @@ import { getThemePresetById, getTodayRotatedThemeId, type ThemePreset } from "@/
 import { scheduleDbSync } from "@/lib/db-sync";
 
 const STORAGE_KEY = "crestrank_theme_config_v1";
+const VARS_CACHE_KEY = "crestrank_theme_vars_v1";
 
 export type CustomThemeColors = Partial<
   Pick<
@@ -52,21 +53,27 @@ export function applyThemeCssVars(themeId: string, customColors?: CustomThemeCol
   const base = getThemePresetById(themeId);
   const preset: ThemePreset = customColors ? { ...base, ...customColors } : base;
   const root = document.documentElement;
-  root.style.setProperty("--accent", preset.primary);
+  const vars: Record<string, string> = {
+    "--accent": preset.primary,
+    "--accent-hover": preset.hover,
+    "--accent-soft": preset.softLight,
+    "--accent-soft-dark": preset.softDark,
+    "--theme-bg-light": preset.pageBgLight,
+    "--theme-muted-light": preset.surfaceMutedLight,
+    "--theme-border-light": preset.borderLight,
+    "--theme-bg-dark": preset.pageBgDark,
+    "--theme-surface-dark": preset.surfaceDark,
+    "--theme-border-dark": preset.borderDark,
+  };
+  for (const [k, v] of Object.entries(vars)) {
+    root.style.setProperty(k, v);
+  }
   updateDynamicFavicon(preset.primary);
-  root.style.setProperty("--accent-hover", preset.hover);
-  root.style.setProperty("--accent-soft", preset.softLight);
-  root.style.setProperty("--accent-soft-dark", preset.softDark);
-
-  // Full-site background/surface/border tint tokens (light mode)
-  root.style.setProperty("--theme-bg-light", preset.pageBgLight);
-  root.style.setProperty("--theme-muted-light", preset.surfaceMutedLight);
-  root.style.setProperty("--theme-border-light", preset.borderLight);
-
-  // Full-site background/surface/border tint tokens (dark mode)
-  root.style.setProperty("--theme-bg-dark", preset.pageBgDark);
-  root.style.setProperty("--theme-surface-dark", preset.surfaceDark);
-  root.style.setProperty("--theme-border-dark", preset.borderDark);
+  try {
+    window.localStorage.setItem(VARS_CACHE_KEY, JSON.stringify(vars));
+  } catch {
+    // ignore storage errors
+  }
 }
 
 export function GlobalThemeApplier() {

@@ -164,9 +164,14 @@ const STRUCTURED_DATA = {
   ],
 };
 
+const THEME_BOOT_SCRIPT = `(function(){try{var raw=localStorage.getItem("crestrank_theme_vars_v1");if(!raw)return;var vars=JSON.parse(raw);var root=document.documentElement;for(var k in vars){if(Object.prototype.hasOwnProperty.call(vars,k)&&typeof vars[k]==="string"){root.style.setProperty(k,vars[k]);}}}catch(e){}})();`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body className="min-h-screen antialiased flex flex-col bg-[var(--bg)] text-[var(--fg)]">
         <script
           type="application/ld+json"
