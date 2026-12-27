@@ -24,6 +24,8 @@ export interface DemoBattle {
   creatorBInitials: string;
   creatorBGradient: string;
   votesB: number;
+  bannerUrl?: string;
+  status?: "LIVE" | "PAUSED" | "ENDED";
 }
 
 export interface EngagementState {
@@ -351,11 +353,22 @@ export function useEngagementStore() {
     [update]
   );
 
+  const updateBattle = useCallback(
+    (battleId: string, patch: Partial<DemoBattle>) => {
+      update((prev) => ({
+        ...prev,
+        battles: prev.battles.map((b) => (b.id === battleId ? { ...b, ...patch } : b)),
+      }));
+    },
+    [update]
+  );
+
   return {
     engagement: data,
     hasVotedCategoryToday,
     castDailyVote,
     castBattleVote,
     toggleFollow,
+    updateBattle,
   };
 }

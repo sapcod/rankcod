@@ -21,13 +21,18 @@ function loadState(): DemoAppState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return INITIAL_DEMO_STATE;
     const parsed = JSON.parse(raw) as Partial<DemoAppState>;
+    const savedGateways = parsed.gateways ?? [];
+    const mergedGateways = [
+      ...savedGateways,
+      ...INITIAL_DEMO_STATE.gateways.filter((dg) => !savedGateways.some((sg) => sg.id === dg.id)),
+    ];
     return {
       ...INITIAL_DEMO_STATE,
       ...parsed,
       listings: parsed.listings ?? INITIAL_DEMO_STATE.listings,
       ads: parsed.ads ?? INITIAL_DEMO_STATE.ads,
       transactions: parsed.transactions ?? INITIAL_DEMO_STATE.transactions,
-      gateways: parsed.gateways ?? INITIAL_DEMO_STATE.gateways,
+      gateways: mergedGateways,
       auditLogs: parsed.auditLogs ?? INITIAL_DEMO_STATE.auditLogs,
       activities: parsed.activities ?? INITIAL_DEMO_STATE.activities,
     };
@@ -212,7 +217,19 @@ export function useDemoStore() {
   );
 
   const toggleGateway = useCallback(
-    (gatewayId: PaymentGateway, patch: { enabled?: boolean; mode?: "SANDBOX" | "LIVE" }) => {
+    (
+      gatewayId: PaymentGateway,
+      patch: {
+        enabled?: boolean;
+        mode?: "SANDBOX" | "LIVE";
+        publishableKey?: string;
+        secretKey?: string;
+        webhookSecret?: string;
+        merchantEmail?: string;
+        webhookStatus?: "CONNECTED" | "PENDING";
+      }
+    ) => {
+      const safeKeys = Object.keys(patch).join(", ");
       update((prev) => ({
         ...prev,
         gateways: prev.gateways.map((g) => (g.id === gatewayId ? { ...g, ...patch } : g)),
@@ -222,7 +239,7 @@ export function useDemoStore() {
             actor: "admin@degepe.com",
             action: "GATEWAY_UPDATED",
             target: gatewayId,
-            details: `Updated ${gatewayId} settings (${JSON.stringify(patch)}).`,
+            details: `Updated ${gatewayId} fields (${safeKeys}). Secrets redacted from audit log.`,
             createdAt: new Date().toISOString(),
           },
           ...prev.auditLogs,

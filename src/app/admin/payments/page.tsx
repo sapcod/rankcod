@@ -18,7 +18,7 @@ import { AuthGuard } from "@/components/auth-guard";
 import { VisualInfoGuide, PANEL_GUIDE_CONFIGS } from "@/components/visual-info-guide";
 import { cn } from "@/lib/utils";
 
-type GatewayCode = "RAZORPAY" | "CASHFREE" | "PAYPAL" | "STRIPE";
+type GatewayCode = "RAZORPAY" | "CASHFREE" | "PAYPAL" | "STRIPE" | "SKRILL";
 
 interface GatewaySettingsItem {
   code: GatewayCode;
@@ -94,6 +94,20 @@ const DEFAULT_GATEWAYS: GatewaySettingsItem[] = [
     liveSecretKey: "",
     webhookSecret: "",
   },
+  {
+    code: "SKRILL",
+    name: "Skrill",
+    regionLabel: "Global Wallet, Cards & Rapid Transfer (Merchant Email + MQI Secret)",
+    feeNote: "~2.99% + $0.25 per transaction",
+    currencies: ["USD", "EUR", "GBP", "INR", "CAD", "AUD"],
+    enabled: true,
+    mode: "SANDBOX",
+    sandboxKeyId: "",
+    sandboxSecretKey: "",
+    liveKeyId: "",
+    liveSecretKey: "",
+    webhookSecret: "",
+  },
 ];
 
 const GATEWAY_ICONS: Record<GatewayCode, typeof CreditCard> = {
@@ -101,6 +115,7 @@ const GATEWAY_ICONS: Record<GatewayCode, typeof CreditCard> = {
   CASHFREE: Landmark,
   PAYPAL: Wallet,
   STRIPE: CreditCard,
+  SKRILL: Wallet,
 };
 
 const GATEWAY_COLORS: Record<GatewayCode, string> = {
@@ -108,6 +123,7 @@ const GATEWAY_COLORS: Record<GatewayCode, string> = {
   CASHFREE: "bg-[#6D28D9]",
   PAYPAL: "bg-[#0070BA]",
   STRIPE: "bg-[#635BFF]",
+  SKRILL: "bg-[#811E68]",
 };
 
 export default function AdminPaymentsPage() {
@@ -128,7 +144,13 @@ function AdminPaymentsContent() {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as GatewaySettingsItem[];
-        if (Array.isArray(parsed) && parsed.length > 0) setGateways(parsed);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const merged = [
+            ...parsed,
+            ...DEFAULT_GATEWAYS.filter((dg) => !parsed.some((pg) => pg.code === dg.code)),
+          ];
+          setGateways(merged);
+        }
       }
     } catch {
       // keep defaults

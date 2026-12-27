@@ -1044,17 +1044,28 @@ export function CrestLeaderboardHome() {
                 ad.gradient
               )}
             >
-              <div className="flex items-center justify-between">
+              {ad.imageUrl && (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={ad.imageUrl}
+                    alt={ad.title}
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/45 to-black/30" />
+                </>
+              )}
+              <div className="relative z-10 flex items-center justify-between">
                 <span className="rounded-md bg-white/20 px-2.5 py-0.5 text-[10px] font-semibold">
                   {ad.badge}
                 </span>
                 <span className="text-[11px] text-white/75 tabular-nums">{ad.clicks} clicks</span>
               </div>
-              <div className="my-3 flex-1 space-y-1.5">
+              <div className="relative z-10 my-3 flex-1 space-y-1.5">
                 <h3 className="text-lg font-extrabold leading-tight line-clamp-2 min-h-[2.75rem]">{ad.title}</h3>
                 <p className="text-xs text-white/85 leading-relaxed line-clamp-2">{ad.subtitle}</p>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="relative z-10 flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-1.5 text-xs font-bold text-[#0B1221]">
                   {ad.ctaLabel}
                   <ArrowUpRight className="h-3.5 w-3.5" />

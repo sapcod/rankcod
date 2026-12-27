@@ -19,7 +19,18 @@ import {
   ShieldCheck,
   ExternalLink,
   Search,
+  Upload,
+  Trash2,
+  Eye,
+  EyeOff,
+  Pencil,
+  Save,
+  Crown,
+  MousePointerClick,
+  TrendingUp,
+  Image as ImageIcon,
 } from "lucide-react";
+import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
 import { useDemoStore } from "@/lib/demo-store";
 import { useEngagementStore } from "@/lib/engagement-store";
 import { THEME_PRESETS, getThemePresetById, getTodayRotatedThemeId } from "@/config/themes";
@@ -65,7 +76,7 @@ function AdminPanelContent() {
     toggleGateway,
     resetDemoData,
   } = useDemoStore();
-  const { engagement } = useEngagementStore();
+  const { engagement, updateBattle } = useEngagementStore();
 
   const [tab, setTab] = useState<AdminTab>(
     [
@@ -86,8 +97,25 @@ function AdminPanelContent() {
       : "overview"
   );
   const [listingSearch, setListingSearch] = useState("");
+  const [listingStatusFilter, setListingStatusFilter] = useState<string>("ALL");
   const [txSearch, setTxSearch] = useState("");
+  const [editingBattleId, setEditingBattleId] = useState<string | null>(null);
+  const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
+  const [gwSavedId, setGwSavedId] = useState<string | null>(null);
   const [themeCfg, setThemeCfg] = useState(() => loadGlobalThemeConfig());
+
+  function handleImageUpload(file: File | undefined, onLoaded: (dataUrl: string) => void) {
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      window.alert("Image too large. Please upload an image under 2 MB (PNG, JPG, or WebP).");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") onLoaded(reader.result);
+    };
+    reader.readAsDataURL(file);
+  }
 
   function selectThemePreset(id: string) {
     const next = { activeThemeId: id, autoRotateDaily: false, customColors: undefined };
@@ -137,17 +165,28 @@ function AdminPanelContent() {
   const pendingCount = state.listings.filter((l) => l.status === "PENDING_REVIEW").length;
   const activeAdsCount = state.ads.filter((a) => a.isActive).length;
   const totalVotes = Object.values(engagement.listingVotes).reduce((a, b) => a + b, 0);
+  const totalBattleVotes = engagement.battles.reduce((s, b) => s + b.votesA + b.votesB, 0);
+  const totalAdViews = state.ads.reduce((s, a) => s + a.impressions, 0);
+  const totalAdClicks = state.ads.reduce((s, a) => s + a.clicks, 0);
+  const avgAdCtr = totalAdViews > 0 ? ((totalAdClicks / totalAdViews) * 100).toFixed(2) : "0.00";
+  const activeListingsCount = state.listings.filter((l) => l.status === "ACTIVE" || l.status === "APPROVED").length;
+  const suspendedListingsCount = state.listings.filter((l) => l.status === "SUSPENDED" || l.status === "REJECTED").length;
+  const enabledGatewaysCount = state.gateways.filter((g) => g.enabled).length;
 
   const filteredListings = useMemo(() => {
     const q = listingSearch.trim().toLowerCase();
-    if (!q) return state.listings;
-    return state.listings.filter(
-      (l) =>
+    return state.listings.filter((l) => {
+      if (listingStatusFilter !== "ALL" && l.status !== listingStatusFilter) return false;
+      if (!q) return true;
+      return (
         l.displayName.toLowerCase().includes(q) ||
         l.platform.toLowerCase().includes(q) ||
-        l.ownerEmail.toLowerCase().includes(q)
-    );
-  }, [state.listings, listingSearch]);
+        l.category.toLowerCase().includes(q) ||
+        l.ownerEmail.toLowerCase().includes(q) ||
+        l.handle.toLowerCase().includes(q)
+      );
+    });
+  }, [state.listings, listingSearch, listingStatusFilter]);
 
   const filteredTx = useMemo(() => {
     const q = txSearch.trim().toLowerCase();
@@ -276,35 +315,65 @@ function AdminPanelContent() {
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-              <p className="text-xs text-[var(--fg-muted)]">Gross Revenue</p>
+              <p className="text-xs text-[var(--fg-muted)] flex items-center gap-1"><TrendingUp className="h-3.5 w-3.5 text-[#10B981]" /> Gross Revenue</p>
               <p className="mt-1.5 text-2xl font-extrabold text-[#10B981] tabular-nums">
                 {formatUsdCents(grossCents, { compact: true })}
               </p>
+              <p className="mt-1 text-[11px] text-[var(--fg-muted)]">Net: {formatUsdCents(grossCents - refundedCents, { compact: true })}</p>
             </div>
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-              <p className="text-xs text-[var(--fg-muted)]">Net Revenue</p>
+              <p className="text-xs text-[var(--fg-muted)] flex items-center gap-1"><MousePointerClick className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} /> Ad Performance</p>
               <p className="mt-1.5 text-2xl font-extrabold tabular-nums" style={{ color: "var(--accent)" }}>
-                {formatUsdCents(grossCents - refundedCents, { compact: true })}
+                {totalAdClicks.toLocaleString("en-US")} clicks
               </p>
+              <p className="mt-1 text-[11px] text-[var(--fg-muted)]">{totalAdViews.toLocaleString("en-US")} views · {avgAdCtr}% CTR</p>
             </div>
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-              <p className="text-xs text-[var(--fg-muted)]">Pending Approvals</p>
-              <p className="mt-1.5 text-2xl font-extrabold text-amber-600 tabular-nums">{pendingCount}</p>
+              <p className="text-xs text-[var(--fg-muted)] flex items-center gap-1"><ClipboardCheck className="h-3.5 w-3.5 text-amber-500" /> Listings Health</p>
+              <p className="mt-1.5 text-2xl font-extrabold text-amber-600 tabular-nums">{activeListingsCount} live</p>
+              <p className="mt-1 text-[11px] text-[var(--fg-muted)]">{pendingCount} pending · {suspendedListingsCount} restricted</p>
             </div>
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-              <p className="text-xs text-[var(--fg-muted)]">Valid Free Votes</p>
+              <p className="text-xs text-[var(--fg-muted)] flex items-center gap-1"><Swords className="h-3.5 w-3.5 text-rose-500" /> Votes &amp; Gateways</p>
               <p className="mt-1.5 text-2xl font-extrabold text-[var(--fg)] tabular-nums">
-                {totalVotes.toLocaleString("en-US")}
+                {(totalVotes + totalBattleVotes).toLocaleString("en-US")}
               </p>
+              <p className="mt-1 text-[11px] text-[var(--fg-muted)]">{engagement.battles.length} battles · {enabledGatewaysCount}/{state.gateways.length} gateways</p>
+            </div>
+          </div>
+
+          {/* Listing Status Breakdown Bar */}
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <p className="font-bold text-[var(--fg)]">Platform Listing Distribution ({state.listings.length} total)</p>
+              <div className="flex flex-wrap gap-3 text-[11px] font-semibold">
+                <span className="text-[#10B981]">● Active/Approved: {activeListingsCount}</span>
+                <span className="text-amber-600">● Pending: {pendingCount}</span>
+                <span className="text-rose-600">● Suspended/Rejected: {suspendedListingsCount}</span>
+              </div>
+            </div>
+            <div className="flex h-3 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
+              <div
+                className="h-full bg-[#10B981]"
+                style={{ width: `${Math.round((activeListingsCount / Math.max(1, state.listings.length)) * 100)}%` }}
+              />
+              <div
+                className="h-full bg-amber-500"
+                style={{ width: `${Math.round((pendingCount / Math.max(1, state.listings.length)) * 100)}%` }}
+              />
+              <div
+                className="h-full bg-rose-500"
+                style={{ width: `${Math.round((suspendedListingsCount / Math.max(1, state.listings.length)) * 100)}%` }}
+              />
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { label: `Manage All ${state.ads.length} Ads`, tab: "ads" as const, desc: "3 bottom + 3 sidebar + 5 inline spaces" },
-              { label: "Approve Pending Listings", tab: "listings" as const, desc: `${pendingCount} waiting for review` },
-              { label: "Stripe & PayPal Config", tab: "gateways" as const, desc: "Toggle enabled & mode" },
-              { label: "Global Theme & Rotation", tab: "theme" as const, desc: "12 instant color presets" },
+              { label: `Manage All ${state.ads.length} Ads`, tab: "ads" as const, desc: "Upload image banners & edit CTAs" },
+              { label: "Approve Pending Listings", tab: "listings" as const, desc: `${pendingCount} waiting · logos & full details` },
+              { label: "Stripe, PayPal & Skrill", tab: "gateways" as const, desc: `${enabledGatewaysCount} active · API keys & modes` },
+              { label: "Global Theme & Logo", tab: "theme" as const, desc: "Auto-updates logo & favicon live" },
             ].map((card) => (
               <button
                 key={card.label}
@@ -329,25 +398,82 @@ function AdminPanelContent() {
               .sort((a, b) => a.slotIndex - b.slotIndex);
             return (
               <div key={placement} className="space-y-3">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--fg-muted)]">
-                  {placement === "BOTTOM_BANNER"
-                    ? "Bottom Display Banners (3 Responsive Slots)"
-                    : placement === "SIDEBAR"
-                      ? "Right Sidebar Ads (3 Responsive Slots)"
-                      : "Inline Feed Promo Spaces (After Every 10 Listings — #10, #20, #30, #40, #50)"}
-                </h2>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--fg-muted)]">
+                    {placement === "BOTTOM_BANNER"
+                      ? "Bottom Display Banners (3 Responsive Slots)"
+                      : placement === "SIDEBAR"
+                        ? "Right Sidebar Ads (3 Responsive Slots)"
+                        : "Inline Feed Promo Spaces (After Every 10 Listings — #10, #20, #30, #40, #50)"}
+                  </h2>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[10.5px] font-bold text-[var(--fg-muted)]">
+                    <ImageIcon className="h-3 w-3" style={{ color: "var(--accent)" }} />
+                    Recommended:{" "}
+                    <strong className="text-[var(--fg)]">
+                      {placement === "BOTTOM_BANNER"
+                        ? "1200 × 450 px (8:3)"
+                        : placement === "SIDEBAR"
+                          ? "600 × 500 px (6:5)"
+                          : "1200 × 300 px (4:1)"}
+                    </strong>{" "}
+                    · PNG/JPG/WebP (max 2 MB)
+                  </span>
+                </div>
                 <div className="grid gap-4 md:grid-cols-3">
                   {ads.map((ad) => (
                     <div
                       key={ad.id}
                       className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3"
                     >
-                      <div className={cn("rounded-xl bg-gradient-to-br p-3 text-white text-xs", ad.gradient)}>
-                        <div className="flex items-center justify-between mb-1">
+                      <div className={cn("relative overflow-hidden rounded-xl bg-gradient-to-br p-3 text-white text-xs min-h-[76px]", ad.gradient)}>
+                        {ad.imageUrl && (
+                          <>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={ad.imageUrl} alt={ad.title} className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
+                            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/25" />
+                          </>
+                        )}
+                        <div className="relative z-10 flex items-center justify-between mb-1">
                           <span className="font-semibold opacity-90">{ad.badge}</span>
                           <span className="text-[10px] opacity-80">{ad.clicks} clicks</span>
                         </div>
-                        <p className="font-bold truncate">{ad.title}</p>
+                        <p className="relative z-10 font-bold truncate">{ad.title}</p>
+                      </div>
+
+                      {/* Direct Banner Image Upload */}
+                      <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)] p-2.5 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-[10.5px] font-bold text-[var(--fg)]">
+                            {ad.imageUrl ? "Custom Banner Uploaded" : "Upload Promotional Image"}
+                          </p>
+                          <p className="text-[9.5px] text-[var(--fg-muted)]">
+                            {placement === "BOTTOM_BANNER" ? "1200 × 450 px" : placement === "SIDEBAR" ? "600 × 500 px" : "1200 × 300 px"} · max 2 MB
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-[10.5px] font-bold text-white hover:opacity-90" style={{ backgroundColor: "var(--accent)" }}>
+                            <Upload className="h-3 w-3" /> {ad.imageUrl ? "Replace" : "Upload"}
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              className="hidden"
+                              onChange={(e) => {
+                                handleImageUpload(e.target.files?.[0], (dataUrl) => updateAdBanner(ad.id, { imageUrl: dataUrl }));
+                                e.target.value = "";
+                              }}
+                            />
+                          </label>
+                          {ad.imageUrl && (
+                            <button
+                              type="button"
+                              onClick={() => updateAdBanner(ad.id, { imageUrl: undefined })}
+                              title="Remove banner image"
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-rose-500/30 text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       <div className="space-y-2">
@@ -435,46 +561,83 @@ function AdminPanelContent() {
         </div>
       )}
 
-      {/* LISTINGS */}
+      {/* ADVANCED LISTINGS MANAGER */}
       {tab === "listings" && (
-        <div className="space-y-3">
-          <div className="relative max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--fg-muted)]" />
-            <input
-              aria-label="Search listings"
-              placeholder="Search listings..."
-              value={listingSearch}
-              onChange={(e) => setListingSearch(e.target.value)}
-              className="w-full rounded-full border border-[var(--border)] bg-[var(--surface)] pl-9 pr-4 py-2 text-xs"
-            />
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="relative w-full sm:w-72">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--fg-muted)]" />
+              <input
+                aria-label="Search listings"
+                placeholder="Search name, handle, platform, owner..."
+                value={listingSearch}
+                onChange={(e) => setListingSearch(e.target.value)}
+                className="w-full rounded-full border border-[var(--border)] bg-[var(--surface)] pl-9 pr-4 py-2 text-xs"
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {["ALL", "ACTIVE", "APPROVED", "PENDING_REVIEW", "SUSPENDED", "REJECTED"].map((st) => {
+                const count = st === "ALL" ? state.listings.length : state.listings.filter((l) => l.status === st).length;
+                const active = listingStatusFilter === st;
+                return (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setListingStatusFilter(st)}
+                    className={cn(
+                      "rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap",
+                      active ? "text-white" : "border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
+                    )}
+                    style={active ? { backgroundColor: "var(--accent)" } : undefined}
+                  >
+                    {st.replace("_", " ")} ({count})
+                  </button>
+                );
+              })}
+            </div>
           </div>
+
           <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead className="bg-[var(--surface-muted)]/70 text-left uppercase tracking-wider text-[var(--fg-muted)]">
                   <tr>
-                    <th className="px-4 py-3 font-semibold">Listing</th>
-                    <th className="px-4 py-3 font-semibold">Owner</th>
+                    <th className="px-4 py-3 font-semibold">Profile &amp; Logo</th>
+                    <th className="px-4 py-3 font-semibold">Owner &amp; Country</th>
                     <th className="px-4 py-3 font-semibold">Status</th>
-                    <th className="px-4 py-3 font-semibold text-right">Bid</th>
+                    <th className="px-4 py-3 font-semibold text-right">Clicks / Votes</th>
+                    <th className="px-4 py-3 font-semibold text-right">Bid (All-Time)</th>
                     <th className="px-4 py-3 font-semibold text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border)]">
                   {filteredListings.map((l) => (
-                    <tr key={l.id}>
+                    <tr key={l.id} className="hover:bg-[var(--surface-muted)]/35 transition-colors">
                       <td className="px-4 py-3">
-                        <div className="flex items-center gap-1.5 font-bold text-[var(--fg)]">
-                          {l.displayName}
-                          {l.isVerified && <ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" />}
+                        <div className="flex items-center gap-3 min-w-[220px]">
+                          <CreatorAvatar name={l.displayName} imageType="INITIALS" sizePx={38} roundedClass="rounded-xl" />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 font-bold text-[var(--fg)]">
+                              <span className="truncate">{l.displayName}</span>
+                              {l.isVerified && <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#10B981]" />}
+                            </div>
+                            <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[var(--fg-muted)]">
+                              <PlatformIcon platform={l.platform} sizePx={14} className="rounded-sm" />
+                              <span>{l.platform}</span>
+                              <span>·</span>
+                              <span className="truncate max-w-[120px]">{l.handle}</span>
+                            </div>
+                          </div>
                         </div>
-                        <p className="text-[11px] text-[var(--fg-muted)]">{l.platform} · {l.category}</p>
                       </td>
-                      <td className="px-4 py-3 text-[var(--fg-muted)]">{l.ownerEmail}</td>
+                      <td className="px-4 py-3">
+                        <p className="text-[var(--fg)] font-medium">{l.ownerEmail}</p>
+                        <p className="text-[10.5px] text-[var(--fg-muted)]">{l.category} · {l.countryCode}</p>
+                      </td>
                       <td className="px-4 py-3">
                         <span
                           className={cn(
-                            "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase",
+                            "rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase whitespace-nowrap",
                             l.status === "ACTIVE" || l.status === "APPROVED"
                               ? "bg-emerald-500/10 text-[#10B981]"
                               : l.status === "PENDING_REVIEW"
@@ -485,12 +648,19 @@ function AdminPanelContent() {
                           {l.status.replace("_", " ")}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-right font-bold tabular-nums" style={{ color: "var(--accent)" }}>
+                      <td className="px-4 py-3 text-right tabular-nums text-[var(--fg-muted)]">
+                        <p className="font-bold text-[var(--fg)]">{l.outboundClicks.toLocaleString()} clicks</p>
+                        <p className="text-[10.5px]">{(engagement.listingVotes[l.id] ?? 0).toLocaleString()} votes</p>
+                      </td>
+                      <td className="px-4 py-3 text-right font-extrabold tabular-nums" style={{ color: "var(--accent)" }}>
                         {formatUsdCents(l.bids.ALL_TIME, { compact: true })}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1.5">
-                          <button type="button" onClick={() => toggleListingVerified(l.id)} title="Toggle Verified" className="rounded-lg border border-[var(--border)] p-1.5 cursor-pointer">
+                          <a href={l.publicUrl} target="_blank" rel="noopener noreferrer" title="Open Public URL" className="rounded-lg border border-[var(--border)] p-1.5 text-[var(--fg-muted)] hover:text-[var(--fg)]">
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                          <button type="button" onClick={() => toggleListingVerified(l.id)} title="Toggle Verified Badge" className="rounded-lg border border-[var(--border)] p-1.5 cursor-pointer">
                             <ShieldCheck className={cn("h-3.5 w-3.5", l.isVerified ? "text-[#10B981]" : "text-[var(--fg-muted)]")} />
                           </button>
                           <button type="button" onClick={() => setListingStatus(l.id, "APPROVED", "Approved by admin")} title="Approve" className="rounded-lg border border-emerald-500/30 p-1.5 text-[#10B981] cursor-pointer">
@@ -506,6 +676,13 @@ function AdminPanelContent() {
                       </td>
                     </tr>
                   ))}
+                  {filteredListings.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-8 text-center text-xs text-[var(--fg-muted)]">
+                        No listings match your search or status filter.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -513,26 +690,181 @@ function AdminPanelContent() {
         </div>
       )}
 
-      {/* BATTLES */}
+      {/* PROFESSIONAL BATTLES MANAGER */}
       {tab === "battles" && (
-        <div className="grid gap-4 md:grid-cols-2">
-          {engagement.battles.map((b) => (
-            <div key={b.id} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-[var(--fg)]">{b.title}</h2>
-                <span className="rounded-full bg-[var(--surface-muted)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--fg-muted)]">
-                  {b.typeLabel}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span><strong>{b.creatorAName}</strong>: {b.votesA} free votes</span>
-                <span><strong>{b.creatorBName}</strong>: {b.votesB} free votes</span>
-              </div>
-              <Link href="/battles" className="inline-block text-xs font-semibold hover:underline" style={{ color: "var(--accent)" }}>
-                Open public battle →
-              </Link>
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-xs">
+            <div className="flex items-center gap-2 font-bold text-[var(--fg)]">
+              <Swords className="h-4 w-4 text-rose-500" />
+              {engagement.battles.length} Active Battles · {totalBattleVotes.toLocaleString()} Total Free Votes
             </div>
-          ))}
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-muted)] px-2.5 py-1 text-[10.5px] font-semibold text-[var(--fg-muted)]">
+              <ImageIcon className="h-3 w-3" style={{ color: "var(--accent)" }} />
+              Battle Banner Size: <strong className="text-[var(--fg)]">1200 × 500 px (12:5)</strong> · max 2 MB
+            </span>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            {engagement.battles.map((b) => {
+              const total = Math.max(1, b.votesA + b.votesB);
+              const pctA = Math.round((b.votesA / total) * 100);
+              const pctB = 100 - pctA;
+              const isEditing = editingBattleId === b.id;
+              const status = b.status ?? "LIVE";
+              const leader = b.votesA >= b.votesB ? b.creatorAName : b.creatorBName;
+
+              return (
+                <div key={b.id} className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] flex flex-col">
+                  {/* Battle Banner Preview */}
+                  <div className="relative h-28 w-full bg-gradient-to-br from-[#0B1221] via-[#1E293B] to-[var(--accent)]/70 flex items-end p-4 text-white">
+                    {b.bannerUrl && (
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={b.bannerUrl} alt={b.title} className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/20" />
+                      </>
+                    )}
+                    <div className="relative z-10 flex w-full items-end justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white/20 backdrop-blur px-2 py-0.5 text-[10px] font-bold">
+                          <Crown className="h-3 w-3 text-amber-300" /> Leading: {leader}
+                        </span>
+                        <h2 className="mt-1 text-sm font-extrabold truncate">{b.title}</h2>
+                      </div>
+                      <span
+                        className={cn(
+                          "shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase",
+                          status === "LIVE" ? "bg-emerald-500 text-white" : status === "PAUSED" ? "bg-amber-500 text-white" : "bg-slate-600 text-white"
+                        )}
+                      >
+                        {status}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-4 space-y-3 flex-1 flex flex-col">
+                    {/* Vote Split Bar */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-bold text-[var(--fg)]">{b.creatorAName} <span className="font-normal text-[var(--fg-muted)]">({b.votesA} · {pctA}%)</span></span>
+                        <span className="font-bold text-[var(--fg)]">{b.creatorBName} <span className="font-normal text-[var(--fg-muted)]">({b.votesB} · {pctB}%)</span></span>
+                      </div>
+                      <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
+                        <div className="h-full transition-all" style={{ width: `${pctA}%`, backgroundColor: "var(--accent)" }} />
+                        <div className="h-full bg-rose-500 transition-all" style={{ width: `${pctB}%` }} />
+                      </div>
+                      <p className="text-[11px] text-[var(--fg-muted)] flex items-center justify-between">
+                        <span>{b.typeLabel}</span>
+                        <span>{b.votesA + b.votesB} total free votes</span>
+                      </p>
+                    </div>
+
+                    {/* Inline Banner Upload */}
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)] px-3 py-2">
+                      <span className="text-[10.5px] font-semibold text-[var(--fg-muted)]">
+                        {b.bannerUrl ? "Custom banner active" : "Add battle banner (1200×500)"}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-[10.5px] font-bold text-white hover:opacity-90" style={{ backgroundColor: "var(--accent)" }}>
+                          <Upload className="h-3 w-3" /> {b.bannerUrl ? "Change" : "Upload"}
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            className="hidden"
+                            onChange={(e) => {
+                              handleImageUpload(e.target.files?.[0], (dataUrl) => updateBattle(b.id, { bannerUrl: dataUrl }));
+                              e.target.value = "";
+                            }}
+                          />
+                        </label>
+                        {b.bannerUrl && (
+                          <button
+                            type="button"
+                            onClick={() => updateBattle(b.id, { bannerUrl: undefined })}
+                            className="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-rose-500/30 text-rose-600 cursor-pointer"
+                            title="Remove banner"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Expandable Inline Edit Form */}
+                    {isEditing && (
+                      <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 space-y-2 text-xs">
+                        <div>
+                          <label className="block text-[10px] font-bold text-[var(--fg-muted)]">Battle Title</label>
+                          <input
+                            type="text"
+                            value={b.title}
+                            onChange={(e) => updateBattle(b.id, { title: e.target.value })}
+                            className="mt-0.5 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs"
+                          />
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <label className="block text-[10px] font-bold text-[var(--fg-muted)]">Type Label</label>
+                            <input
+                              type="text"
+                              value={b.typeLabel}
+                              onChange={(e) => updateBattle(b.id, { typeLabel: e.target.value })}
+                              className="mt-0.5 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-bold text-[var(--fg-muted)]">Status</label>
+                            <select
+                              value={status}
+                              onChange={(e) => updateBattle(b.id, { status: e.target.value as "LIVE" | "PAUSED" | "ENDED" })}
+                              className="mt-0.5 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs"
+                            >
+                              <option value="LIVE">LIVE</option>
+                              <option value="PAUSED">PAUSED</option>
+                              <option value="ENDED">ENDED</option>
+                            </select>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <label className="block text-[10px] font-bold text-[var(--fg-muted)]">Creator A</label>
+                            <input
+                              type="text"
+                              value={b.creatorAName}
+                              onChange={(e) => updateBattle(b.id, { creatorAName: e.target.value })}
+                              className="mt-0.5 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-bold text-[var(--fg-muted)]">Creator B</label>
+                            <input
+                              type="text"
+                              value={b.creatorBName}
+                              onChange={(e) => updateBattle(b.id, { creatorBName: e.target.value })}
+                              className="mt-0.5 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="mt-auto flex items-center justify-between pt-2 border-t border-[var(--border)]">
+                      <button
+                        type="button"
+                        onClick={() => setEditingBattleId(isEditing ? null : b.id)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-3 py-1.5 text-[11px] font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] cursor-pointer"
+                      >
+                        <Pencil className="h-3 w-3" /> {isEditing ? "Done Editing" : "Edit Battle"}
+                      </button>
+                      <Link href="/battles" className="text-xs font-semibold hover:underline" style={{ color: "var(--accent)" }}>
+                        Open public battle →
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 
@@ -570,7 +902,7 @@ function AdminPanelContent() {
                       <td className="px-4 py-3 text-[var(--fg-muted)]">{tx.userEmail}</td>
                       <td className="px-4 py-3 font-semibold">{tx.listingName}</td>
                       <td className="px-4 py-3">
-                        <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold text-white", tx.gateway === "STRIPE" ? "bg-[#635BFF]" : "bg-[#0070BA]")}>
+                        <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold text-white", tx.gateway === "STRIPE" ? "bg-[#635BFF]" : tx.gateway === "SKRILL" ? "bg-[#811E68]" : "bg-[#0070BA]")}>
                           {tx.gateway}
                         </span>
                       </td>
@@ -598,13 +930,13 @@ function AdminPanelContent() {
         </div>
       )}
 
-      {/* GATEWAYS */}
+      {/* GATEWAYS (Stripe, PayPal & Skrill) */}
       {tab === "gateways" && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
             <div className="text-xs">
-              <p className="font-bold text-[var(--fg)]">Full Multi-Gateway Console</p>
-              <p className="text-[var(--fg-muted)]">Manage Razorpay, Cashfree, PayPal &amp; Stripe Sandbox / Live keys and webhooks on the dedicated page.</p>
+              <p className="font-bold text-[var(--fg)]">Full Multi-Gateway Console (Stripe, PayPal, Skrill, Razorpay &amp; Cashfree)</p>
+              <p className="text-[var(--fg-muted)]">Configure API keys, merchant emails, and webhook secrets below — or open the dedicated payments page for Razorpay &amp; Cashfree.</p>
             </div>
             <Link
               href="/admin/payments"
@@ -614,34 +946,150 @@ function AdminPanelContent() {
               Open Full Gateway Manager →
             </Link>
           </div>
-          <div className="grid gap-4 md:grid-cols-2">
-          {state.gateways.map((gw) => (
-            <div key={gw.id} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
-              <div className="flex items-start justify-between">
-                <div>
-                  <h2 className="text-lg font-bold">{gw.name}</h2>
-                  <p className="text-xs text-[var(--fg-muted)] mt-0.5">{gw.description}</p>
+          <div className="grid gap-4 lg:grid-cols-3">
+            {state.gateways.map((gw) => {
+              const revealed = Boolean(showSecrets[gw.id]);
+              const isSkrill = gw.id === "SKRILL";
+              const isPayPal = gw.id === "PAYPAL";
+              const hasCreds = isSkrill
+                ? Boolean(gw.merchantEmail && gw.secretKey)
+                : Boolean(gw.publishableKey && gw.secretKey);
+
+              return (
+                <div key={gw.id} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4 flex flex-col">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h2 className="text-lg font-bold text-[var(--fg)]">{gw.name}</h2>
+                      <p className="text-[11px] text-[var(--fg-muted)] mt-0.5">{gw.description}</p>
+                    </div>
+                    <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase", gw.enabled ? "bg-emerald-500/10 text-[#10B981]" : "bg-rose-500/10 text-rose-600")}>
+                      {gw.enabled ? "ENABLED" : "DISABLED"}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5 text-xs rounded-xl bg-[var(--surface-muted)]/60 p-3">
+                    <div><p className="text-[var(--fg-muted)]">Mode</p><p className="font-bold">{gw.mode}</p></div>
+                    <div><p className="text-[var(--fg-muted)]">Fee</p><p className="font-bold">{gw.feePercent}</p></div>
+                    <div>
+                      <p className="text-[var(--fg-muted)]">Credentials</p>
+                      <p className={cn("font-bold", hasCreds ? "text-[#10B981]" : "text-amber-600")}>
+                        {hasCreds ? "CONFIGURED" : "ADD KEYS"}
+                      </p>
+                    </div>
+                    <div><p className="text-[var(--fg-muted)]">Currencies</p><p className="font-bold truncate">{gw.supportedCurrencies.join(", ")}</p></div>
+                  </div>
+
+                  {/* Direct API Key & Credential Fields */}
+                  <div className="space-y-2.5 text-xs">
+                    {isSkrill ? (
+                      <>
+                        <div>
+                          <label className="block text-[10.5px] font-bold text-[var(--fg-muted)]">Skrill Merchant / Pay-to Email</label>
+                          <input
+                            type="email"
+                            placeholder="merchant@yourdomain.com"
+                            value={gw.merchantEmail ?? ""}
+                            onChange={(e) => toggleGateway(gw.id, { merchantEmail: e.target.value })}
+                            className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10.5px] font-bold text-[var(--fg-muted)]">MQI / Secret Word</label>
+                          <input
+                            type={revealed ? "text" : "password"}
+                            placeholder="Enter Skrill Secret Word"
+                            value={gw.secretKey ?? ""}
+                            onChange={(e) => toggleGateway(gw.id, { secretKey: e.target.value })}
+                            className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10.5px] font-bold text-[var(--fg-muted)]">Status Webhook Secret (Optional)</label>
+                          <input
+                            type={revealed ? "text" : "password"}
+                            placeholder="MQI API Password / Webhook Secret"
+                            value={gw.webhookSecret ?? ""}
+                            onChange={(e) => toggleGateway(gw.id, { webhookSecret: e.target.value })}
+                            className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-xs"
+                          />
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div>
+                          <label className="block text-[10.5px] font-bold text-[var(--fg-muted)]">
+                            {isPayPal ? "PayPal Client ID" : "Stripe Publishable Key"}
+                          </label>
+                          <input
+                            type="text"
+                            placeholder={isPayPal ? "AX..." : "pk_live_... or pk_test_..."}
+                            value={gw.publishableKey ?? ""}
+                            onChange={(e) => toggleGateway(gw.id, { publishableKey: e.target.value })}
+                            className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10.5px] font-bold text-[var(--fg-muted)]">
+                            {isPayPal ? "PayPal Client Secret" : "Stripe Secret Key"}
+                          </label>
+                          <input
+                            type={revealed ? "text" : "password"}
+                            placeholder={isPayPal ? "EL..." : "sk_live_... or sk_test_..."}
+                            value={gw.secretKey ?? ""}
+                            onChange={(e) => toggleGateway(gw.id, { secretKey: e.target.value })}
+                            className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10.5px] font-bold text-[var(--fg-muted)]">
+                            {isPayPal ? "PayPal Webhook ID" : "Stripe Webhook Signing Secret"}
+                          </label>
+                          <input
+                            type={revealed ? "text" : "password"}
+                            placeholder={isPayPal ? "Webhook ID" : "whsec_..."}
+                            value={gw.webhookSecret ?? ""}
+                            onChange={(e) => toggleGateway(gw.id, { webhookSecret: e.target.value })}
+                            className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-mono"
+                          />
+                        </div>
+                      </>
+                    )}
+
+                    <div className="flex items-center justify-between pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setShowSecrets((prev) => ({ ...prev, [gw.id]: !prev[gw.id] }))}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
+                      >
+                        {revealed ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                        {revealed ? "Hide keys" : "Show keys"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          toggleGateway(gw.id, { webhookStatus: hasCreds ? "CONNECTED" : "PENDING" });
+                          setGwSavedId(gw.id);
+                          window.setTimeout(() => setGwSavedId(null), 2000);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer hover:opacity-90"
+                        style={{ backgroundColor: "var(--accent)" }}
+                      >
+                        <Save className="h-3 w-3" /> {gwSavedId === gw.id ? "Saved!" : "Save Keys"}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="mt-auto flex flex-wrap gap-2 pt-3 border-t border-[var(--border)]">
+                    <button type="button" onClick={() => toggleGateway(gw.id, { enabled: !gw.enabled })} className="rounded-full bg-[#0B1221] dark:bg-white dark:text-[#0B1221] px-3.5 py-1.5 text-[11px] font-semibold text-white cursor-pointer">
+                      {gw.enabled ? "Disable" : "Enable"}
+                    </button>
+                    <button type="button" onClick={() => toggleGateway(gw.id, { mode: gw.mode === "SANDBOX" ? "LIVE" : "SANDBOX" })} className="rounded-full border border-[var(--border)] px-3.5 py-1.5 text-[11px] font-semibold cursor-pointer">
+                      {gw.mode === "SANDBOX" ? "Switch to LIVE" : "Switch to SANDBOX"}
+                    </button>
+                  </div>
                 </div>
-                <span className={cn("rounded-full px-3 py-1 text-[10px] font-bold uppercase", gw.enabled ? "bg-emerald-500/10 text-[#10B981]" : "bg-rose-500/10 text-rose-600")}>
-                  {gw.enabled ? "ENABLED" : "DISABLED"}
-                </span>
-              </div>
-              <div className="grid grid-cols-2 gap-3 text-xs rounded-xl bg-[var(--surface-muted)]/60 p-3">
-                <div><p className="text-[var(--fg-muted)]">Mode</p><p className="font-bold">{gw.mode}</p></div>
-                <div><p className="text-[var(--fg-muted)]">Fee</p><p className="font-bold">{gw.feePercent}</p></div>
-                <div><p className="text-[var(--fg-muted)]">Webhook</p><p className="font-bold text-[#10B981]">{gw.webhookStatus}</p></div>
-                <div><p className="text-[var(--fg-muted)]">Currencies</p><p className="font-bold truncate">{gw.supportedCurrencies.join(", ")}</p></div>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => toggleGateway(gw.id, { enabled: !gw.enabled })} className="rounded-full bg-[#0B1221] dark:bg-white dark:text-[#0B1221] px-4 py-2 text-xs font-semibold text-white cursor-pointer">
-                  {gw.enabled ? `Disable ${gw.name}` : `Enable ${gw.name}`}
-                </button>
-                <button type="button" onClick={() => toggleGateway(gw.id, { mode: gw.mode === "SANDBOX" ? "LIVE" : "SANDBOX" })} className="rounded-full border border-[var(--border)] px-4 py-2 text-xs font-semibold cursor-pointer">
-                  Switch to {gw.mode === "SANDBOX" ? "LIVE" : "SANDBOX"}
-                </button>
-              </div>
-            </div>
-          ))}
+              );
+            })}
           </div>
         </div>
       )}

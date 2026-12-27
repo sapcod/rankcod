@@ -1,7 +1,7 @@
 import { EXTRA_DEMO_LISTINGS } from "@/data/demo-extra";
 
 export type ArenaKey = "ALL_TIME" | "MONTHLY" | "WEEKLY" | "DAILY";
-export type PaymentGateway = "STRIPE" | "PAYPAL";
+export type PaymentGateway = "STRIPE" | "PAYPAL" | "SKRILL";
 export type TxStatus = "SUCCEEDED" | "PENDING" | "FAILED" | "REFUNDED";
 export type AdPlacement = "BOTTOM_BANNER" | "SIDEBAR" | "INLINE_FEED";
 
@@ -40,6 +40,7 @@ export interface DemoAdBanner {
   targetUrl: string;
   badge: string;
   gradient: string; // Tailwind gradient classes
+  imageUrl?: string; // Optional uploaded promotional banner image (Data URL or HTTPS)
   isActive: boolean;
   impressions: number;
   clicks: number;
@@ -76,6 +77,10 @@ export interface DemoGatewayConfig {
   feePercent: string;
   webhookStatus: "CONNECTED" | "PENDING";
   description: string;
+  publishableKey?: string;
+  secretKey?: string;
+  webhookSecret?: string;
+  merchantEmail?: string;
 }
 
 export interface DemoAuditLog {
@@ -577,6 +582,16 @@ export const INITIAL_DEMO_STATE: DemoAppState = {
       feePercent: "3.49% + $0.49",
       webhookStatus: "CONNECTED",
       description: "PayPal balance, cards & cross-border buyer protection via PayPal Checkout.",
+    },
+    {
+      id: "SKRILL",
+      name: "Skrill",
+      enabled: true,
+      mode: "SANDBOX",
+      supportedCurrencies: ["USD", "EUR", "GBP", "INR", "CAD", "AUD"],
+      feePercent: "2.99% + $0.25",
+      webhookStatus: "PENDING",
+      description: "Skrill digital wallet, rapid bank transfer & global card checkout via Merchant API.",
     },
   ],
   auditLogs: [
