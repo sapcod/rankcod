@@ -13,8 +13,12 @@ import {
   Sparkles,
   Globe2,
   BarChart3,
+  CalendarDays,
+  BadgeCheck,
+  DollarSign,
 } from "lucide-react";
 import { HeroFloatingIcons } from "@/components/hero-floating-icons";
+import { PlatformIcon } from "@/components/creator-media";
 import { useAuthModal } from "@/components/auth-modal";
 import { useLocalAuth } from "@/lib/client-auth";
 import { useEcosystemStore } from "@/lib/ecosystem-store";
@@ -162,15 +166,21 @@ export default function BrandsLandingPage() {
       {/* Live Capabilities Strip */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { icon: Users, title: "Verified Creator Search", desc: "Filter by platform, country, category, and verified ownership badges." },
-          { icon: GitCompare, title: "Side-by-Side Compare", desc: "Compare 2–4 creators across organic votes, platform reach & Growth Score." },
-          { icon: ShoppingBag, title: "Fixed-Price Marketplace", desc: "Book Reels, YouTube integrations, and threads with clear deliverables." },
-          { icon: ShieldCheck, title: "Clear #ad Disclosures", desc: "Every sponsored campaign enforces honest advertising disclosures." },
+          { icon: Users, title: "Verified Creator Search", desc: "Filter by platform, country, category, and verified ownership badges.", color: "var(--accent)", bg: "var(--accent-soft)" },
+          { icon: GitCompare, title: "Side-by-Side Compare", desc: "Compare 2–4 creators across organic votes, platform reach & Growth Score.", color: "#7C3AED", bg: "rgba(124,58,237,0.12)" },
+          { icon: ShoppingBag, title: "Fixed-Price Marketplace", desc: "Book Reels, YouTube integrations, and threads with clear deliverables.", color: "#0284C7", bg: "rgba(2,132,199,0.12)" },
+          { icon: ShieldCheck, title: "Clear #ad Disclosures", desc: "Every sponsored campaign enforces honest advertising disclosures.", color: "#059669", bg: "rgba(16,185,129,0.12)" },
         ].map((item) => {
           const Icon = item.icon;
           return (
-            <div key={item.title} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)]" style={{ color: "var(--accent)" }}>
+            <div
+              key={item.title}
+              className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-2.5 transition-all hover:-translate-y-0.5 hover:border-[var(--accent)]/60 hover:shadow-sm"
+            >
+              <div
+                className="flex h-11 w-11 items-center justify-center rounded-xl transition-transform group-hover:scale-105"
+                style={{ backgroundColor: item.bg, color: item.color }}
+              >
                 <Icon className="h-5 w-5" />
               </div>
               <h3 className="text-sm font-extrabold text-[var(--fg)]">{item.title}</h3>
@@ -180,28 +190,163 @@ export default function BrandsLandingPage() {
         })}
       </section>
 
-      {/* Live Open Campaigns Preview */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-extrabold text-[var(--fg)]">Active Brand Campaigns ({ecosystem.campaigns.length})</h2>
-          <Link href="/marketplace" className="text-xs font-bold hover:underline" style={{ color: "var(--accent)" }}>
-            Browse Marketplace →
+      {/* PROFESSIONAL ACTIVE BRAND CAMPAIGNS */}
+      <section className="space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider mb-1.5"
+              style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
+            >
+              <Sparkles className="h-3 w-3" /> Live Opportunities
+            </span>
+            <h2 className="text-2xl font-extrabold tracking-tight text-[var(--fg)]">
+              Active Brand Campaigns ({ecosystem.campaigns.length})
+            </h2>
+            <p className="text-xs text-[var(--fg-muted)] mt-0.5">
+              Verified creator briefs with clear budgets, deadlines, and transparent #sponsored disclosures.
+            </p>
+          </div>
+          <Link
+            href="/marketplace"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-bold hover:border-[var(--accent)] transition"
+            style={{ color: "var(--accent)" }}
+          >
+            Browse Marketplace <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {ecosystem.campaigns.map((c) => (
-            <div key={c.id} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-2">
-              <div className="flex items-center justify-between text-xs font-bold">
-                <span className="rounded-full bg-[var(--surface-muted)] px-2.5 py-0.5 text-[var(--fg)]">{c.brandName} · {c.platform}</span>
-                <span className="text-emerald-600">{c.status}</span>
-              </div>
-              <h3 className="text-base font-bold text-[var(--fg)]">{c.title}</h3>
-              <p className="text-xs text-[var(--fg-muted)]">{c.objective}</p>
-              <p className="text-xs font-extrabold tabular-nums pt-1" style={{ color: "var(--accent)" }}>
-                Budget: ${Math.round(c.budgetCents / 100).toLocaleString()} · Due {c.deadlineLabel}
-              </p>
-            </div>
-          ))}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {ecosystem.campaigns.map((c, idx) => {
+            const bannerImg =
+              c.title.toLowerCase().includes("audio") || idx % 2 === 0
+                ? "/campaigns/audio-upgrade.jpg"
+                : "/campaigns/filmmaker-reels.jpg";
+            const initials = c.brandName
+              .split(/\s+/)
+              .map((w) => w[0])
+              .join("")
+              .slice(0, 2)
+              .toUpperCase();
+
+            return (
+              <article
+                key={c.id}
+                className="group overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] flex flex-col shadow-xs transition-all hover:-translate-y-0.5 hover:border-[var(--accent)]/60 hover:shadow-md"
+              >
+                {/* Bespoke 16:9 Campaign Banner Image (clean, uncropped, no text covering photo) */}
+                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--border)] bg-[#0B1221]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={bannerImg}
+                    alt={c.title}
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  />
+                </div>
+
+                {/* Card Body */}
+                <div className="p-5 sm:p-6 space-y-4 flex-1 flex flex-col">
+                  {/* Brand Row + Status */}
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-black text-white shadow-xs"
+                        style={{ backgroundColor: "var(--accent)" }}
+                      >
+                        {initials}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-extrabold text-[var(--fg)] flex items-center gap-1">
+                          {c.brandName}
+                          <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[#10B981]" />
+                        </p>
+                        <p className="flex items-center gap-1 text-[11px] font-semibold text-[var(--fg-muted)]">
+                          <PlatformIcon platform={c.platform} sizePx={13} className="rounded-sm" />
+                          <span>{c.platform} Campaign</span>
+                        </p>
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-emerald-500/15 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wide text-[#10B981]">
+                      ● {c.status}
+                    </span>
+                  </div>
+
+                  {/* Title & Objective */}
+                  <div className="space-y-1.5">
+                    <h3 className="text-lg font-extrabold text-[var(--fg)] leading-snug">
+                      {c.title}
+                    </h3>
+                    <p className="text-xs sm:text-[13px] text-[var(--fg-muted)] leading-relaxed">
+                      {c.objective}
+                    </p>
+                  </div>
+
+                  {/* Compliance & Deliverable Tags */}
+                  <div className="flex flex-wrap gap-1.5">
+                    <span className="rounded-lg bg-[var(--surface-muted)] px-2.5 py-1 text-[10.5px] font-bold text-[var(--fg)]">
+                      #sponsored
+                    </span>
+                    <span className="rounded-lg bg-[var(--surface-muted)] px-2.5 py-1 text-[10.5px] font-bold text-[var(--fg)]">
+                      Verified Creators
+                    </span>
+                    <span className="rounded-lg bg-[var(--surface-muted)] px-2.5 py-1 text-[10.5px] font-bold text-[var(--fg)]">
+                      Direct Inquiry
+                    </span>
+                  </div>
+
+                  {/* Budget, Deadline & CTA */}
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
+                    <div className="flex flex-wrap items-center gap-3 text-xs">
+                      <span
+                        className="inline-flex items-center gap-1 rounded-xl px-3 py-1.5 font-extrabold tabular-nums"
+                        style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
+                      >
+                        <DollarSign className="h-3.5 w-3.5" />
+                        {Math.round(c.budgetCents / 100).toLocaleString()}
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-semibold text-[var(--fg-muted)]">
+                        <CalendarDays className="h-3.5 w-3.5" /> Due {c.deadlineLabel}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={openBrandPanel}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white hover:opacity-90 cursor-pointer"
+                      style={{ backgroundColor: "var(--accent)" }}
+                    >
+                      View &amp; Apply <ArrowUpRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Launch Your Campaign Strip */}
+        <div
+          className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-3xl border border-[var(--border)] p-6 sm:p-7"
+          style={{
+            background:
+              "linear-gradient(100deg, var(--accent-soft) 0%, var(--surface) 72%)",
+          }}
+        >
+          <div className="space-y-1 text-center sm:text-left">
+            <h3 className="text-lg font-extrabold text-[var(--fg)]">
+              Want to Launch Your Own Brand Campaign?
+            </h3>
+            <p className="text-xs text-[var(--fg-muted)] max-w-xl">
+              Publish a verified brief in 60 seconds, shortlist creators across {SOCIAL_PLATFORM_COUNT}+ platforms, and manage deliverables from one dashboard.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={openBrandPanel}
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-6 text-xs font-bold text-white shadow-xs hover:opacity-90 cursor-pointer"
+            style={{ backgroundColor: "var(--accent)" }}
+          >
+            Launch Campaign Now <ArrowUpRight className="h-4 w-4" />
+          </button>
         </div>
       </section>
 
