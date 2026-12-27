@@ -19,7 +19,7 @@ const VerifySchema = z.object({
     .transform((s) => s.trim().replace(/[\u2010-\u2015\u2212]/g, "-").toUpperCase())
     .pipe(
       z.string().regex(
-        /^(CR|DG)-[A-Z0-9!$%&*+~=?@-]{4,24}$/,
+        /^(CR|DG)-[A-Z0-9!$%&*+~=?^_@-]{4,24}$/,
         "Invalid verification code format."
       )
     ),
@@ -32,17 +32,41 @@ const VerifySchema = z.object({
 function normalizeForTokenSearch(raw: string): string {
   return raw
     .replace(/^\uFEFF/, "")
+    // Decode JSON unicode escapes commonly used inside <script> blobs (YouTube, IG, X, Next.js)
+    .replace(/\\u([0-9a-fA-F]{4})/g, (_m, hex) => String.fromCharCode(parseInt(hex, 16)))
+    // Decode numeric HTML entities (hex & decimal)
+    .replace(/&#x([0-9a-fA-F]+);/gi, (_m, hex) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_m, dec) => String.fromCharCode(parseInt(dec, 10)))
+    // Normalize dashes
     .replace(/[\u2010-\u2015\u2212]/g, "-")
-    .replace(/&#x2d;|&#45;|&minus;/gi, "-")
+    .replace(/&minus;/gi, "-")
+    // Decode common named HTML entities
     .replace(/&nbsp;/gi, " ")
     .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&apos;/gi, "'")
+    .replace(/&plus;/gi, "+")
+    .replace(/&equals;/gi, "=")
+    .replace(/&quest;/gi, "?")
+    .replace(/&excl;/gi, "!")
+    .replace(/&percnt;/gi, "%")
+    .replace(/&dollar;/gi, "$")
+    .replace(/&ast;/gi, "*")
     .replace(/&amp;/gi, "&");
 }
 
 function containsExactToken(haystack: string, token: string): boolean {
   const cleanHaystack = normalizeForTokenSearch(haystack);
   const cleanToken = normalizeForTokenSearch(token).trim();
+  if (!cleanToken) return false;
+
+  // Strong DG- tokens (3 letters + 3 digits + 3 special chars) have >15B combinations,
+  // so exact case-insensitive match is safe even when pasted next to emojis/text without spaces.
+  if (/^DG-/i.test(cleanToken) && cleanToken.length >= 10) {
+    if (cleanHaystack.toUpperCase().includes(cleanToken.toUpperCase())) {
+      return true;
+    }
+  }
+
   const escaped = cleanToken.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const re = new RegExp(`(^|[^A-Z0-9])${escaped}([^A-Z0-9]|$)`, "i");
   return re.test(cleanHaystack);
@@ -374,6 +398,10 @@ export async function POST(req: NextRequest) {
               cache: "no-store",
             });
             clearTimeout(timer);
+            if (res.status === 404) {
+              errors.push(`X handle @${xHandle} returned 404 (not found publicly — verify exact username).`);
+              continue;
+            }
             if (!res.ok) continue;
             const rawText = await res.text();
             if (containsExactToken(rawText, code)) {

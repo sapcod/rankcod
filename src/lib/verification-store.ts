@@ -20,7 +20,7 @@ export interface VerificationCodeRecord {
 
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // Easy-to-read uppercase letters (no I/O)
 const DIGITS = "0123456789";
-const SPECIALS = "!$%&*+~=?"; // Safe in bios, HTML meta tags, and DNS TXT (no quotes/angle brackets/#/@)
+const SPECIALS = "!$%*+~^="; // Bio, HTML meta, JSON & DNS safe (avoids &, ?, #, @, quotes, angle brackets)
 
 const memoryCodesByCode = new Map<string, VerificationCodeRecord>();
 const memoryActiveByListing = new Map<string, string>();

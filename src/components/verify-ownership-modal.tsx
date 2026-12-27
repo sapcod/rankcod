@@ -394,13 +394,26 @@ export function VerifyOwnershipModal({
           )}
 
           <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--accent)]/35 bg-[var(--surface)] px-3.5 py-2.5">
-            <code className={cn("truncate font-mono font-extrabold", activeMethod.copyValue.length > 18 ? "text-xs" : "text-lg tracking-widest")} style={{ color: "var(--accent)" }}>
-              {activeMethod.copyValue}
-            </code>
+            {codeLoading ? (
+              <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--fg-muted)]">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Generating unique single-use code…
+              </span>
+            ) : (
+              <code
+                className={cn(
+                  "truncate font-mono font-extrabold",
+                  activeMethod.copyValue.length > 18 ? "text-xs" : "text-lg tracking-widest"
+                )}
+                style={{ color: "var(--accent)" }}
+              >
+                {activeMethod.copyValue}
+              </code>
+            )}
             <button
               type="button"
+              disabled={codeLoading}
               onClick={() => void copyText(activeMethod.copyValue, "primary")}
-              className="shrink-0 inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-bold text-white cursor-pointer hover:opacity-90"
+              className="shrink-0 inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-bold text-white cursor-pointer hover:opacity-90 disabled:opacity-50"
               style={{ backgroundColor: "var(--accent)" }}
             >
               {copiedKey === "primary" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
@@ -519,7 +532,7 @@ export function VerifyOwnershipModal({
           ) : (
             <button
               type="button"
-              disabled={checking || Boolean(result?.ok)}
+              disabled={checking || codeLoading || Boolean(result?.ok)}
               onClick={() => void handleVerifyNow("AUTO")}
               className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-white cursor-pointer disabled:opacity-60 hover:opacity-90"
               style={{ backgroundColor: "var(--accent)" }}
