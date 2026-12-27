@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Swords, ThumbsUp, Check, Clock, Lock, Crown, Upload, Trash2 } from "lucide-react";
+import { Swords, ThumbsUp, Check, Clock, Lock, Crown } from "lucide-react";
 import { useEngagementStore } from "@/lib/engagement-store";
 import { useDemoStore } from "@/lib/demo-store";
 import { usePlatformStore } from "@/lib/platform-store";
@@ -17,13 +17,11 @@ import { formatUtcCountdown, cn } from "@/lib/utils";
 export default function BattlesPage() {
   const { user } = useLocalAuth();
   const { openAuthModal } = useAuthModal();
-  const { engagement, castBattleVote, updateBattle } = useEngagementStore();
+  const { engagement, castBattleVote } = useEngagementStore();
   const { state: demoState } = useDemoStore();
   const { platform } = usePlatformStore();
   const [notice, setNotice] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
-
-  const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
 
   useEffect(() => {
     setMounted(true);
@@ -37,24 +35,6 @@ export default function BattlesPage() {
     const res = castBattleVote(battleId, side);
     setNotice(res.message);
     setTimeout(() => setNotice(null), 2500);
-  }
-
-  function handleBannerUpload(battleId: string, file: File | undefined) {
-    if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      setNotice("Image too large (max 2 MB, PNG/JPG/WebP).");
-      setTimeout(() => setNotice(null), 2500);
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        updateBattle(battleId, { bannerUrl: reader.result });
-        setNotice("Battle banner updated!");
-        setTimeout(() => setNotice(null), 2500);
-      }
-    };
-    reader.readAsDataURL(file);
   }
 
   function getCreatorAvatarSrc(listingId: string) {
@@ -178,38 +158,18 @@ export default function BattlesPage() {
                       <Crown className="h-2.5 w-2.5 shrink-0 text-amber-300" />
                       <span className="truncate">{leader}</span>
                     </span>
-                    <div className="flex items-center gap-1 shrink-0">
-                      {isAdmin && (
-                        <label
-                          title="Update Battle Banner (1200×500 px)"
-                          className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-full bg-black/55 hover:bg-black/75 backdrop-blur px-2 text-[9.5px] font-bold text-white transition"
-                        >
-                          <Upload className="h-2.5 w-2.5" />
-                          <span>Banner</span>
-                          <input
-                            type="file"
-                            accept="image/png,image/jpeg,image/webp"
-                            className="hidden"
-                            onChange={(e) => {
-                              handleBannerUpload(b.id, e.target.files?.[0]);
-                              e.target.value = "";
-                            }}
-                          />
-                        </label>
+                    <span
+                      className={cn(
+                        "shrink-0 rounded-full px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wide",
+                        status === "LIVE"
+                          ? "bg-emerald-500 text-white"
+                          : status === "PAUSED"
+                            ? "bg-amber-500 text-white"
+                            : "bg-slate-600 text-white"
                       )}
-                      <span
-                        className={cn(
-                          "rounded-full px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wide",
-                          status === "LIVE"
-                            ? "bg-emerald-500 text-white"
-                            : status === "PAUSED"
-                              ? "bg-amber-500 text-white"
-                              : "bg-slate-600 text-white"
-                        )}
-                      >
-                        {status}
-                      </span>
-                    </div>
+                    >
+                      {status}
+                    </span>
                   </div>
                   <h2 className="text-sm font-extrabold leading-snug line-clamp-2">
                     {b.title}
@@ -224,54 +184,24 @@ export default function BattlesPage() {
                   <div className="space-y-1.5 pb-2 border-b border-[var(--border)]">
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold truncate max-w-[60%]"
+                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold truncate max-w-[70%]"
                         style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
                       >
                         <Crown className="h-2.5 w-2.5 shrink-0 text-amber-500" />
                         <span className="truncate">{leader}</span>
                       </span>
-                      <div className="flex items-center gap-1 shrink-0">
-                        {isAdmin && (
-                          <>
-                            <label
-                              title="Update Battle Banner"
-                              className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-muted)] px-2 text-[9.5px] font-bold text-[var(--fg)] hover:border-[var(--accent)] transition"
-                            >
-                              <Upload className="h-2.5 w-2.5" />
-                              <span>Banner</span>
-                              <input
-                                type="file"
-                                accept="image/png,image/jpeg,image/webp"
-                                className="hidden"
-                                onChange={(e) => {
-                                  handleBannerUpload(b.id, e.target.files?.[0]);
-                                  e.target.value = "";
-                                }}
-                              />
-                            </label>
-                            <button
-                              type="button"
-                              onClick={() => updateBattle(b.id, { bannerUrl: undefined })}
-                              title="Remove banner"
-                              className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-rose-500/30 text-rose-600 hover:bg-rose-500/10 cursor-pointer"
-                            >
-                              <Trash2 className="h-2.5 w-2.5" />
-                            </button>
-                          </>
+                      <span
+                        className={cn(
+                          "shrink-0 rounded-full px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wide",
+                          status === "LIVE"
+                            ? "bg-emerald-500 text-white"
+                            : status === "PAUSED"
+                              ? "bg-amber-500 text-white"
+                              : "bg-slate-600 text-white"
                         )}
-                        <span
-                          className={cn(
-                            "rounded-full px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wide",
-                            status === "LIVE"
-                              ? "bg-emerald-500 text-white"
-                              : status === "PAUSED"
-                                ? "bg-amber-500 text-white"
-                                : "bg-slate-600 text-white"
-                          )}
-                        >
-                          {status}
-                        </span>
-                      </div>
+                      >
+                        {status}
+                      </span>
                     </div>
                     <h2 className="text-sm font-extrabold leading-snug text-[var(--fg)] line-clamp-2">
                       {b.title}
