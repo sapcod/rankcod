@@ -64,6 +64,10 @@ import {
   type SidebarNavGroup,
 } from "@/components/creator-studio/admin-layout-shell";
 import { QrShareModal } from "@/components/creator-studio/studio-brand";
+import {
+  CourseBuilderModal,
+  CourseStudentPreviewModal,
+} from "@/components/creator-studio/course-builder-modal";
 import { cn } from "@/lib/utils";
 
 export type CreatorToolTab =
@@ -136,6 +140,7 @@ export function NativeCreatorToolkit({
     editing: null,
     defaultType: "DIGITAL_DOWNLOAD",
   });
+  const [previewCourse, setPreviewCourse] = useState<StudioOffer | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [showQr, setShowQr] = useState(false);
 
@@ -231,6 +236,9 @@ export function NativeCreatorToolkit({
         <DigitalProductsHub
           store={store}
           offers={storeOffers}
+          hasDefaultPayLink={Boolean(studio.automationConfig?.defaultPaymentLinkUrl || studio.automationConfig?.defaultUpiId)}
+          onOpenPayments={() => setActiveTab("payments")}
+          onOpenStore={() => setActiveTab("store")}
           onCreate={() => setModalOffer({ open: true, editing: null, defaultType: "DIGITAL_DOWNLOAD" })}
           onEdit={(o) => setModalOffer({ open: true, editing: o, defaultType: o.type === "COURSE" ? "COURSE" : "DIGITAL_DOWNLOAD" })}
           onToggleStatus={(o) => {
@@ -256,6 +264,7 @@ export function NativeCreatorToolkit({
           storeHandle={store.handle}
           onCreate={() => setModalOffer({ open: true, editing: null, defaultType: "COURSE" })}
           onEdit={(o) => setModalOffer({ open: true, editing: o, defaultType: "COURSE" })}
+          onPreview={(o) => setPreviewCourse(o)}
           onDelete={(id) => {
             deleteOffer(id, ownerEmail);
             notify("Course deleted.");
@@ -269,6 +278,19 @@ export function NativeCreatorToolkit({
           store={store}
           offers={storeOffers}
           publicBaseUrl={publicBaseUrl}
+          onUpdateProfile={(patch) => {
+            createOrUpdateStore({
+              storeId: store.id,
+              ownerEmail: store.ownerEmail,
+              handle: patch.handle ?? store.handle,
+              displayName: patch.displayName ?? store.displayName,
+              bio: patch.bio ?? store.bio,
+              avatarUrl: patch.avatarUrl ?? store.avatarUrl,
+              coverUrl: patch.coverUrl ?? store.coverUrl,
+              socialLinks: patch.socialLinks ?? store.socialLinks,
+            });
+            notify("Store profile saved!");
+          }}
           onSaveBlocks={(blocks) => saveBlocks(store.id, blocks)}
           onPublish={() => {
             publishStore(store.id, ownerEmail);
@@ -322,7 +344,22 @@ export function NativeCreatorToolkit({
         />
       )}
 
-      {modalOffer.open && (
+      {modalOffer.open && modalOffer.defaultType === "COURSE" && (
+        <CourseBuilderModal
+          store={store}
+          editing={modalOffer.editing}
+          defaultPaymentLink={studio.automationConfig?.defaultPaymentLinkUrl || ""}
+          autoApprove={studio.automationConfig?.autoApproveOffers ?? true}
+          onClose={() => setModalOffer({ open: false, editing: null, defaultType: "DIGITAL_DOWNLOAD" })}
+          onSave={(offer) => {
+            upsertOffer(offer, true);
+            setModalOffer({ open: false, editing: null, defaultType: "DIGITAL_DOWNLOAD" });
+            notify(`Saved course "${offer.title}" & synced to Bio Store!`);
+          }}
+        />
+      )}
+
+      {modalOffer.open && modalOffer.defaultType !== "COURSE" && (
         <ProductOrCourseModal
           store={store}
           editing={modalOffer.editing}
@@ -336,6 +373,10 @@ export function NativeCreatorToolkit({
             notify(`Saved "${offer.title}" & synced to Bio Store!`);
           }}
         />
+      )}
+
+      {previewCourse && (
+        <CourseStudentPreviewModal course={previewCourse} onClose={() => setPreviewCourse(null)} />
       )}
 
       {showQr && <QrShareModal url={publicBaseUrl} title={store.displayName} onClose={() => setShowQr(false)} />}
@@ -434,6 +475,9 @@ export function NativeCreatorToolkit({
 function DigitalProductsHub({
   store,
   offers,
+  hasDefaultPayLink,
+  onOpenPayments,
+  onOpenStore,
   onCreate,
   onEdit,
   onToggleStatus,
@@ -443,6 +487,9 @@ function DigitalProductsHub({
 }: {
   store: StudioStore;
   offers: StudioOffer[];
+  hasDefaultPayLink: boolean;
+  onOpenPayments: () => void;
+  onOpenStore: () => void;
   onCreate: () => void;
   onEdit: (o: StudioOffer) => void;
   onToggleStatus: (o: StudioOffer) => void;
@@ -516,6 +563,30 @@ function DigitalProductsHub({
             </p>
             <p className="mt-2 text-3xl font-extrabold tabular-nums text-[var(--fg)]">{kpi.value}</p>
           </div>
+        ))}
+      </div>
+
+      {/* 3-Step Quick-Start Checklist for Creators */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        {[
+          { done: hasDefaultPayLink || offers.some((o) => Boolean(o.paymentLinkUrl)), label: "1. Add Payment Link / UPI", action: onOpenPayments },
+          { done: offers.length > 0, label: "2. Add Product or Course", action: onCreate },
+          { done: store.status === "LIVE", label: `3. Share /bio/${store.handle}`, action: onOpenStore },
+        ].map((s) => (
+          <button
+            key={s.label}
+            type="button"
+            onClick={s.action}
+            className={cn(
+              "flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-bold cursor-pointer transition-colors",
+              s.done
+                ? "border-emerald-500/30 bg-emerald-500/8 text-emerald-700 dark:text-emerald-300"
+                : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--accent)]"
+            )}
+          >
+            <span className="truncate">{s.done ? `✓ ${s.label}` : s.label}</span>
+            <span className="text-[10px] opacity-75">{s.done ? "Done" : "Set up →"}</span>
+          </button>
         ))}
       </div>
 
@@ -661,6 +732,7 @@ function CoursesPanel({
   storeHandle,
   onCreate,
   onEdit,
+  onPreview,
   onDelete,
   onNotify,
 }: {
@@ -668,6 +740,7 @@ function CoursesPanel({
   storeHandle: string;
   onCreate: () => void;
   onEdit: (o: StudioOffer) => void;
+  onPreview: (o: StudioOffer) => void;
   onDelete: (id: string) => void;
   onNotify: (m: string) => void;
 }) {
@@ -676,48 +749,67 @@ function CoursesPanel({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
         <div>
           <h2 className="text-lg font-extrabold text-[var(--fg)]">Your Courses ({offers.length})</h2>
-          <p className="text-xs text-[var(--fg-muted)]">All published courses appear directly inside your merged /bio/{storeHandle} store.</p>
+          <p className="text-xs text-[var(--fg-muted)]">3-step builder with Modules, Lessons, Free Previews &amp; direct Payment Links — synced live to /bio/{storeHandle}.</p>
         </div>
         <button type="button" onClick={onCreate} className="inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
           <Plus className="h-4 w-4" /> Create Course
         </button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {offers.map((o) => (
-          <div key={o.id} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden flex flex-col">
-            {o.coverUrl && (
-              <div className="aspect-[16/9] bg-[var(--bg)] overflow-hidden">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={o.coverUrl} alt="" className="h-full w-full object-cover" />
-              </div>
-            )}
-            <div className="p-5 space-y-3 flex-1 flex flex-col justify-between">
-              <div className="space-y-2">
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-bold text-[var(--fg)]">{o.title}</h3>
-                  <span className="font-extrabold text-sm tabular-nums shrink-0" style={{ color: "var(--accent)" }}>{o.priceMinor === 0 ? "Free" : formatStudioMoney(o.priceMinor, o.currency, { compact: true })}</span>
-                </div>
-                <p className="text-xs text-[var(--fg-muted)]">{o.subtitle} · {o.salesCount} enrolled</p>
-                {o.lessons && o.lessons.length > 0 && (
-                  <div className="rounded-xl bg-[var(--bg)] p-3 text-xs text-[var(--fg-secondary)] space-y-1">
-                    <p className="font-bold text-[var(--fg)]">{o.lessons.length} Lessons</p>
-                    {o.lessons.map((l) => (
-                      <p key={l.id} className="truncate">• {l.title} {l.isSample ? "(Preview)" : ""}</p>
-                    ))}
+      {offers.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] py-12 text-center space-y-3">
+          <GraduationCap className="h-8 w-8 mx-auto text-[var(--fg-muted)]" />
+          <p className="text-sm font-bold text-[var(--fg)]">No courses yet</p>
+          <p className="text-xs text-[var(--fg-muted)]">Launch your first course with free preview lessons in under 2 minutes.</p>
+          <button type="button" onClick={onCreate} className="inline-flex h-10 items-center gap-1.5 rounded-xl px-5 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
+            <Plus className="h-4 w-4" /> Launch First Course
+          </button>
+        </div>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {offers.map((o) => {
+            const lessonCount = o.lessons?.length ?? 0;
+            const sampleCount = (o.lessons ?? []).filter((l) => l.isSample).length;
+            return (
+              <div key={o.id} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden flex flex-col">
+                {o.coverUrl && (
+                  <div className="aspect-[16/9] bg-[var(--bg)] overflow-hidden relative">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={o.coverUrl} alt="" className="h-full w-full object-cover" />
+                    <span className={cn("absolute top-3 right-3 rounded-full px-2.5 py-0.5 text-[10px] font-bold shadow-sm", o.status === "LIVE" ? "bg-emerald-600 text-white" : "bg-black/70 text-white")}>
+                      {o.status}
+                    </span>
                   </div>
                 )}
+                <div className="p-5 space-y-3 flex-1 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-bold text-[var(--fg)]">{o.title}</h3>
+                      <span className="font-extrabold text-sm tabular-nums shrink-0" style={{ color: "var(--accent)" }}>{o.priceMinor === 0 ? "Free" : formatStudioMoney(o.priceMinor, o.currency, { compact: true })}</span>
+                    </div>
+                    <p className="text-xs text-[var(--fg-muted)]">{lessonCount} lessons · {sampleCount} free preview · {o.salesCount} enrolled</p>
+                    {o.lessons && o.lessons.length > 0 && (
+                      <div className="rounded-xl bg-[var(--bg)] p-3 text-xs text-[var(--fg-secondary)] space-y-1">
+                        {o.lessons.slice(0, 4).map((l) => (
+                          <p key={l.id} className="truncate">• {l.title} {l.isSample ? <span className="text-emerald-600 font-semibold">(Preview)</span> : ""}</p>
+                        ))}
+                        {o.lessons.length > 4 && <p className="text-[11px] text-[var(--fg-muted)]">+{o.lessons.length - 4} more lessons</p>}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={() => onEdit(o)} className="h-9 rounded-xl border border-[var(--border)] px-3 text-xs font-semibold cursor-pointer hover:border-[var(--accent)]">Edit Curriculum</button>
+                    <button type="button" onClick={() => onPreview(o)} className="inline-flex h-9 items-center gap-1 rounded-xl border border-[var(--border)] px-3 text-xs font-semibold cursor-pointer hover:border-[var(--accent)]"><Eye className="h-3.5 w-3.5" /> Student View</button>
+                    <button type="button" onClick={() => { void navigator.clipboard?.writeText(`${window.location.origin}/bio/${storeHandle}?buy=${encodeURIComponent(o.slug)}`); onNotify("Course Bio link copied!"); }} className="h-9 rounded-xl border border-[var(--border)] px-3 text-xs font-semibold cursor-pointer">Copy Link</button>
+                    <button type="button" onClick={() => onDelete(o.id)} className="h-9 rounded-xl border border-rose-500/30 px-3 text-xs font-semibold text-rose-500 cursor-pointer">Delete</button>
+                    <Link href={`/bio/${storeHandle}?buy=${encodeURIComponent(o.slug)}`} target="_blank" className="inline-flex h-9 items-center gap-1 rounded-xl px-3.5 text-xs font-bold text-white" style={{ backgroundColor: "var(--accent)" }}>Open in Bio <ExternalLink className="h-3 w-3" /></Link>
+                  </div>
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => onEdit(o)} className="h-9 rounded-xl border border-[var(--border)] px-3 text-xs font-semibold cursor-pointer hover:border-[var(--accent)]">Edit / Link</button>
-                <button type="button" onClick={() => { void navigator.clipboard?.writeText(`${window.location.origin}/bio/${storeHandle}?buy=${encodeURIComponent(o.slug)}`); onNotify("Course Bio link copied!"); }} className="h-9 rounded-xl border border-[var(--border)] px-3 text-xs font-semibold cursor-pointer">Copy Link</button>
-                <button type="button" onClick={() => onDelete(o.id)} className="h-9 rounded-xl border border-rose-500/30 px-3 text-xs font-semibold text-rose-500 cursor-pointer">Delete</button>
-                <Link href={`/bio/${storeHandle}?buy=${encodeURIComponent(o.slug)}`} target="_blank" className="inline-flex h-9 items-center gap-1 rounded-xl px-3.5 text-xs font-bold text-white" style={{ backgroundColor: "var(--accent)" }}>Open in Bio <ExternalLink className="h-3 w-3" /></Link>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -729,6 +821,7 @@ function MergedStorePanel({
   store,
   offers,
   publicBaseUrl,
+  onUpdateProfile,
   onSaveBlocks,
   onPublish,
   onUnpublish,
@@ -740,6 +833,7 @@ function MergedStorePanel({
   store: StudioStore;
   offers: StudioOffer[];
   publicBaseUrl: string;
+  onUpdateProfile: (patch: Partial<Pick<StudioStore, "handle" | "displayName" | "bio" | "avatarUrl" | "coverUrl" | "socialLinks">>) => void;
   onSaveBlocks: (blocks: StudioBlock[]) => void;
   onPublish: () => void;
   onUnpublish: () => void;
@@ -752,6 +846,13 @@ function MergedStorePanel({
     .filter((b) => !b.offerId || offers.some((o) => o.id === b.offerId))
     .sort((a, b) => a.displayOrder - b.displayOrder);
   const [copied, setCopied] = useState(false);
+  const [name, setName] = useState(store.displayName);
+  const [bio, setBio] = useState(store.bio);
+  const [avatarUrl, setAvatarUrl] = useState(store.avatarUrl ?? "");
+  const [coverUrl, setCoverUrl] = useState(store.coverUrl ?? "");
+  const [ig, setIg] = useState(store.socialLinks.instagram ?? "");
+  const [yt, setYt] = useState(store.socialLinks.youtube ?? "");
+  const [email, setEmail] = useState(store.socialLinks.email ?? "");
 
   function move(idx: number, delta: -1 | 1) {
     const nextIdx = idx + delta;
@@ -762,15 +863,33 @@ function MergedStorePanel({
     onSaveBlocks(copy);
   }
 
+  function saveProfile(e: React.FormEvent) {
+    e.preventDefault();
+    onUpdateProfile({
+      displayName: name.trim() || store.displayName,
+      bio: bio.trim(),
+      avatarUrl: avatarUrl.trim() || undefined,
+      coverUrl: coverUrl.trim() || undefined,
+      socialLinks: {
+        ...store.socialLinks,
+        instagram: ig.trim() || undefined,
+        youtube: yt.trim() || undefined,
+        email: email.trim() || undefined,
+      },
+    });
+  }
+
+  const liveOffers = offers.filter((o) => o.status === "LIVE");
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-lg font-extrabold text-[var(--fg)]">Merged Bio + Store Page</h2>
+            <h2 className="text-lg font-extrabold text-[var(--fg)]">Easy Store &amp; Bio Builder</h2>
             <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-bold", store.status === "LIVE" ? "bg-emerald-500/14 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/14 text-amber-700")}>{store.status}</span>
           </div>
-          <p className="text-xs text-[var(--fg-muted)] mt-0.5">{publicBaseUrl} — Bio profile, Digital Products, Courses &amp; Checkout all merged on ONE page.</p>
+          <p className="text-xs text-[var(--fg-muted)] mt-0.5">{publicBaseUrl} — Edit profile &amp; see live preview instantly.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => { void navigator.clipboard?.writeText(publicBaseUrl); setCopied(true); onNotify("Bio Store link copied!"); setTimeout(() => setCopied(false), 1800); }} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-semibold cursor-pointer">
@@ -783,33 +902,120 @@ function MergedStorePanel({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-5 py-3.5">
-          <h3 className="text-sm font-bold text-[var(--fg)]">Display Order on /bio/{store.handle}</h3>
-          <div className="flex gap-2">
-            <button type="button" onClick={onAddProduct} className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border)] px-3 text-xs font-semibold cursor-pointer">+ Product</button>
-            <button type="button" onClick={onAddCourse} className="inline-flex h-8 items-center gap-1 rounded-lg px-3 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>+ Course</button>
+      {/* 2-Column Editor + Live Preview */}
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px] items-start">
+        <div className="space-y-4">
+          {/* Profile & Branding Editor */}
+          <form onSubmit={saveProfile} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[var(--fg)]">Profile &amp; Social Links</h3>
+              <button type="submit" className="h-8 rounded-lg px-3.5 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>Save Profile</button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1">
+                <span className="text-[11px] font-semibold text-[var(--fg-muted)]">Display Name</span>
+                <input value={name} onChange={(e) => setName(e.target.value)} className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-xs" />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] font-semibold text-[var(--fg-muted)]">Short Bio</span>
+                <input value={bio} onChange={(e) => setBio(e.target.value)} className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-xs" />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] font-semibold text-[var(--fg-muted)]">Avatar Image URL</span>
+                <input value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="/dev-fixture/avatar-ananya.jpg" className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-xs" />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] font-semibold text-[var(--fg-muted)]">Banner Cover URL</span>
+                <input value={coverUrl} onChange={(e) => setCoverUrl(e.target.value)} placeholder="/dev-fixture/cover-sunset-mountains.jpg" className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-xs" />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] font-semibold text-[var(--fg-muted)]">Instagram URL</span>
+                <input value={ig} onChange={(e) => setIg(e.target.value)} placeholder="https://instagram.com/..." className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-xs" />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] font-semibold text-[var(--fg-muted)]">YouTube URL</span>
+                <input value={yt} onChange={(e) => setYt(e.target.value)} placeholder="https://youtube.com/@..." className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-xs" />
+              </label>
+              <label className="space-y-1 sm:col-span-2">
+                <span className="text-[11px] font-semibold text-[var(--fg-muted)]">Public Contact Email (optional)</span>
+                <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="hello@yourdomain.com" className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-xs" />
+              </label>
+            </div>
+          </form>
+
+          {/* Block Order */}
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-5 py-3.5">
+              <h3 className="text-sm font-bold text-[var(--fg)]">Display Order on /bio/{store.handle}</h3>
+              <div className="flex gap-2">
+                <button type="button" onClick={onAddProduct} className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border)] px-3 text-xs font-semibold cursor-pointer">+ Product</button>
+                <button type="button" onClick={onAddCourse} className="inline-flex h-8 items-center gap-1 rounded-lg px-3 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>+ Course</button>
+              </div>
+            </div>
+            <div className="divide-y divide-[var(--border)]">
+              {sorted.map((blk, i) => {
+                const linked = blk.offerId ? offers.find((o) => o.id === blk.offerId) : undefined;
+                return (
+                  <div key={blk.id} className="flex items-center gap-3 px-5 py-3">
+                    <div className="flex flex-col gap-0.5">
+                      <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="p-0.5 text-[var(--fg-muted)] disabled:opacity-30 cursor-pointer"><ArrowUp className="h-3.5 w-3.5" /></button>
+                      <button type="button" onClick={() => move(i, 1)} disabled={i === sorted.length - 1} className="p-0.5 text-[var(--fg-muted)] disabled:opacity-30 cursor-pointer"><ArrowDown className="h-3.5 w-3.5" /></button>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold text-[var(--fg)] truncate">{linked?.title ?? blk.title}</p>
+                      <p className="text-xs text-[var(--fg-muted)]">{linked ? `${linked.type === "COURSE" ? "Course" : "Digital Product"} · ${linked.priceMinor === 0 ? "Free" : formatStudioMoney(linked.priceMinor, linked.currency, { compact: true })}` : blk.subtitle}</p>
+                    </div>
+                    <button type="button" onClick={() => onSaveBlocks(sorted.map((b) => (b.id === blk.id ? { ...b, isVisible: !b.isVisible } : b)))} className={cn("inline-flex h-8 items-center gap-1 rounded-full px-3 text-[11px] font-bold cursor-pointer", blk.isVisible ? "bg-emerald-500/14 text-emerald-700" : "bg-[var(--bg)] text-[var(--fg-muted)]")}>
+                      {blk.isVisible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />} {blk.isVisible ? "Visible" : "Hidden"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
-        <div className="divide-y divide-[var(--border)]">
-          {sorted.map((blk, i) => {
-            const linked = blk.offerId ? offers.find((o) => o.id === blk.offerId) : undefined;
-            return (
-              <div key={blk.id} className="flex items-center gap-3 px-5 py-3">
-                <div className="flex flex-col gap-0.5">
-                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="p-0.5 text-[var(--fg-muted)] disabled:opacity-30 cursor-pointer"><ArrowUp className="h-3.5 w-3.5" /></button>
-                  <button type="button" onClick={() => move(i, 1)} disabled={i === sorted.length - 1} className="p-0.5 text-[var(--fg-muted)] disabled:opacity-30 cursor-pointer"><ArrowDown className="h-3.5 w-3.5" /></button>
+
+        {/* Live Store Phone Preview */}
+        <div className="rounded-3xl border-[6px] border-[#0B1221] dark:border-slate-700 bg-[var(--bg)] overflow-hidden shadow-xl xl:sticky xl:top-20">
+          <div className="h-24 bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#0EA5E9] overflow-hidden">
+            {coverUrl && (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img src={coverUrl} alt="" className="h-full w-full object-cover" />
+            )}
+          </div>
+          <div className="px-4 pb-5 text-center -mt-10 relative">
+            <div className="mx-auto h-20 w-20 rounded-full border-4 border-[var(--bg)] bg-[var(--surface)] overflow-hidden shadow-sm">
+              {avatarUrl ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center font-bold text-lg" style={{ color: "var(--accent)" }}>
+                  {(name || "CR").slice(0, 2).toUpperCase()}
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-[var(--fg)] truncate">{linked?.title ?? blk.title}</p>
-                  <p className="text-xs text-[var(--fg-muted)]">{linked ? `${linked.type === "COURSE" ? "Course" : "Digital Product"} · ${linked.priceMinor === 0 ? "Free" : formatStudioMoney(linked.priceMinor, linked.currency, { compact: true })}` : blk.subtitle}</p>
+              )}
+            </div>
+            <h4 className="mt-2 font-extrabold text-[var(--fg)] text-base">{name || store.displayName}</h4>
+            <p className="text-[11px] text-[var(--fg-muted)] line-clamp-2">{bio || "Your creator bio appears here"}</p>
+            <div className="mt-4 space-y-2 text-left">
+              {liveOffers.slice(0, 4).map((o) => (
+                <div key={o.id} className="flex items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2">
+                  <div className="h-9 w-10 shrink-0 rounded-lg bg-[var(--bg)] overflow-hidden">
+                    {o.coverUrl && (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img src={o.coverUrl} alt="" className="h-full w-full object-cover" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-bold text-[var(--fg)] truncate">{o.title}</p>
+                    <p className="text-[10px] text-[var(--fg-muted)]">{o.type === "COURSE" ? "Course" : "Product"}</p>
+                  </div>
+                  <span className="text-[11px] font-extrabold tabular-nums shrink-0" style={{ color: "var(--accent)" }}>
+                    {o.priceMinor === 0 ? "Free" : formatStudioMoney(o.priceMinor, o.currency, { compact: true })}
+                  </span>
                 </div>
-                <button type="button" onClick={() => onSaveBlocks(sorted.map((b) => (b.id === blk.id ? { ...b, isVisible: !b.isVisible } : b)))} className={cn("inline-flex h-8 items-center gap-1 rounded-full px-3 text-[11px] font-bold cursor-pointer", blk.isVisible ? "bg-emerald-500/14 text-emerald-700" : "bg-[var(--bg)] text-[var(--fg-muted)]")}>
-                  {blk.isVisible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />} {blk.isVisible ? "Visible" : "Hidden"}
-                </button>
-              </div>
-            );
-          })}
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1137,6 +1343,30 @@ function ProductOrCourseModal({
           </div>
         )}
 
+        <div className="space-y-2">
+          <span className="text-[11px] font-semibold text-[var(--fg-muted)] block">Cover Image (quick presets or paste URL)</span>
+          <div className="flex flex-wrap gap-2">
+            {[
+              { label: "Coastal", url: "/dev-fixture/offer-travel-presets.jpg" },
+              { label: "Studio", url: "/dev-fixture/offer-photo-call.jpg" },
+              { label: "Mountain", url: "/dev-fixture/offer-travel-guide.jpg" },
+            ].map((p) => (
+              <button
+                key={p.url}
+                type="button"
+                onClick={() => setCoverUrl(p.url)}
+                className={cn(
+                  "flex items-center gap-1.5 rounded-lg border p-1 pr-2.5 text-[11px] font-semibold cursor-pointer",
+                  coverUrl === p.url ? "border-[var(--accent)] bg-[var(--accent-soft)]/50" : "border-[var(--border)] bg-[var(--bg)]"
+                )}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.url} alt="" className="h-6 w-8 rounded object-cover" />
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <input value={coverUrl} onChange={(e) => setCoverUrl(e.target.value)} placeholder="Cover image URL (optional)" className="h-10 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs" />
           <input value={deliveryUrl} onChange={(e) => setDeliveryUrl(e.target.value)} placeholder="Delivery / download URL (optional)" className="h-10 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs" />
