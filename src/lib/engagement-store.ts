@@ -526,6 +526,24 @@ export function useEngagementStore() {
     [update]
   );
 
+  const removeEngagementForListings = useCallback(
+    (listingIds: string[]) => {
+      const idSet = new Set(listingIds);
+      update((prev) => {
+        const nextVotes = { ...prev.listingVotes };
+        for (const id of listingIds) {
+          delete nextVotes[id];
+        }
+        return {
+          ...prev,
+          followedListingIds: prev.followedListingIds.filter((id) => !idSet.has(id)),
+          listingVotes: nextVotes,
+        };
+      });
+    },
+    [update]
+  );
+
   return {
     engagement: data,
     hasVotedCategoryToday,
@@ -540,5 +558,6 @@ export function useEngagementStore() {
     updateNominationStatus,
     addChallenge,
     updateChallengeStatus,
+    removeEngagementForListings,
   };
 }

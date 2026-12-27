@@ -725,6 +725,128 @@ export function usePlatformStore() {
     [update]
   );
 
+  const renameBioPage = useCallback(
+    (oldUsername: string, newUsername: string, page: CreatorBioPageState) => {
+      update((prev) => {
+        const nextBioPages = { ...prev.bioPages };
+        const oldPage = nextBioPages[oldUsername];
+        if (oldUsername !== newUsername) {
+          delete nextBioPages[oldUsername];
+        }
+        nextBioPages[newUsername] = {
+          ...oldPage,
+          ...page,
+          username: newUsername,
+          updatedAt: new Date().toISOString(),
+        };
+        const nextCreatorMedia = { ...prev.creatorMedia };
+        if (oldUsername !== newUsername && nextCreatorMedia[oldUsername]) {
+          nextCreatorMedia[newUsername] = nextCreatorMedia[oldUsername];
+          delete nextCreatorMedia[oldUsername];
+        }
+        return {
+          ...prev,
+          bioPages: nextBioPages,
+          creatorMedia: nextCreatorMedia,
+        };
+      });
+    },
+    [update]
+  );
+
+  const removeLinkedChannelData = useCallback(
+    (input: { listingId: string; slug: string; publicUrl?: string }) => {
+      const normUrl = (input.publicUrl ?? "").trim().toLowerCase().replace(/\/+$/, "");
+      update((prev) => {
+        const nextCreatorMedia = { ...prev.creatorMedia };
+        delete nextCreatorMedia[input.slug];
+
+        const nextBioPages = { ...prev.bioPages };
+        for (const [uname, page] of Object.entries(nextBioPages)) {
+          const filtered = page.links.filter((l) => {
+            const linkUrl = (l.url ?? "").trim().toLowerCase().replace(/\/+$/, "");
+            if (normUrl && linkUrl === normUrl) return false;
+            if (l.id.includes(`bl-auto-${input.listingId}`)) return false;
+            return true;
+          });
+          if (filtered.length !== page.links.length) {
+            nextBioPages[uname] = {
+              ...page,
+              links: filtered,
+              updatedAt: new Date().toISOString(),
+            };
+          }
+        }
+
+        const removedCampaignIds = new Set(
+          prev.cpcCampaigns
+            .filter((c) => c.listingId === input.listingId || c.listingSlug === input.slug)
+            .map((c) => c.id)
+        );
+
+        return {
+          ...prev,
+          creatorMedia: nextCreatorMedia,
+          bioPages: nextBioPages,
+          cpcCampaigns: prev.cpcCampaigns.filter((c) => !removedCampaignIds.has(c.id)),
+          cpcClicks: prev.cpcClicks.filter((cl) => !removedCampaignIds.has(cl.campaignId)),
+          approvalRequests: (prev.approvalRequests ?? []).filter(
+            (r) => !removedCampaignIds.has(r.refId)
+          ),
+        };
+      });
+    },
+    [update]
+  );
+
+  const deleteBioPage = useCallback(
+    (username: string, options?: { ownerEmail?: string; channelListingIds?: string[]; channelSlugs?: string[] }) => {
+      const idSet = new Set(options?.channelListingIds ?? []);
+      const slugSet = new Set([username, ...(options?.channelSlugs ?? [])]);
+      const ownerLower = options?.ownerEmail?.toLowerCase();
+
+      update((prev) => {
+        const nextBioPages = { ...prev.bioPages };
+        delete nextBioPages[username];
+        if (ownerLower) {
+          for (const [uname, page] of Object.entries(nextBioPages)) {
+            if (page.ownerEmail.toLowerCase() === ownerLower) {
+              delete nextBioPages[uname];
+            }
+          }
+        }
+
+        const nextCreatorMedia = { ...prev.creatorMedia };
+        for (const s of slugSet) {
+          delete nextCreatorMedia[s];
+        }
+
+        const removedCampaignIds = new Set(
+          prev.cpcCampaigns
+            .filter(
+              (c) =>
+                idSet.has(c.listingId) ||
+                slugSet.has(c.listingSlug) ||
+                (ownerLower && c.ownerEmail.toLowerCase() === ownerLower)
+            )
+            .map((c) => c.id)
+        );
+
+        return {
+          ...prev,
+          bioPages: nextBioPages,
+          creatorMedia: nextCreatorMedia,
+          cpcCampaigns: prev.cpcCampaigns.filter((c) => !removedCampaignIds.has(c.id)),
+          cpcClicks: prev.cpcClicks.filter((cl) => !removedCampaignIds.has(cl.campaignId)),
+          approvalRequests: (prev.approvalRequests ?? []).filter(
+            (r) => !removedCampaignIds.has(r.refId)
+          ),
+        };
+      });
+    },
+    [update]
+  );
+
   const addBioLink = useCallback(
     (
       username: string,
@@ -1305,6 +1427,9 @@ export function usePlatformStore() {
     changeSubscriptionPlan,
     cancelSubscription,
     saveBioPage,
+    renameBioPage,
+    deleteBioPage,
+    removeLinkedChannelData,
     addBioLink,
     recordBioLinkClick,
     createCpcCampaign,

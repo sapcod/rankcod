@@ -21,6 +21,7 @@ const PROFILES_KEY = "degepe_account_profiles_v1";
 
 export interface AccountProfilePrefs {
   displayName?: string;
+  username?: string;
   headline?: string;
   country?: string;
   currency?: string;

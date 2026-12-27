@@ -14,7 +14,11 @@ import {
 } from "lucide-react";
 import { AuthGuard } from "@/components/auth-guard";
 import { ImageUploadWidget } from "@/components/image-upload-widget";
-import { useLocalAuth } from "@/lib/client-auth";
+import { UsernamePicker } from "@/components/username-picker";
+import { useLocalAuth, readAccountProfilePrefs, saveAccountProfilePrefs } from "@/lib/client-auth";
+import { usePlatformStore } from "@/lib/platform-store";
+import { useDemoStore } from "@/lib/demo-store";
+import { useEngagementStore } from "@/lib/engagement-store";
 import { ROLE_META } from "@/services/ecosystem";
 
 export default function AccountProfilePage() {
@@ -27,6 +31,10 @@ export default function AccountProfilePage() {
 
 function ProfileContent() {
   const { user } = useLocalAuth();
+  const { platform, renameBioPage, deleteBioPage } = usePlatformStore();
+  const { state: demoState, deleteListingsByIds } = useDemoStore();
+  const { removeEngagementForListings } = useEngagementStore();
+  const ownerEmail = user?.email ?? "";
   const profileSlug =
     user?.role === "ADMIN" || user?.role === "SUPER_ADMIN"
       ? "admin-profile"
@@ -34,11 +42,23 @@ function ProfileContent() {
         ? "creator-demo"
         : "user-profile";
 
-  const [displayName, setDisplayName] = useState(user?.displayName ?? "");
-  const [headline, setHeadline] = useState("Creator & Digital Brand");
-  const [country, setCountry] = useState("IN");
-  const [currency, setCurrency] = useState("USD");
+  const myBioPage = Object.values(platform.bioPages).find(
+    (p) => ownerEmail && p.ownerEmail.toLowerCase() === ownerEmail.toLowerCase()
+  );
+  const myListings = demoState.listings.filter(
+    (l) => ownerEmail && l.ownerEmail.toLowerCase() === ownerEmail.toLowerCase()
+  );
+
+  const prefs = readAccountProfilePrefs(ownerEmail);
+  const [displayName, setDisplayName] = useState(prefs.displayName ?? user?.displayName ?? "");
+  const [username, setUsername] = useState(prefs.username ?? myBioPage?.username ?? "");
+  const [usernameOk, setUsernameOk] = useState(true);
+  const [headline, setHeadline] = useState(prefs.headline ?? "Creator & Digital Brand");
+  const [country, setCountry] = useState(prefs.country ?? "IN");
+  const [currency, setCurrency] = useState(prefs.currency ?? "USD");
   const [infoSaved, setInfoSaved] = useState(false);
+  const [infoError, setInfoError] = useState<string | null>(null);
+  const [showDeleteBioModal, setShowDeleteBioModal] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -50,14 +70,27 @@ function ProfileContent() {
 
   function handleSaveBasicInfo(e: React.FormEvent) {
     e.preventDefault();
-    if (typeof window !== "undefined" && user) {
-      try {
-        const updated = { ...user, displayName: displayName.trim() || user.displayName };
-        window.localStorage.setItem("crestrank_local_auth_v1", JSON.stringify(updated));
-        window.dispatchEvent(new CustomEvent("crestrank-auth-updated"));
-      } catch {
-        // ignore storage errors
+    setInfoError(null);
+    const cleanUser = username.trim().toLowerCase().replace(/^@+/, "");
+    if (cleanUser && !usernameOk) {
+      setInfoError("Please choose an available unique username before saving.");
+      return;
+    }
+    if (ownerEmail) {
+      if (cleanUser && myBioPage && cleanUser !== myBioPage.username) {
+        renameBioPage(myBioPage.username, cleanUser, {
+          ...myBioPage,
+          username: cleanUser,
+          displayName: displayName.trim() || myBioPage.displayName,
+        });
       }
+      saveAccountProfilePrefs(ownerEmail, {
+        displayName: displayName.trim() || user?.displayName,
+        username: cleanUser || undefined,
+        headline,
+        country,
+        currency,
+      });
     }
     setInfoSaved(true);
     setTimeout(() => setInfoSaved(false), 2600);
@@ -133,9 +166,27 @@ function ProfileContent() {
 
           {infoSaved && (
             <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-semibold text-[#10B981]">
-              <CheckCircle2 className="h-4 w-4" /> Profile information updated.
+              <CheckCircle2 className="h-4 w-4" /> Profile &amp; username updated everywhere.
             </div>
           )}
+          {infoError && (
+            <div className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs font-semibold text-rose-500">
+              <AlertCircle className="h-4 w-4" /> {infoError}
+            </div>
+          )}
+
+          <UsernamePicker
+            id="acct-username"
+            label="Unique Username (syncs to your Bio Page)"
+            value={username}
+            currentUsername={myBioPage?.username}
+            takenLocal={[
+              ...Object.keys(platform.bioPages),
+              ...demoState.listings.map((l) => l.slug),
+            ]}
+            onChange={setUsername}
+            onAvailabilityChange={(avail) => setUsernameOk(avail)}
+          />
 
           <div>
             <label htmlFor="prof-name" className="block text-xs font-semibold text-[var(--fg-muted)] mb-1">
@@ -290,6 +341,77 @@ function ProfileContent() {
           </button>
         </form>
       </div>
+
+      {/* Danger Zone: Delete Bio Page & Connected Social Channels */}
+      <div className="rounded-2xl border border-rose-500/35 bg-rose-500/5 p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-0.5">
+          <h3 className="text-sm font-extrabold text-rose-600 dark:text-rose-400">
+            Delete Bio Page &amp; Connected Social Channels
+          </h3>
+          <p className="text-xs text-[var(--fg-muted)]">
+            Permanently deletes your Bio Page {myBioPage ? `(@${myBioPage.username})` : ""}, banner, avatar, and all <strong>{myListings.length}</strong> connected social channel(s)/website(s).
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowDeleteBioModal(true)}
+          className="inline-flex h-10 items-center rounded-xl bg-rose-600 px-4 text-xs font-bold text-white cursor-pointer hover:bg-rose-700"
+        >
+          Delete Bio &amp; Channels
+        </button>
+      </div>
+
+      {showDeleteBioModal && (
+        <div
+          className="fixed inset-0 z-[95] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          onClick={() => setShowDeleteBioModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl border border-rose-500/40 bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
+          >
+            <h3 className="text-lg font-extrabold text-rose-600">
+              Delete Bio Page &amp; Connected Channels?
+            </h3>
+            <p className="text-xs text-[var(--fg-muted)]">
+              This removes your Bio Page, all bio links, banner/avatar, <strong>{myListings.length}</strong> connected social channels/websites, and linked campaigns permanently.
+            </p>
+            <div className="flex gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowDeleteBioModal(false)}
+                className="h-10 flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-xs font-bold text-[var(--fg)] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const ids = myListings.map((l) => l.id);
+                  const slugs = myListings.map((l) => l.slug);
+                  deleteBioPage(myBioPage?.username ?? username, {
+                    ownerEmail,
+                    channelListingIds: ids,
+                    channelSlugs: slugs,
+                  });
+                  if (ids.length > 0) {
+                    deleteListingsByIds(ids);
+                    removeEngagementForListings(ids);
+                  }
+                  if (ownerEmail) saveAccountProfilePrefs(ownerEmail, { username: undefined });
+                  setUsername("");
+                  setShowDeleteBioModal(false);
+                  setInfoSaved(true);
+                  setTimeout(() => setInfoSaved(false), 2600);
+                }}
+                className="h-10 flex-1 rounded-xl bg-rose-600 text-xs font-bold text-white cursor-pointer hover:bg-rose-700"
+              >
+                Yes, Delete Everything
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

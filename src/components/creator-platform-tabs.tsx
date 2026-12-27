@@ -35,6 +35,8 @@ import {
   InvoiceViewerModal,
   type CheckoutPackageItem,
 } from "@/components/package-checkout-modal";
+import { UsernamePicker } from "@/components/username-picker";
+import { useEngagementStore } from "@/lib/engagement-store";
 import type { DemoTransaction } from "@/data/demo-data";
 import {
   usePlatformStore,
@@ -43,7 +45,7 @@ import {
   type CreatorBioPageState,
 } from "@/lib/platform-store";
 import { useDemoStore } from "@/lib/demo-store";
-import { useLocalAuth } from "@/lib/client-auth";
+import { useLocalAuth, saveAccountProfilePrefs } from "@/lib/client-auth";
 import {
   SUBSCRIPTION_PLANS,
   getEffectiveAccountLimit,
@@ -60,6 +62,7 @@ import { CreatorAvatar, PlatformIcon, SocialLinkAvatar } from "@/components/crea
 import {
   BIO_COVER_GRADIENTS,
   BIO_MEDIA_SPECS,
+  DEFAULT_BIO_BANNERS,
   formatBytes,
   resolveBioAvatar,
   resolveBioBanner,
@@ -130,11 +133,14 @@ const CPC_PACKAGE_DETAILS: Record<
 
 export function CreatorBioBuilderTab() {
   const { user } = useLocalAuth();
-  const { state: demoState } = useDemoStore();
+  const { state: demoState, deleteListingsByIds } = useDemoStore();
+  const { removeEngagementForListings } = useEngagementStore();
   const {
     platform,
     getSubscription,
     saveBioPage,
+    renameBioPage,
+    deleteBioPage,
     addBioLink,
     setCreatorMedia,
     addMediaRecord,
@@ -190,11 +196,23 @@ export function CreatorBioBuilderTab() {
   const [syncWithProfilePhoto, setSyncWithProfilePhoto] = useState(true);
   const [bannerStats, setBannerStats] = useState<string | null>(null);
   const [avatarStats, setAvatarStats] = useState<string | null>(null);
+  const [draftUsername, setDraftUsername] = useState(existingPage?.username ?? "creator-demo");
+  const [usernameAvailable, setUsernameAvailable] = useState(true);
+  const [showDeleteBioModal, setShowDeleteBioModal] = useState(false);
+
+  const takenUsernamesLocal = useMemo(
+    () => [
+      ...Object.keys(platform.bioPages),
+      ...demoState.listings.map((l) => l.slug),
+    ],
+    [platform.bioPages, demoState.listings]
+  );
 
   // Hydrate editor when stored Bio page loads on refresh/login
   useEffect(() => {
     if (!existingPage) return;
     setUsername(existingPage.username);
+    setDraftUsername(existingPage.username);
     setDisplayName(existingPage.displayName);
     setHeadline(existingPage.headline);
     setBioText(existingPage.bio);
@@ -209,7 +227,7 @@ export function CreatorBioBuilderTab() {
 
   const activeBio = platform.bioPages[username] ?? existingPage;
   const resolvedAvatar = resolveBioAvatar(activeBio, platform.creatorMedia, profileSlug);
-  const activeBannerUrl = resolveBioBanner(activeBio, platform.bioPages);
+  const rawBannerUrl = resolveBioBanner(activeBio, platform.bioPages);
   const activeBannerFit = activeBio?.bannerFit ?? "cover";
   const activeCoverGradient = activeBio?.coverGradient ?? BIO_COVER_GRADIENTS[0].cls;
   const links = useMemo(() => activeBio?.links ?? [], [activeBio?.links]);
@@ -217,8 +235,12 @@ export function CreatorBioBuilderTab() {
   const [fetchedLinkAvatars, setFetchedLinkAvatars] = useState<Record<string, string>>({});
   useEffect(() => {
     setBannerImgFailed(false);
-  }, [activeBannerUrl]);
-  const showBannerImg = Boolean(activeBannerUrl) && !bannerImgFailed;
+  }, [rawBannerUrl]);
+  const activeBannerUrl =
+    bannerImgFailed && rawBannerUrl?.startsWith("/api/v1/media/banner")
+      ? (DEFAULT_BIO_BANNERS[activeBio?.username ?? username] ?? undefined)
+      : rawBannerUrl;
+  const showBannerImg = Boolean(activeBannerUrl);
   const visibleCount = links.filter((l) => l.isVisible).length;
   const hiddenCount = links.length - visibleCount;
   const totalBioClicks = links.reduce((sum, l) => sum + l.clicks, 0);
@@ -268,21 +290,70 @@ export function CreatorBioBuilderTab() {
     setTimeout(() => setSaveState("saved"), 220);
   }
 
-  async function persistOptimizedWebpToDisk(dataUrl: string, prefix: string): Promise<string> {
-    try {
-      const res = await fetch("/api/v1/media/banner", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dataUrl, prefix }),
-      });
-      if (res.ok) {
-        const json = (await res.json()) as { ok?: boolean; url?: string };
-        if (json?.ok && json.url) return json.url;
-      }
-    } catch {
-      // fall back to compressed WebP dataUrl
+  /**
+   * Re-compresses an already-optimized WebP data URL on canvas only if it exceeds
+   * 130 KB so it persists directly inside MySQL `app_state_snapshots` + `localStorage`
+   * and NEVER disappears after Hostinger container redeploys/restarts.
+   */
+  function compressDataUrlForPersistence(rawUrl: string, maxWidth = 1280, quality = 0.76): Promise<string> {
+    if (rawUrl.length <= 130_000 || typeof document === "undefined") {
+      return Promise.resolve(rawUrl);
     }
-    return dataUrl;
+    return new Promise((resolve) => {
+      const img = new window.Image();
+      img.onload = () => {
+        const ratio = Math.min(1, maxWidth / Math.max(1, img.width));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * ratio));
+        canvas.height = Math.max(1, Math.round(img.height * ratio));
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(rawUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressed = canvas.toDataURL("image/webp", quality);
+        resolve(compressed.length < rawUrl.length ? compressed : rawUrl);
+      };
+      img.onerror = () => resolve(rawUrl);
+      img.src = rawUrl;
+    });
+  }
+
+  function handleSaveUsername() {
+    const clean = draftUsername.trim().toLowerCase().replace(/^@+/, "");
+    if (!usernameAvailable || !clean || !activeBio) {
+      flash(false, "Please choose an available unique username first.");
+      return;
+    }
+    const oldName = activeBio.username;
+    const nextPage: CreatorBioPageState = {
+      ...activeBio,
+      username: clean,
+      updatedAt: new Date().toISOString(),
+    };
+    renameBioPage(oldName, clean, nextPage);
+    saveAccountProfilePrefs(ownerEmail, { username: clean });
+    setUsername(clean);
+    flash(true, `Username updated to @${clean}! Your live bio URL is now /bio/${clean}.`);
+  }
+
+  function handleConfirmDeleteBio() {
+    if (!activeBio) return;
+    const myIds = myListings.map((l) => l.id);
+    const mySlugs = myListings.map((l) => l.slug);
+    deleteBioPage(activeBio.username, {
+      ownerEmail,
+      channelListingIds: myIds,
+      channelSlugs: mySlugs,
+    });
+    if (myIds.length > 0) {
+      deleteListingsByIds(myIds);
+      removeEngagementForListings(myIds);
+    }
+    saveAccountProfilePrefs(ownerEmail, { username: undefined });
+    setShowDeleteBioModal(false);
+    flash(true, `Deleted Bio Page @${activeBio.username} and ${myIds.length} connected social channel(s).`);
   }
 
   async function handleBioMediaUpload(file: File, kind: "avatar" | "banner") {
@@ -326,12 +397,13 @@ export function CreatorBioBuilderTab() {
         thumbnailDataUrl: string;
       };
 
-      const slugForPrefix = (activeBio?.username ?? username).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 12) || "bio";
-      const storedUrl = await persistOptimizedWebpToDisk(
+      // Persist compact WebP directly in DB-synced state so banners NEVER disappear on redeploy/restart!
+      const storedUrl = await compressDataUrlForPersistence(
         asset.dataUrl,
-        `bio-${kind}-${slugForPrefix}`
+        kind === "banner" ? 1280 : 512,
+        kind === "banner" ? 0.76 : 0.82
       );
-      const statSummary = `${asset.width}×${asset.height}px · ${formatBytes(asset.originalBytes)} → ${formatBytes(asset.optimizedBytes)} WebP (saved ${asset.savedPercent}%)`;
+      const statSummary = `${asset.width}×${asset.height}px · ${formatBytes(asset.originalBytes)} → ${formatBytes(asset.optimizedBytes)} WebP (saved ${asset.savedPercent}%) · DB-Persisted`;
 
       addMediaRecord({
         id: `med-${Date.now()}`,
@@ -969,21 +1041,27 @@ export function CreatorBioBuilderTab() {
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="bio-username" className="text-xs font-semibold text-[var(--fg-muted)]">
-                  Bio URL Slug
-                </label>
-                <input
-                  id="bio-username"
-                  value={username}
-                  onChange={(e) => {
-                    setUsername(e.target.value);
-                    livePersist({ username: e.target.value });
-                  }}
-                  className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
-                />
-              </div>
+            <div className="space-y-3">
+              <UsernamePicker
+                id="bio-username"
+                label="Username (Unique — replaces Bio URL Slug)"
+                value={draftUsername}
+                currentUsername={activeBio?.username ?? username}
+                takenLocal={takenUsernamesLocal}
+                onChange={setDraftUsername}
+                onAvailabilityChange={(avail) => setUsernameAvailable(avail)}
+              />
+              {draftUsername !== (activeBio?.username ?? username) && (
+                <button
+                  type="button"
+                  disabled={!usernameAvailable}
+                  onClick={handleSaveUsername}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed hover:opacity-90"
+                  style={{ backgroundColor: "var(--accent)" }}
+                >
+                  <Check className="h-3.5 w-3.5" /> Save Username (@{draftUsername})
+                </button>
+              )}
               <div>
                 <label htmlFor="bio-display" className="text-xs font-semibold text-[var(--fg-muted)]">
                   Display Name
@@ -1187,6 +1265,67 @@ export function CreatorBioBuilderTab() {
               </div>
             ))}
           </div>
+
+          {/* Danger Zone: Delete Entire Bio Page & Connected Social Channels */}
+          {activeBio && (
+            <div className="rounded-2xl border border-rose-500/35 bg-rose-500/5 p-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <h3 className="text-sm font-extrabold text-rose-600 dark:text-rose-400">
+                  Delete Bio Page &amp; Connected Social Channels
+                </h3>
+                <p className="text-xs text-[var(--fg-muted)]">
+                  Permanently deletes @{activeBio.username}, its banner/avatar, {links.length} bio link(s), and {myListings.length} connected social channel(s).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowDeleteBioModal(true)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-rose-600 px-4 text-xs font-bold text-white cursor-pointer hover:bg-rose-700"
+              >
+                <Trash2 className="h-3.5 w-3.5" /> Delete Bio Page
+              </button>
+            </div>
+          )}
+
+          {showDeleteBioModal && activeBio && (
+            <div
+              className="fixed inset-0 z-[95] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+              onClick={() => setShowDeleteBioModal(false)}
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-md rounded-3xl border border-rose-500/40 bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
+              >
+                <h3 className="text-lg font-extrabold text-rose-600">
+                  Delete Bio Page @{activeBio.username}?
+                </h3>
+                <p className="text-xs text-[var(--fg-muted)] leading-relaxed">
+                  This action cannot be undone. It will permanently remove:
+                </p>
+                <ul className="list-disc pl-5 text-xs text-[var(--fg)] space-y-1 font-medium">
+                  <li>Public Bio Page (<code>/bio/{activeBio.username}</code>), banner &amp; avatar</li>
+                  <li>All <strong>{links.length}</strong> bio links</li>
+                  <li>All <strong>{myListings.length}</strong> connected social channels / websites &amp; their campaigns</li>
+                </ul>
+                <div className="flex gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowDeleteBioModal(false)}
+                    className="h-10 flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-xs font-bold text-[var(--fg)] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmDeleteBio}
+                    className="h-10 flex-1 rounded-xl bg-rose-600 text-xs font-bold text-white cursor-pointer hover:bg-rose-700"
+                  >
+                    Yes, Delete Everything
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Instant Live Preview */}

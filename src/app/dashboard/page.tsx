@@ -66,6 +66,8 @@ import {
   InvoiceViewerModal,
   type CheckoutPackageItem,
 } from "@/components/package-checkout-modal";
+import { UsernamePicker } from "@/components/username-picker";
+import { downloadInvoiceFile } from "@/lib/invoice";
 import { SUBSCRIPTION_PLANS } from "@/services/subscriptions";
 import type { DemoListing, DemoTransaction } from "@/data/demo-data";
 import { formatUsdCents, formatCurrencyMinor, cn } from "@/lib/utils";
@@ -102,9 +104,16 @@ export default function DashboardPage() {
 function DashboardContent() {
   const searchParams = useSearchParams();
   const initialTab = (searchParams.get("tab") ?? "overview") as DashTab;
-  const { state, addListing, updateListing, deleteListing, setListingStatus } = useDemoStore();
-  const { engagement, toggleFollow } = useEngagementStore();
-  const { platform, setCreatorMedia, getSubscription } = usePlatformStore();
+  const { state, addListing, updateListing, deleteListing, deleteListingsByIds, setListingStatus } = useDemoStore();
+  const { engagement, toggleFollow, removeEngagementForListings } = useEngagementStore();
+  const {
+    platform,
+    setCreatorMedia,
+    getSubscription,
+    renameBioPage,
+    deleteBioPage,
+    removeLinkedChannelData,
+  } = usePlatformStore();
   const { user } = useLocalAuth();
 
   const [tab, setTab] = useState<DashTab>(
@@ -120,14 +129,20 @@ function DashboardContent() {
   const [followPlatformFilter, setFollowPlatformFilter] = useState("ALL");
 
   const [txSearch, setTxSearch] = useState("");
+  const [txTypeFilter, setTxTypeFilter] = useState("ALL");
   const [txGatewayFilter, setTxGatewayFilter] = useState("ALL");
   const [txStatusFilter, setTxStatusFilter] = useState("ALL");
+  const [txSort, setTxSort] = useState<"NEWEST" | "OLDEST" | "HIGHEST" | "LOWEST">("NEWEST");
   const [selectedReceipt, setSelectedReceipt] = useState<DemoTransaction | null>(null);
+  const [copiedBioUrl, setCopiedBioUrl] = useState(false);
 
   const [promoGoal, setPromoGoal] = useState<"bio" | "clicks" | "rank">("clicks");
   const [quickCheckoutItem, setQuickCheckoutItem] = useState<CheckoutPackageItem | null>(null);
 
   const [profileDisplayName, setProfileDisplayName] = useState("");
+  const [profileUsername, setProfileUsername] = useState("");
+  const [profileUsernameOk, setProfileUsernameOk] = useState(true);
+  const [showProfileDeleteBioModal, setShowProfileDeleteBioModal] = useState(false);
   const [profileHeadline, setProfileHeadline] = useState("");
   const [profileBio, setProfileBio] = useState("");
   const [profileCountry, setProfileCountry] = useState("IN");
@@ -171,7 +186,11 @@ function DashboardContent() {
   useEffect(() => {
     if (!ownerEmail) return;
     const prefs = readAccountProfilePrefs(ownerEmail);
+    const bioMatch = Object.values(platform.bioPages).find(
+      (p) => p.ownerEmail.toLowerCase() === ownerEmail.toLowerCase()
+    );
     setProfileDisplayName(prefs.displayName ?? user?.displayName ?? "");
+    setProfileUsername(prefs.username ?? bioMatch?.username ?? "");
     setProfileHeadline(prefs.headline ?? "Creator & Digital Brand");
     setProfileBio(prefs.bio ?? "");
     setProfileCountry(prefs.country ?? "IN");
@@ -179,6 +198,7 @@ function DashboardContent() {
     setProfileWebsite(prefs.website ?? "");
     setTwoFactorEnabled(Boolean(prefs.twoFactorEnabled));
     setPasswordUpdatedAt(prefs.passwordUpdatedAt ?? null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ownerEmail, user?.displayName]);
 
   const myListings = useMemo(
@@ -226,19 +246,47 @@ function DashboardContent() {
   }, [myListings, platform.creatorMedia, setCreatorMedia]);
 
   const myTransactions = useMemo(
-    () => state.transactions.filter((t) => t.userEmail === state.currentUserEmail),
-    [state.transactions, state.currentUserEmail]
+    () =>
+      state.transactions.filter((t) => {
+        const em = (t.userEmail || "").toLowerCase();
+        return (
+          em === ownerEmail.toLowerCase() ||
+          em === (state.currentUserEmail || "").toLowerCase()
+        );
+      }),
+    [state.transactions, ownerEmail, state.currentUserEmail]
   );
+
+  function getTxType(t: DemoTransaction): "BIO_PLAN" | "CPC_CAMPAIGN" | "LEADERBOARD_BID" {
+    const label = `${t.platform} ${t.note ?? ""}`.toLowerCase();
+    if (label.includes("bio plan") || label.includes("bio subscription")) return "BIO_PLAN";
+    if (label.includes("cpc") || label.includes("click credits")) return "CPC_CAMPAIGN";
+    return "LEADERBOARD_BID";
+  }
 
   const filteredTransactions = useMemo(() => {
     const q = txSearch.trim().toLowerCase();
-    return myTransactions.filter((t) => {
+    const list = myTransactions.filter((t) => {
+      if (txTypeFilter !== "ALL" && getTxType(t) !== txTypeFilter) return false;
       if (txGatewayFilter !== "ALL" && t.gateway !== txGatewayFilter) return false;
       if (txStatusFilter !== "ALL" && t.status !== txStatusFilter) return false;
       if (!q) return true;
-      return `${t.invoiceNumber} ${t.listingName} ${t.platform} ${t.arena}`.toLowerCase().includes(q);
+      return `${t.invoiceNumber} ${t.listingName} ${t.platform} ${t.arena} ${t.note ?? ""}`.toLowerCase().includes(q);
     });
-  }, [myTransactions, txSearch, txGatewayFilter, txStatusFilter]);
+    return [...list].sort((a, b) => {
+      if (txSort === "OLDEST") return Date.parse(a.createdAt) - Date.parse(b.createdAt);
+      if (txSort === "HIGHEST") return b.amountUsdCents - a.amountUsdCents;
+      if (txSort === "LOWEST") return a.amountUsdCents - b.amountUsdCents;
+      return Date.parse(b.createdAt) - Date.parse(a.createdAt);
+    });
+  }, [myTransactions, txTypeFilter, txGatewayFilter, txStatusFilter, txSearch, txSort]);
+
+  const totalFeesCents = myTransactions.reduce((sum, t) => sum + (t.feeUsdCents || 0), 0);
+  const pendingTxCount = myTransactions.filter((t) => t.status === "PENDING").length;
+  const avgOrderCents =
+    myTransactions.length > 0
+      ? Math.round(myTransactions.reduce((sum, t) => sum + t.amountUsdCents, 0) / myTransactions.length)
+      : 0;
 
   const followedListings = useMemo(
     () => state.listings.filter((l) => engagement.followedListingIds.includes(l.id)),
@@ -497,11 +545,31 @@ function DashboardContent() {
                 <p className="truncate text-sm font-extrabold text-[var(--fg)]">
                   {profileDisplayName || user?.displayName || "Creator"}
                 </p>
+                {myBioPage?.username && (
+                  <p className="truncate text-[11px] font-mono text-[var(--fg-muted)]">
+                    @{myBioPage.username}
+                  </p>
+                )}
                 <p className="truncate text-[11px] font-bold" style={{ color: "var(--accent)" }}>
                   {user?.role === "USER" ? "Fan Member" : `Creator · ${plan.name}`}
                 </p>
               </div>
             </div>
+
+            {myBioPage?.username && (
+              <button
+                type="button"
+                onClick={() => {
+                  const url = `${typeof window !== "undefined" ? window.location.origin : "https://www.degepe.com"}/bio/${myBioPage.username}`;
+                  void navigator.clipboard?.writeText(url);
+                  setCopiedBioUrl(true);
+                  setTimeout(() => setCopiedBioUrl(false), 1800);
+                }}
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] py-1.5 px-2.5 text-[11px] font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer truncate"
+              >
+                {copiedBioUrl ? "✓ Bio Link Copied!" : `Copy /bio/${myBioPage.username}`}
+              </button>
+            )}
 
             <button
               type="button"
@@ -891,8 +959,16 @@ function DashboardContent() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => deleteListing(acc.id)}
-                          title="Delete channel"
+                          onClick={() => {
+                            deleteListing(acc.id);
+                            removeLinkedChannelData({
+                              listingId: acc.id,
+                              slug: acc.slug,
+                              publicUrl: acc.publicUrl,
+                            });
+                            removeEngagementForListings([acc.id]);
+                          }}
+                          title="Delete channel and all linked bio links, campaigns & media"
                           className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-500 hover:underline cursor-pointer"
                         >
                           <Trash2 className="h-3 w-3" /> Delete
@@ -1100,15 +1176,28 @@ function DashboardContent() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
+                  const cleanUser = profileUsername.trim().toLowerCase().replace(/^@+/, "");
+                  if (cleanUser && !profileUsernameOk) {
+                    flashProfile(false, "Please select an available unique username before saving.");
+                    return;
+                  }
+                  if (cleanUser && myBioPage && cleanUser !== myBioPage.username) {
+                    renameBioPage(myBioPage.username, cleanUser, {
+                      ...myBioPage,
+                      username: cleanUser,
+                      displayName: profileDisplayName.trim() || myBioPage.displayName,
+                    });
+                  }
                   saveAccountProfilePrefs(ownerEmail, {
                     displayName: profileDisplayName.trim() || user?.displayName || "Creator",
+                    username: cleanUser || undefined,
                     headline: profileHeadline.trim(),
                     bio: profileBio.trim(),
                     country: profileCountry,
                     currency: profileCurrency,
                     website: profileWebsite.trim(),
                   });
-                  flashProfile(true, "Profile settings saved permanently! They will stay after refresh and re-login.");
+                  flashProfile(true, `Profile & @${cleanUser || "username"} saved permanently across all pages!`);
                 }}
                 className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4"
               >
@@ -1118,6 +1207,19 @@ function DashboardContent() {
                   </h3>
                   <span className="text-[11px] font-mono text-[var(--fg-muted)]">{ownerEmail}</span>
                 </div>
+
+                <UsernamePicker
+                  id="profile-username"
+                  label="Unique Username (used for your Bio Page & profile)"
+                  value={profileUsername}
+                  currentUsername={myBioPage?.username}
+                  takenLocal={[
+                    ...Object.keys(platform.bioPages),
+                    ...state.listings.map((l) => l.slug),
+                  ]}
+                  onChange={setProfileUsername}
+                  onAvailabilityChange={(avail) => setProfileUsernameOk(avail)}
+                />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
@@ -1218,6 +1320,25 @@ function DashboardContent() {
                     {twoFactorEnabled ? "Disable 2FA" : "Enable 2FA"}
                   </button>
                 </div>
+              </div>
+
+              {/* Danger Zone: Delete Bio Page & All Connected Social Channels */}
+              <div className="rounded-2xl border border-rose-500/35 bg-rose-500/5 p-5 flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <h3 className="text-sm font-extrabold text-rose-600 dark:text-rose-400">
+                    Danger Zone — Delete Bio Page &amp; Connected Social Channels
+                  </h3>
+                  <p className="text-xs text-[var(--fg-muted)]">
+                    Deleting your Bio Page also permanently deletes all <strong>{myListings.length}</strong> connected social channels/websites, their media, and campaigns.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowProfileDeleteBioModal(true)}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-rose-600 px-4 text-xs font-bold text-white cursor-pointer hover:bg-rose-700"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Delete Bio &amp; Channels
+                </button>
               </div>
             </div>
           )}
@@ -1344,46 +1465,69 @@ function DashboardContent() {
           {/* ADVANCED PAYMENTS & INVOICES */}
           {tab === "transactions" && (
             <div className="space-y-4">
-              {/* Payment KPIs */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {/* Advanced 6-Metric Payment KPIs */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                 <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
                   <p className="text-[11px] font-semibold text-[var(--fg-muted)]">Total Spend</p>
                   <p className="mt-1 text-xl font-black tabular-nums text-emerald-600">{formatUsdCents(totalSpendCents)}</p>
-                </div>
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
-                  <p className="text-[11px] font-semibold text-[var(--fg-muted)]">Invoices</p>
-                  <p className="mt-1 text-xl font-black tabular-nums text-[var(--fg)]">{myTransactions.length}</p>
                 </div>
                 <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
                   <p className="text-[11px] font-semibold text-[var(--fg-muted)]">Succeeded</p>
                   <p className="mt-1 text-xl font-black tabular-nums text-[#10B981]">{succeededTxCount}</p>
                 </div>
                 <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                  <p className="text-[11px] font-semibold text-[var(--fg-muted)]">Pending</p>
+                  <p className="mt-1 text-xl font-black tabular-nums text-blue-600">{pendingTxCount}</p>
+                </div>
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
                   <p className="text-[11px] font-semibold text-[var(--fg-muted)]">Refunded</p>
                   <p className="mt-1 text-xl font-black tabular-nums text-amber-600">{refundedTxCount}</p>
                 </div>
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                  <p className="text-[11px] font-semibold text-[var(--fg-muted)]">Gateway Fees</p>
+                  <p className="mt-1 text-xl font-black tabular-nums text-[var(--fg)]">{formatUsdCents(totalFeesCents)}</p>
+                </div>
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                  <p className="text-[11px] font-semibold text-[var(--fg-muted)]">Avg Order</p>
+                  <p className="mt-1 text-xl font-black tabular-nums" style={{ color: "var(--accent)" }}>{formatUsdCents(avgOrderCents)}</p>
+                </div>
               </div>
 
-              {/* Filters */}
+              {/* Advanced Filters & Sort */}
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative flex-1 min-w-[200px] max-w-xs">
                   <Search className="h-3.5 w-3.5 text-[var(--fg-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     value={txSearch}
                     onChange={(e) => setTxSearch(e.target.value)}
-                    placeholder="Search invoice # or account..."
+                    placeholder="Search invoice #, gateway ref, account..."
                     className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] pl-8 pr-3 text-xs text-[var(--fg)]"
                   />
                 </div>
+                <select value={txTypeFilter} onChange={(e) => setTxTypeFilter(e.target.value)} className="h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--fg)]">
+                  <option value="ALL">All Types</option>
+                  <option value="BIO_PLAN">Bio Plans</option>
+                  <option value="CPC_CAMPAIGN">CPC Campaigns</option>
+                  <option value="LEADERBOARD_BID">Leaderboard Bids</option>
+                </select>
                 <select value={txGatewayFilter} onChange={(e) => setTxGatewayFilter(e.target.value)} className="h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--fg)]">
                   <option value="ALL">All Gateways</option>
                   <option value="STRIPE">Stripe</option>
                   <option value="PAYPAL">PayPal</option>
+                  <option value="SKRILL">Skrill</option>
                 </select>
                 <select value={txStatusFilter} onChange={(e) => setTxStatusFilter(e.target.value)} className="h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--fg)]">
                   <option value="ALL">All Statuses</option>
                   <option value="SUCCEEDED">Succeeded</option>
+                  <option value="PENDING">Pending</option>
+                  <option value="FAILED">Failed</option>
                   <option value="REFUNDED">Refunded</option>
+                </select>
+                <select value={txSort} onChange={(e) => setTxSort(e.target.value as typeof txSort)} className="h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--fg)]">
+                  <option value="NEWEST">Newest First</option>
+                  <option value="OLDEST">Oldest First</option>
+                  <option value="HIGHEST">Highest Amount</option>
+                  <option value="LOWEST">Lowest Amount</option>
                 </select>
               </div>
 
@@ -1441,13 +1585,23 @@ function DashboardContent() {
                           {new Date(tx.createdAt).toLocaleDateString()}
                         </td>
                         <td className="px-4 py-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedReceipt(tx)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
-                          >
-                            <Printer className="h-3 w-3" /> View
-                          </button>
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedReceipt(tx)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
+                            >
+                              <Printer className="h-3 w-3" /> View
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => downloadInvoiceFile(tx, ownerEmail)}
+                              title="Download Invoice"
+                              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-[11px] font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
+                            >
+                              <Download className="h-3 w-3" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -1465,6 +1619,58 @@ function DashboardContent() {
           item={quickCheckoutItem}
           onClose={() => setQuickCheckoutItem(null)}
         />
+      )}
+
+      {/* Profile Delete Bio & Connected Social Channels Confirmation Modal */}
+      {showProfileDeleteBioModal && (
+        <div
+          className="fixed inset-0 z-[95] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          onClick={() => setShowProfileDeleteBioModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl border border-rose-500/40 bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
+          >
+            <h3 className="text-lg font-extrabold text-rose-600">
+              Delete Bio Page &amp; All Connected Channels?
+            </h3>
+            <p className="text-xs text-[var(--fg-muted)] leading-relaxed">
+              This permanently removes your Bio Page ({myBioPage ? `@${myBioPage.username}` : "if created"}), banner, avatar, all bio links, <strong>{myListings.length}</strong> connected social channel(s)/website(s), and linked CPC campaigns.
+            </p>
+            <div className="flex gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowProfileDeleteBioModal(false)}
+                className="h-10 flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-xs font-bold text-[var(--fg)] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const ids = myListings.map((l) => l.id);
+                  const slugs = myListings.map((l) => l.slug);
+                  deleteBioPage(myBioPage?.username ?? profileUsername, {
+                    ownerEmail,
+                    channelListingIds: ids,
+                    channelSlugs: slugs,
+                  });
+                  if (ids.length > 0) {
+                    deleteListingsByIds(ids);
+                    removeEngagementForListings(ids);
+                  }
+                  saveAccountProfilePrefs(ownerEmail, { username: undefined });
+                  setProfileUsername("");
+                  setShowProfileDeleteBioModal(false);
+                  flashProfile(true, `Bio Page and ${ids.length} connected channel(s) permanently deleted.`);
+                }}
+                className="h-10 flex-1 rounded-xl bg-rose-600 text-xs font-bold text-white cursor-pointer hover:bg-rose-700"
+              >
+                Yes, Delete Everything
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Printable & Downloadable Invoice Modal */}

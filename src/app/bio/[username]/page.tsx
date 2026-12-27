@@ -16,7 +16,11 @@ import { useDemoStore } from "@/lib/demo-store";
 import { useLocalAuth } from "@/lib/client-auth";
 import { ShareButton } from "@/components/share-modal";
 import { CreatorAvatar, SocialLinkAvatar } from "@/components/creator-media";
-import { resolveBioAvatar, resolveBioBanner } from "@/services/media";
+import {
+  DEFAULT_BIO_BANNERS,
+  resolveBioAvatar,
+  resolveBioBanner,
+} from "@/services/media";
 import { cn } from "@/lib/utils";
 
 export default function BioPage({
@@ -40,13 +44,18 @@ export default function BioPage({
     [bio]
   );
 
-  const bannerUrl = resolveBioBanner(bio, platform.bioPages);
+  const rawBannerUrl = resolveBioBanner(bio, platform.bioPages);
   const [bannerFailed, setBannerFailed] = useState(false);
   const [fetchedAvatars, setFetchedAvatars] = useState<Record<string, string>>({});
 
   useEffect(() => {
     setBannerFailed(false);
-  }, [bannerUrl]);
+  }, [rawBannerUrl]);
+
+  const bannerUrl =
+    bannerFailed && rawBannerUrl?.startsWith("/api/v1/media/banner")
+      ? (DEFAULT_BIO_BANNERS[bio?.username ?? username] ?? undefined)
+      : rawBannerUrl;
 
   // Automatically fetch social media profile pics for every visible link
   useEffect(() => {

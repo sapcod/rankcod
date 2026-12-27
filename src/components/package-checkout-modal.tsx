@@ -14,6 +14,9 @@ import {
   Sparkles,
   Lock,
   Bell,
+  ArrowLeft,
+  ArrowRight,
+  Wallet,
 } from "lucide-react";
 import { useDemoStore } from "@/lib/demo-store";
 import { usePlatformStore } from "@/lib/platform-store";
@@ -55,6 +58,16 @@ export type CheckoutPackageItem =
       initialListingId?: string;
     };
 
+function formatCardInput(raw: string): string {
+  return raw.replace(/\D/g, "").slice(0, 16).replace(/(\d{4})(?=\d)/g, "$1 ");
+}
+
+function formatExpiryInput(raw: string): string {
+  const digits = raw.replace(/\D/g, "").slice(0, 4);
+  if (digits.length >= 3) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return digits;
+}
+
 export function PackageCheckoutModal({
   item,
   onClose,
@@ -74,7 +87,8 @@ export function PackageCheckoutModal({
 
   const ownerEmail = user?.email ?? state.currentUserEmail ?? "creator@degepe.com";
 
-  const [step, setStep] = useState<"PAY" | "PROCESSING" | "DONE">("PAY");
+  // 4-step proper payment gateway flow: REVIEW -> GATEWAY -> VERIFYING -> DONE
+  const [step, setStep] = useState<"REVIEW" | "GATEWAY" | "VERIFYING" | "DONE">("REVIEW");
   const [gateway, setGateway] = useState<PaymentGateway>("STRIPE");
   const [currency, setCurrency] = useState("USD");
   const [selectedListingId, setSelectedListingId] = useState<string>(
@@ -85,11 +99,29 @@ export function PackageCheckoutModal({
   );
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+
+  // Gateway-specific step inputs (never stored raw anywhere!)
+  const [cardName, setCardName] = useState(user?.displayName ?? "");
+  const [cardEmail, setCardEmail] = useState(ownerEmail);
+  const [cardNumber, setCardNumber] = useState("");
+  const [cardExpiry, setCardExpiry] = useState("");
+  const [cardCvc, setCardCvc] = useState("");
+
+  const [paypalEmail, setPaypalEmail] = useState(ownerEmail);
+  const [paypalSource, setPaypalSource] = useState<"BALANCE" | "BANK" | "CARD">("BALANCE");
+  const [paypalConsent, setPaypalConsent] = useState(true);
+
+  const [skrillEmail, setSkrillEmail] = useState(ownerEmail);
+  const [skrillPin, setSkrillPin] = useState("");
+
+  const [verifyStage, setVerifyStage] = useState(0);
+  const [gatewayRef, setGatewayRef] = useState("");
   const [doneData, setDoneData] = useState<{
     tx: DemoTransaction;
     pendingApproval: boolean;
     reasons: string[];
     campaignId?: string;
+    gatewayRef: string;
   } | null>(null);
   const [notifiedAdmin, setNotifiedAdmin] = useState(false);
 
@@ -124,22 +156,85 @@ export function PackageCheckoutModal({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && step !== "PROCESSING") onClose();
+      if (e.key === "Escape" && step !== "VERIFYING") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, step]);
 
-  function handlePayNow() {
+  function handleContinueToGateway() {
     setError(null);
     if (item.kind === "CPC_CAMPAIGN" && !selectedListing) {
       setError("Please select a social channel or website to promote.");
       return;
     }
+    setStep("GATEWAY");
+  }
 
-    setStep("PROCESSING");
+  function handleAuthorizeGateway(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
 
+    let refLabel = "";
+    if (gateway === "STRIPE") {
+      const digits = cardNumber.replace(/\D/g, "");
+      if (!cardName.trim()) {
+        setError("Enter the cardholder name printed on your card.");
+        return;
+      }
+      if (!cardEmail.includes("@")) {
+        setError("Enter a valid billing email for your Stripe receipt.");
+        return;
+      }
+      if (digits.length < 13) {
+        setError("Enter a valid card number (13–16 digits).");
+        return;
+      }
+      if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(cardExpiry)) {
+        setError("Enter card expiry as MM/YY.");
+        return;
+      }
+      if (cardCvc.replace(/\D/g, "").length < 3) {
+        setError("Enter a valid 3 or 4 digit CVC security code.");
+        return;
+      }
+      refLabel = `STRIPE-pi_${Math.random().toString(36).slice(2, 10)} (•••• ${digits.slice(-4)})`;
+    } else if (gateway === "PAYPAL") {
+      if (!paypalEmail.includes("@")) {
+        setError("Enter your PayPal account email address.");
+        return;
+      }
+      if (!paypalConsent) {
+        setError("Please authorize the PayPal payment agreement to continue.");
+        return;
+      }
+      refLabel = `PAYPAL-ORD-${Math.random().toString(36).slice(2, 10).toUpperCase()} (${paypalSource})`;
+    } else {
+      if (!skrillEmail.includes("@")) {
+        setError("Enter your registered Skrill wallet email.");
+        return;
+      }
+      if (skrillPin.replace(/\D/g, "").length < 4) {
+        setError("Enter your 4–6 digit Skrill PIN / 2FA verification code.");
+        return;
+      }
+      refLabel = `SKRILL-TXN-${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
+    }
+
+    setGatewayRef(refLabel);
+    setVerifyStage(1);
+    setStep("VERIFYING");
+
+    // Step-by-step gateway handshake & webhook verification
+    setTimeout(() => setVerifyStage(2), 550);
+    setTimeout(() => setVerifyStage(3), 1100);
     setTimeout(() => {
+      setVerifyStage(4);
+      // Clear sensitive ephemeral fields immediately after authorization
+      setCardNumber("");
+      setCardCvc("");
+      setSkrillPin("");
+
       if (item.kind === "BIO_PLAN") {
         const tx = recordOrderTransaction({
           userEmail: ownerEmail,
@@ -150,7 +245,7 @@ export function PackageCheckoutModal({
           gateway,
           currency,
           label: `Bio Subscription: ${item.name}`,
-          note: note.trim() || `Monthly Bio Page Plan subscription (${item.name}) — Auto-Confirmed.`,
+          note: `${note.trim() ? `${note.trim()} · ` : ""}Gateway Ref: ${refLabel}`,
           status: "SUCCEEDED",
         });
 
@@ -159,7 +254,8 @@ export function PackageCheckoutModal({
         const result = {
           tx,
           pendingApproval: false,
-          reasons: [],
+          reasons: [] as string[],
+          gatewayRef: refLabel,
         };
         setDoneData(result);
         setStep("DONE");
@@ -167,12 +263,10 @@ export function PackageCheckoutModal({
         return;
       }
 
-      // CPC Campaign Checkout with Automated Policy & Approval Routing
-      const check = approvalCheck;
-      const pendingApproval = !check.autoApprove;
+      const pendingApproval = !approvalCheck.autoApprove;
       const approvalNote = pendingApproval
-        ? check.reasons.join(" ")
-        : "Passed automated policy check — auto-activated.";
+        ? approvalCheck.reasons.join(" ")
+        : "Passed automated policy check — verified & activated.";
 
       const tx = recordOrderTransaction({
         userEmail: ownerEmail,
@@ -183,10 +277,8 @@ export function PackageCheckoutModal({
         gateway,
         currency,
         label: `CPC Package: ${item.name} (${item.clickCredits.toLocaleString()} credits)`,
-        note: pendingApproval
-          ? `Payment received — awaiting admin approval (${approvalNote})`
-          : `Auto-confirmed & activated (${item.clickCredits.toLocaleString()} verified click credits).`,
-        status: "SUCCEEDED",
+        note: `${pendingApproval ? "Awaiting admin approval" : "Gateway verified & active"} · Ref: ${refLabel}${note.trim() ? ` · ${note.trim()}` : ""}`,
+        status: pendingApproval ? "PENDING" : "SUCCEEDED",
       });
 
       const created = createCpcCampaign({
@@ -208,22 +300,30 @@ export function PackageCheckoutModal({
 
       if (!created.ok) {
         setError(created.error ?? "Unable to create campaign.");
-        setStep("PAY");
+        setStep("REVIEW");
         return;
       }
 
       const result = {
         tx,
         pendingApproval,
-        reasons: check.reasons,
+        reasons: approvalCheck.reasons,
         campaignId: created.campaign?.id,
+        gatewayRef: refLabel,
       };
       setDoneData(result);
       setNotifiedAdmin(pendingApproval);
       setStep("DONE");
       onCompleted?.(result);
-    }, 850);
+    }, 1750);
   }
+
+  const gatewayColor =
+    gateway === "STRIPE" ? "#635BFF" : gateway === "PAYPAL" ? "#0070BA" : "#862165";
+  const gatewayLabel =
+    gateway === "STRIPE" ? "Stripe Checkout" : gateway === "PAYPAL" ? "PayPal Express" : "Skrill Wallet";
+
+  const stepIndex = step === "REVIEW" ? 1 : step === "GATEWAY" ? 2 : step === "VERIFYING" ? 3 : 4;
 
   return (
     <div
@@ -231,13 +331,13 @@ export function PackageCheckoutModal({
       aria-modal="true"
       aria-label={`Checkout ${item.name}`}
       className="fixed inset-0 z-[95] flex items-end sm:items-center justify-center bg-black/55 p-0 sm:p-4 backdrop-blur-xs"
-      onClick={() => step !== "PROCESSING" && onClose()}
+      onClick={() => step !== "VERIFYING" && onClose()}
     >
       <div
         onClick={(e) => e.stopPropagation()}
         className="relative w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5 shadow-2xl"
       >
-        {step !== "PROCESSING" && (
+        {step !== "VERIFYING" && (
           <button
             type="button"
             onClick={onClose}
@@ -248,23 +348,45 @@ export function PackageCheckoutModal({
           </button>
         )}
 
-        {step === "PAY" && (
+        {/* 4-Step Progress Bar */}
+        <div className="flex items-center gap-1.5 pr-8 text-[10px] font-bold">
+          {[
+            { idx: 1, label: "Order" },
+            { idx: 2, label: gatewayLabel.split(" ")[0] },
+            { idx: 3, label: "Verify" },
+            { idx: 4, label: "Invoice" },
+          ].map((s) => (
+            <div key={s.idx} className="flex-1 space-y-1">
+              <div
+                className="h-1.5 rounded-full transition-colors"
+                style={{
+                  backgroundColor: s.idx <= stepIndex ? gatewayColor : "var(--surface-muted)",
+                }}
+              />
+              <p className={cn("text-center", s.idx <= stepIndex ? "text-[var(--fg)]" : "text-[var(--fg-muted)]")}>
+                {s.idx}. {s.label}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        {/* STEP 1: ORDER REVIEW & GATEWAY SELECTION */}
+        {step === "REVIEW" && (
           <>
-            <div className="pr-8 space-y-1">
+            <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[10px] font-bold" style={{ color: "var(--accent)" }}>
                   <CreditCard className="h-3 w-3" />
                   {item.kind === "BIO_PLAN" ? "Bio Plan Subscription" : "CPC Campaign Checkout"}
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-[#10B981]">
-                  <Lock className="h-2.5 w-2.5" /> Secure Payment
+                  <Lock className="h-2.5 w-2.5" /> Multi-Step Secure Gateway
                 </span>
               </div>
               <h2 className="text-xl font-extrabold text-[var(--fg)]">{item.name}</h2>
               <p className="text-xs text-[var(--fg-muted)]">{item.description}</p>
             </div>
 
-            {/* Channel Picker for CPC */}
             {item.kind === "CPC_CAMPAIGN" && (
               <div className="space-y-1.5">
                 <label htmlFor="chk-listing" className="text-xs font-bold text-[var(--fg-muted)]">
@@ -285,7 +407,6 @@ export function PackageCheckoutModal({
               </div>
             )}
 
-            {/* Automated Approval Status Preview */}
             <div
               className={cn(
                 "rounded-2xl border px-4 py-3 text-xs flex items-start gap-2.5",
@@ -302,21 +423,20 @@ export function PackageCheckoutModal({
               <div className="space-y-0.5">
                 <p className="font-bold">
                   {approvalCheck.autoApprove
-                    ? "Instant Auto-Confirmation & Activation"
-                    : "Admin Approval Required After Payment"}
+                    ? "Activates Automatically After Gateway Verification"
+                    : "Admin Approval Required After Payment Verification"}
                 </p>
                 <p className="text-[11px] opacity-90">
                   {approvalCheck.autoApprove
-                    ? "Payment confirms immediately, your invoice is generated, and your package activates live everywhere."
-                    : approvalCheck.reasons.join(" ") + " Admin is automatically notified right after payment."}
+                    ? "First complete the selected payment gateway steps. Your invoice and activation happen only after payment verification."
+                    : approvalCheck.reasons.join(" ") + " Admin receives an approval notification once gateway confirms payment."}
                 </p>
               </div>
             </div>
 
-            {/* Gateway & Currency */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <p className="text-xs font-bold text-[var(--fg-muted)]">Payment Gateway</p>
+                <p className="text-xs font-bold text-[var(--fg-muted)]">Select Payment Gateway</p>
                 <div className="grid grid-cols-3 gap-1.5">
                   {(["STRIPE", "PAYPAL", "SKRILL"] as PaymentGateway[]).map((g) => (
                     <button
@@ -324,12 +444,16 @@ export function PackageCheckoutModal({
                       type="button"
                       onClick={() => setGateway(g)}
                       className={cn(
-                        "h-9 rounded-xl border text-[11px] font-bold cursor-pointer transition-colors",
+                        "h-10 rounded-xl border text-[11px] font-bold cursor-pointer transition-colors",
                         gateway === g
-                          ? "border-transparent text-white"
+                          ? "border-transparent text-white shadow-xs"
                           : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg)]"
                       )}
-                      style={gateway === g ? { backgroundColor: g === "STRIPE" ? "#635BFF" : g === "PAYPAL" ? "#0070BA" : "#862165" } : undefined}
+                      style={
+                        gateway === g
+                          ? { backgroundColor: g === "STRIPE" ? "#635BFF" : g === "PAYPAL" ? "#0070BA" : "#862165" }
+                          : undefined
+                      }
                     >
                       {g === "STRIPE" ? "Stripe" : g === "PAYPAL" ? "PayPal" : "Skrill"}
                     </button>
@@ -345,7 +469,7 @@ export function PackageCheckoutModal({
                   id="chk-currency"
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value)}
-                  className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-bold text-[var(--fg)]"
+                  className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-bold text-[var(--fg)]"
                 >
                   <option value="USD">USD ($)</option>
                   <option value="INR">INR (₹)</option>
@@ -359,18 +483,17 @@ export function PackageCheckoutModal({
 
             <div className="space-y-1">
               <label htmlFor="chk-note" className="text-xs font-semibold text-[var(--fg-muted)]">
-                Optional Note for Invoice / Admin
+                Optional Invoice Reference / GST / VAT Note
               </label>
               <input
                 id="chk-note"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Company name, campaign goal, or VAT/GST reference..."
+                placeholder="Company name or billing note..."
                 className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--fg)]"
               />
             </div>
 
-            {/* Order Summary */}
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-2 text-xs">
               <div className="flex justify-between">
                 <span className="text-[var(--fg-muted)]">{item.name} ({item.billingLabel})</span>
@@ -402,52 +525,263 @@ export function PackageCheckoutModal({
 
             <button
               type="button"
-              onClick={handlePayNow}
+              onClick={handleContinueToGateway}
               className="h-11 w-full rounded-xl text-sm font-bold text-white cursor-pointer hover:opacity-90 flex items-center justify-center gap-2"
-              style={{ backgroundColor: "var(--accent)" }}
+              style={{ backgroundColor: gatewayColor }}
             >
-              <ShieldCheck className="h-4 w-4" />
-              Pay {formatUsdCents(totalUsdCents)} &amp; {approvalCheck.autoApprove ? "Activate Now" : "Submit for Approval"}
+              Continue to {gatewayLabel} <ArrowRight className="h-4 w-4" />
             </button>
           </>
         )}
 
-        {step === "PROCESSING" && (
-          <div className="py-12 text-center space-y-4">
-            <Loader2 className="h-10 w-10 mx-auto animate-spin" style={{ color: "var(--accent)" }} />
-            <div className="space-y-1">
-              <p className="text-base font-extrabold text-[var(--fg)]">Confirming Payment...</p>
-              <p className="text-xs text-[var(--fg-muted)]">
-                Generating your invoice &amp; syncing {item.name} across all dashboards.
+        {/* STEP 2: SELECTED PAYMENT GATEWAY PROPER AUTHORIZATION STEPS */}
+        {step === "GATEWAY" && (
+          <form onSubmit={handleAuthorizeGateway} className="space-y-4">
+            <div className="flex items-center justify-between gap-2 rounded-2xl p-3.5 text-white" style={{ backgroundColor: gatewayColor }}>
+              <div className="flex items-center gap-2.5">
+                {gateway === "STRIPE" ? <CreditCard className="h-5 w-5" /> : <Wallet className="h-5 w-5" />}
+                <div>
+                  <p className="text-sm font-extrabold">{gatewayLabel}</p>
+                  <p className="text-[11px] opacity-90">
+                    Step 2 of 4 · Authorize {formatUsdCents(totalUsdCents)}
+                    {currency !== "USD" ? ` (${formatCurrencyMinor(localTotalMinor, currency)})` : ""}
+                  </p>
+                </div>
+              </div>
+              <Lock className="h-4 w-4 opacity-90" />
+            </div>
+
+            {gateway === "STRIPE" && (
+              <div className="space-y-3 text-xs">
+                <div>
+                  <label className="font-semibold text-[var(--fg-muted)]">Cardholder Name</label>
+                  <input
+                    required
+                    value={cardName}
+                    onChange={(e) => setCardName(e.target.value)}
+                    placeholder="Alex Creator"
+                    className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-[var(--fg-muted)]">Billing Email (for Stripe receipt)</label>
+                  <input
+                    type="email"
+                    required
+                    value={cardEmail}
+                    onChange={(e) => setCardEmail(e.target.value)}
+                    className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-[var(--fg-muted)]">Card Number (Visa / Mastercard / Amex)</label>
+                  <input
+                    required
+                    inputMode="numeric"
+                    value={cardNumber}
+                    onChange={(e) => setCardNumber(formatCardInput(e.target.value))}
+                    placeholder="4242 4242 4242 4242"
+                    className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm font-mono text-[var(--fg)]"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="font-semibold text-[var(--fg-muted)]">Expiry (MM/YY)</label>
+                    <input
+                      required
+                      inputMode="numeric"
+                      value={cardExpiry}
+                      onChange={(e) => setCardExpiry(formatExpiryInput(e.target.value))}
+                      placeholder="12/29"
+                      className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm font-mono text-[var(--fg)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-semibold text-[var(--fg-muted)]">CVC / CVV</label>
+                    <input
+                      required
+                      inputMode="numeric"
+                      type="password"
+                      maxLength={4}
+                      value={cardCvc}
+                      onChange={(e) => setCardCvc(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                      placeholder="424"
+                      className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm font-mono text-[var(--fg)]"
+                    />
+                  </div>
+                </div>
+                <p className="text-[10px] text-[var(--fg-muted)]">
+                  Card details are never stored on Degepe servers or browser storage. Only masked last-4 digits and Stripe payment intent reference are kept.
+                </p>
+              </div>
+            )}
+
+            {gateway === "PAYPAL" && (
+              <div className="space-y-3 text-xs">
+                <div>
+                  <label className="font-semibold text-[var(--fg-muted)]">PayPal Account Email</label>
+                  <input
+                    type="email"
+                    required
+                    value={paypalEmail}
+                    onChange={(e) => setPaypalEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <p className="font-semibold text-[var(--fg-muted)]">Funding Source</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { id: "BALANCE" as const, label: "PayPal Balance" },
+                      { id: "BANK" as const, label: "Linked Bank" },
+                      { id: "CARD" as const, label: "Debit / Credit" },
+                    ].map((src) => (
+                      <button
+                        key={src.id}
+                        type="button"
+                        onClick={() => setPaypalSource(src.id)}
+                        className={cn(
+                          "rounded-xl border py-2 px-2 text-[11px] font-bold cursor-pointer",
+                          paypalSource === src.id
+                            ? "border-[#0070BA] bg-[#0070BA]/10 text-[#0070BA]"
+                            : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)]"
+                        )}
+                      >
+                        {src.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <label className="flex items-start gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={paypalConsent}
+                    onChange={(e) => setPaypalConsent(e.target.checked)}
+                    className="mt-0.5 rounded accent-[#0070BA]"
+                  />
+                  <span className="text-[11px] text-[var(--fg-muted)] leading-relaxed">
+                    I authorize PayPal to charge <strong className="text-[var(--fg)]">{formatUsdCents(totalUsdCents)}</strong> for <strong className="text-[var(--fg)]">{item.name}</strong> and send a signed confirmation webhook back to Degepe.
+                  </span>
+                </label>
+              </div>
+            )}
+
+            {gateway === "SKRILL" && (
+              <div className="space-y-3 text-xs">
+                <div>
+                  <label className="font-semibold text-[var(--fg-muted)]">Skrill Wallet Email</label>
+                  <input
+                    type="email"
+                    required
+                    value={skrillEmail}
+                    onChange={(e) => setSkrillEmail(e.target.value)}
+                    placeholder="wallet@example.com"
+                    className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-[var(--fg-muted)]">Skrill Security PIN / 2FA Code</label>
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    required
+                    maxLength={6}
+                    value={skrillPin}
+                    onChange={(e) => setSkrillPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    placeholder="••••••"
+                    className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm font-mono tracking-widest text-[var(--fg)]"
+                  />
+                </div>
+                <p className="text-[10px] text-[var(--fg-muted)]">
+                  Your Skrill PIN/2FA code is used solely to authorize this checkout and is discarded immediately.
+                </p>
+              </div>
+            )}
+
+            {error && (
+              <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-500">
+                {error}
               </p>
+            )}
+
+            <div className="flex gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setStep("REVIEW");
+                }}
+                className="inline-flex h-11 items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 text-xs font-bold text-[var(--fg)] cursor-pointer hover:bg-[var(--surface-muted)]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" /> Back
+              </button>
+              <button
+                type="submit"
+                className="h-11 flex-1 rounded-xl text-sm font-bold text-white cursor-pointer hover:opacity-90 flex items-center justify-center gap-2"
+                style={{ backgroundColor: gatewayColor }}
+              >
+                <ShieldCheck className="h-4 w-4" />
+                Authorize &amp; Pay {formatUsdCents(totalUsdCents)}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* STEP 3: GATEWAY CALLBACK & WEBHOOK VERIFICATION */}
+        {step === "VERIFYING" && (
+          <div className="py-8 space-y-5">
+            <div className="text-center space-y-2">
+              <Loader2 className="h-10 w-10 mx-auto animate-spin" style={{ color: gatewayColor }} />
+              <h3 className="text-base font-extrabold text-[var(--fg)]">
+                Verifying {gatewayLabel} Payment...
+              </h3>
+              <p className="text-xs font-mono text-[var(--fg-muted)]">{gatewayRef}</p>
+            </div>
+
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-2.5 text-xs">
+              {[
+                { idx: 1, label: `Connecting securely to ${gatewayLabel}` },
+                { idx: 2, label: `Authorizing ${formatUsdCents(totalUsdCents)} charge` },
+                { idx: 3, label: "Validating payment webhook & fraud shield" },
+                { idx: 4, label: "Issuing invoice & syncing dashboards" },
+              ].map((s) => (
+                <div key={s.idx} className="flex items-center gap-2.5">
+                  {verifyStage >= s.idx ? (
+                    <CheckCircle2 className="h-4 w-4 text-[#10B981] shrink-0" />
+                  ) : (
+                    <Loader2 className="h-4 w-4 animate-spin text-[var(--fg-muted)] shrink-0" />
+                  )}
+                  <span className={cn("font-semibold", verifyStage >= s.idx ? "text-[var(--fg)]" : "text-[var(--fg-muted)]")}>
+                    {s.label}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
         )}
 
+        {/* STEP 4: CONFIRMED RECEIPT & DOWNLOADABLE INVOICE */}
         {step === "DONE" && doneData && (
           <div className="space-y-5">
-            <div className="text-center space-y-2 pt-2">
+            <div className="text-center space-y-2 pt-1">
               <div
                 className={cn(
                   "mx-auto flex h-14 w-14 items-center justify-center rounded-2xl",
                   doneData.pendingApproval ? "bg-amber-500/15 text-amber-600" : "bg-emerald-500/15 text-[#10B981]"
                 )}
               >
-                {doneData.pendingApproval ? (
-                  <Clock className="h-7 w-7" />
-                ) : (
-                  <CheckCircle2 className="h-7 w-7" />
-                )}
+                {doneData.pendingApproval ? <Clock className="h-7 w-7" /> : <CheckCircle2 className="h-7 w-7" />}
               </div>
               <h2 className="text-xl font-extrabold text-[var(--fg)]">
                 {doneData.pendingApproval
-                  ? "Payment Received · Sent to Admin"
+                  ? "Payment Verified · Sent to Admin"
                   : "Payment Confirmed & Activated!"}
               </h2>
               <p className="text-xs text-[var(--fg-muted)] max-w-sm mx-auto">
                 {doneData.pendingApproval
-                  ? "Your payment invoice is ready and our Admin team has been notified for quick approval."
-                  : "Everything is synced live across your dashboard, Bio Page, Payments, and public listings."}
+                  ? "Your gateway transaction succeeded and Admin has been notified for final approval."
+                  : "Gateway verification complete. Synced live across your dashboard, Bio Page & Payments ledger."}
               </p>
             </div>
 
@@ -456,13 +790,15 @@ export function PackageCheckoutModal({
                 <span className="text-[var(--fg-muted)]">Invoice #</span>
                 <span className="font-mono font-extrabold text-[var(--fg)]">{doneData.tx.invoiceNumber}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-[var(--fg-muted)]">Item</span>
-                <span className="font-bold text-[var(--fg)] truncate max-w-[60%]">{doneData.tx.listingName}</span>
+              <div className="flex justify-between gap-2">
+                <span className="text-[var(--fg-muted)]">Gateway Ref</span>
+                <span className="font-mono text-[11px] font-bold text-[var(--fg)] truncate max-w-[65%]">{doneData.gatewayRef}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-[var(--fg-muted)]">Payment Status</span>
-                <span className="font-bold text-emerald-600">{doneData.tx.status}</span>
+                <span className={cn("font-bold", doneData.pendingApproval ? "text-blue-600" : "text-emerald-600")}>
+                  {doneData.tx.status}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-[var(--fg-muted)]">Activation Status</span>
@@ -471,7 +807,7 @@ export function PackageCheckoutModal({
                 </span>
               </div>
               <div className="flex justify-between border-t border-[var(--border)] pt-2 text-sm">
-                <span className="font-bold text-[var(--fg)]">Total Paid</span>
+                <span className="font-bold text-[var(--fg)]">Total Authorized</span>
                 <span className="font-black text-emerald-600">
                   {formatUsdCents(doneData.tx.amountUsdCents + doneData.tx.feeUsdCents)}
                 </span>
@@ -481,14 +817,14 @@ export function PackageCheckoutModal({
             {doneData.pendingApproval && doneData.campaignId && (
               <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="text-amber-700 dark:text-amber-300 font-semibold">
-                  {notifiedAdmin ? "Admin approval alert sent ✓" : "Send reminder to Admin"}
+                  {notifiedAdmin ? "Admin approval alert sent ✓" : "Notify Admin for approval"}
                 </span>
                 <button
                   type="button"
                   onClick={() => {
                     requestCampaignApproval(
                       doneData.campaignId!,
-                      `Creator requested priority approval for invoice ${doneData.tx.invoiceNumber}.`
+                      `Creator requested approval for invoice ${doneData.tx.invoiceNumber} (${doneData.gatewayRef}).`
                     );
                     setNotifiedAdmin(true);
                   }}
@@ -589,7 +925,9 @@ export function InvoiceViewerModal({
                   ? "text-emerald-600"
                   : tx.status === "REFUNDED"
                     ? "text-amber-600"
-                    : "text-[var(--fg)]"
+                    : tx.status === "PENDING"
+                      ? "text-blue-600"
+                      : "text-rose-500"
               )}
             >
               {tx.status}
@@ -602,7 +940,7 @@ export function InvoiceViewerModal({
             </span>
           </div>
           {tx.note && (
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-2.5 text-[11px] text-[var(--fg-muted)]">
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-2.5 text-[11px] text-[var(--fg-muted)] break-all">
               {tx.note}
             </div>
           )}

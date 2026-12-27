@@ -533,6 +533,17 @@ export function useDemoStore() {
     [update]
   );
 
+  const deleteListingsByIds = useCallback(
+    (ids: string[]) => {
+      const idSet = new Set(ids);
+      update((prev) => ({
+        ...prev,
+        listings: prev.listings.filter((l) => !idSet.has(l.id)),
+      }));
+    },
+    [update]
+  );
+
   const resetDemoData = useCallback(() => {
     persistState(INITIAL_DEMO_STATE);
     setState(INITIAL_DEMO_STATE);
@@ -544,6 +555,7 @@ export function useDemoStore() {
     addListing,
     updateListing,
     deleteListing,
+    deleteListingsByIds,
     setListingStatus,
     toggleListingVerified,
     updateAdBanner,
