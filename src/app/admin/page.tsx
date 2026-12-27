@@ -425,7 +425,7 @@ function AdminPanelContent() {
                     Recommended:{" "}
                     <strong className="text-[var(--fg)]">
                       {placement === "BOTTOM_BANNER"
-                        ? "1200 × 450 px (8:3)"
+                        ? "1200 × 600 px (2:1)"
                         : placement === "SIDEBAR"
                           ? "600 × 500 px (6:5)"
                           : "1200 × 300 px (4:1)"}
@@ -444,7 +444,7 @@ function AdminPanelContent() {
                           className={cn(
                             "w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg)]",
                             placement === "BOTTOM_BANNER"
-                              ? "aspect-[8/3]"
+                              ? "aspect-[2/1]"
                               : placement === "SIDEBAR"
                                 ? "aspect-[6/5]"
                                 : "aspect-[4/1]"
@@ -458,7 +458,7 @@ function AdminPanelContent() {
                           className={cn(
                             "flex flex-col justify-between rounded-xl bg-gradient-to-br p-3 text-white text-xs",
                             placement === "BOTTOM_BANNER"
-                              ? "aspect-[8/3]"
+                              ? "aspect-[2/1]"
                               : placement === "SIDEBAR"
                                 ? "aspect-[6/5]"
                                 : "aspect-[4/1]",
@@ -480,7 +480,7 @@ function AdminPanelContent() {
                             {ad.imageUrl ? "Custom Banner Uploaded" : "Upload Promotional Image"}
                           </p>
                           <p className="text-[9.5px] text-[var(--fg-muted)]">
-                            {placement === "BOTTOM_BANNER" ? "1200 × 450 px" : placement === "SIDEBAR" ? "600 × 500 px" : "1200 × 300 px"} · max 2 MB
+                            {placement === "BOTTOM_BANNER" ? "1200 × 600 px" : placement === "SIDEBAR" ? "600 × 500 px" : "1200 × 300 px"} · max 2 MB
                           </p>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">

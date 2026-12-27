@@ -1099,7 +1099,7 @@ export function CrestLeaderboardHome() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={ad.title}
-                className="block w-full aspect-[8/3] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] transition-transform hover:-translate-y-0.5"
+                className="block w-full aspect-[2/1] min-h-[180px] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] transition-transform hover:-translate-y-0.5"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -1115,7 +1115,7 @@ export function CrestLeaderboardHome() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className={cn(
-                  "group relative flex w-full aspect-[8/3] flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br p-4 sm:p-5 text-white transition-transform hover:-translate-y-0.5",
+                  "group relative flex min-h-[180px] flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br p-6 text-white transition-transform hover:-translate-y-0.5",
                   ad.gradient
                 )}
               >
@@ -1125,16 +1125,16 @@ export function CrestLeaderboardHome() {
                   </span>
                   <span className="text-[11px] text-white/75 tabular-nums">{ad.clicks} clicks</span>
                 </div>
-                <div className="my-1.5 flex-1 space-y-1 min-h-0">
-                  <h3 className="text-sm sm:text-base font-extrabold leading-tight line-clamp-1">{ad.title}</h3>
-                  <p className="text-[11px] text-white/85 leading-snug line-clamp-2">{ad.subtitle}</p>
+                <div className="my-3 flex-1 space-y-1.5">
+                  <h3 className="text-lg font-extrabold leading-tight line-clamp-2 min-h-[2.75rem]">{ad.title}</h3>
+                  <p className="text-xs text-white/85 leading-relaxed line-clamp-2">{ad.subtitle}</p>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1 text-[11px] font-bold text-[#0B1221]">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-1.5 text-xs font-bold text-[#0B1221]">
                     {ad.ctaLabel}
-                    <ArrowUpRight className="h-3 w-3" />
+                    <ArrowUpRight className="h-3.5 w-3.5" />
                   </span>
-                  <span className="text-[10px] text-white/70">Sponsored</span>
+                  <span className="text-[10px] text-white/70">Sponsored Banner</span>
                 </div>
               </a>
             )
