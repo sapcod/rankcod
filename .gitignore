@@ -29,6 +29,9 @@ yarn-error.log*
 .env.test.local
 .env.production.local
 
+# runtime uploads
+/uploads/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

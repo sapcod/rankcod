@@ -13,6 +13,8 @@ import {
 import { usePlatformStore } from "@/lib/platform-store";
 import { useDemoStore } from "@/lib/demo-store";
 import { ShareButton } from "@/components/share-modal";
+import { CreatorAvatar } from "@/components/creator-media";
+import { resolveBioAvatar } from "@/services/media";
 import { cn } from "@/lib/utils";
 
 export default function BioPage({
@@ -65,6 +67,9 @@ export default function BioPage({
     .filter((l) => l.isVisible)
     .sort((a, b) => a.order - b.order);
 
+  const resolvedAvatar = resolveBioAvatar(bio, platform.creatorMedia);
+  const bannerFit = bio.bannerFit ?? "cover";
+
   const isGrid = bio.template === "GRID";
   const isAccent = bio.template === "ACCENT";
   const isEditorial = bio.template === "EDITORIAL";
@@ -93,16 +98,35 @@ export default function BioPage({
         )}
       >
         {/* Header Banner */}
-        <div className={cn("h-28 w-full bg-gradient-to-r", bio.coverGradient)} />
+        <div className={cn("relative aspect-[3/1] w-full overflow-hidden bg-gradient-to-r", bio.coverGradient)}>
+          {bio.bannerUrl && (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={bio.bannerUrl}
+              alt={`${bio.displayName} banner`}
+              className={cn(
+                "absolute inset-0 h-full w-full",
+                bannerFit === "contain" ? "object-contain p-2" : "object-cover"
+              )}
+            />
+          )}
+        </div>
 
         <div className="px-5 pb-7 sm:px-8 text-center">
-          <div
-            className={cn(
-              "-mt-11 mx-auto flex h-20 w-20 items-center justify-center rounded-2xl border-4 border-[var(--surface)] bg-gradient-to-br text-xl font-extrabold text-white shadow-sm",
-              bio.accentColor
-            )}
-          >
-            {bio.initials}
+          <div className="relative z-10 -mt-12 mx-auto w-fit rounded-2xl border-4 border-[var(--surface)] shadow-sm">
+            <CreatorAvatar
+              name={bio.displayName}
+              initials={bio.initials}
+              src={resolvedAvatar.src}
+              imageType={resolvedAvatar.imageType}
+              accentGradient={bio.accentColor}
+              sizePx={88}
+              roundedClass="rounded-xl"
+              cropZoom={resolvedAvatar.cropZoom}
+              cropX={resolvedAvatar.cropX}
+              cropY={resolvedAvatar.cropY}
+              rotation={resolvedAvatar.rotation}
+            />
           </div>
 
           <div className="mt-3 flex items-center justify-center gap-1.5">

@@ -30,6 +30,7 @@ import { useEcosystemStore } from "@/lib/ecosystem-store";
 import { useLocalAuth } from "@/lib/client-auth";
 import { useAuthModal } from "@/components/auth-modal";
 import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
+import { resolveBioAvatar } from "@/services/media";
 import { ShareButton } from "@/components/share-modal";
 import { calculateGrowthScore } from "@/services/ecosystem";
 import { formatUsdCents, cn } from "@/lib/utils";
@@ -93,6 +94,13 @@ export default function CreatorProfilePage({
   }
 
   const media = platform.creatorMedia[creator.slug];
+  const resolvedBioAvatar = bioPage
+    ? resolveBioAvatar(bioPage, platform.creatorMedia)
+    : undefined;
+  const heroAvatarSrc = media?.src ?? resolvedBioAvatar?.src;
+  const heroAvatarType = media?.src
+    ? media.imageType
+    : (resolvedBioAvatar?.imageType ?? "INITIALS");
   const votes = engagement.listingVotes[creator.id] ?? 0;
   const votedId = hasVotedCategoryToday(creator.categorySlug);
   const votedThis = votedId === creator.id;
@@ -167,10 +175,21 @@ export default function CreatorProfilePage({
       <article className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
         <div
           className={cn(
-            "relative h-36 sm:h-48 w-full bg-gradient-to-r",
+            "relative h-36 sm:h-48 w-full overflow-hidden bg-gradient-to-r",
             bioPage?.coverGradient ?? creator.accentColor
           )}
         >
+          {bioPage?.bannerUrl && (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={bioPage.bannerUrl}
+              alt={`${creator.displayName} banner`}
+              className={cn(
+                "absolute inset-0 h-full w-full",
+                bioPage.bannerFit === "contain" ? "object-contain p-2" : "object-cover"
+              )}
+            />
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
           <div className="absolute top-4 right-4 flex items-center gap-2">
             {allTimeRank && (
@@ -193,15 +212,15 @@ export default function CreatorProfilePage({
                 <CreatorAvatar
                   name={creator.displayName}
                   initials={creator.initials}
-                  src={media?.src}
-                  imageType={media?.imageType ?? "INITIALS"}
+                  src={heroAvatarSrc}
+                  imageType={heroAvatarType}
                   accentGradient={creator.accentColor}
                   sizePx={112}
                   roundedClass="rounded-full"
-                  cropZoom={media?.cropZoom}
-                  cropX={media?.cropX}
-                  cropY={media?.cropY}
-                  rotation={media?.rotation}
+                  cropZoom={media?.src ? media.cropZoom : resolvedBioAvatar?.cropZoom}
+                  cropX={media?.src ? media.cropX : resolvedBioAvatar?.cropX}
+                  cropY={media?.src ? media.cropY : resolvedBioAvatar?.cropY}
+                  rotation={media?.src ? media.rotation : resolvedBioAvatar?.rotation}
                 />
                 <span className="absolute bottom-1 right-1 rounded-full bg-[var(--surface)] p-1 shadow-md">
                   <PlatformIcon platform={creator.platform} sizePx={24} className="rounded-full" />

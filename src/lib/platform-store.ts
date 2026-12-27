@@ -44,6 +44,12 @@ export interface CreatorBioPageState {
   initials: string;
   accentColor: string;
   coverGradient: string;
+  avatarUrl?: string;
+  avatarType?: CreatorImageType;
+  useProfileAvatar?: boolean;
+  linkedProfileSlug?: string;
+  bannerUrl?: string;
+  bannerFit?: "cover" | "contain";
   template: BioTemplateId;
   hideBranding: boolean;
   published: boolean;
@@ -190,6 +196,9 @@ export const INITIAL_PLATFORM_STATE: PlatformStoreState = {
       initials: "NP",
       accentColor: "from-sky-500 to-indigo-600",
       coverGradient: "from-slate-900 via-indigo-950 to-slate-800",
+      useProfileAvatar: true,
+      linkedProfileSlug: "creator-demo",
+      bannerFit: "cover",
       template: "MINIMAL",
       hideBranding: false,
       published: true,
@@ -212,6 +221,9 @@ export const INITIAL_PLATFORM_STATE: PlatformStoreState = {
       initials: "AR",
       accentColor: "from-emerald-500 to-teal-600",
       coverGradient: "from-teal-900 via-emerald-900 to-slate-900",
+      useProfileAvatar: true,
+      linkedProfileSlug: "creator-demo",
+      bannerFit: "cover",
       template: "EDITORIAL",
       hideBranding: false,
       published: true,

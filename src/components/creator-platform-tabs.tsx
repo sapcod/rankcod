@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import {
   Link2,
@@ -22,6 +22,10 @@ import {
   Activity,
   BarChart3,
   Trash2,
+  UploadCloud,
+  Image as ImageIcon,
+  Loader2,
+  UserCheck,
 } from "lucide-react";
 import {
   usePlatformStore,
@@ -39,7 +43,15 @@ import {
 } from "@/services/subscriptions";
 import { computeEffectiveCpcCents } from "@/services/cpc";
 import { PLATFORM_GROUPS } from "@/data/catalog";
-import { PlatformIcon } from "@/components/creator-media";
+import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
+import {
+  BIO_COVER_GRADIENTS,
+  BIO_MEDIA_SPECS,
+  formatBytes,
+  resolveBioAvatar,
+  type CreatorImageType,
+  type MediaPurpose,
+} from "@/services/media";
 import { formatUsdCents, cn } from "@/lib/utils";
 
 const ALL_PLATFORMS = [...PLATFORM_GROUPS.flatMap((g) => g.items), "Website"];
@@ -105,11 +117,26 @@ const CPC_PACKAGE_DETAILS: Record<
 export function CreatorBioBuilderTab() {
   const { user } = useLocalAuth();
   const { state: demoState } = useDemoStore();
-  const { platform, getSubscription, saveBioPage, addBioLink } = usePlatformStore();
+  const {
+    platform,
+    getSubscription,
+    saveBioPage,
+    addBioLink,
+    setCreatorMedia,
+    addMediaRecord,
+  } = usePlatformStore();
   const ownerEmail = user?.email ?? "creator@degepe.com";
   const sub = getSubscription(ownerEmail);
   const plan = getPlanByTier(sub.tier);
   const accountLimit = getEffectiveAccountLimit(sub.tier);
+
+  const profileSlug =
+    user?.role === "ADMIN" || user?.role === "SUPER_ADMIN"
+      ? "admin-profile"
+      : user?.role === "CREATOR"
+        ? "creator-demo"
+        : "user-profile";
+  const profileMedia = platform.creatorMedia[profileSlug];
 
   const myListings = useMemo(
     () =>
@@ -139,6 +166,17 @@ export function CreatorBioBuilderTab() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [autoSyncedCount, setAutoSyncedCount] = useState(0);
 
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const bannerInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingKind, setUploadingKind] = useState<"avatar" | "banner" | null>(null);
+  const [bannerDragActive, setBannerDragActive] = useState(false);
+  const [avatarMode, setAvatarMode] = useState<"PHOTO" | "LOGO">(
+    existingPage?.avatarType === "LOGO" ? "LOGO" : "PHOTO"
+  );
+  const [syncWithProfilePhoto, setSyncWithProfilePhoto] = useState(true);
+  const [bannerStats, setBannerStats] = useState<string | null>(null);
+  const [avatarStats, setAvatarStats] = useState<string | null>(null);
+
   // Hydrate editor when stored Bio page loads on refresh/login
   useEffect(() => {
     if (!existingPage) return;
@@ -149,10 +187,17 @@ export function CreatorBioBuilderTab() {
     setTemplate(existingPage.template);
     setPublished(existingPage.published);
     setHideBranding(existingPage.hideBranding);
+    if (existingPage.avatarType === "LOGO" || existingPage.avatarType === "PHOTO") {
+      setAvatarMode(existingPage.avatarType);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existingPage?.username]);
 
   const activeBio = platform.bioPages[username] ?? existingPage;
+  const resolvedAvatar = resolveBioAvatar(activeBio, platform.creatorMedia, profileSlug);
+  const activeBannerUrl = activeBio?.bannerUrl;
+  const activeBannerFit = activeBio?.bannerFit ?? "cover";
+  const activeCoverGradient = activeBio?.coverGradient ?? BIO_COVER_GRADIENTS[0].cls;
   const links = useMemo(() => activeBio?.links ?? [], [activeBio?.links]);
   const visibleCount = links.filter((l) => l.isVisible).length;
   const hiddenCount = links.length - visibleCount;
@@ -160,7 +205,7 @@ export function CreatorBioBuilderTab() {
 
   function flash(ok: boolean, text: string) {
     setMsg({ ok, text });
-    setTimeout(() => setMsg(null), 3000);
+    setTimeout(() => setMsg(null), 3500);
   }
 
   // Instant live auto-save helper for any field edit
@@ -180,7 +225,17 @@ export function CreatorBioBuilderTab() {
       bio: patch.bio ?? bioText,
       initials: (nextDisplay.trim() || "CR").slice(0, 2).toUpperCase(),
       accentColor: activeBio?.accentColor ?? "from-emerald-500 to-teal-600",
-      coverGradient: activeBio?.coverGradient ?? "from-slate-900 via-indigo-950 to-slate-800",
+      coverGradient: "coverGradient" in patch
+        ? (patch.coverGradient ?? BIO_COVER_GRADIENTS[0].cls)
+        : (activeBio?.coverGradient ?? BIO_COVER_GRADIENTS[0].cls),
+      avatarUrl: "avatarUrl" in patch ? patch.avatarUrl : activeBio?.avatarUrl,
+      avatarType: "avatarType" in patch ? patch.avatarType : activeBio?.avatarType,
+      useProfileAvatar: "useProfileAvatar" in patch ? patch.useProfileAvatar : activeBio?.useProfileAvatar,
+      linkedProfileSlug: "linkedProfileSlug" in patch
+        ? patch.linkedProfileSlug
+        : (activeBio?.linkedProfileSlug ?? profileSlug),
+      bannerUrl: "bannerUrl" in patch ? patch.bannerUrl : activeBio?.bannerUrl,
+      bannerFit: "bannerFit" in patch ? (patch.bannerFit ?? "cover") : (activeBio?.bannerFit ?? "cover"),
       template: plan.allowsCustomTemplate ? (patch.template ?? template) : "MINIMAL",
       hideBranding: plan.allowsRemoveBranding ? (patch.hideBranding ?? hideBranding) : false,
       published: patch.published ?? published,
@@ -191,6 +246,168 @@ export function CreatorBioBuilderTab() {
     };
     saveBioPage(nextPage);
     setTimeout(() => setSaveState("saved"), 220);
+  }
+
+  async function persistOptimizedWebpToDisk(dataUrl: string, prefix: string): Promise<string> {
+    try {
+      const res = await fetch("/api/v1/media/banner", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dataUrl, prefix }),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as { ok?: boolean; url?: string };
+        if (json?.ok && json.url) return json.url;
+      }
+    } catch {
+      // fall back to compressed WebP dataUrl
+    }
+    return dataUrl;
+  }
+
+  async function handleBioMediaUpload(file: File, kind: "avatar" | "banner") {
+    const spec = BIO_MEDIA_SPECS[kind];
+    if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
+      flash(false, "Only JPEG, PNG, WebP, or AVIF images are allowed (SVG blocked for security).");
+      return;
+    }
+    if (file.size > spec.maxInputBytes) {
+      const maxMb = Math.round(spec.maxInputBytes / (1024 * 1024));
+      flash(false, `Image exceeds the ${maxMb} MB upload limit for Bio ${kind === "banner" ? "Banner" : "Pic"}.`);
+      return;
+    }
+
+    const purpose: MediaPurpose =
+      kind === "banner" ? "COVER" : avatarMode === "LOGO" ? "LOGO" : "AVATAR";
+
+    setUploadingKind(kind);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("purpose", purpose);
+
+      const res = await fetch("/api/v1/media/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok || !data.ok || !data.asset) {
+        flash(false, data?.error || "Image failed validation.");
+        return;
+      }
+
+      const asset = data.asset as {
+        filename: string;
+        originalBytes: number;
+        optimizedBytes: number;
+        savedPercent: number;
+        width: number;
+        height: number;
+        outputFormat: string;
+        orientation: "square" | "horizontal" | "vertical";
+        dataUrl: string;
+        thumbnailDataUrl: string;
+      };
+
+      const slugForPrefix = (activeBio?.username ?? username).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 12) || "bio";
+      const storedUrl = await persistOptimizedWebpToDisk(
+        asset.dataUrl,
+        `bio-${kind}-${slugForPrefix}`
+      );
+      const statSummary = `${asset.width}×${asset.height}px · ${formatBytes(asset.originalBytes)} → ${formatBytes(asset.optimizedBytes)} WebP (saved ${asset.savedPercent}%)`;
+
+      addMediaRecord({
+        id: `med-${Date.now()}`,
+        filename: asset.filename,
+        ownerEmail,
+        purpose,
+        originalBytes: asset.originalBytes,
+        optimizedBytes: asset.optimizedBytes,
+        savedPercent: asset.savedPercent,
+        width: asset.width,
+        height: asset.height,
+        outputFormat: asset.outputFormat,
+        status: "APPROVED",
+        createdAt: new Date().toISOString(),
+      });
+
+      if (kind === "banner") {
+        setBannerStats(statSummary);
+        livePersist({
+          bannerUrl: storedUrl,
+          bannerFit: activeBannerFit,
+        });
+        flash(true, `Bio Banner uploaded & optimized (${formatBytes(asset.optimizedBytes)} WebP).`);
+      } else {
+        const nextType: CreatorImageType = avatarMode;
+        setAvatarStats(statSummary);
+
+        // Always keep channel media slug in sync for public creator/directory cards
+        const mediaPayload = {
+          imageType: nextType,
+          src: storedUrl,
+          thumbnailSrc: asset.thumbnailDataUrl,
+          cropZoom: 1,
+          cropX: 50,
+          cropY: 50,
+          rotation: 0,
+          orientation: asset.orientation,
+          updatedAt: new Date().toISOString(),
+        };
+        setCreatorMedia(activeBio?.username ?? username, mediaPayload);
+
+        if (syncWithProfilePhoto) {
+          setCreatorMedia(profileSlug, mediaPayload);
+          livePersist({
+            avatarUrl: storedUrl,
+            avatarType: nextType,
+            useProfileAvatar: true,
+            linkedProfileSlug: profileSlug,
+          });
+          flash(true, "Bio Pic uploaded and synced with your account Profile Image!");
+        } else {
+          livePersist({
+            avatarUrl: storedUrl,
+            avatarType: nextType,
+            useProfileAvatar: false,
+            linkedProfileSlug: profileSlug,
+          });
+          flash(true, "Custom Bio Pic uploaded for your Bio Page only.");
+        }
+      }
+    } catch {
+      flash(false, "Could not upload image. Please try again.");
+    } finally {
+      setUploadingKind(null);
+    }
+  }
+
+  function handleUseProfileImage() {
+    if (!profileMedia?.src) {
+      flash(false, "No account Profile Image found yet. Upload one above or in Profile Settings.");
+      return;
+    }
+    setAvatarStats(null);
+    livePersist({
+      avatarUrl: undefined,
+      avatarType: profileMedia.imageType,
+      useProfileAvatar: true,
+      linkedProfileSlug: profileSlug,
+    });
+    flash(true, "Bio Pic is now synced with your account Profile Image.");
+  }
+
+  function handleResetAvatarToInitials() {
+    setAvatarStats(null);
+    livePersist({
+      avatarUrl: undefined,
+      avatarType: "INITIALS",
+      useProfileAvatar: false,
+    });
+    flash(true, "Bio Pic reset to automatic initials.");
+  }
+
+  function handleRemoveBanner() {
+    setBannerStats(null);
+    livePersist({ bannerUrl: undefined });
+    flash(true, "Custom Bio Banner removed — using gradient cover.");
   }
 
   // Automatically fetch & sync all connected Social Channels into Bio Page links
@@ -353,6 +570,316 @@ export function CreatorBioBuilderTab() {
       <div className="grid gap-6 lg:grid-cols-5">
         {/* Editor */}
         <div className="lg:col-span-3 space-y-5">
+          {/* Bio Pic & Bio Banner Uploader */}
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold text-[var(--fg)] flex items-center gap-2">
+                  <ImageIcon className="h-4 w-4" style={{ color: "var(--accent)" }} />
+                  Bio Pic &amp; Bio Banner
+                </h2>
+                <p className="text-xs text-[var(--fg-muted)]">
+                  Auto-optimized WebP with EXIF stripping. Uses your Profile Image by default or upload custom media.
+                </p>
+              </div>
+              <span
+                className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold"
+                style={{ color: "var(--accent)" }}
+              >
+                <Sparkles className="h-3 w-3" /> Live Synced
+              </span>
+            </div>
+
+            {/* 1. Bio Banner Upload */}
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-bold text-[var(--fg)]">Bio Banner (Cover Image)</p>
+                  <p className="text-[11px] text-[var(--fg-muted)]">
+                    Recommended: <strong className="text-[var(--fg)]">{BIO_MEDIA_SPECS.banner.recText}</strong> ({BIO_MEDIA_SPECS.banner.aspectLabel}) · Safe zone {BIO_MEDIA_SPECS.banner.safeZoneText} · Max 8 MB
+                  </p>
+                </div>
+                {activeBannerUrl && (
+                  <div className="flex items-center gap-1.5">
+                    {(["cover", "contain"] as const).map((fit) => (
+                      <button
+                        key={fit}
+                        type="button"
+                        onClick={() => livePersist({ bannerFit: fit })}
+                        className={cn(
+                          "rounded-lg border px-2.5 py-1 text-[11px] font-semibold cursor-pointer transition-colors",
+                          activeBannerFit === fit
+                            ? "border-transparent text-white"
+                            : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)]"
+                        )}
+                        style={activeBannerFit === fit ? { backgroundColor: "var(--accent)" } : undefined}
+                      >
+                        {fit === "cover" ? "Fill" : "Fit"}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setBannerDragActive(true);
+                }}
+                onDragLeave={() => setBannerDragActive(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setBannerDragActive(false);
+                  const f = e.dataTransfer.files?.[0];
+                  if (f) void handleBioMediaUpload(f, "banner");
+                }}
+                onClick={() => bannerInputRef.current?.click()}
+                className={cn(
+                  "group relative aspect-[3/1] w-full overflow-hidden rounded-2xl border-2 border-dashed cursor-pointer transition-all",
+                  bannerDragActive
+                    ? "border-[var(--accent)] ring-2 ring-[var(--accent)]/30"
+                    : "border-[var(--border)] hover:border-[var(--accent)]/70"
+                )}
+              >
+                <div className={cn("absolute inset-0 bg-gradient-to-r", activeCoverGradient)} />
+                {activeBannerUrl && (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={activeBannerUrl}
+                    alt={`${displayName || "Creator"} bio banner`}
+                    className={cn(
+                      "absolute inset-0 h-full w-full",
+                      activeBannerFit === "contain" ? "object-contain p-1.5" : "object-cover"
+                    )}
+                  />
+                )}
+                <div
+                  className={cn(
+                    "absolute inset-0 flex flex-col items-center justify-center gap-1 text-center text-white transition-opacity px-4",
+                    activeBannerUrl ? "bg-black/35 opacity-0 group-hover:opacity-100" : "bg-black/20"
+                  )}
+                >
+                  {uploadingKind === "banner" ? (
+                    <Loader2 className="h-6 w-6 animate-spin" />
+                  ) : (
+                    <UploadCloud className="h-6 w-6" />
+                  )}
+                  <span className="text-xs font-bold">
+                    {uploadingKind === "banner"
+                      ? "Optimizing Bio Banner..."
+                      : activeBannerUrl
+                        ? "Click or drag to replace banner"
+                        : "Click or drag & drop Bio Banner"}
+                  </span>
+                  <span className="text-[10px] text-white/85">
+                    {BIO_MEDIA_SPECS.banner.recText} · JPG, PNG, WebP, AVIF
+                  </span>
+                </div>
+                <input
+                  ref={bannerInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/avif"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void handleBioMediaUpload(f, "banner");
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={uploadingKind === "banner"}
+                    onClick={() => bannerInputRef.current?.click()}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-[11px] font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer disabled:opacity-50"
+                  >
+                    <UploadCloud className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
+                    {activeBannerUrl ? "Change Banner" : "Upload Banner"}
+                  </button>
+                  {activeBannerUrl && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveBanner}
+                      className="inline-flex h-8 items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-[11px] font-semibold text-rose-500 hover:bg-rose-500/10 cursor-pointer"
+                    >
+                      <Trash2 className="h-3 w-3" /> Use Gradient
+                    </button>
+                  )}
+                </div>
+
+                {/* Cover Gradient Presets */}
+                <div className="flex items-center gap-1.5" aria-label="Cover gradient presets">
+                  <span className="text-[10px] font-semibold text-[var(--fg-muted)] mr-0.5">Gradient:</span>
+                  {BIO_COVER_GRADIENTS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      title={preset.label}
+                      aria-label={`Gradient ${preset.label}`}
+                      onClick={() => livePersist({ coverGradient: preset.cls })}
+                      className={cn(
+                        "h-5 w-5 rounded-full bg-gradient-to-r cursor-pointer transition-transform hover:scale-110",
+                        preset.cls,
+                        activeCoverGradient === preset.cls
+                          ? "ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--surface)]"
+                          : "border border-white/25"
+                      )}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {bannerStats && (
+                <p className="text-[11px] text-[var(--fg-muted)] tabular-nums">{bannerStats}</p>
+              )}
+            </div>
+
+            <div className="border-t border-[var(--border)]" />
+
+            {/* 2. Bio Pic Upload & Profile Image Integration */}
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-bold text-[var(--fg)]">Bio Pic (Avatar / Logo)</p>
+                  <p className="text-[11px] text-[var(--fg-muted)]">
+                    Recommended: <strong className="text-[var(--fg)]">{BIO_MEDIA_SPECS.avatar.recText}</strong> ({BIO_MEDIA_SPECS.avatar.aspectLabel}) · Min {BIO_MEDIA_SPECS.avatar.minWidth}×{BIO_MEDIA_SPECS.avatar.minHeight} px · Max 5 MB
+                  </p>
+                </div>
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold",
+                    resolvedAvatar.source === "profile"
+                      ? "bg-emerald-500/15 text-emerald-600"
+                      : resolvedAvatar.source === "bio" || resolvedAvatar.source === "channel"
+                        ? "bg-[var(--accent-soft)] text-[var(--accent)]"
+                        : "bg-[var(--surface-muted)] text-[var(--fg-muted)]"
+                  )}
+                >
+                  {resolvedAvatar.source === "profile" && <UserCheck className="h-3 w-3" />}
+                  {resolvedAvatar.source === "profile"
+                    ? "Synced with Profile Image"
+                    : resolvedAvatar.source === "bio"
+                      ? "Custom Bio Pic"
+                      : resolvedAvatar.source === "channel"
+                        ? "Channel Image"
+                        : "Auto Initials"}
+                </span>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
+                <CreatorAvatar
+                  name={displayName || "Creator"}
+                  initials={(displayName || "CR").slice(0, 2).toUpperCase()}
+                  src={resolvedAvatar.src}
+                  imageType={resolvedAvatar.imageType}
+                  accentGradient={activeBio?.accentColor ?? "from-emerald-500 to-teal-600"}
+                  sizePx={72}
+                  roundedClass="rounded-2xl"
+                  cropZoom={resolvedAvatar.cropZoom}
+                  cropX={resolvedAvatar.cropX}
+                  cropY={resolvedAvatar.cropY}
+                  rotation={resolvedAvatar.rotation}
+                />
+
+                <div className="flex-1 space-y-2.5 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={uploadingKind === "avatar"}
+                      onClick={() => avatarInputRef.current?.click()}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-[11px] font-bold text-white cursor-pointer hover:opacity-90 disabled:opacity-50"
+                      style={{ backgroundColor: "var(--accent)" }}
+                    >
+                      {uploadingKind === "avatar" ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <UploadCloud className="h-3.5 w-3.5" />
+                      )}
+                      {uploadingKind === "avatar" ? "Optimizing..." : "Upload Bio Pic"}
+                    </button>
+
+                    {profileMedia?.src && resolvedAvatar.source !== "profile" && (
+                      <button
+                        type="button"
+                        onClick={handleUseProfileImage}
+                        className="inline-flex h-8 items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-[11px] font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
+                      >
+                        <UserCheck className="h-3.5 w-3.5 text-emerald-500" /> Use Profile Photo
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={handleResetAvatarToInitials}
+                      className="inline-flex h-8 items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[11px] font-semibold text-[var(--fg-muted)] hover:text-rose-500 cursor-pointer"
+                    >
+                      Initials
+                    </button>
+
+                    <input
+                      ref={avatarInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/avif"
+                      className="sr-only"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) void handleBioMediaUpload(f, "avatar");
+                        e.target.value = "";
+                      }}
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px]">
+                    <div className="inline-flex items-center gap-1">
+                      {(
+                        [
+                          { id: "PHOTO" as const, label: "Photo (Cover)" },
+                          { id: "LOGO" as const, label: "Logo (Contain)" },
+                        ]
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setAvatarMode(opt.id);
+                            if (activeBio?.avatarUrl) {
+                              livePersist({ avatarType: opt.id });
+                            }
+                          }}
+                          className={cn(
+                            "rounded-lg border px-2 py-0.5 font-semibold cursor-pointer",
+                            avatarMode === opt.id
+                              ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                              : "border-[var(--border)] text-[var(--fg-muted)]"
+                          )}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <label className="inline-flex items-center gap-1.5 font-medium text-[var(--fg)] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={syncWithProfilePhoto}
+                        onChange={(e) => setSyncWithProfilePhoto(e.target.checked)}
+                        className="rounded accent-[var(--accent)]"
+                      />
+                      Also update my Profile Image
+                    </label>
+                  </div>
+
+                  {avatarStats && (
+                    <p className="text-[11px] text-[var(--fg-muted)] tabular-nums">{avatarStats}</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -589,9 +1116,33 @@ export function CreatorBioBuilderTab() {
                 {published ? "LIVE" : "DRAFT"}
               </span>
             </div>
-            <div className={cn("h-20 rounded-2xl bg-gradient-to-r", activeBio?.coverGradient ?? "from-slate-800 to-indigo-900")} />
-            <div className="-mt-10 mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border-4 border-[var(--surface)] bg-gradient-to-br from-emerald-500 to-teal-600 text-base font-extrabold text-white">
-              {(displayName || "CR").slice(0, 2).toUpperCase()}
+            <div className={cn("relative aspect-[3/1] w-full overflow-hidden rounded-2xl bg-gradient-to-r", activeCoverGradient)}>
+              {activeBannerUrl && (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={activeBannerUrl}
+                  alt={`${displayName || "Creator"} banner`}
+                  className={cn(
+                    "absolute inset-0 h-full w-full",
+                    activeBannerFit === "contain" ? "object-contain p-1" : "object-cover"
+                  )}
+                />
+              )}
+            </div>
+            <div className="relative z-10 -mt-10 mx-auto w-fit rounded-2xl border-4 border-[var(--surface)] shadow-sm">
+              <CreatorAvatar
+                name={displayName || "Creator"}
+                initials={(displayName || "CR").slice(0, 2).toUpperCase()}
+                src={resolvedAvatar.src}
+                imageType={resolvedAvatar.imageType}
+                accentGradient={activeBio?.accentColor ?? "from-emerald-500 to-teal-600"}
+                sizePx={68}
+                roundedClass="rounded-xl"
+                cropZoom={resolvedAvatar.cropZoom}
+                cropX={resolvedAvatar.cropX}
+                cropY={resolvedAvatar.cropY}
+                rotation={resolvedAvatar.rotation}
+              />
             </div>
             <div className="space-y-1">
               <p className="text-base font-bold text-[var(--fg)]">{displayName || "Your Name"}</p>

@@ -39,6 +39,118 @@ export const AVATAR_DISPLAY_SIZES = {
   profile: 136,
 } as const;
 
+export const BIO_MEDIA_SPECS = {
+  avatar: {
+    purpose: "AVATAR" as MediaPurpose,
+    recommendedWidth: 512,
+    recommendedHeight: 512,
+    minWidth: 256,
+    minHeight: 256,
+    aspectLabel: "1:1 Square",
+    maxInputBytes: 5 * 1024 * 1024,
+    recText: "512 × 512 px",
+    displayNote: "Shown at 80–116 px on Bio & Profile pages and 40–64 px across cards.",
+  },
+  banner: {
+    purpose: "COVER" as MediaPurpose,
+    recommendedWidth: 1500,
+    recommendedHeight: 500,
+    minWidth: 900,
+    minHeight: 300,
+    safeZoneText: "1200 × 400 px",
+    aspectLabel: "3:1 Wide",
+    maxInputBytes: 8 * 1024 * 1024,
+    recText: "1500 × 500 px",
+    displayNote: "Keep text & logos inside the center 1200 × 400 px safe zone.",
+  },
+} as const;
+
+export const BIO_COVER_GRADIENTS = [
+  { id: "midnight", label: "Midnight Indigo", cls: "from-slate-900 via-indigo-950 to-slate-800" },
+  { id: "emerald", label: "Deep Emerald", cls: "from-teal-900 via-emerald-900 to-slate-900" },
+  { id: "sunset", label: "Sunset Amber", cls: "from-orange-600 via-rose-600 to-purple-800" },
+  { id: "ocean", label: "Ocean Blue", cls: "from-sky-700 via-blue-700 to-indigo-900" },
+  { id: "violet", label: "Electric Violet", cls: "from-violet-700 via-purple-700 to-fuchsia-800" },
+  { id: "graphite", label: "Warm Graphite", cls: "from-zinc-900 via-stone-800 to-neutral-900" },
+] as const;
+
+export interface BioAvatarInput {
+  username: string;
+  avatarUrl?: string;
+  avatarType?: CreatorImageType;
+  useProfileAvatar?: boolean;
+  linkedProfileSlug?: string;
+}
+
+export interface CreatorMediaLite {
+  imageType: CreatorImageType;
+  src?: string;
+  cropZoom?: number;
+  cropX?: number;
+  cropY?: number;
+  rotation?: number;
+}
+
+export type ResolvedBioAvatarSource = "bio" | "channel" | "profile" | "initials";
+
+export function resolveBioAvatar(
+  bio: BioAvatarInput | undefined,
+  creatorMedia: Record<string, CreatorMediaLite | undefined>,
+  fallbackProfileSlug?: string
+): CreatorMediaLite & { source: ResolvedBioAvatarSource } {
+  if (!bio) {
+    return { imageType: "INITIALS", source: "initials" };
+  }
+
+  // Explicit initials override
+  if (bio.useProfileAvatar === false && !bio.avatarUrl && bio.avatarType === "INITIALS") {
+    return { imageType: "INITIALS", source: "initials" };
+  }
+
+  // Explicit custom bio pic uploaded for this bio page
+  if (bio.avatarUrl && bio.useProfileAvatar === false) {
+    return {
+      src: bio.avatarUrl,
+      imageType: bio.avatarType && bio.avatarType !== "INITIALS" ? bio.avatarType : "PHOTO",
+      source: "bio",
+    };
+  }
+
+  // Synced with account profile image
+  const profileSlug = bio.linkedProfileSlug ?? fallbackProfileSlug;
+  if (bio.useProfileAvatar !== false && profileSlug) {
+    const profileMedia = creatorMedia[profileSlug];
+    if (profileMedia?.src && profileMedia.imageType !== "INITIALS") {
+      return { ...profileMedia, source: "profile" };
+    }
+  }
+
+  // Direct bio pic fallback (when synced flag is true or unset)
+  if (bio.avatarUrl) {
+    return {
+      src: bio.avatarUrl,
+      imageType: bio.avatarType && bio.avatarType !== "INITIALS" ? bio.avatarType : "PHOTO",
+      source: "bio",
+    };
+  }
+
+  // Channel media matching bio username
+  const channelMedia = creatorMedia[bio.username];
+  if (channelMedia?.src && channelMedia.imageType !== "INITIALS") {
+    return { ...channelMedia, source: "channel" };
+  }
+
+  // Final profile fallback
+  if (profileSlug) {
+    const profileMedia = creatorMedia[profileSlug];
+    if (profileMedia?.src && profileMedia.imageType !== "INITIALS") {
+      return { ...profileMedia, source: "profile" };
+    }
+  }
+
+  return { imageType: "INITIALS", source: "initials" };
+}
+
 export const BANNER_RATIO_PRESETS = [
   { id: "2:1", label: "2:1 Wide Card", aspect: "aspect-[2/1]", rec: "1200 × 600 px" },
   { id: "3:1", label: "3:1 Ribbon", aspect: "aspect-[3/1]", rec: "1500 × 500 px" },

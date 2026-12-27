@@ -1,8 +1,10 @@
 import { describe, it, expect } from "vitest";
 import sharp from "sharp";
 import {
+  BIO_MEDIA_SPECS,
   detectImageFormatFromBytes,
   getDeterministicInitials,
+  resolveBioAvatar,
   sanitizeUploadFilename,
 } from "@/services/media";
 import { optimizeUploadedImage, ImageValidationError } from "@/lib/image-optimizer";
@@ -62,6 +64,58 @@ describe("Media Pipeline & Image Security", () => {
     await expect(optimizeUploadedImage(Buffer.alloc(0), "AVATAR")).rejects.toThrow(/empty/i);
     const huge = Buffer.alloc(6 * 1024 * 1024);
     await expect(optimizeUploadedImage(huge, "AVATAR")).rejects.toThrow(/5 MB/i);
+  });
+
+  it("defines bio media specs and resolves bio avatar priority cleanly", () => {
+    expect(BIO_MEDIA_SPECS.avatar.recommendedWidth).toBe(512);
+    expect(BIO_MEDIA_SPECS.avatar.recommendedHeight).toBe(512);
+    expect(BIO_MEDIA_SPECS.banner.recommendedWidth).toBe(1500);
+    expect(BIO_MEDIA_SPECS.banner.recommendedHeight).toBe(500);
+
+    const media = {
+      "creator-demo": { imageType: "PHOTO" as const, src: "/api/v1/media/banner?name=profile.webp" },
+      "novapulse-ai": { imageType: "LOGO" as const, src: "/api/v1/media/banner?name=channel.webp" },
+    };
+
+    // Synced with profile image by default
+    expect(
+      resolveBioAvatar(
+        { username: "novapulse-ai", useProfileAvatar: true, linkedProfileSlug: "creator-demo" },
+        media
+      )
+    ).toMatchObject({ source: "profile", src: "/api/v1/media/banner?name=profile.webp" });
+
+    // Custom bio pic overrides profile image when useProfileAvatar is false
+    expect(
+      resolveBioAvatar(
+        {
+          username: "novapulse-ai",
+          avatarUrl: "/api/v1/media/banner?name=custom-bio.webp",
+          avatarType: "LOGO",
+          useProfileAvatar: false,
+          linkedProfileSlug: "creator-demo",
+        },
+        media
+      )
+    ).toMatchObject({ source: "bio", imageType: "LOGO", src: "/api/v1/media/banner?name=custom-bio.webp" });
+
+    // Explicit initials override disables profile fallback
+    expect(
+      resolveBioAvatar(
+        {
+          username: "novapulse-ai",
+          avatarType: "INITIALS",
+          useProfileAvatar: false,
+          linkedProfileSlug: "creator-demo",
+        },
+        media
+      )
+    ).toMatchObject({ source: "initials", imageType: "INITIALS" });
+
+    // Falls back to channel image when no profile image exists
+    expect(
+      resolveBioAvatar({ username: "novapulse-ai" }, { "novapulse-ai": media["novapulse-ai"] })
+    ).toMatchObject({ source: "channel", src: "/api/v1/media/banner?name=channel.webp" });
   });
 });
 
