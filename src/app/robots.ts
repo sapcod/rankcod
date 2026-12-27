@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: "/",
+        allow: ["/", "/api/og"],
         disallow: [
           "/admin",
           "/admin/",
@@ -18,11 +18,17 @@ export default function robots(): MetadataRoute.Robots {
           "/agency",
           "/advertiser",
           "/checkout",
+          "/payment/",
           "/account/",
+          "/login",
+          "/register",
+          "/forgot-password",
+          "/reset-password",
           "/api/",
         ],
       },
     ],
+    host: BASE,
     sitemap: `${BASE}/sitemap.xml`,
   };
 }

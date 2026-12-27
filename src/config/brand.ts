@@ -12,7 +12,7 @@ export const BRAND = {
   minBidIncrementUsdCents: 100, // $1.00
   colors: {
     navy: "#0B1221",
-    electricBlue: "#2563EB",
+    electricBlue: "#1818F5",
     violet: "#7C3AED",
     emerald: "#10B981",
     charcoal: "#111827",

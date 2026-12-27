@@ -1,9 +1,52 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExternalLink, ShieldCheck, Flag } from "lucide-react";
 import { prisma, isDatabaseConfigured } from "@/lib/prisma";
+import { buildPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const fallbackName = slug
+    .split("-")
+    .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ""))
+    .join(" ");
+
+  if (isDatabaseConfigured()) {
+    try {
+      const listing = await prisma.listing.findUnique({
+        where: { slug },
+        include: { platform: true },
+      });
+      if (listing) {
+        const platformName = listing.platform?.name ?? "Creator";
+        return buildPageMetadata({
+          title: `${listing.displayName} — ${platformName}`,
+          description: listing.description || `View ${listing.displayName} on Degepe. Verified creator & sponsored discovery.`,
+          path: `/listings/${slug}`,
+          badge: `${platformName.toUpperCase()} PROFILE`,
+          type: "profile",
+        });
+      }
+    } catch {
+      // fall through to slug metadata
+    }
+  }
+
+  return buildPageMetadata({
+    title: fallbackName || "Creator Listing",
+    description: `Explore ${fallbackName || "this listing"} on Degepe — verified creator discovery, transparent rankings, and free voting.`,
+    path: `/listings/${slug}`,
+    badge: "LISTING PREVIEW",
+    type: "profile",
+  });
+}
 
 export default async function ListingDetailPage({
   params,

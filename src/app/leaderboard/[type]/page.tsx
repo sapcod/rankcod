@@ -1,10 +1,31 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LeaderboardView, type LeaderboardEntryRow } from "@/components/leaderboard-view";
 import { normalizeCompetitionTypeSlug, getUtcPeriodBounds } from "@/services/competitions";
 import { prisma, isDatabaseConfigured } from "@/lib/prisma";
 import { rankCompetitionEntries } from "@/services/bidding";
+import { buildPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ type: string }>;
+}): Promise<Metadata> {
+  const { type } = await params;
+  const label = type
+    .split("-")
+    .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ""))
+    .join(" ");
+  return buildPageMetadata({
+    title: `${label} Creator Leaderboard`,
+    description: `Explore the live ${label} competitive leaderboard on Degepe. Transparent sponsored rankings starting at $1+ and fair free community discovery.`,
+    path: `/leaderboard/${type}`,
+    badge: `${label} ARENA`,
+    keywords: [`${label} leaderboard`, "creator rankings", "Degepe"],
+  });
+}
 
 export default async function CompetitionLeaderboardPage({
   params,
