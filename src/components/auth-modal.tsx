@@ -24,8 +24,7 @@ import {
 import { BrandLogo } from "@/components/brand-logo";
 import {
   DEMO_ACCOUNTS,
-  loginWithDemoCredentials,
-  registerLocalDemoAccount,
+  setLocalAuthSession,
   type DemoRole,
 } from "@/lib/client-auth";
 import { ROLE_META } from "@/services/ecosystem";
@@ -59,6 +58,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -129,12 +129,8 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
   async function handleLoginSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    const res = loginWithDemoCredentials(email, password);
-    if (!res.ok) {
-      setError("Invalid email or password. Check credentials and try again.");
-      return;
-    }
-    // Issue HttpOnly HMAC-signed server session cookie so /api/v1/state persists securely
+    setSuccess(null);
+    setSubmitting(true);
     try {
       const sRes = await fetch("/api/v1/auth/session", {
         method: "POST",
@@ -142,18 +138,33 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mode: "login", email: email.trim(), password }),
       });
-      if (sRes.ok) {
-        flushPendingDbSyncs();
+      const data = (await sRes.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        user?: { email: string; displayName: string; role: DemoRole };
+      };
+      if (!sRes.ok || !data.ok || !data.user) {
+        setError(data.error || "Invalid email or password. Check credentials and try again.");
+        return;
       }
+      setLocalAuthSession({
+        email: data.user.email,
+        displayName: data.user.displayName,
+        role: data.user.role,
+      });
+      flushPendingDbSyncs();
+      finishRedirect(data.user.role);
     } catch {
-      // proceed with local auth fallback if offline
+      setError("Network error while signing in. Please check your connection and try again.");
+    } finally {
+      setSubmitting(false);
     }
-    finishRedirect(res.user.role);
   }
 
   async function handleRegisterSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setSuccess(null);
     if (!agreeTerms) {
       setError("Please confirm you are 18+ and accept the Terms & Privacy Policy.");
       return;
@@ -166,12 +177,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
       setError("Password must be at least 8 characters long.");
       return;
     }
-    const res = registerLocalDemoAccount({ name, email, password, role: roleChoice });
-    if (!res.ok) {
-      setError(res.error);
-      return;
-    }
-    // Issue non-privileged signed session cookie so newly registered users can persist to MySQL
+    setSubmitting(true);
     try {
       const sRes = await fetch("/api/v1/auth/session", {
         method: "POST",
@@ -179,27 +185,70 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mode: "register",
-          email: res.user.email,
-          displayName: res.user.displayName,
-          role: res.user.role,
+          email: email.trim(),
+          password,
+          displayName: name.trim() || email.trim().split("@")[0],
+          role: roleChoice,
         }),
       });
-      if (sRes.ok) {
-        flushPendingDbSyncs();
+      const data = (await sRes.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        user?: { email: string; displayName: string; role: DemoRole };
+      };
+      if (!sRes.ok || !data.ok || !data.user) {
+        setError(
+          data.error ||
+            (sRes.status === 409
+              ? "This email is already registered. Please sign in or use Forgot Password."
+              : "Could not create account. Please try again.")
+        );
+        return;
       }
+      setLocalAuthSession({
+        email: data.user.email,
+        displayName: data.user.displayName,
+        role: data.user.role,
+      });
+      flushPendingDbSyncs();
+      setMode("verify");
+      setSuccess(`Account created for ${data.user.email}! You can now sign in anytime with your email and password.`);
     } catch {
-      // ignore offline error; retry queue persists locally
+      setError("Network error while creating your account. Please try again.");
+    } finally {
+      setSubmitting(false);
     }
-    setMode("verify");
-    setSuccess(`Verification instructions sent to ${email} (local preview mode).`);
   }
 
-  function handleForgotSubmit(e: React.FormEvent) {
+  async function handleForgotSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    setSuccess(
-      "If an account exists for that email, a single-use password reset link has been sent."
-    );
+    setSuccess(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/v1/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        setError(data.error || "Could not send password reset email right now.");
+        return;
+      }
+      setSuccess(
+        data.message ||
+          "If an account exists for that email, a single-use password reset link has been sent."
+      );
+    } catch {
+      setError("Network error while sending reset link. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -373,10 +422,11 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
 
                 <button
                   type="submit"
-                  className="h-11 w-full rounded-xl text-sm font-bold text-white hover:opacity-90 cursor-pointer"
+                  disabled={submitting}
+                  className="h-11 w-full rounded-xl text-sm font-bold text-white hover:opacity-90 cursor-pointer disabled:opacity-60"
                   style={{ backgroundColor: "var(--accent)" }}
                 >
-                  Sign In
+                  {submitting ? "Signing In..." : "Sign In"}
                 </button>
 
                 {/* Demo Quick-Fill (All 8 Role Panels) */}
@@ -528,10 +578,11 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
 
                 <button
                   type="submit"
-                  className="h-11 w-full rounded-xl text-sm font-bold text-white hover:opacity-90 cursor-pointer"
+                  disabled={submitting}
+                  className="h-11 w-full rounded-xl text-sm font-bold text-white hover:opacity-90 cursor-pointer disabled:opacity-60"
                   style={{ backgroundColor: "var(--accent)" }}
                 >
-                  Create Free Account
+                  {submitting ? "Creating Account..." : "Create Free Account"}
                 </button>
               </form>
             )}
@@ -548,10 +599,11 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                 />
                 <button
                   type="submit"
-                  className="h-11 w-full rounded-xl text-sm font-bold text-white hover:opacity-90 cursor-pointer"
+                  disabled={submitting}
+                  className="h-11 w-full rounded-xl text-sm font-bold text-white hover:opacity-90 cursor-pointer disabled:opacity-60"
                   style={{ backgroundColor: "var(--accent)" }}
                 >
-                  Send Reset Link
+                  {submitting ? "Sending Reset Link..." : "Send Reset Link"}
                 </button>
                 <button
                   type="button"

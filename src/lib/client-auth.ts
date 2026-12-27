@@ -89,6 +89,33 @@ function readSession(): LocalAuthUser | null {
 const PRIVILEGED_ROLES: DemoRole[] = ["SUPER_ADMIN", "ADMIN", "STAFF"];
 const SELF_SERVICE_WORKSPACE_ROLES: DemoRole[] = ["USER", "CREATOR", "BRAND", "AGENCY"];
 
+export function setLocalAuthSession(input: {
+  email: string;
+  displayName: string;
+  role: DemoRole;
+}): LocalAuthUser {
+  const normalized = input.email.trim().toLowerCase();
+  const prefs = readAccountProfilePrefs(normalized);
+  const availableRoles: DemoRole[] = PRIVILEGED_ROLES.includes(input.role)
+    ? [input.role, ...SELF_SERVICE_WORKSPACE_ROLES]
+    : [...SELF_SERVICE_WORKSPACE_ROLES];
+
+  const user: LocalAuthUser = {
+    email: normalized,
+    displayName: prefs.displayName || input.displayName || normalized.split("@")[0],
+    role: input.role,
+    availableRoles,
+    loggedInAt: new Date().toISOString(),
+  };
+  try {
+    window.localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+    window.dispatchEvent(new CustomEvent("crestrank-auth-updated"));
+  } catch {
+    // ignore storage errors
+  }
+  return user;
+}
+
 export function loginWithDemoCredentials(
   email: string,
   password: string
@@ -154,21 +181,19 @@ export function registerLocalDemoAccount(input: {
   const normalized = input.email.trim().toLowerCase();
   if (!normalized.includes("@")) return { ok: false, error: "Enter a valid email address." };
   if (input.password.length < 8) return { ok: false, error: "Password must be at least 8 characters." };
+  if (DEMO_ACCOUNTS.some((a) => a.email.toLowerCase() === normalized)) {
+    return {
+      ok: false,
+      error: "This email is already registered. Please sign in or use Forgot Password.",
+    };
+  }
   // Never allow self-registration into privileged roles
   const safeRole: DemoRole = PRIVILEGED_ROLES.includes(input.role) ? "USER" : input.role;
-  const user: LocalAuthUser = {
+  const user = setLocalAuthSession({
     email: normalized,
     displayName: input.name.trim() || normalized.split("@")[0],
     role: safeRole,
-    availableRoles: [...SELF_SERVICE_WORKSPACE_ROLES],
-    loggedInAt: new Date().toISOString(),
-  };
-  try {
-    window.localStorage.setItem(SESSION_KEY, JSON.stringify(user));
-    window.dispatchEvent(new CustomEvent("crestrank-auth-updated"));
-  } catch {
-    // ignore storage errors
-  }
+  });
   return { ok: true, user };
 }
 

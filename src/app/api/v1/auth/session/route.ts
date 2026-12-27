@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { DEMO_ACCOUNTS } from "@/config/demo-accounts";
+import {
+  authenticateUserCredentials,
+  registerUserAccount,
+} from "@/lib/auth-store";
+import { sendWelcomeEmail } from "@/lib/mailer";
 import {
   SIGNED_SESSION_COOKIE,
   createSignedSessionToken,
@@ -15,7 +19,8 @@ const LoginSessionSchema = z.object({
 
 const RegisterSessionSchema = z.object({
   mode: z.literal("register"),
-  email: z.string().email(),
+  email: z.string().email("Please enter a valid email address."),
+  password: z.string().min(8, "Password must be at least 8 characters long."),
   displayName: z.string().min(1).max(120),
   role: z.enum(["USER", "CREATOR", "BRAND", "AGENCY"]).optional().default("USER"),
 });
@@ -30,25 +35,50 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
 
-    // Non-privileged self-service registration session cookie (never grants ADMIN/SUPER_ADMIN/STAFF)
+    // Server-backed registration with strict duplicate email protection & bcrypt password hashing
     if (body?.mode === "register") {
       const reg = RegisterSessionSchema.safeParse(body);
       if (!reg.success) {
-        return NextResponse.json({ error: "Invalid registration session payload." }, { status: 400 });
+        const msg = reg.error.issues[0]?.message || "Invalid registration details.";
+        return NextResponse.json({ ok: false, error: msg }, { status: 400 });
       }
-      const token = createSignedSessionToken({
-        email: reg.data.email.trim().toLowerCase(),
-        displayName: reg.data.displayName.trim(),
+
+      const created = await registerUserAccount({
+        email: reg.data.email,
+        password: reg.data.password,
+        displayName: reg.data.displayName,
         role: reg.data.role,
       });
-      const res = NextResponse.json({
-        ok: true,
-        user: {
-          email: reg.data.email.trim().toLowerCase(),
-          displayName: reg.data.displayName.trim(),
-          role: reg.data.role,
-        },
+
+      if (!created.ok) {
+        const status = created.code === "DUPLICATE" ? 409 : created.code === "INVALID" ? 400 : 500;
+        return NextResponse.json({ ok: false, error: created.error, code: created.code }, { status });
+      }
+
+      // Send branded welcome email non-blockingly (if SMTP is configured)
+      void sendWelcomeEmail({
+        to: created.user.email,
+        displayName: created.user.displayName,
+      }).catch(() => {});
+
+      const token = createSignedSessionToken({
+        email: created.user.email,
+        displayName: created.user.displayName,
+        role: created.user.role,
       });
+
+      const res = NextResponse.json(
+        {
+          ok: true,
+          user: {
+            id: created.user.id,
+            email: created.user.email,
+            displayName: created.user.displayName,
+            role: created.user.role,
+          },
+        },
+        { status: 201 }
+      );
       res.cookies.set(SIGNED_SESSION_COOKIE, token, {
         httpOnly: true,
         sameSite: "lax",
@@ -59,31 +89,30 @@ export async function POST(req: NextRequest) {
       return res;
     }
 
+    // Server-backed login (checks registered MySQL users, demo accounts, and prisma.user)
     const parsed = LoginSessionSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Invalid credentials." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Invalid email or password format." }, { status: 400 });
     }
 
-    const normalized = parsed.data.email.trim().toLowerCase();
-    const match = DEMO_ACCOUNTS.find(
-      (a) => a.email.toLowerCase() === normalized && a.password === parsed.data.password
-    );
-    if (!match) {
-      return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
+    const auth = await authenticateUserCredentials(parsed.data.email, parsed.data.password);
+    if (!auth.ok) {
+      return NextResponse.json({ ok: false, error: auth.error }, { status: 401 });
     }
 
     const token = createSignedSessionToken({
-      email: match.email,
-      displayName: match.displayName,
-      role: match.role,
+      email: auth.user.email,
+      displayName: auth.user.displayName,
+      role: auth.user.role,
     });
 
     const res = NextResponse.json({
       ok: true,
       user: {
-        email: match.email,
-        displayName: match.displayName,
-        role: match.role,
+        id: auth.user.id,
+        email: auth.user.email,
+        displayName: auth.user.displayName,
+        role: auth.user.role,
       },
     });
     res.cookies.set(SIGNED_SESSION_COOKIE, token, {
@@ -94,8 +123,9 @@ export async function POST(req: NextRequest) {
       maxAge: 60 * 60 * 24 * 7,
     });
     return res;
-  } catch {
-    return NextResponse.json({ error: "Session creation failed." }, { status: 500 });
+  } catch (err) {
+    console.error("[POST /api/v1/auth/session] error:", err);
+    return NextResponse.json({ ok: false, error: "Session creation failed." }, { status: 500 });
   }
 }
 

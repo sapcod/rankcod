@@ -83,6 +83,7 @@ export function validateAndNormalizePublicUrl(
     expectedDomain?: string | null;
     blockedDomains?: string[];
     requireHttps?: boolean;
+    preserveWww?: boolean;
   }
 ): UrlValidationResult {
   let parsed: URL;
@@ -107,7 +108,8 @@ export function validateAndNormalizePublicUrl(
     return { valid: false, error: "Only standard HTTP/HTTPS ports are permitted." };
   }
 
-  const hostname = parsed.hostname.toLowerCase().replace(/^www\./, "").replace(/\.$/, "");
+  const rawHostname = parsed.hostname.toLowerCase().replace(/\.$/, "");
+  const hostname = options?.preserveWww ? rawHostname : rawHostname.replace(/^www\./, "");
 
   if (PRIVATE_HOST_PATTERNS.some((pattern) => pattern.test(hostname))) {
     return { valid: false, error: "Private or local network URLs are not allowed." };
@@ -176,7 +178,7 @@ export async function safePublicHttpsFetch(
   let currentUrl = initialUrl;
 
   for (let hop = 0; hop <= maxRedirects; hop += 1) {
-    const check = validateAndNormalizePublicUrl(currentUrl, { requireHttps: true });
+    const check = validateAndNormalizePublicUrl(currentUrl, { requireHttps: true, preserveWww: true });
     if (!check.valid || !check.normalizedUrl || !check.hostname) {
       return { ok: false, error: check.error ?? "Unsafe URL.", redirectCount: hop };
     }
@@ -204,7 +206,8 @@ export async function safePublicHttpsFetch(
         signal: controller.signal,
         headers: {
           "User-Agent": options?.userAgent ?? "DegepeSafetyWorker/1.0 (+https://www.degepe.com)",
-          Accept: "text/html,text/plain,application/xhtml+xml",
+          Accept: "text/html,text/plain,application/xhtml+xml,*/*;q=0.8",
+          "Accept-Language": "en-US,en;q=0.9",
         },
         cache: "no-store",
       });

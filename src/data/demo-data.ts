@@ -69,6 +69,11 @@ export interface DemoTransaction {
   taxUsdCents: number;
   createdAt: string;
   note?: string;
+  paymentRef?: string;
+  payerName?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  rejectionReason?: string;
 }
 
 export interface DemoGatewayConfig {
@@ -113,6 +118,7 @@ export interface DemoAppState {
   auditLogs: DemoAuditLog[];
   activities: DemoActivityItem[];
   currentUserEmail: string;
+  requirePaymentApproval?: boolean;
 }
 
 export const EXCHANGE_RATES: Record<string, number> = {

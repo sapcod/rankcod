@@ -10,54 +10,132 @@ import {
 
 const VerifySchema = z.object({
   url: z.string().min(4),
-  code: z.string().regex(/^(CR|DG)-[A-Z0-9-]{4,18}$/i, "Invalid verification code format."),
+  code: z
+    .string()
+    .transform((s) => s.trim().replace(/[\u2010-\u2015\u2212]/g, "-").toUpperCase())
+    .pipe(z.string().regex(/^(CR|DG)-[A-Z0-9-]{4,18}$/, "Invalid verification code format.")),
   method: z
     .enum(["AUTO", "DNS_TXT", "META_TAG", "WELL_KNOWN_FILE", "GITHUB_BIO", "BIO_CODE"])
     .optional()
     .default("AUTO"),
 });
 
+function normalizeForTokenSearch(raw: string): string {
+  return raw
+    .replace(/^\uFEFF/, "")
+    .replace(/[\u2010-\u2015\u2212]/g, "-")
+    .replace(/&#x2d;|&#45;|&minus;/gi, "-")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&amp;/gi, "&");
+}
+
 function containsExactToken(haystack: string, token: string): boolean {
-  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const cleanHaystack = normalizeForTokenSearch(haystack);
+  const cleanToken = normalizeForTokenSearch(token).trim();
+  const escaped = cleanToken.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const re = new RegExp(`(^|[^A-Z0-9])${escaped}([^A-Z0-9]|$)`, "i");
-  return re.test(haystack);
+  return re.test(cleanHaystack);
 }
 
 function matchesMetaVerificationTag(html: string, code: string): boolean {
-  const escaped = code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const cleanHtml = normalizeForTokenSearch(html);
+  const escaped = normalizeForTokenSearch(code).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const namePattern = `(degepe-site-verification|degepe-verify|crestrank-verify)`;
+  const contentPattern = `(?:degepe-site-verification\\s*=\\s*)?${escaped}`;
   const r1 = new RegExp(
-    `<meta[^>]+name=["']${namePattern}["'][^>]+content=["']${escaped}["']`,
-    "i"
+    `<meta\\b[^>]*\\b(?:name|property)=["']?${namePattern}["']?[^>]*\\bcontent=["']?\\s*${contentPattern}\\s*["']?[^>]*>`,
+    "is"
   );
   const r2 = new RegExp(
-    `<meta[^>]+content=["']${escaped}["'][^>]+name=["']${namePattern}["']`,
-    "i"
+    `<meta\\b[^>]*\\bcontent=["']?\\s*${contentPattern}\\s*["']?[^>]*\\b(?:name|property)=["']?${namePattern}["']?[^>]*>`,
+    "is"
   );
-  return r1.test(html) || r2.test(html);
+  if (r1.test(cleanHtml) || r2.test(cleanHtml)) return true;
+
+  // Also match explicit `degepe-site-verification=CODE` embedded in HTML comments/meta/text
+  const explicitValueRe = new RegExp(`degepe-site-verification\\s*=\\s*${escaped}`, "i");
+  return explicitValueRe.test(cleanHtml);
+}
+
+async function resolveTxtViaDoh(name: string): Promise<string[]> {
+  const results: string[] = [];
+  const endpoints = [
+    `https://dns.google/resolve?name=${encodeURIComponent(name)}&type=TXT`,
+    `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=TXT`,
+  ];
+
+  for (const endpoint of endpoints) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 3500);
+      const res = await fetch(endpoint, {
+        signal: ctrl.signal,
+        headers: { Accept: "application/dns-json" },
+        cache: "no-store",
+      });
+      clearTimeout(timer);
+      if (!res.ok) continue;
+      const data = (await res.json()) as {
+        Answer?: Array<{ type?: number; data?: string }>;
+      };
+      for (const ans of data.Answer ?? []) {
+        if (ans.type === 16 && typeof ans.data === "string") {
+          // Strip surrounding quotes and join split TXT chunks like `"part1" "part2"`
+          const unquoted = ans.data.replace(/"\s+"/g, "").replace(/^"|"$/g, "").trim();
+          if (unquoted) results.push(unquoted);
+        }
+      }
+      if (results.length > 0) return results;
+    } catch {
+      // Try next DoH resolver
+    }
+  }
+  return results;
 }
 
 async function checkDnsTxt(host: string, code: string): Promise<{ ok: boolean; location?: string }> {
-  const targets = [`_degepe-verify.${host}`, host];
-  const expectedVariants = [
-    `degepe-site-verification=${code}`.toLowerCase(),
-    code.toLowerCase(),
-  ];
+  const rootHost = host.replace(/^www\./i, "");
+  const uniqueNames = Array.from(
+    new Set([
+      `_degepe-verify.${rootHost}`,
+      rootHost,
+      `_degepe-verify.${host}`,
+      host,
+      `www.${rootHost}`,
+    ])
+  );
+  const codeLower = code.toLowerCase();
+  const expectedVariants = [`degepe-site-verification=${codeLower}`, codeLower];
 
-  for (const name of targets) {
+  const matchesValue = (raw: string): boolean => {
+    const joined = normalizeForTokenSearch(raw).trim().toLowerCase();
+    return (
+      expectedVariants.some((v) => joined === v || joined.includes(`degepe-site-verification=${codeLower}`)) ||
+      containsExactToken(joined, code)
+    );
+  };
+
+  for (const name of uniqueNames) {
+    // 1. Native Node DNS resolver
     try {
       const records = await dns.resolveTxt(name);
       for (const chunks of records) {
-        const joined = chunks.join("").trim().toLowerCase();
-        if (
-          expectedVariants.some((v) => joined === v || joined.includes(`degepe-site-verification=${code.toLowerCase()}`)) ||
-          containsExactToken(joined, code)
-        ) {
+        if (matchesValue(chunks.join(""))) {
           return { ok: true, location: name };
         }
       }
     } catch {
-      // NXDOMAIN / no TXT records yet — continue checking next target
+      // NXDOMAIN / no TXT records in local resolver — fall through to DoH
+    }
+
+    // 2. Authoritative DNS-over-HTTPS fallback (bypasses stale server/ISP resolver cache)
+    const dohRecords = await resolveTxtViaDoh(name);
+    for (const val of dohRecords) {
+      if (matchesValue(val)) {
+        return { ok: true, location: name };
+      }
     }
   }
   return { ok: false };
@@ -73,7 +151,7 @@ async function checkGitHubApi(urlStr: string, code: string): Promise<{ ok: boole
     }
 
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 4000);
+    const timer = setTimeout(() => ctrl.abort(), 5000);
     const res = await fetch(`https://api.github.com/users/${encodeURIComponent(username)}`, {
       signal: ctrl.signal,
       headers: {
@@ -111,7 +189,10 @@ export async function POST(req: NextRequest) {
 
     const rawCandidate = parsed.data.url.trim();
     const candidateUrl = !/^https?:\/\//i.test(rawCandidate) ? `https://${rawCandidate}` : rawCandidate;
-    const urlCheck = validateAndNormalizePublicUrl(candidateUrl, { requireHttps: true });
+    const urlCheck = validateAndNormalizePublicUrl(candidateUrl, {
+      requireHttps: true,
+      preserveWww: true,
+    });
     if (!urlCheck.valid || !urlCheck.normalizedUrl || !urlCheck.hostname) {
       return NextResponse.json(
         { verified: false, error: urlCheck.error ?? "Invalid public HTTPS URL." },
@@ -120,8 +201,9 @@ export async function POST(req: NextRequest) {
     }
 
     const detected = detectOwnershipTarget(urlCheck.normalizedUrl);
-    const code = parsed.data.code.toUpperCase();
+    const code = parsed.data.code;
     const host = urlCheck.hostname;
+    const rootHost = host.replace(/^www\./i, "");
     const requested = parsed.data.method;
     const checkedMethods: VerificationMethodId[] = [];
     const errors: string[] = [];
@@ -131,7 +213,7 @@ export async function POST(req: NextRequest) {
         verified: true,
         targetType: detected.targetType,
         platform: detected.platform,
-        host,
+        host: rootHost,
         method,
         methodLabel: getVerificationMethodLabel(method),
         trustLevel: method === "BIO_CODE" ? "MEDIUM" : "HIGH",
@@ -148,32 +230,59 @@ export async function POST(req: NextRequest) {
         checkedMethods.push("DNS_TXT");
         const dnsRes = await checkDnsTxt(host, code);
         if (dnsRes.ok) {
-          return respondVerified("DNS_TXT", dnsRes.location ?? `_degepe-verify.${host}`);
+          return respondVerified("DNS_TXT", dnsRes.location ?? `_degepe-verify.${rootHost}`);
         }
       }
 
       if (requested === "AUTO" || requested === "META_TAG") {
         checkedMethods.push("META_TAG");
-        const pageRes = await safePublicHttpsFetch(urlCheck.normalizedUrl, {
-          maxRedirects: 3,
-          timeoutMs: 4500,
-          maxBytes: 250_000,
-          userAgent: "DegepeVerifyBot/1.0 (+https://www.degepe.com)",
-        });
-        if (pageRes.ok && pageRes.text && matchesMetaVerificationTag(pageRes.text, code)) {
-          return respondVerified("META_TAG", `Homepage <head> meta tag on ${host}`, pageRes.finalUrl);
+        const metaUrls = Array.from(
+          new Set([
+            urlCheck.normalizedUrl,
+            `https://${rootHost}/`,
+            `https://www.${rootHost}/`,
+          ])
+        );
+        for (const targetUrl of metaUrls) {
+          const pageRes = await safePublicHttpsFetch(targetUrl, {
+            maxRedirects: 5,
+            timeoutMs: 8000,
+            maxBytes: 1_200_000,
+            userAgent: "DegepeVerifyBot/1.0 (+https://www.degepe.com)",
+          });
+          if (pageRes.ok && pageRes.text && matchesMetaVerificationTag(pageRes.text, code)) {
+            return respondVerified("META_TAG", `Homepage <head> meta tag on ${rootHost}`, pageRes.finalUrl);
+          }
+          // Fallback: if site pasted the code directly inside homepage meta description or og:description
+          if (
+            pageRes.ok &&
+            pageRes.text &&
+            containsExactToken(pageRes.text, code) &&
+            /degepe|crestrank/i.test(pageRes.text)
+          ) {
+            return respondVerified("META_TAG", `Verified token found on ${targetUrl}`, pageRes.finalUrl);
+          }
+          if (!pageRes.ok && pageRes.error && targetUrl === metaUrls[0]) {
+            errors.push(`Meta check: ${pageRes.error}`);
+          }
         }
-        if (!pageRes.ok && pageRes.error) errors.push(`Meta check: ${pageRes.error}`);
       }
 
       if (requested === "AUTO" || requested === "WELL_KNOWN_FILE") {
         checkedMethods.push("WELL_KNOWN_FILE");
-        for (const filename of ["degepe-verify.txt", "crestrank-verify.txt"]) {
-          const fileUrl = `https://${host}/.well-known/${filename}`;
+        const fileUrls = Array.from(
+          new Set([
+            `https://${rootHost}/.well-known/degepe-verify.txt`,
+            `https://www.${rootHost}/.well-known/degepe-verify.txt`,
+            `https://${rootHost}/.well-known/crestrank-verify.txt`,
+            `https://${rootHost}/degepe-verify.txt`,
+          ])
+        );
+        for (const fileUrl of fileUrls) {
           const fileRes = await safePublicHttpsFetch(fileUrl, {
-            maxRedirects: 2,
-            timeoutMs: 4000,
-            maxBytes: 4096,
+            maxRedirects: 4,
+            timeoutMs: 6000,
+            maxBytes: 8192,
             userAgent: "DegepeVerifyBot/1.0 (+https://www.degepe.com)",
           });
           if (fileRes.ok && fileRes.text && containsExactToken(fileRes.text, code)) {
@@ -186,13 +295,13 @@ export async function POST(req: NextRequest) {
         verified: false,
         targetType: "WEBSITE",
         platform: "Website",
-        host,
+        host: rootHost,
         checkedMethods,
-        reason: `Token ${code} was not detected on ${host} yet (${checkedMethods.join(", ")}).`,
+        reason: `Token ${code} was not detected on ${rootHost} yet (${checkedMethods.join(", ")}).`,
         hints: [
-          "For DNS TXT: wait 1–5 minutes for propagation and ensure record name is _degepe-verify (or @).",
-          `For Meta Tag: confirm <meta name="degepe-site-verification" content="${code}" /> is live in <head>.`,
-          `For File Upload: check https://${host}/.well-known/degepe-verify.txt opens publicly with HTTP 200.`,
+          `For DNS TXT: wait 1–5 minutes for propagation and ensure record name is _degepe-verify (or @) with value degepe-site-verification=${code}.`,
+          `For Meta Tag: confirm <meta name="degepe-site-verification" content="${code}" /> is live in <head> (clear CDN/Hostinger cache if enabled).`,
+          `For File Upload: check https://${rootHost}/.well-known/degepe-verify.txt opens publicly with HTTP 200 and contains ${code}.`,
           ...errors.slice(0, 1),
         ],
       });
@@ -211,9 +320,9 @@ export async function POST(req: NextRequest) {
     // === STANDARD SOCIAL PUBLIC BIO / DESCRIPTION VERIFICATION ===
     checkedMethods.push("BIO_CODE");
     const fetchResult = await safePublicHttpsFetch(urlCheck.normalizedUrl, {
-      maxRedirects: 3,
-      timeoutMs: 4500,
-      maxBytes: 250_000,
+      maxRedirects: 5,
+      timeoutMs: 8000,
+      maxBytes: 1_200_000,
       userAgent: "DegepeVerifyBot/1.0 (+https://www.degepe.com)",
     });
 
@@ -232,7 +341,7 @@ export async function POST(req: NextRequest) {
       verified: false,
       targetType: "SOCIAL",
       platform: detected.platform,
-      host,
+      host: rootHost,
       checkedMethods,
       reason: `Code ${code} was not found on your public ${detected.platform} page yet.`,
       hints: [

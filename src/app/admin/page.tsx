@@ -30,6 +30,7 @@ import {
   TrendingUp,
   Image as ImageIcon,
   Link2,
+  Mail,
 } from "lucide-react";
 import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
 import { useDemoStore } from "@/lib/demo-store";
@@ -40,6 +41,7 @@ import { loadGlobalThemeConfig, saveGlobalThemeConfig, type CustomThemeColors } 
 import { AuthGuard } from "@/components/auth-guard";
 import { AdminCpcTab, AdminPlatformSettingsTab, AdminBioPagesTab } from "@/components/admin-platform-tabs";
 import { AdminTrustSafetyTab, AdminMediaManagerTab } from "@/components/admin-trust-media-tabs";
+import { AdminEmailSettingsTab } from "@/components/admin-email-tab";
 import { VisualInfoGuide, PANEL_GUIDE_CONFIGS } from "@/components/visual-info-guide";
 import type { DemoListing } from "@/data/demo-data";
 import { formatUsdCents, cn } from "@/lib/utils";
@@ -56,6 +58,7 @@ type AdminTab =
   | "media"
   | "transactions"
   | "gateways"
+  | "email"
   | "theme"
   | "audit";
 
@@ -79,6 +82,9 @@ function AdminPanelContent() {
     toggleListingVerified,
     deleteListing,
     refundTransaction,
+    setRequirePaymentApproval,
+    approvePendingTransaction,
+    rejectPendingTransaction,
     toggleGateway,
     resetDemoData,
   } = useDemoStore();
@@ -106,6 +112,7 @@ function AdminPanelContent() {
       "media",
       "transactions",
       "gateways",
+      "email",
       "theme",
       "audit",
     ].includes(initialTab)
@@ -360,8 +367,16 @@ function AdminPanelContent() {
           { id: "listings" as const, label: `Listings (${state.listings.length})`, icon: ClipboardCheck },
           { id: "bios" as const, label: `Bio Pages (${Object.keys(platform.bioPages).length})`, icon: Link2 },
           { id: "battles" as const, label: `Battles (${engagement.battles.length})`, icon: Swords },
-          { id: "transactions" as const, label: `Payments (${state.transactions.length})`, icon: CreditCard },
+          {
+            id: "transactions" as const,
+            label: (() => {
+              const pCount = state.transactions.filter((t) => t.status === "PENDING").length;
+              return pCount > 0 ? `Payments (${pCount} Pending)` : `Payments (${state.transactions.length})`;
+            })(),
+            icon: CreditCard,
+          },
           { id: "gateways" as const, label: "Gateways", icon: Settings },
+          { id: "email" as const, label: "Email / SMTP", icon: Mail },
           { id: "theme" as const, label: "Themes", icon: Palette },
           { id: "audit" as const, label: `Audit (${state.auditLogs.length})`, icon: FileText },
         ].map((item) => {
@@ -1291,9 +1306,135 @@ function AdminPanelContent() {
         </div>
       )}
 
-      {/* TRANSACTIONS */}
+      {/* TRANSACTIONS + PAYMENT APPROVAL SYSTEM */}
       {tab === "transactions" && (
-        <div className="space-y-3">
+        <div className="space-y-4">
+          {adminNotice && (
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-[#10B981]">
+              {adminNotice}
+            </div>
+          )}
+
+          {/* Payment Approval Toggle Card */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+            <div className="space-y-0.5 text-xs">
+              <p className="font-bold text-[var(--fg)] flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4" style={{ color: "var(--accent)" }} />
+                Admin Payment Approval System
+                <span
+                  className={cn(
+                    "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase",
+                    state.requirePaymentApproval !== false
+                      ? "bg-emerald-500/15 text-[#10B981]"
+                      : "bg-amber-500/15 text-amber-600"
+                  )}
+                >
+                  {state.requirePaymentApproval !== false ? "ON (Recommended)" : "OFF (Auto-Confirm)"}
+                </span>
+              </p>
+              <p className="text-[var(--fg-muted)]">
+                When ON, Promotional Checkout payments stay <strong>PENDING</strong> and do <strong>not</strong> update leaderboard rankings until an admin approves them below.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRequirePaymentApproval(!(state.requirePaymentApproval !== false))}
+              className={cn(
+                "rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer transition-colors",
+                state.requirePaymentApproval !== false ? "bg-amber-600 hover:bg-amber-700" : "bg-emerald-600 hover:bg-emerald-700"
+              )}
+            >
+              {state.requirePaymentApproval !== false ? "Turn Approval OFF" : "Turn Approval ON"}
+            </button>
+          </div>
+
+          {/* Pending Payment Approvals Queue */}
+          {state.transactions.some((t) => t.status === "PENDING") && (
+            <div className="rounded-2xl border border-amber-500/35 bg-amber-500/5 p-5 space-y-3">
+              <h3 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-2">
+                Pending Payment Approvals ({state.transactions.filter((t) => t.status === "PENDING").length})
+              </h3>
+              <div className="divide-y divide-[var(--border)]">
+                {state.transactions
+                  .filter((t) => t.status === "PENDING")
+                  .map((tx) => (
+                    <div key={tx.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
+                      <div className="space-y-0.5 min-w-0">
+                        <p className="font-bold text-[var(--fg)]">
+                          {tx.invoiceNumber} · {tx.listingName} ({tx.platform}) — {tx.arena.replace("_", " ")}
+                        </p>
+                        <p className="text-[11px] text-[var(--fg-muted)]">
+                          {tx.userEmail} · Bid: {formatUsdCents(tx.previousBidCents)} → <strong>{formatUsdCents(tx.newBidCents)}</strong> · Increment: <strong>{formatUsdCents(tx.amountUsdCents)}</strong> via {tx.gateway}
+                        </p>
+                        {(tx.paymentRef || tx.payerName) && (
+                          <p className="text-[11px] font-mono text-amber-700 dark:text-amber-300">
+                            {tx.payerName ? `Payer: ${tx.payerName} · ` : ""}
+                            {tx.paymentRef ? `Ref: ${tx.paymentRef}` : ""}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const approved = approvePendingTransaction(tx.id);
+                            if (approved && approved.userEmail.includes("@")) {
+                              void fetch("/api/v1/payments/notify", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                  type: "APPROVED",
+                                  to: approved.userEmail,
+                                  invoiceNumber: approved.invoiceNumber,
+                                  listingName: approved.listingName,
+                                  arena: approved.arena,
+                                  amountUsd: (approved.amountUsdCents / 100).toFixed(2),
+                                  gateway: approved.gateway,
+                                }),
+                              }).catch(() => {});
+                            }
+                            setAdminNotice(`Approved ${tx.invoiceNumber}! ${tx.listingName} is now live at ${formatUsdCents(tx.newBidCents)}.`);
+                            setTimeout(() => setAdminNotice(null), 4000);
+                          }}
+                          className="inline-flex h-8 items-center gap-1 rounded-lg bg-emerald-600 px-3 text-[11px] font-bold text-white cursor-pointer hover:bg-emerald-700"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" /> Approve &amp; Activate
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const reason = window.prompt("Optional rejection reason:", "Payment reference could not be verified.") || "Payment reference could not be verified.";
+                            const rejected = rejectPendingTransaction(tx.id, reason);
+                            if (rejected && rejected.userEmail.includes("@")) {
+                              void fetch("/api/v1/payments/notify", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                  type: "REJECTED",
+                                  to: rejected.userEmail,
+                                  invoiceNumber: rejected.invoiceNumber,
+                                  listingName: rejected.listingName,
+                                  arena: rejected.arena,
+                                  amountUsd: (rejected.amountUsdCents / 100).toFixed(2),
+                                  gateway: rejected.gateway,
+                                  reason,
+                                }),
+                              }).catch(() => {});
+                            }
+                            setAdminNotice(`Rejected ${tx.invoiceNumber}. No bid credit was applied.`);
+                            setTimeout(() => setAdminNotice(null), 4000);
+                          }}
+                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 text-[11px] font-bold text-rose-600 cursor-pointer hover:bg-rose-500/20"
+                        >
+                          <XCircle className="h-3.5 w-3.5" /> Reject
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          )}
+
           <div className="relative max-w-xs">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--fg-muted)]" />
             <input
@@ -1323,7 +1464,12 @@ function AdminPanelContent() {
                     <tr key={tx.id}>
                       <td className="px-4 py-3 font-mono font-semibold">{tx.invoiceNumber}</td>
                       <td className="px-4 py-3 text-[var(--fg-muted)]">{tx.userEmail}</td>
-                      <td className="px-4 py-3 font-semibold">{tx.listingName}</td>
+                      <td className="px-4 py-3 font-semibold">
+                        <div>{tx.listingName}</div>
+                        {tx.paymentRef && (
+                          <div className="text-[10px] font-mono text-[var(--fg-muted)]">Ref: {tx.paymentRef}</div>
+                        )}
+                      </td>
                       <td className="px-4 py-3">
                         <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold text-white", tx.gateway === "STRIPE" ? "bg-[#635BFF]" : tx.gateway === "SKRILL" ? "bg-[#811E68]" : "bg-[#0070BA]")}>
                           {tx.gateway}
@@ -1331,7 +1477,16 @@ function AdminPanelContent() {
                       </td>
                       <td className="px-4 py-3 text-right font-bold tabular-nums">{formatUsdCents(tx.amountUsdCents)}</td>
                       <td className="px-4 py-3">
-                        <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold", tx.status === "SUCCEEDED" ? "bg-emerald-500/10 text-[#10B981]" : "bg-amber-500/10 text-amber-600")}>
+                        <span
+                          className={cn(
+                            "rounded-full px-2 py-0.5 text-[10px] font-bold",
+                            tx.status === "SUCCEEDED"
+                              ? "bg-emerald-500/10 text-[#10B981]"
+                              : tx.status === "PENDING"
+                                ? "bg-amber-500/15 text-amber-600"
+                                : "bg-rose-500/10 text-rose-600"
+                          )}
+                        >
                           {tx.status}
                         </span>
                       </td>
@@ -1340,6 +1495,23 @@ function AdminPanelContent() {
                           <button type="button" onClick={() => refundTransaction(tx.id)} className="rounded-full border border-rose-500/30 px-2.5 py-1 text-[10px] font-bold text-rose-600 cursor-pointer">
                             Refund
                           </button>
+                        ) : tx.status === "PENDING" ? (
+                          <div className="inline-flex gap-1">
+                            <button
+                              type="button"
+                              onClick={() => approvePendingTransaction(tx.id)}
+                              className="rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white cursor-pointer"
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => rejectPendingTransaction(tx.id)}
+                              className="rounded-full border border-rose-500/30 px-2.5 py-1 text-[10px] font-bold text-rose-600 cursor-pointer"
+                            >
+                              Reject
+                            </button>
+                          </div>
                         ) : (
                           "—"
                         )}
@@ -1352,6 +1524,9 @@ function AdminPanelContent() {
           </div>
         </div>
       )}
+
+      {/* EMAIL / SMTP SETTINGS */}
+      {tab === "email" && <AdminEmailSettingsTab />}
 
       {/* GATEWAYS (Stripe, PayPal & Skrill) */}
       {tab === "gateways" && (

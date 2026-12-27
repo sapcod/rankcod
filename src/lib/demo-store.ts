@@ -40,6 +40,10 @@ function loadState(): DemoAppState {
       gateways: mergedGateways,
       auditLogs: parsed.auditLogs ?? INITIAL_DEMO_STATE.auditLogs,
       activities: parsed.activities ?? INITIAL_DEMO_STATE.activities,
+      requirePaymentApproval:
+        typeof parsed.requirePaymentApproval === "boolean"
+          ? parsed.requirePaymentApproval
+          : true,
     };
   } catch {
     return INITIAL_DEMO_STATE;
@@ -312,6 +316,137 @@ export function useDemoStore() {
     [update]
   );
 
+  const setRequirePaymentApproval = useCallback(
+    (enabled: boolean) => {
+      update((prev) => ({
+        ...prev,
+        requirePaymentApproval: enabled,
+        auditLogs: [
+          {
+            id: `aud-${Date.now()}`,
+            actor: "admin@degepe.com",
+            action: enabled ? "PAYMENT_APPROVAL_ENABLED" : "PAYMENT_APPROVAL_DISABLED",
+            target: "Payment Settings",
+            details: enabled
+              ? "Admin payment approval is now REQUIRED before bids go live."
+              : "Admin payment approval turned OFF (auto-confirm mode).",
+            createdAt: new Date().toISOString(),
+          },
+          ...prev.auditLogs,
+        ],
+      }));
+    },
+    [update]
+  );
+
+  const approvePendingTransaction = useCallback(
+    (txId: string, actorEmail = "admin@degepe.com"): DemoTransaction | null => {
+      let approvedTx: DemoTransaction | null = null;
+      update((prev) => {
+        const tx = prev.transactions.find((t) => t.id === txId || t.invoiceNumber === txId);
+        if (!tx || tx.status !== "PENDING") return prev;
+
+        const now = new Date().toISOString();
+        const updatedTx: DemoTransaction = {
+          ...tx,
+          status: "SUCCEEDED",
+          reviewedBy: actorEmail,
+          reviewedAt: now,
+          note: tx.note ? `${tx.note} · Approved by admin` : "Approved by admin",
+        };
+        approvedTx = updatedTx;
+
+        const updatedListings = prev.listings.map((l) =>
+          l.id === tx.listingId
+            ? {
+                ...l,
+                status: "ACTIVE" as const,
+                bids: {
+                  ...l.bids,
+                  [tx.arena]: Math.max(l.bids[tx.arena] ?? 0, tx.newBidCents),
+                },
+              }
+            : l
+        );
+
+        const rankedForArena = [...updatedListings]
+          .filter((l) => l.bids[tx.arena] > 0)
+          .sort((a, b) => b.bids[tx.arena] - a.bids[tx.arena]);
+        const newRank = rankedForArena.findIndex((l) => l.id === tx.listingId) + 1;
+
+        return {
+          ...prev,
+          listings: updatedListings,
+          transactions: prev.transactions.map((t) => (t.id === tx.id ? updatedTx : t)),
+          activities: [
+            {
+              id: `act-${Date.now()}`,
+              label: tx.listingName,
+              arena: tx.arena,
+              amountCents: tx.newBidCents,
+              rank: Math.max(1, newRank),
+              timeAgo: "just now",
+              gateway: tx.gateway,
+            },
+            ...prev.activities.slice(0, 14),
+          ],
+          auditLogs: [
+            {
+              id: `aud-${Date.now()}`,
+              actor: actorEmail,
+              action: "PAYMENT_APPROVED",
+              target: tx.invoiceNumber,
+              details: `Approved $${(tx.amountUsdCents / 100).toFixed(2)} USD for ${tx.listingName} (${tx.arena}). Bid activated at $${(tx.newBidCents / 100).toFixed(2)}.`,
+              createdAt: now,
+            },
+            ...prev.auditLogs,
+          ],
+        };
+      });
+      return approvedTx;
+    },
+    [update]
+  );
+
+  const rejectPendingTransaction = useCallback(
+    (txId: string, reason = "Payment could not be verified.", actorEmail = "admin@degepe.com"): DemoTransaction | null => {
+      let rejectedTx: DemoTransaction | null = null;
+      update((prev) => {
+        const tx = prev.transactions.find((t) => t.id === txId || t.invoiceNumber === txId);
+        if (!tx || tx.status !== "PENDING") return prev;
+
+        const now = new Date().toISOString();
+        const updatedTx: DemoTransaction = {
+          ...tx,
+          status: "FAILED",
+          rejectionReason: reason,
+          reviewedBy: actorEmail,
+          reviewedAt: now,
+          note: `Rejected: ${reason}`,
+        };
+        rejectedTx = updatedTx;
+
+        return {
+          ...prev,
+          transactions: prev.transactions.map((t) => (t.id === tx.id ? updatedTx : t)),
+          auditLogs: [
+            {
+              id: `aud-${Date.now()}`,
+              actor: actorEmail,
+              action: "PAYMENT_REJECTED",
+              target: tx.invoiceNumber,
+              details: `Rejected payment for ${tx.listingName}. Reason: ${reason}`,
+              createdAt: now,
+            },
+            ...prev.auditLogs,
+          ],
+        };
+      });
+      return rejectedTx;
+    },
+    [update]
+  );
+
   const completeBidCheckout = useCallback(
     (input: {
       listingId: string;
@@ -319,11 +454,15 @@ export function useDemoStore() {
       newBidUsdCents: number;
       gateway: PaymentGateway;
       currency: string;
+      userEmail?: string;
+      paymentRef?: string;
+      payerName?: string;
     }): DemoTransaction | null => {
       let createdTx: DemoTransaction | null = null;
       update((prev) => {
         const listing = prev.listings.find((l) => l.id === input.listingId);
         if (!listing) return prev;
+        const requireApproval = prev.requirePaymentApproval !== false;
         const previousBidCents = listing.bids[input.arena] ?? 0;
         const deltaCents = Math.max(100, input.newBidUsdCents - previousBidCents);
         const appliedNewBid = previousBidCents + deltaCents;
@@ -331,22 +470,25 @@ export function useDemoStore() {
         const feeUsdCents =
           input.gateway === "STRIPE"
             ? Math.round(deltaCents * 0.029 + 30)
-            : Math.round(deltaCents * 0.0349 + 49);
+            : input.gateway === "SKRILL"
+              ? Math.round(deltaCents * 0.0299 + 25)
+              : Math.round(deltaCents * 0.0349 + 49);
         const totalUsd = deltaCents + feeUsdCents;
         const checkoutAmountMinor =
           input.currency === "USD" ? totalUsd : Math.ceil(totalUsd * rate);
         const invoiceNumber = `CR-2026-${1006 + prev.transactions.length}`;
+        const actorEmail = input.userEmail?.trim() || prev.currentUserEmail || "guest@degepe.com";
 
         const tx: DemoTransaction = {
           id: `tx-${Date.now()}`,
           invoiceNumber,
-          userEmail: prev.currentUserEmail,
+          userEmail: actorEmail,
           listingId: listing.id,
           listingName: listing.displayName,
           platform: listing.platform,
           arena: input.arena,
           gateway: input.gateway,
-          status: "SUCCEEDED",
+          status: requireApproval ? "PENDING" : "SUCCEEDED",
           previousBidCents,
           newBidCents: appliedNewBid,
           amountUsdCents: deltaCents,
@@ -355,9 +497,32 @@ export function useDemoStore() {
           exchangeRate: rate.toFixed(4),
           feeUsdCents,
           taxUsdCents: 0,
+          paymentRef: input.paymentRef?.trim() || undefined,
+          payerName: input.payerName?.trim() || undefined,
+          note: requireApproval
+            ? `Awaiting admin approval${input.paymentRef ? ` · Ref: ${input.paymentRef.trim()}` : ""}`
+            : `Instant confirmation via ${input.gateway}`,
           createdAt: new Date().toISOString(),
         };
         createdTx = tx;
+
+        if (requireApproval) {
+          return {
+            ...prev,
+            transactions: [tx, ...prev.transactions],
+            auditLogs: [
+              {
+                id: `aud-${Date.now()}`,
+                actor: actorEmail,
+                action: `BID_PENDING_APPROVAL_${input.gateway}`,
+                target: invoiceNumber,
+                details: `${listing.displayName} submitted $${(appliedNewBid / 100).toFixed(2)} in ${input.arena} — pending admin approval.`,
+                createdAt: new Date().toISOString(),
+              },
+              ...prev.auditLogs,
+            ],
+          };
+        }
 
         const updatedListings = prev.listings.map((l) =>
           l.id === listing.id
@@ -393,7 +558,7 @@ export function useDemoStore() {
           auditLogs: [
             {
               id: `aud-${Date.now()}`,
-              actor: prev.currentUserEmail,
+              actor: actorEmail,
               action: `BID_PAID_${input.gateway}`,
               target: invoiceNumber,
               details: `${listing.displayName} bid updated to $${(appliedNewBid / 100).toFixed(2)} in ${input.arena}.`,
@@ -648,6 +813,9 @@ export function useDemoStore() {
     updateAdBanner,
     setPlacementAdsActive,
     toggleGateway,
+    setRequirePaymentApproval,
+    approvePendingTransaction,
+    rejectPendingTransaction,
     refundTransaction,
     recordOrderTransaction,
     updateTransactionStatus,

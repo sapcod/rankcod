@@ -133,10 +133,13 @@ function CheckoutContent() {
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const initializedFromParamsRef = useRef(false);
 
-  // Sandbox fields (never stored or transmitted)
-  const [cardName, setCardName] = useState("Alex Morgan");
-  const [cardNumber, setCardNumber] = useState("4242 •••• •••• 4242");
-  const [walletEmail, setWalletEmail] = useState("alex@creatorstudio.io");
+  // Payment reference / payer details (never stored raw card numbers)
+  const [cardName, setCardName] = useState("");
+  const [cardNumber, setCardNumber] = useState("");
+  const [walletEmail, setWalletEmail] = useState("");
+  const [paymentRef, setPaymentRef] = useState("");
+
+  const requireApproval = state.requirePaymentApproval !== false;
 
   // Live FX feed state (fetched from /api/v1/fx/rates)
   const [fx, setFx] = useState<FxState>({
@@ -419,17 +422,51 @@ function CheckoutContent() {
       setCheckoutError(`Minimum new total bid is $${minNewBidDollars} USD.`);
       return;
     }
+    if (gateway === "STRIPE" && !cardName.trim()) {
+      setCheckoutError("Please enter the cardholder / payer name.");
+      return;
+    }
+    if (gateway !== "STRIPE" && !walletEmail.trim().includes("@")) {
+      setCheckoutError(`Please enter a valid ${gateway === "SKRILL" ? "Skrill" : "PayPal"} account email.`);
+      return;
+    }
+    if (requireApproval && !paymentRef.trim()) {
+      setCheckoutError("Please enter your Payment Reference / Transaction ID so the admin can verify and approve your payment.");
+      return;
+    }
     setProcessing(true);
-    await new Promise((r) => setTimeout(r, 550));
+    await new Promise((r) => setTimeout(r, 450));
     const fallbackInvoice = `CR-2026-${1006 + state.transactions.length}`;
+    const payerEmail = user?.email || (gateway !== "STRIPE" ? walletEmail.trim() : "") || state.currentUserEmail;
     const tx = completeBidCheckout({
       listingId: selectedListing.id,
       arena,
       newBidUsdCents: liveBidCents,
       gateway,
       currency,
+      userEmail: payerEmail,
+      paymentRef: paymentRef.trim() || (gateway === "STRIPE" && cardNumber ? `Card •••• ${cardNumber.replace(/\D/g, "").slice(-4)}` : undefined),
+      payerName: gateway === "STRIPE" ? cardName.trim() : walletEmail.trim(),
     });
     const invoiceNum = tx?.invoiceNumber ?? fallbackInvoice;
+    const isPending = tx?.status === "PENDING" || requireApproval;
+
+    if (isPending && payerEmail.includes("@")) {
+      void fetch("/api/v1/payments/notify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "SUBMITTED",
+          to: payerEmail,
+          invoiceNumber: invoiceNum,
+          listingName: selectedListing.displayName,
+          arena,
+          amountUsd: (totalUsdCents / 100).toFixed(2),
+          gateway,
+        }),
+      }).catch(() => {});
+    }
+
     const qs = new URLSearchParams({
       invoice: invoiceNum,
       listing: selectedListing.displayName,
@@ -440,6 +477,7 @@ function CheckoutContent() {
       currency,
       local: formatCurrencyMinor(totalLocalMinor, currency),
       gateway,
+      ...(isPending ? { pending: "1" } : {}),
     });
     router.push(`/payment/success?${qs.toString()}`);
   }
@@ -1097,10 +1135,12 @@ function CheckoutContent() {
               <div className="grid gap-3 sm:grid-cols-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4">
                 <div>
                   <label htmlFor="st-name" className="block text-[11px] font-semibold text-[var(--fg-muted)] mb-1">
-                    Cardholder Name (Sandbox)
+                    Cardholder / Payer Name *
                   </label>
                   <input
                     id="st-name"
+                    required
+                    placeholder="Full name as on payment"
                     value={cardName}
                     onChange={(e) => setCardName(e.target.value)}
                     className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--fg)]"
@@ -1108,10 +1148,11 @@ function CheckoutContent() {
                 </div>
                 <div>
                   <label htmlFor="st-num" className="block text-[11px] font-semibold text-[var(--fg-muted)] mb-1">
-                    Test Card Number
+                    Last 4 Digits / Card Ref (optional)
                   </label>
                   <input
                     id="st-num"
+                    placeholder="e.g. 4242"
                     value={cardNumber}
                     onChange={(e) => setCardNumber(e.target.value)}
                     className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-mono text-[var(--fg)]"
@@ -1121,15 +1162,41 @@ function CheckoutContent() {
             ) : (
               <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4">
                 <label htmlFor="pp-email" className="block text-[11px] font-semibold text-[var(--fg-muted)] mb-1">
-                  {gateway === "SKRILL" ? "Skrill Wallet Email (Sandbox)" : "PayPal Account Email (Sandbox)"}
+                  {gateway === "SKRILL" ? "Skrill Wallet Email *" : "PayPal Account Email *"}
                 </label>
                 <input
                   id="pp-email"
                   type="email"
+                  required
+                  placeholder="you@example.com"
                   value={walletEmail}
                   onChange={(e) => setWalletEmail(e.target.value)}
                   className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--fg)]"
                 />
+              </div>
+            )}
+
+            {requireApproval && (
+              <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-4 space-y-2.5 text-xs">
+                <div className="flex items-start gap-2 text-amber-800 dark:text-amber-200">
+                  <Lock className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
+                  <p>
+                    <strong>Admin Payment Verification Enabled:</strong> Submitting this form does <strong>not</strong> auto-confirm your bid. Enter your payment reference / UTR / transaction ID below — your rank goes live after admin approval.
+                  </p>
+                </div>
+                <div>
+                  <label htmlFor="co-pay-ref" className="block text-[11px] font-bold text-[var(--fg)] mb-1">
+                    Payment Reference / Transaction ID / UTR *
+                  </label>
+                  <input
+                    id="co-pay-ref"
+                    required={requireApproval}
+                    placeholder="e.g. TXN-8392014 / UTR / PayPal Order ID"
+                    value={paymentRef}
+                    onChange={(e) => setPaymentRef(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-mono text-[var(--fg)]"
+                  />
+                </div>
               </div>
             )}
           </div>
@@ -1228,20 +1295,32 @@ function CheckoutContent() {
               disabled={!selectedListing || !isBidValid || processing}
               className={cn(
                 "h-12 w-full rounded-xl text-sm font-bold text-white transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-95",
-                gateway === "STRIPE" ? "bg-[#635BFF]" : gateway === "SKRILL" ? "bg-[#811E68]" : "bg-[#0070BA]"
+                requireApproval
+                  ? "bg-amber-600 hover:bg-amber-700"
+                  : gateway === "STRIPE"
+                    ? "bg-[#635BFF]"
+                    : gateway === "SKRILL"
+                      ? "bg-[#811E68]"
+                      : "bg-[#0070BA]"
               )}
             >
               {!selectedListing
                 ? "Select or Add a Property First"
                 : processing
-                  ? "Processing Payment..."
-                  : `Pay ${formatCurrencyMinor(totalLocalMinor, currency)} with ${gateway === "STRIPE" ? "Stripe" : gateway === "SKRILL" ? "Skrill" : "PayPal"}`}
+                  ? requireApproval
+                    ? "Submitting for Approval..."
+                    : "Processing Payment..."
+                  : requireApproval
+                    ? `Submit for Admin Approval (${formatCurrencyMinor(totalLocalMinor, currency)})`
+                    : `Pay ${formatCurrencyMinor(totalLocalMinor, currency)} with ${gateway === "STRIPE" ? "Stripe" : gateway === "SKRILL" ? "Skrill" : "PayPal"}`}
             </button>
 
             <div className="flex items-start gap-2 text-[11px] text-[var(--fg-muted)]">
               <ShieldCheck className="h-4 w-4 shrink-0 text-[#10B981] mt-0.5" />
               <p>
-                Sandbox mode updates your leaderboard instantly for testing. Production uses signed HMAC-SHA256 webhooks &amp; integer USD cents.
+                {requireApproval
+                  ? "Your payment stays PENDING until our admin team verifies your transaction reference and approves it. You will be notified by email."
+                  : "Auto-confirm mode is active. Production uses signed HMAC-SHA256 webhooks & integer USD cents."}
               </p>
             </div>
           </div>

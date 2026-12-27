@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   CheckCircle2,
+  Clock,
   Trophy,
   LayoutDashboard,
   Sparkles,
@@ -15,6 +16,7 @@ import {
 
 function PaymentSuccessContent() {
   const sp = useSearchParams();
+  const isPending = sp.get("pending") === "1";
   const invoice = sp.get("invoice") || "CR-2026-DEMO";
   const listing = sp.get("listing") || "Your Listing";
   const platform = sp.get("platform") || "Social Profile";
@@ -28,19 +30,46 @@ function PaymentSuccessContent() {
     <div className="mx-auto w-full max-w-[1200px] px-4 py-14 sm:px-6">
       <div className="mx-auto max-w-2xl rounded-3xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-sm">
         {/* Top Accent Banner */}
-        <div className="bg-emerald-500/10 border-b border-emerald-500/20 px-6 py-8 text-center space-y-3">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#10B981] text-white shadow-md">
-            <CheckCircle2 className="h-9 w-9" />
+        <div
+          className={
+            isPending
+              ? "bg-amber-500/10 border-b border-amber-500/25 px-6 py-8 text-center space-y-3"
+              : "bg-emerald-500/10 border-b border-emerald-500/20 px-6 py-8 text-center space-y-3"
+          }
+        >
+          <div
+            className={
+              isPending
+                ? "mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-md"
+                : "mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#10B981] text-white shadow-md"
+            }
+          >
+            {isPending ? <Clock className="h-9 w-9" /> : <CheckCircle2 className="h-9 w-9" />}
           </div>
-          <span className="inline-block rounded-full bg-emerald-500/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#10B981]">
-            Payment Confirmed · Verified Ledger Credit
+          <span
+            className={
+              isPending
+                ? "inline-block rounded-full bg-amber-500/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300"
+                : "inline-block rounded-full bg-emerald-500/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#10B981]"
+            }
+          >
+            {isPending ? "Pending Admin Approval · Not Live Yet" : "Payment Confirmed · Verified Ledger Credit"}
           </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--fg)]">
-            You&apos;re Live on the Leaderboard!
+            {isPending ? "Payment Request Submitted!" : "You're Live on the Leaderboard!"}
           </h1>
           <p className="text-xs sm:text-sm text-[var(--fg-muted)] max-w-md mx-auto">
-            Your promotional contribution has been recorded in integer USD cents for the independent{" "}
-            <strong className="text-[var(--fg)]">{arena}</strong> arena.
+            {isPending ? (
+              <>
+                Our admin team will verify your payment before activating your{" "}
+                <strong className="text-[var(--fg)]">{arena}</strong> leaderboard rank. You&apos;ll receive an email confirmation once approved.
+              </>
+            ) : (
+              <>
+                Your promotional contribution has been recorded in integer USD cents for the independent{" "}
+                <strong className="text-[var(--fg)]">{arena}</strong> arena.
+              </>
+            )}
           </p>
         </div>
 
@@ -70,8 +99,16 @@ function PaymentSuccessContent() {
               <strong className="text-[var(--fg)]">{gateway}</strong>
             </div>
             <div className="flex justify-between pt-2.5 border-t border-[var(--border)]">
-              <span className="font-semibold text-[var(--fg)]">Total Settled</span>
-              <strong className="text-base tabular-nums text-[#10B981]">
+              <span className="font-semibold text-[var(--fg)]">
+                {isPending ? "Total Submitted (Pending)" : "Total Settled"}
+              </span>
+              <strong
+                className={
+                  isPending
+                    ? "text-base tabular-nums text-amber-600"
+                    : "text-base tabular-nums text-[#10B981]"
+                }
+              >
                 {local} <span className="text-xs font-normal text-[var(--fg-muted)]">(≈ ${paidUsd} USD)</span>
               </strong>
             </div>
