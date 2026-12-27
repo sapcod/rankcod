@@ -23,7 +23,6 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import {
-  DEMO_ACCOUNTS,
   setLocalAuthSession,
   type DemoRole,
 } from "@/lib/client-auth";
@@ -428,44 +427,6 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                 >
                   {submitting ? "Signing In..." : "Sign In"}
                 </button>
-
-                {/* Demo Quick-Fill (All 8 Role Panels) */}
-                <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--fg-muted)]">
-                      Demo Accounts · Click Role to Fill
-                    </p>
-                    <span className="text-[10px] font-semibold text-[var(--fg-muted)]">8 Panels</span>
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                    {DEMO_ACCOUNTS.map((cred) => {
-                      const selected = email.trim().toLowerCase() === cred.email.toLowerCase();
-                      return (
-                        <button
-                          key={cred.email}
-                          type="button"
-                          onClick={() => {
-                            setEmail(cred.email);
-                            setPassword(cred.password);
-                            setError(null);
-                          }}
-                          className={cn(
-                            "rounded-lg border px-1.5 py-1.5 text-[10.5px] font-bold transition-colors cursor-pointer whitespace-nowrap",
-                            selected
-                              ? "border-transparent text-white shadow-xs"
-                              : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--accent)]"
-                          )}
-                          style={selected ? { backgroundColor: "var(--accent)" } : undefined}
-                        >
-                          {cred.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <p className="text-[10px] text-[var(--fg-muted)]">
-                    Tip: Select any role above and click <strong>Sign In</strong> to open its dedicated panel.
-                  </p>
-                </div>
               </form>
             )}
 
