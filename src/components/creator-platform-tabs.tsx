@@ -43,12 +43,13 @@ import {
 } from "@/services/subscriptions";
 import { computeEffectiveCpcCents } from "@/services/cpc";
 import { PLATFORM_GROUPS } from "@/data/catalog";
-import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
+import { CreatorAvatar, PlatformIcon, SocialLinkAvatar } from "@/components/creator-media";
 import {
   BIO_COVER_GRADIENTS,
   BIO_MEDIA_SPECS,
   formatBytes,
   resolveBioAvatar,
+  resolveBioBanner,
   type CreatorImageType,
   type MediaPurpose,
 } from "@/services/media";
@@ -195,10 +196,16 @@ export function CreatorBioBuilderTab() {
 
   const activeBio = platform.bioPages[username] ?? existingPage;
   const resolvedAvatar = resolveBioAvatar(activeBio, platform.creatorMedia, profileSlug);
-  const activeBannerUrl = activeBio?.bannerUrl;
+  const activeBannerUrl = resolveBioBanner(activeBio, platform.bioPages);
   const activeBannerFit = activeBio?.bannerFit ?? "cover";
   const activeCoverGradient = activeBio?.coverGradient ?? BIO_COVER_GRADIENTS[0].cls;
   const links = useMemo(() => activeBio?.links ?? [], [activeBio?.links]);
+  const [bannerImgFailed, setBannerImgFailed] = useState(false);
+  const [fetchedLinkAvatars, setFetchedLinkAvatars] = useState<Record<string, string>>({});
+  useEffect(() => {
+    setBannerImgFailed(false);
+  }, [activeBannerUrl]);
+  const showBannerImg = Boolean(activeBannerUrl) && !bannerImgFailed;
   const visibleCount = links.filter((l) => l.isVisible).length;
   const hiddenCount = links.length - visibleCount;
   const totalBioClicks = links.reduce((sum, l) => sum + l.clicks, 0);
@@ -406,9 +413,66 @@ export function CreatorBioBuilderTab() {
 
   function handleRemoveBanner() {
     setBannerStats(null);
-    livePersist({ bannerUrl: undefined });
+    livePersist({ bannerUrl: "" });
     flash(true, "Custom Bio Banner removed — using gradient cover.");
   }
+
+  function resolveLinkAvatar(link: BioLinkItem): string | undefined {
+    if (link.avatarUrl) return link.avatarUrl;
+    if (fetchedLinkAvatars[link.id]) return fetchedLinkAvatars[link.id];
+    const norm = (link.url || "").trim().toLowerCase().replace(/\/+$/, "");
+    const match = demoState.listings.find(
+      (acc) => (acc.publicUrl || "").trim().toLowerCase().replace(/\/+$/, "") === norm
+    );
+    if (match) return platform.creatorMedia[match.slug]?.src;
+    return undefined;
+  }
+
+  // Automatically fetch social media profile pics for Bio links missing an avatarUrl
+  useEffect(() => {
+    if (typeof window === "undefined" || !activeBio || links.length === 0) return;
+
+    // 1. Instantly hydrate any link matching an already-known listing media
+    const updatesFromStore: Record<string, string> = {};
+    for (const link of links) {
+      if (link.avatarUrl) continue;
+      const norm = (link.url || "").trim().toLowerCase().replace(/\/+$/, "");
+      const match = demoState.listings.find(
+        (acc) => (acc.publicUrl || "").trim().toLowerCase().replace(/\/+$/, "") === norm
+      );
+      const cachedSrc = match ? platform.creatorMedia[match.slug]?.src : undefined;
+      if (cachedSrc) updatesFromStore[link.id] = cachedSrc;
+    }
+    if (Object.keys(updatesFromStore).length > 0) {
+      saveBioPage({
+        ...activeBio,
+        links: activeBio.links.map((l) =>
+          updatesFromStore[l.id] ? { ...l, avatarUrl: updatesFromStore[l.id] } : l
+        ),
+        updatedAt: new Date().toISOString(),
+      });
+    }
+
+    // 2. Fetch missing avatars via /api/v1/social/avatar (deduped per session)
+    const missing = links.filter(
+      (l) => !l.avatarUrl && !updatesFromStore[l.id] && !fetchedLinkAvatars[l.id] && /^https?:\/\//i.test(l.url)
+    );
+    for (const link of missing.slice(0, 8)) {
+      const guardKey = `cr_bio_link_avatar_${link.id}`;
+      if (window.sessionStorage.getItem(guardKey)) continue;
+      window.sessionStorage.setItem(guardKey, "1");
+
+      void fetch(`/api/v1/social/avatar?url=${encodeURIComponent(link.url)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data?.ok && data.avatarUrl) {
+            setFetchedLinkAvatars((prev) => ({ ...prev, [link.id]: data.avatarUrl }));
+          }
+        })
+        .catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeBio?.username, links.length, demoState.listings.length]);
 
   // Automatically fetch & sync all connected Social Channels into Bio Page links
   function syncConnectedProfiles(silent = false) {
@@ -430,6 +494,7 @@ export function CreatorBioBuilderTab() {
         platform: acc.platform,
         label: `${acc.displayName} (${acc.platform})`,
         url: acc.publicUrl,
+        avatarUrl: platform.creatorMedia[acc.slug]?.src,
         clicks: 0,
         order: links.length + added.length,
         isVisible: canShow,
@@ -642,11 +707,12 @@ export function CreatorBioBuilderTab() {
                 )}
               >
                 <div className={cn("absolute inset-0 bg-gradient-to-r", activeCoverGradient)} />
-                {activeBannerUrl && (
+                {showBannerImg && (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
-                    src={activeBannerUrl}
+                    src={activeBannerUrl!}
                     alt={`${displayName || "Creator"} bio banner`}
+                    onError={() => setBannerImgFailed(true)}
                     className={cn(
                       "absolute inset-0 h-full w-full",
                       activeBannerFit === "contain" ? "object-contain p-1.5" : "object-cover"
@@ -1071,8 +1137,13 @@ export function CreatorBioBuilderTab() {
             </div>
             {links.map((link) => (
               <div key={link.id} className="flex items-center justify-between gap-3 px-4 py-3 text-xs">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <PlatformIcon platform={link.platform} sizePx={22} className="rounded-md shrink-0" />
+                <div className="flex items-center gap-3 min-w-0">
+                  <SocialLinkAvatar
+                    platform={link.platform}
+                    label={link.label}
+                    src={resolveLinkAvatar(link)}
+                    sizePx={34}
+                  />
                   <div className="min-w-0">
                     <p className={cn("font-bold truncate", link.isVisible ? "text-[var(--fg)]" : "text-[var(--fg-muted)] line-through")}>
                       {link.label}
@@ -1117,11 +1188,12 @@ export function CreatorBioBuilderTab() {
               </span>
             </div>
             <div className={cn("relative aspect-[3/1] w-full overflow-hidden rounded-2xl bg-gradient-to-r", activeCoverGradient)}>
-              {activeBannerUrl && (
+              {showBannerImg && (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
-                  src={activeBannerUrl}
+                  src={activeBannerUrl!}
                   alt={`${displayName || "Creator"} banner`}
+                  onError={() => setBannerImgFailed(true)}
                   className={cn(
                     "absolute inset-0 h-full w-full",
                     activeBannerFit === "contain" ? "object-contain p-1" : "object-cover"
@@ -1158,14 +1230,19 @@ export function CreatorBioBuilderTab() {
                   <div
                     key={l.id}
                     className={cn(
-                      "flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold truncate",
+                      "flex items-center justify-start gap-2.5 rounded-xl border px-3 py-2 text-xs font-semibold min-w-0",
                       template === "ACCENT"
                         ? "border-transparent text-white"
                         : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg)]"
                     )}
                     style={template === "ACCENT" ? { backgroundColor: "var(--accent)" } : undefined}
                   >
-                    <PlatformIcon platform={l.platform} sizePx={15} className="rounded shrink-0" />
+                    <SocialLinkAvatar
+                      platform={l.platform}
+                      label={l.label}
+                      src={resolveLinkAvatar(l)}
+                      sizePx={26}
+                    />
                     <span className="truncate">{l.label}</span>
                   </div>
                 ))}

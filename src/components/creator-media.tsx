@@ -405,6 +405,62 @@ export function PlatformIcon({
   );
 }
 
+/**
+ * Social link / account avatar that renders the auto-fetched profile picture
+ * with a small corner platform badge, and cleanly falls back to the official
+ * PlatformIcon when no image is available or loading fails.
+ */
+export function SocialLinkAvatar({
+  platform,
+  label,
+  src,
+  sizePx = 36,
+  className,
+}: {
+  platform: string;
+  label: string;
+  src?: string | null;
+  sizePx?: number;
+  className?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (!src || failed) {
+    return (
+      <PlatformIcon
+        platform={platform}
+        sizePx={sizePx}
+        className={cn("rounded-xl shrink-0", className)}
+      />
+    );
+  }
+
+  const badgePx = Math.max(13, Math.round(sizePx * 0.42));
+
+  return (
+    <span
+      className={cn("relative inline-flex shrink-0", className)}
+      style={{ width: sizePx, height: sizePx }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={label}
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className="h-full w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] object-cover"
+      />
+      <span className="absolute -bottom-1 -right-1 rounded-md ring-2 ring-[var(--surface)]">
+        <PlatformIcon platform={platform} sizePx={badgePx} className="rounded-[5px]" />
+      </span>
+    </span>
+  );
+}
+
 export function BannerImage({
   src,
   alt,

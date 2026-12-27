@@ -1,6 +1,6 @@
 "use client";
 
-import { use } from "react";
+import { use, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ExternalLink,
@@ -9,12 +9,14 @@ import {
   Link2,
   MousePointerClick,
   QrCode,
+  ImagePlus,
 } from "lucide-react";
 import { usePlatformStore } from "@/lib/platform-store";
 import { useDemoStore } from "@/lib/demo-store";
+import { useLocalAuth } from "@/lib/client-auth";
 import { ShareButton } from "@/components/share-modal";
-import { CreatorAvatar } from "@/components/creator-media";
-import { resolveBioAvatar } from "@/services/media";
+import { CreatorAvatar, SocialLinkAvatar } from "@/components/creator-media";
+import { resolveBioAvatar, resolveBioBanner } from "@/services/media";
 import { cn } from "@/lib/utils";
 
 export default function BioPage({
@@ -23,11 +25,61 @@ export default function BioPage({
   params: Promise<{ username: string }>;
 }) {
   const { username } = use(params);
+  const { user } = useLocalAuth();
   const { platform, recordBioLinkClick } = usePlatformStore();
   const { state } = useDemoStore();
 
   const bio = platform.bioPages[username];
   const listing = state.listings.find((l) => l.slug === username);
+
+  const visibleLinks = useMemo(
+    () =>
+      bio
+        ? [...bio.links].filter((l) => l.isVisible).sort((a, b) => a.order - b.order)
+        : [],
+    [bio]
+  );
+
+  const bannerUrl = resolveBioBanner(bio, platform.bioPages);
+  const [bannerFailed, setBannerFailed] = useState(false);
+  const [fetchedAvatars, setFetchedAvatars] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    setBannerFailed(false);
+  }, [bannerUrl]);
+
+  // Automatically fetch social media profile pics for every visible link
+  useEffect(() => {
+    if (typeof window === "undefined" || visibleLinks.length === 0) return;
+
+    for (const link of visibleLinks.slice(0, 12)) {
+      if (link.avatarUrl || fetchedAvatars[link.id]) continue;
+      const norm = (link.url || "").trim().toLowerCase().replace(/\/+$/, "");
+      const matchedListing = state.listings.find(
+        (l) => (l.publicUrl || "").trim().toLowerCase().replace(/\/+$/, "") === norm
+      );
+      const cachedSrc = matchedListing ? platform.creatorMedia[matchedListing.slug]?.src : undefined;
+      if (cachedSrc) {
+        setFetchedAvatars((prev) => ({ ...prev, [link.id]: cachedSrc }));
+        continue;
+      }
+      if (!/^https?:\/\//i.test(link.url)) continue;
+
+      const guardKey = `cr_bio_pub_avatar_${link.id}`;
+      if (window.sessionStorage.getItem(guardKey)) continue;
+      window.sessionStorage.setItem(guardKey, "1");
+
+      void fetch(`/api/v1/social/avatar?url=${encodeURIComponent(link.url)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data?.ok && data.avatarUrl) {
+            setFetchedAvatars((prev) => ({ ...prev, [link.id]: data.avatarUrl }));
+          }
+        })
+        .catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visibleLinks.length, state.listings.length]);
 
   if (!bio || !bio.published) {
     return (
@@ -63,12 +115,13 @@ export default function BioPage({
     );
   }
 
-  const visibleLinks = [...bio.links]
-    .filter((l) => l.isVisible)
-    .sort((a, b) => a.order - b.order);
-
   const resolvedAvatar = resolveBioAvatar(bio, platform.creatorMedia);
   const bannerFit = bio.bannerFit ?? "cover";
+  const isOwner =
+    Boolean(user?.email) &&
+    (user!.email.toLowerCase() === bio.ownerEmail.toLowerCase() ||
+      user?.role === "ADMIN" ||
+      user?.role === "SUPER_ADMIN");
 
   const isGrid = bio.template === "GRID";
   const isAccent = bio.template === "ACCENT";
@@ -99,16 +152,26 @@ export default function BioPage({
       >
         {/* Header Banner */}
         <div className={cn("relative aspect-[3/1] w-full overflow-hidden bg-gradient-to-r", bio.coverGradient)}>
-          {bio.bannerUrl && (
+          {bannerUrl && !bannerFailed && (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
-              src={bio.bannerUrl}
+              src={bannerUrl}
               alt={`${bio.displayName} banner`}
+              onError={() => setBannerFailed(true)}
               className={cn(
                 "absolute inset-0 h-full w-full",
                 bannerFit === "contain" ? "object-contain p-2" : "object-cover"
               )}
             />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent pointer-events-none" />
+          {isOwner && (
+            <Link
+              href="/dashboard?tab=bio"
+              className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/50 backdrop-blur-md px-3 py-1 text-[11px] font-bold text-white border border-white/20 hover:bg-black/65 transition-colors"
+            >
+              <ImagePlus className="h-3 w-3" /> Edit Banner
+            </Link>
           )}
         </div>
 
@@ -146,49 +209,60 @@ export default function BioPage({
             {bio.bio}
           </p>
 
-          {/* Links */}
+          {/* Links with Auto-Fetched Social Profile Pics */}
           <div
             className={cn(
               "mt-6",
               isGrid ? "grid grid-cols-1 sm:grid-cols-2 gap-2.5" : "space-y-2.5"
             )}
           >
-            {visibleLinks.map((link) => (
-              <a
-                key={link.id}
-                href={link.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => recordBioLinkClick(bio.username, link.id)}
-                className={cn(
-                  "group flex items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-left transition-all hover:scale-[1.01]",
-                  isAccent
-                    ? "border-transparent text-white"
-                    : isEditorial
-                      ? "border-[var(--border)] bg-[var(--bg)] hover:border-[var(--accent)]"
-                      : "border-[var(--border)] bg-[var(--surface-muted)]/55 hover:border-[var(--accent)] hover:bg-[var(--surface)]"
-                )}
-                style={isAccent ? { backgroundColor: "var(--accent)" } : undefined}
-              >
-                <div className="min-w-0">
-                  <p className={cn("text-sm font-bold truncate", isAccent ? "text-white" : "text-[var(--fg)]")}>
-                    {link.label}
-                  </p>
-                  <p className={cn("text-[11px] flex items-center gap-2", isAccent ? "text-white/80" : "text-[var(--fg-muted)]")}>
-                    <span>{link.platform}</span>
-                    <span className="inline-flex items-center gap-0.5 tabular-nums">
-                      <MousePointerClick className="h-3 w-3" /> {link.clicks}
-                    </span>
-                  </p>
-                </div>
-                <ExternalLink
+            {visibleLinks.map((link) => {
+              const linkSrc = link.avatarUrl ?? fetchedAvatars[link.id];
+              return (
+                <a
+                  key={link.id}
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => recordBioLinkClick(bio.username, link.id)}
                   className={cn(
-                    "h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5",
-                    isAccent ? "text-white/90" : "text-[var(--fg-muted)]"
+                    "group flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-3 text-left transition-all hover:scale-[1.01]",
+                    isAccent
+                      ? "border-transparent text-white"
+                      : isEditorial
+                        ? "border-[var(--border)] bg-[var(--bg)] hover:border-[var(--accent)]"
+                        : "border-[var(--border)] bg-[var(--surface-muted)]/55 hover:border-[var(--accent)] hover:bg-[var(--surface)]"
                   )}
-                />
-              </a>
-            ))}
+                  style={isAccent ? { backgroundColor: "var(--accent)" } : undefined}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <SocialLinkAvatar
+                      platform={link.platform}
+                      label={link.label}
+                      src={linkSrc}
+                      sizePx={40}
+                    />
+                    <div className="min-w-0">
+                      <p className={cn("text-sm font-bold truncate", isAccent ? "text-white" : "text-[var(--fg)]")}>
+                        {link.label}
+                      </p>
+                      <p className={cn("text-[11px] flex items-center gap-2", isAccent ? "text-white/80" : "text-[var(--fg-muted)]")}>
+                        <span>{link.platform}</span>
+                        <span className="inline-flex items-center gap-0.5 tabular-nums">
+                          <MousePointerClick className="h-3 w-3" /> {link.clicks}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                  <ExternalLink
+                    className={cn(
+                      "h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5",
+                      isAccent ? "text-white/90" : "text-[var(--fg-muted)]"
+                    )}
+                  />
+                </a>
+              );
+            })}
           </div>
 
           {/* QR Info Row */}

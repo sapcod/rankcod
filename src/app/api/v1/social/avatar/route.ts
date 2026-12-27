@@ -1,27 +1,61 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateExternalLinkSafety } from "@/services/trust-safety";
 
+function buildDirectAvatarUrl(rawUrl: string): string | null {
+  try {
+    const u = new URL(rawUrl);
+    const host = u.hostname.toLowerCase().replace(/^www\./, "");
+    const parts = u.pathname.split("/").filter(Boolean);
+    const first = (parts[0] ?? "").replace(/^@/, "");
+
+    if (host === "github.com" && first && !["orgs", "topics", "explore", "features", "settings"].includes(first.toLowerCase())) {
+      return `https://github.com/${encodeURIComponent(first)}.png?size=160`;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 function buildUnavatarFallback(rawUrl: string): string | null {
   try {
     const u = new URL(rawUrl);
     const host = u.hostname.toLowerCase().replace(/^www\./, "");
     const parts = u.pathname.split("/").filter(Boolean);
-    const handle = (parts[0] ?? "").replace(/^@/, "");
+    const first = (parts[0] ?? "").replace(/^@/, "");
+    const second = (parts[1] ?? "").replace(/^@/, "");
 
-    if (host.includes("instagram.com") && handle) {
-      return `https://unavatar.io/instagram/${encodeURIComponent(handle)}`;
+    if (host.includes("instagram.com") && first) {
+      return `https://unavatar.io/instagram/${encodeURIComponent(first)}`;
     }
-    if ((host.includes("x.com") || host.includes("twitter.com")) && handle) {
-      return `https://unavatar.io/twitter/${encodeURIComponent(handle)}`;
+    if ((host.includes("x.com") || host.includes("twitter.com")) && first) {
+      return `https://unavatar.io/twitter/${encodeURIComponent(first)}`;
     }
-    if (host.includes("github.com") && handle) {
-      return `https://unavatar.io/github/${encodeURIComponent(handle)}`;
+    if (host.includes("github.com") && first) {
+      return `https://unavatar.io/github/${encodeURIComponent(first)}`;
     }
-    if (host.includes("youtube.com") && handle) {
-      return `https://unavatar.io/youtube/${encodeURIComponent(handle)}`;
+    if (host.includes("youtube.com")) {
+      const ytHandle =
+        ["c", "channel", "user"].includes(first.toLowerCase()) && second ? second : first;
+      if (ytHandle) return `https://unavatar.io/youtube/${encodeURIComponent(ytHandle)}`;
     }
-    if (host.includes("tiktok.com") && handle) {
-      return `https://unavatar.io/tiktok/${encodeURIComponent(handle)}`;
+    if (host.includes("tiktok.com") && first) {
+      return `https://unavatar.io/tiktok/${encodeURIComponent(first)}`;
+    }
+    if (host.includes("twitch.tv") && first) {
+      return `https://unavatar.io/twitch/${encodeURIComponent(first)}`;
+    }
+    if (host === "t.me" && first) {
+      return `https://unavatar.io/telegram/${encodeURIComponent(first)}`;
+    }
+    if (host.includes("reddit.com") && ["u", "user"].includes(first.toLowerCase()) && second) {
+      return `https://unavatar.io/reddit/${encodeURIComponent(second)}`;
+    }
+    if (host.includes("linkedin.com") && first.toLowerCase() === "in" && second) {
+      return `https://unavatar.io/linkedin/${encodeURIComponent(second)}`;
+    }
+    if (host.includes("substack.com") && host !== "substack.com") {
+      return `https://unavatar.io/${encodeURIComponent(host)}`;
     }
     if (host) {
       return `https://unavatar.io/${encodeURIComponent(host)}`;
@@ -32,6 +66,40 @@ function buildUnavatarFallback(rawUrl: string): string | null {
   return null;
 }
 
+function isGenericOgImage(imageUrl: string): boolean {
+  const lower = imageUrl.toLowerCase();
+  return (
+    lower.includes("static.cdninstagram.com/rsrc.php") ||
+    lower.includes("abs.twimg.com/responsive-web") ||
+    lower.includes("opengraph.githubassets.com") ||
+    lower.includes("abs.twimg.com/favicons") ||
+    lower.includes("youtube.com/img/desktop/yt_1200")
+  );
+}
+
+async function verifyImageUrl(imageUrl: string): Promise<boolean> {
+  if (!imageUrl || imageUrl.includes("example.com")) return false;
+  for (const method of ["HEAD", "GET"] as const) {
+    try {
+      const checkCtrl = new AbortController();
+      const checkTimer = setTimeout(() => checkCtrl.abort(), 2800);
+      const checkRes = await fetch(imageUrl, {
+        method,
+        signal: checkCtrl.signal,
+        redirect: "follow",
+        headers: method === "GET" ? { Range: "bytes=0-1024" } : undefined,
+      });
+      clearTimeout(checkTimer);
+      if (checkRes.status === 405 && method === "HEAD") continue;
+      const ct = checkRes.headers.get("content-type") ?? "";
+      return checkRes.ok && ct.startsWith("image/");
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 export async function GET(req: NextRequest) {
   const rawUrl = req.nextUrl.searchParams.get("url") ?? "";
   const safety = validateExternalLinkSafety(rawUrl);
@@ -39,6 +107,16 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: safety.reason }, { status: 400 });
   }
 
+  // 1. Official fast direct avatar endpoint (e.g. GitHub .png)
+  const direct = buildDirectAvatarUrl(safety.normalizedUrl);
+  if (direct && (await verifyImageUrl(direct))) {
+    return NextResponse.json(
+      { ok: true, avatarUrl: direct, source: "direct" },
+      { headers: { "Cache-Control": "public, max-age=3600" } }
+    );
+  }
+
+  // 2. OpenGraph / Twitter image from the profile page
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3500);
@@ -60,7 +138,7 @@ export async function GET(req: NextRequest) {
         html.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i);
 
       const imageUrl = ogMatch?.[1]?.trim().replaceAll("&amp;", "&");
-      if (imageUrl && /^https?:\/\//i.test(imageUrl) && !imageUrl.includes("static.cdninstagram.com/rsrc.php")) {
+      if (imageUrl && /^https?:\/\//i.test(imageUrl) && !isGenericOgImage(imageUrl)) {
         return NextResponse.json(
           { ok: true, avatarUrl: imageUrl, source: "og:image" },
           { headers: { "Cache-Control": "public, max-age=3600" } }
@@ -71,27 +149,13 @@ export async function GET(req: NextRequest) {
     // Fall through to unavatar fallback
   }
 
+  // 3. Unavatar fallback verified as real image/*
   const fallback = buildUnavatarFallback(safety.normalizedUrl);
-  if (fallback && !fallback.includes("example.com")) {
-    try {
-      const checkCtrl = new AbortController();
-      const checkTimer = setTimeout(() => checkCtrl.abort(), 2500);
-      const checkRes = await fetch(fallback, {
-        method: "HEAD",
-        signal: checkCtrl.signal,
-        redirect: "follow",
-      });
-      clearTimeout(checkTimer);
-      const ct = checkRes.headers.get("content-type") ?? "";
-      if (checkRes.ok && ct.startsWith("image/")) {
-        return NextResponse.json(
-          { ok: true, avatarUrl: fallback, source: "unavatar" },
-          { headers: { "Cache-Control": "public, max-age=3600" } }
-        );
-      }
-    } catch {
-      // Skip blocked/unreachable fallback URLs to avoid browser CORB/ORB warnings
-    }
+  if (fallback && (await verifyImageUrl(fallback))) {
+    return NextResponse.json(
+      { ok: true, avatarUrl: fallback, source: "unavatar" },
+      { headers: { "Cache-Control": "public, max-age=3600" } }
+    );
   }
 
   return NextResponse.json({ ok: false });

@@ -151,6 +151,50 @@ export function resolveBioAvatar(
   return { imageType: "INITIALS", source: "initials" };
 }
 
+export const DEFAULT_BIO_BANNERS: Record<string, string> = {
+  "novapulse-ai": "/banners/novapulse-ai.webp",
+  "creator-demo": "/banners/creator-demo.webp",
+};
+
+export interface BioBannerInput {
+  username: string;
+  ownerEmail?: string;
+  bannerUrl?: string;
+}
+
+/**
+ * Resolves the active banner image for a Bio Page or Creator Profile:
+ * 1. Explicit `bannerUrl === ""` means user intentionally switched to gradient only.
+ * 2. Non-empty `bannerUrl` always wins (custom uploaded banner).
+ * 3. Custom uploaded banner from another bio page owned by the same user (when unset).
+ * 4. Built-in 1500×500 default banner for demo slugs so pages always look rich.
+ */
+export function resolveBioBanner(
+  bio: BioBannerInput | undefined,
+  allBioPages?: Record<string, BioBannerInput | undefined>
+): string | undefined {
+  if (!bio) return undefined;
+  if (bio.bannerUrl === "") return undefined;
+  if (bio.bannerUrl) return bio.bannerUrl;
+
+  if (allBioPages && bio.ownerEmail) {
+    const ownerLower = bio.ownerEmail.toLowerCase();
+    for (const other of Object.values(allBioPages)) {
+      if (
+        other &&
+        other.username !== bio.username &&
+        other.ownerEmail?.toLowerCase() === ownerLower &&
+        other.bannerUrl &&
+        !other.bannerUrl.startsWith("/banners/")
+      ) {
+        return other.bannerUrl;
+      }
+    }
+  }
+
+  return DEFAULT_BIO_BANNERS[bio.username];
+}
+
 export const BANNER_RATIO_PRESETS = [
   { id: "2:1", label: "2:1 Wide Card", aspect: "aspect-[2/1]", rec: "1200 × 600 px" },
   { id: "3:1", label: "3:1 Ribbon", aspect: "aspect-[3/1]", rec: "1500 × 500 px" },

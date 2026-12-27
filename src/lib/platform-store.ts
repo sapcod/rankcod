@@ -30,6 +30,7 @@ export interface BioLinkItem {
   platform: string;
   label: string;
   url: string;
+  avatarUrl?: string;
   clicks: number;
   order: number;
   isVisible: boolean;
@@ -196,6 +197,7 @@ export const INITIAL_PLATFORM_STATE: PlatformStoreState = {
       initials: "NP",
       accentColor: "from-sky-500 to-indigo-600",
       coverGradient: "from-slate-900 via-indigo-950 to-slate-800",
+      bannerUrl: "/banners/novapulse-ai.webp",
       useProfileAvatar: true,
       linkedProfileSlug: "creator-demo",
       bannerFit: "cover",
@@ -221,6 +223,7 @@ export const INITIAL_PLATFORM_STATE: PlatformStoreState = {
       initials: "AR",
       accentColor: "from-emerald-500 to-teal-600",
       coverGradient: "from-teal-900 via-emerald-900 to-slate-900",
+      bannerUrl: "/banners/creator-demo.webp",
       useProfileAvatar: true,
       linkedProfileSlug: "creator-demo",
       bannerFit: "cover",

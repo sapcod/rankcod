@@ -5,6 +5,7 @@ import {
   detectImageFormatFromBytes,
   getDeterministicInitials,
   resolveBioAvatar,
+  resolveBioBanner,
   sanitizeUploadFilename,
 } from "@/services/media";
 import { optimizeUploadedImage, ImageValidationError } from "@/lib/image-optimizer";
@@ -116,6 +117,26 @@ describe("Media Pipeline & Image Security", () => {
     expect(
       resolveBioAvatar({ username: "novapulse-ai" }, { "novapulse-ai": media["novapulse-ai"] })
     ).toMatchObject({ source: "channel", src: "/api/v1/media/banner?name=channel.webp" });
+  });
+
+  it("resolves bio banner priority cleanly including default fallback and explicit clear", () => {
+    expect(resolveBioBanner({ username: "novapulse-ai" })).toBe("/banners/novapulse-ai.webp");
+    expect(resolveBioBanner({ username: "novapulse-ai", bannerUrl: "" })).toBeUndefined();
+    expect(
+      resolveBioBanner({ username: "novapulse-ai", bannerUrl: "/api/v1/media/banner?name=custom.webp" })
+    ).toBe("/api/v1/media/banner?name=custom.webp");
+    expect(
+      resolveBioBanner(
+        { username: "novapulse-ai", ownerEmail: "creator@degepe.com" },
+        {
+          "creator-demo": {
+            username: "creator-demo",
+            ownerEmail: "creator@degepe.com",
+            bannerUrl: "/api/v1/media/banner?name=shared.webp",
+          },
+        }
+      )
+    ).toBe("/api/v1/media/banner?name=shared.webp");
   });
 });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useState, useMemo } from "react";
+import { use, useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import {
   ShieldCheck,
@@ -22,6 +22,7 @@ import {
   ShoppingBag,
   TrendingUp,
   ArrowUpRight,
+  ImagePlus,
 } from "lucide-react";
 import { useDemoStore } from "@/lib/demo-store";
 import { useEngagementStore } from "@/lib/engagement-store";
@@ -30,7 +31,7 @@ import { useEcosystemStore } from "@/lib/ecosystem-store";
 import { useLocalAuth } from "@/lib/client-auth";
 import { useAuthModal } from "@/components/auth-modal";
 import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
-import { resolveBioAvatar } from "@/services/media";
+import { resolveBioAvatar, resolveBioBanner } from "@/services/media";
 import { ShareButton } from "@/components/share-modal";
 import { calculateGrowthScore } from "@/services/ecosystem";
 import { formatUsdCents, cn } from "@/lib/utils";
@@ -48,11 +49,18 @@ export default function CreatorProfilePage({
   const { user } = useLocalAuth();
   const { openAuthModal } = useAuthModal();
   const [toast, setToast] = useState<string | null>(null);
+  const [bannerFailed, setBannerFailed] = useState(false);
+  const [autoAvatars, setAutoAvatars] = useState<Record<string, string>>({});
 
   const creator = state.listings.find(
     (l) => l.slug === username || l.id === username
   );
   const bioPage = platform.bioPages[username];
+  const resolvedBannerUrl = resolveBioBanner(bioPage, platform.bioPages);
+
+  useEffect(() => {
+    setBannerFailed(false);
+  }, [resolvedBannerUrl]);
 
   const allTimeRank = useMemo(() => {
     if (!creator) return null;
@@ -74,6 +82,29 @@ export default function CreatorProfilePage({
       )
       .slice(0, 3);
   }, [state.listings, creator]);
+
+  // Auto-fetch social profile pics for this creator & similar creators if missing
+  useEffect(() => {
+    if (typeof window === "undefined" || !creator) return;
+    const targets = [creator, ...similarCreators];
+    for (const target of targets) {
+      if (platform.creatorMedia[target.slug]?.src || autoAvatars[target.slug]) continue;
+      if (!/^https?:\/\//i.test(target.publicUrl)) continue;
+      const guardKey = `cr_profile_avatar_${target.slug}`;
+      if (window.sessionStorage.getItem(guardKey)) continue;
+      window.sessionStorage.setItem(guardKey, "1");
+
+      void fetch(`/api/v1/social/avatar?url=${encodeURIComponent(target.publicUrl)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data?.ok && data.avatarUrl) {
+            setAutoAvatars((prev) => ({ ...prev, [target.slug]: data.avatarUrl }));
+          }
+        })
+        .catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [creator?.slug, similarCreators.length]);
 
   if (!creator) {
     return (
@@ -97,10 +128,19 @@ export default function CreatorProfilePage({
   const resolvedBioAvatar = bioPage
     ? resolveBioAvatar(bioPage, platform.creatorMedia)
     : undefined;
-  const heroAvatarSrc = media?.src ?? resolvedBioAvatar?.src;
+  const heroAvatarSrc = media?.src ?? resolvedBioAvatar?.src ?? autoAvatars[creator.slug];
   const heroAvatarType = media?.src
     ? media.imageType
-    : (resolvedBioAvatar?.imageType ?? "INITIALS");
+    : resolvedBioAvatar?.src
+      ? resolvedBioAvatar.imageType
+      : autoAvatars[creator.slug]
+        ? "SOCIAL_IMAGE"
+        : "INITIALS";
+  const isOwner =
+    Boolean(user?.email) &&
+    (user!.email.toLowerCase() === creator.ownerEmail.toLowerCase() ||
+      user?.role === "ADMIN" ||
+      user?.role === "SUPER_ADMIN");
   const votes = engagement.listingVotes[creator.id] ?? 0;
   const votedId = hasVotedCategoryToday(creator.categorySlug);
   const votedThis = votedId === creator.id;
@@ -179,18 +219,29 @@ export default function CreatorProfilePage({
             bioPage?.coverGradient ?? creator.accentColor
           )}
         >
-          {bioPage?.bannerUrl && (
+          {resolvedBannerUrl && !bannerFailed && (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
-              src={bioPage.bannerUrl}
+              src={resolvedBannerUrl}
               alt={`${creator.displayName} banner`}
+              onError={() => setBannerFailed(true)}
               className={cn(
                 "absolute inset-0 h-full w-full",
-                bioPage.bannerFit === "contain" ? "object-contain p-2" : "object-cover"
+                bioPage?.bannerFit === "contain" ? "object-contain p-2" : "object-cover"
               )}
             />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
+          <div className="absolute top-4 left-4 flex items-center gap-2">
+            {isOwner && (
+              <Link
+                href="/dashboard?tab=bio"
+                className="inline-flex items-center gap-1.5 rounded-full bg-black/50 backdrop-blur-md px-3 py-1.5 text-xs font-bold text-white border border-white/20 hover:bg-black/65 transition-colors"
+              >
+                <ImagePlus className="h-3.5 w-3.5" /> Edit Banner
+              </Link>
+            )}
+          </div>
           <div className="absolute top-4 right-4 flex items-center gap-2">
             {allTimeRank && (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-black/50 backdrop-blur-md px-3.5 py-1.5 text-xs font-extrabold text-white border border-white/20">
@@ -587,8 +638,14 @@ export default function CreatorProfilePage({
                     <CreatorAvatar
                       name={sc.displayName}
                       initials={sc.initials}
-                      src={platform.creatorMedia[sc.slug]?.src}
-                      imageType={platform.creatorMedia[sc.slug]?.imageType ?? "INITIALS"}
+                      src={platform.creatorMedia[sc.slug]?.src ?? autoAvatars[sc.slug]}
+                      imageType={
+                        platform.creatorMedia[sc.slug]?.src
+                          ? platform.creatorMedia[sc.slug].imageType
+                          : autoAvatars[sc.slug]
+                            ? "SOCIAL_IMAGE"
+                            : "INITIALS"
+                      }
                       accentGradient={sc.accentColor}
                       sizePx={40}
                       roundedClass="rounded-full"
