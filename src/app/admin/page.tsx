@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, Suspense } from "react";
+import { useState, useMemo, useEffect, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -36,6 +36,7 @@ import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
 import { useDemoStore } from "@/lib/demo-store";
 import { useEngagementStore } from "@/lib/engagement-store";
 import { usePlatformStore } from "@/lib/platform-store";
+import { fetchVerifiedAccountAvatar } from "@/lib/auto-avatar";
 import { THEME_PRESETS, getThemePresetById, getTodayRotatedThemeId } from "@/config/themes";
 import { loadGlobalThemeConfig, saveGlobalThemeConfig, type CustomThemeColors } from "@/components/global-theme-applier";
 import { AuthGuard } from "@/components/auth-guard";
@@ -99,11 +100,68 @@ function AdminPanelContent() {
   } = useEngagementStore();
   const {
     platform,
+    setCreatorMedia,
     removeLinkedChannelData,
     changeSubscriptionPlan,
     approveCpcCampaign,
     rejectCpcCampaign,
   } = usePlatformStore();
+
+  const attemptedAvatarBackfillRef = useRef<Set<string>>(new Set());
+
+  async function autoFetchAvatarForListing(listing: DemoListing, force = false) {
+    if (!listing.publicUrl || !listing.slug) return;
+    const existing = platform.creatorMedia[listing.slug];
+    if (
+      !force &&
+      existing?.src &&
+      existing.imageType !== "INITIALS"
+    ) {
+      return;
+    }
+    // Never overwrite a user's manually uploaded custom image
+    if (
+      existing?.src &&
+      existing.imageType !== "INITIALS" &&
+      existing.imageType !== "SOCIAL_IMAGE"
+    ) {
+      return;
+    }
+    const avatar = await fetchVerifiedAccountAvatar(listing.publicUrl, listing.platform);
+    if (avatar.ok && avatar.src) {
+      setCreatorMedia(listing.slug, {
+        imageType: avatar.imageType ?? "SOCIAL_IMAGE",
+        src: avatar.src,
+        updatedAt: new Date().toISOString(),
+      });
+    }
+  }
+
+  // Automatic backfill: fetch avatars/icons for already-verified listings missing an image
+  useEffect(() => {
+    let cancelled = false;
+    const candidates = state.listings.filter((l) => {
+      if (!l.isVerified || !l.publicUrl || !l.slug) return false;
+      if (attemptedAvatarBackfillRef.current.has(l.id)) return false;
+      const media = platform.creatorMedia[l.slug];
+      return !media?.src || media.imageType === "INITIALS";
+    });
+    if (candidates.length === 0) return;
+
+    (async () => {
+      for (const item of candidates.slice(0, 12)) {
+        if (cancelled) break;
+        attemptedAvatarBackfillRef.current.add(item.id);
+        await autoFetchAvatarForListing(item, false);
+        await new Promise((r) => setTimeout(r, 350));
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.listings.length]);
 
   const [tab, setTab] = useState<AdminTab>(
     [
@@ -862,10 +920,29 @@ function AdminPanelContent() {
                           <a href={l.publicUrl} target="_blank" rel="noopener noreferrer" title="Open Public URL" className="rounded-lg border border-[var(--border)] p-1.5 text-[var(--fg-muted)] hover:text-[var(--fg)]">
                             <ExternalLink className="h-3.5 w-3.5" />
                           </a>
-                          <button type="button" onClick={() => toggleListingVerified(l.id)} title="Toggle Verified Badge" className="rounded-lg border border-[var(--border)] p-1.5 cursor-pointer">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const willVerify = !l.isVerified;
+                              toggleListingVerified(l.id);
+                              if (willVerify) {
+                                void autoFetchAvatarForListing(l, false);
+                              }
+                            }}
+                            title="Toggle Verified Badge"
+                            className="rounded-lg border border-[var(--border)] p-1.5 cursor-pointer"
+                          >
                             <ShieldCheck className={cn("h-3.5 w-3.5", l.isVerified ? "text-[#10B981]" : "text-[var(--fg-muted)]")} />
                           </button>
-                          <button type="button" onClick={() => setListingStatus(l.id, "APPROVED", "Approved by admin")} title="Approve" className="rounded-lg border border-emerald-500/30 p-1.5 text-[#10B981] cursor-pointer">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setListingStatus(l.id, "APPROVED", "Approved by admin");
+                              void autoFetchAvatarForListing(l, false);
+                            }}
+                            title="Approve"
+                            className="rounded-lg border border-emerald-500/30 p-1.5 text-[#10B981] cursor-pointer"
+                          >
                             <CheckCircle2 className="h-3.5 w-3.5" />
                           </button>
                           <button type="button" onClick={() => setListingStatus(l.id, "SUSPENDED", "Suspended by admin")} title="Suspend" className="rounded-lg border border-amber-500/30 p-1.5 text-amber-600 cursor-pointer">

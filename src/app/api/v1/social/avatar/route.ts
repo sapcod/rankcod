@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateExternalLinkSafety } from "@/services/trust-safety";
 import { detectOwnershipTarget } from "@/services/ownership";
+import { validateAndNormalizePublicUrl } from "@/lib/url-security";
 import { GET as getWebsiteIcon } from "@/app/api/v1/website/icon/route";
 
 function buildDirectAvatarUrl(rawUrl: string): string | null {
@@ -10,7 +11,11 @@ function buildDirectAvatarUrl(rawUrl: string): string | null {
     const parts = u.pathname.split("/").filter(Boolean);
     const first = (parts[0] ?? "").replace(/^@/, "");
 
-    if (host === "github.com" && first && !["orgs", "topics", "explore", "features", "settings"].includes(first.toLowerCase())) {
+    if (
+      host === "github.com" &&
+      first &&
+      !["orgs", "topics", "explore", "features", "settings"].includes(first.toLowerCase())
+    ) {
       return `https://github.com/${encodeURIComponent(first)}.png?size=160`;
     }
   } catch {
@@ -81,10 +86,13 @@ function isGenericOgImage(imageUrl: string): boolean {
 
 async function verifyImageUrl(imageUrl: string): Promise<boolean> {
   if (!imageUrl || imageUrl.includes("example.com")) return false;
+  const check = validateAndNormalizePublicUrl(imageUrl, { requireHttps: true });
+  if (!check.valid) return false;
+
   for (const method of ["HEAD", "GET"] as const) {
     try {
       const checkCtrl = new AbortController();
-      const checkTimer = setTimeout(() => checkCtrl.abort(), 2800);
+      const checkTimer = setTimeout(() => checkCtrl.abort(), 5000);
       const checkRes = await fetch(imageUrl, {
         method,
         signal: checkCtrl.signal,
@@ -100,6 +108,46 @@ async function verifyImageUrl(imageUrl: string): Promise<boolean> {
     }
   }
   return false;
+}
+
+async function fetchXAvatarUrl(rawUrl: string): Promise<string | null> {
+  try {
+    const u = new URL(rawUrl);
+    const parts = u.pathname.split("/").filter(Boolean);
+    const handle = (parts[0] ?? "").replace(/^@/, "");
+    if (!handle || ["home", "explore", "i", "search", "settings"].includes(handle.toLowerCase())) {
+      return null;
+    }
+    for (const endpoint of [
+      `https://api.fxtwitter.com/${encodeURIComponent(handle)}`,
+      `https://api.vxtwitter.com/${encodeURIComponent(handle)}`,
+    ]) {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 4500);
+        const res = await fetch(endpoint, {
+          signal: ctrl.signal,
+          headers: { Accept: "application/json", "User-Agent": "DegepeBot/1.0 (+https://www.degepe.com)" },
+          cache: "no-store",
+        });
+        clearTimeout(timer);
+        if (!res.ok) continue;
+        const json = (await res.json()) as {
+          user?: { avatar_url?: string };
+          profile_image_url?: string;
+        };
+        const avatar = json?.user?.avatar_url || json?.profile_image_url;
+        if (avatar && /^https:\/\//i.test(avatar) && !isGenericOgImage(avatar)) {
+          return avatar.replace("_normal.", "_400x400.");
+        }
+      } catch {
+        // try next
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 export async function GET(req: NextRequest) {
@@ -147,37 +195,58 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  // 2. OpenGraph / Twitter image from the profile page
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3500);
-    const res = await fetch(safety.normalizedUrl, {
-      signal: controller.signal,
-      headers: {
-        "User-Agent": "DegepeBot/1.0 (+https://www.degepe.com)",
-        Accept: "text/html,application/xhtml+xml",
-      },
-      redirect: "follow",
-    });
-    clearTimeout(timer);
-
-    if (res.ok) {
-      const html = (await res.text()).slice(0, 120_000);
-      const ogMatch =
-        html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) ??
-        html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i) ??
-        html.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i);
-
-      const imageUrl = ogMatch?.[1]?.trim().replaceAll("&amp;", "&");
-      if (imageUrl && /^https?:\/\//i.test(imageUrl) && !isGenericOgImage(imageUrl)) {
-        return NextResponse.json(
-          { ok: true, avatarUrl: imageUrl, source: "og:image" },
-          { headers: { "Cache-Control": "public, max-age=3600" } }
-        );
-      }
+  // 1b. X / Twitter public preview JSON avatar
+  if (detected.platform === "X") {
+    const xAvatar = await fetchXAvatarUrl(safety.normalizedUrl);
+    if (xAvatar && (await verifyImageUrl(xAvatar))) {
+      return NextResponse.json(
+        { ok: true, avatarUrl: xAvatar, source: "x-public" },
+        { headers: { "Cache-Control": "public, max-age=3600" } }
+      );
     }
-  } catch {
-    // Fall through to unavatar fallback
+  }
+
+  // 2. OpenGraph / Twitter image from the profile page (SSRF-safe check)
+  const urlCheck = validateAndNormalizePublicUrl(safety.normalizedUrl, {
+    requireHttps: true,
+    preserveWww: true,
+  });
+  if (urlCheck.valid && urlCheck.normalizedUrl) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      const res = await fetch(urlCheck.normalizedUrl, {
+        signal: controller.signal,
+        headers: {
+          "User-Agent":
+            detected.platform === "Instagram"
+              ? "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)"
+              : "DegepeBot/1.0 (+https://www.degepe.com)",
+          Accept: "text/html,application/xhtml+xml",
+          "Accept-Language": "en-US,en;q=0.9",
+        },
+        redirect: "follow",
+      });
+      clearTimeout(timer);
+
+      if (res.ok) {
+        const html = (await res.text()).slice(0, 180_000);
+        const ogMatch =
+          html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) ??
+          html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i) ??
+          html.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i);
+
+        const imageUrl = ogMatch?.[1]?.trim().replaceAll("&amp;", "&");
+        if (imageUrl && /^https:\/\//i.test(imageUrl) && !isGenericOgImage(imageUrl)) {
+          return NextResponse.json(
+            { ok: true, avatarUrl: imageUrl, source: "og:image" },
+            { headers: { "Cache-Control": "public, max-age=3600" } }
+          );
+        }
+      }
+    } catch {
+      // Fall through to unavatar fallback
+    }
   }
 
   // 3. Unavatar fallback verified as real image/*

@@ -41,6 +41,7 @@ import { useEcosystemStore } from "@/lib/ecosystem-store";
 import { useDemoStore } from "@/lib/demo-store";
 import { useEngagementStore } from "@/lib/engagement-store";
 import { usePlatformStore, resolveActiveBioPage } from "@/lib/platform-store";
+import { fetchVerifiedAccountAvatar } from "@/lib/auto-avatar";
 import { normalizeUsername } from "@/services/username";
 import {
   detectOwnershipTarget,
@@ -1756,9 +1757,28 @@ function DashboardContent() {
               ...m,
               [listingId]: {
                 ok: true,
-                text: `Ownership verified (${meta?.methodLabel ?? "Verified"}) & approved!`,
+                text: `Ownership verified (${meta?.methodLabel ?? "Verified"}) & approved! Fetching profile image...`,
               },
             }));
+
+            // Automatically fetch & persist the verified account's profile picture / website icon
+            const target = state.listings.find((l) => l.id === listingId) ?? verifyGuideListing;
+            const existingMedia = platform.creatorMedia[target.slug];
+            const hasCustomUpload =
+              existingMedia?.src &&
+              existingMedia.imageType !== "INITIALS" &&
+              existingMedia.imageType !== "SOCIAL_IMAGE";
+            if (!hasCustomUpload && target.publicUrl) {
+              void fetchVerifiedAccountAvatar(target.publicUrl, target.platform).then((avatar) => {
+                if (avatar.ok && avatar.src) {
+                  setCreatorMedia(target.slug, {
+                    imageType: avatar.imageType ?? "SOCIAL_IMAGE",
+                    src: avatar.src,
+                    updatedAt: new Date().toISOString(),
+                  });
+                }
+              });
+            }
           }}
         />
       )}
