@@ -317,8 +317,70 @@ export async function POST(req: NextRequest) {
       if (gh.error) errors.push(gh.error);
     }
 
+    // === INSTAGRAM MULTI-SOURCE PUBLIC CHECK (profile HTML + crawler UA + public /embed/) ===
+    if (detected.platform === "Instagram") {
+      checkedMethods.push("BIO_CODE");
+      const igPathParts = new URL(urlCheck.normalizedUrl).pathname.split("/").filter(Boolean);
+      const igHandle = (igPathParts[0] ?? "").replace(/^@/, "");
+      const igTargets: Array<{ url: string; ua: string; label: string }> = [
+        {
+          url: `https://www.instagram.com/${encodeURIComponent(igHandle)}/`,
+          ua: "DegepeVerifyBot/1.0 (+https://www.degepe.com)",
+          label: `instagram.com/${igHandle}`,
+        },
+        {
+          url: `https://www.instagram.com/${encodeURIComponent(igHandle)}/`,
+          ua: "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+          label: `instagram.com/${igHandle} (meta preview)`,
+        },
+        {
+          url: `https://www.instagram.com/${encodeURIComponent(igHandle)}/embed/`,
+          ua: "Mozilla/5.0 (compatible; DegepeVerifyBot/1.0; +https://www.degepe.com)",
+          label: `instagram.com/${igHandle}/embed (public caption/bio)`,
+        },
+      ];
+
+      let sawRateLimit = false;
+      for (const target of igTargets) {
+        if (!igHandle) break;
+        const igRes = await safePublicHttpsFetch(target.url, {
+          maxRedirects: 4,
+          timeoutMs: 8000,
+          maxBytes: 1_200_000,
+          userAgent: target.ua,
+        });
+        if (igRes.ok && igRes.text && containsExactToken(igRes.text, code)) {
+          return respondVerified("BIO_CODE", target.label, igRes.finalUrl);
+        }
+        if (igRes.status === 429 || igRes.status === 403 || igRes.status === 401) {
+          sawRateLimit = true;
+        }
+        if (!igRes.ok && igRes.error) {
+          errors.push(igRes.error);
+        }
+      }
+
+      if (sawRateLimit) {
+        return NextResponse.json({
+          verified: false,
+          blocked: true,
+          targetType: "SOCIAL",
+          platform: "Instagram",
+          host: rootHost,
+          checkedMethods,
+          reason: `Instagram is temporarily blocking automated server checks (HTTP 429 rate limit) on @${igHandle}. Your code ${code} may already be in your bio!`,
+          hints: [
+            `Option 1: Temporarily add ${code} to the caption of any recent public post on @${igHandle} and click Auto-Verify Now (Instagram's public embed shows post captions even when bios are rate-limited).`,
+            `Option 2: Keep ${code} in your bio and request Manual Review — our admin team will approve it from a normal browser in seconds.`,
+          ],
+        });
+      }
+    }
+
     // === STANDARD SOCIAL PUBLIC BIO / DESCRIPTION VERIFICATION ===
-    checkedMethods.push("BIO_CODE");
+    if (!checkedMethods.includes("BIO_CODE")) {
+      checkedMethods.push("BIO_CODE");
+    }
     const fetchResult = await safePublicHttpsFetch(urlCheck.normalizedUrl, {
       maxRedirects: 5,
       timeoutMs: 8000,
