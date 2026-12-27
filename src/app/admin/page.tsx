@@ -439,20 +439,20 @@ function AdminPanelContent() {
                       key={ad.id}
                       className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3"
                     >
-                      <div className={cn("relative overflow-hidden rounded-xl bg-gradient-to-br p-3 text-white text-xs min-h-[76px]", ad.gradient)}>
-                        {ad.imageUrl && (
-                          <>
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={ad.imageUrl} alt={ad.title} className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
-                            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/25" />
-                          </>
-                        )}
-                        <div className="relative z-10 flex items-center justify-between mb-1">
-                          <span className="font-semibold opacity-90">{ad.badge}</span>
-                          <span className="text-[10px] opacity-80">{ad.clicks} clicks</span>
+                      {ad.imageUrl ? (
+                        <div className="w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg)]">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={ad.imageUrl} alt={ad.title} className="block w-full h-auto object-contain" />
                         </div>
-                        <p className="relative z-10 font-bold truncate">{ad.title}</p>
-                      </div>
+                      ) : (
+                        <div className={cn("rounded-xl bg-gradient-to-br p-3 text-white text-xs min-h-[76px]", ad.gradient)}>
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="font-semibold opacity-90">{ad.badge}</span>
+                            <span className="text-[10px] opacity-80">{ad.clicks} clicks</span>
+                          </div>
+                          <p className="font-bold truncate">{ad.title}</p>
+                        </div>
+                      )}
 
                       {/* Direct Banner Image Upload */}
                       <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)] p-2.5 flex items-center justify-between gap-2">

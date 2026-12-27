@@ -731,55 +731,55 @@ export function CrestLeaderboardHome() {
                   </div>
 
                   {inlineAd && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedInlineAd(inlineAd)}
-                      className={cn(
-                        "relative overflow-hidden my-3 flex w-full items-center justify-between gap-4 rounded-2xl border px-5 py-4 text-left transition-all hover:border-[var(--accent)] hover:shadow-xs cursor-pointer",
-                        inlineAd.imageUrl
-                          ? "border-[var(--border)] text-white"
-                          : "border-dashed border-[var(--accent)]/45 bg-[var(--surface-tint-1)]/70"
-                      )}
-                    >
-                      {inlineAd.imageUrl && (
-                        <>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={inlineAd.imageUrl}
-                            alt={inlineAd.title}
-                            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-                          />
-                          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/80 via-black/55 to-black/35" />
-                        </>
-                      )}
-                      <div className="relative z-10 flex items-center gap-3 min-w-0">
+                    inlineAd.imageUrl ? (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedInlineAd(inlineAd)}
+                        aria-label={inlineAd.title}
+                        className="my-3 block w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] transition-transform hover:-translate-y-0.5 cursor-pointer"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={inlineAd.imageUrl}
+                          alt={inlineAd.title}
+                          className="block w-full h-auto object-contain"
+                        />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedInlineAd(inlineAd)}
+                        className="my-3 flex w-full items-center justify-between gap-4 rounded-2xl border border-dashed border-[var(--accent)]/45 bg-[var(--surface-tint-1)]/70 px-5 py-4 text-left transition-all hover:border-[var(--accent)] hover:shadow-xs cursor-pointer"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white"
+                            style={{ backgroundColor: "var(--accent)" }}
+                          >
+                            <Megaphone className="h-5 w-5" />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="text-sm font-extrabold text-[var(--fg)]">
+                                {inlineAd.title}
+                              </p>
+                              <span className="rounded-md bg-[var(--surface)] border border-[var(--border)] px-2 py-0.5 text-[10px] font-semibold text-[var(--fg-muted)]">
+                                Ad Space · After #{slotAfterThis! * 10}
+                              </span>
+                            </div>
+                            <p className="truncate text-xs text-[var(--fg-muted)]">
+                              {inlineAd.subtitle}
+                            </p>
+                          </div>
+                        </div>
                         <span
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white"
+                          className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded-xl px-4 py-2 text-xs font-bold text-white whitespace-nowrap"
                           style={{ backgroundColor: "var(--accent)" }}
                         >
-                          <Megaphone className="h-5 w-5" />
+                          {inlineAd.ctaLabel} <ArrowUpRight className="h-3.5 w-3.5" />
                         </span>
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-sm font-extrabold text-[var(--fg)]">
-                              {inlineAd.title}
-                            </p>
-                            <span className="rounded-md bg-[var(--surface)] border border-[var(--border)] px-2 py-0.5 text-[10px] font-semibold text-[var(--fg-muted)]">
-                              Ad Space · After #{slotAfterThis! * 10}
-                            </span>
-                          </div>
-                          <p className="truncate text-xs text-[var(--fg-muted)]">
-                            {inlineAd.subtitle}
-                          </p>
-                        </div>
-                      </div>
-                      <span
-                        className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded-xl px-4 py-2 text-xs font-bold text-white whitespace-nowrap"
-                        style={{ backgroundColor: "var(--accent)" }}
-                      >
-                        {inlineAd.ctaLabel} <ArrowUpRight className="h-3.5 w-3.5" />
-                      </span>
-                    </button>
+                      </button>
+                    )
                   )}
                 </div>
               );
@@ -968,27 +968,35 @@ export function CrestLeaderboardHome() {
                 href="/battles"
                 className="block overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)] transition-colors"
               >
-                <div className="relative h-24 w-full bg-gradient-to-br from-[#0B1221] via-[#1E293B] to-[var(--accent)]/70 flex items-end p-3.5 text-white">
-                  {featuredBattle.bannerUrl && (
-                    <>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={featuredBattle.bannerUrl} alt={featuredBattle.title} className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/20" />
-                    </>
-                  )}
-                  <div className="relative z-10 flex w-full items-end justify-between gap-2">
-                    <div className="min-w-0">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur px-2 py-0.5 text-[9.5px] font-bold">
-                        <Crown className="h-2.5 w-2.5 text-amber-300" /> {fbLeader}
-                      </span>
-                      <p className="mt-1 text-xs font-extrabold truncate">{featuredBattle.title}</p>
-                    </div>
-                    <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase", fbStatus === "LIVE" ? "bg-emerald-500 text-white" : fbStatus === "PAUSED" ? "bg-amber-500 text-white" : "bg-slate-600 text-white")}>
-                      {fbStatus}
-                    </span>
+                {featuredBattle.bannerUrl ? (
+                  <div className="w-full overflow-hidden border-b border-[var(--border)] bg-[var(--bg)]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={featuredBattle.bannerUrl} alt={featuredBattle.title} className="block w-full h-auto object-contain" />
                   </div>
-                </div>
+                ) : (
+                  <div className="relative h-24 w-full bg-gradient-to-br from-[#0B1221] via-[#1E293B] to-[var(--accent)]/70 flex items-end p-3.5 text-white">
+                    <div className="flex w-full items-end justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur px-2 py-0.5 text-[9.5px] font-bold">
+                          <Crown className="h-2.5 w-2.5 text-amber-300" /> {fbLeader}
+                        </span>
+                        <p className="mt-1 text-xs font-extrabold truncate">{featuredBattle.title}</p>
+                      </div>
+                      <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase", fbStatus === "LIVE" ? "bg-emerald-500 text-white" : fbStatus === "PAUSED" ? "bg-amber-500 text-white" : "bg-slate-600 text-white")}>
+                        {fbStatus}
+                      </span>
+                    </div>
+                  </div>
+                )}
                 <div className="p-3.5 space-y-2.5">
+                  {featuredBattle.bannerUrl && (
+                    <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[var(--border)]">
+                      <p className="text-xs font-extrabold text-[var(--fg)] truncate">{featuredBattle.title}</p>
+                      <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase", fbStatus === "LIVE" ? "bg-emerald-500 text-white" : fbStatus === "PAUSED" ? "bg-amber-500 text-white" : "bg-slate-600 text-white")}>
+                        {fbStatus}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between text-[11px] font-bold text-[var(--fg)]">
                     <span className="truncate">{featuredBattle.creatorAName.split(" ")[0]} ({fbPctA}%)</span>
                     <span className="truncate">{featuredBattle.creatorBName.split(" ")[0]} ({fbPctB}%)</span>
@@ -1018,39 +1026,44 @@ export function CrestLeaderboardHome() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3">
-                {sidebarAds.map((ad) => (
-                  <Link
-                    key={ad.id}
-                    href={ad.targetUrl}
-                    className={cn(
-                      "group relative overflow-hidden block rounded-2xl bg-gradient-to-br p-4 text-white transition-transform hover:-translate-y-0.5",
-                      ad.gradient
-                    )}
-                  >
-                    {ad.imageUrl && (
-                      <>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={ad.imageUrl}
-                          alt={ad.title}
-                          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-                        />
-                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/25" />
-                      </>
-                    )}
-                    <div className="relative z-10 flex items-center justify-between mb-2">
-                      <span className="rounded-md bg-white/20 px-2 py-0.5 text-[10px] font-semibold">
-                        {ad.badge}
+                {sidebarAds.map((ad) =>
+                  ad.imageUrl ? (
+                    <Link
+                      key={ad.id}
+                      href={ad.targetUrl}
+                      aria-label={ad.title}
+                      className="block overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] transition-transform hover:-translate-y-0.5"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={ad.imageUrl}
+                        alt={ad.title}
+                        className="block w-full h-auto object-contain"
+                      />
+                    </Link>
+                  ) : (
+                    <Link
+                      key={ad.id}
+                      href={ad.targetUrl}
+                      className={cn(
+                        "group block rounded-2xl bg-gradient-to-br p-4 text-white transition-transform hover:-translate-y-0.5",
+                        ad.gradient
+                      )}
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="rounded-md bg-white/20 px-2 py-0.5 text-[10px] font-semibold">
+                          {ad.badge}
+                        </span>
+                        <ArrowUpRight className="h-4 w-4 opacity-80" />
+                      </div>
+                      <h3 className="text-sm font-bold leading-snug">{ad.title}</h3>
+                      <p className="mt-1 text-xs text-white/85 leading-relaxed">{ad.subtitle}</p>
+                      <span className="mt-3 inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1 text-[11px] font-bold text-[#0B1221]">
+                        {ad.ctaLabel}
                       </span>
-                      <ArrowUpRight className="h-4 w-4 opacity-80" />
-                    </div>
-                    <h3 className="relative z-10 text-sm font-bold leading-snug">{ad.title}</h3>
-                    <p className="relative z-10 mt-1 text-xs text-white/85 leading-relaxed">{ad.subtitle}</p>
-                    <span className="relative z-10 mt-3 inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1 text-[11px] font-bold text-[#0B1221]">
-                      {ad.ctaLabel}
-                    </span>
-                  </Link>
-                ))}
+                    </Link>
+                  )
+                )}
               </div>
             </div>
           )}
@@ -1073,45 +1086,50 @@ export function CrestLeaderboardHome() {
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {bottomBannerAds.map((ad) => (
-            <Link
-              key={ad.id}
-              href={ad.targetUrl}
-              className={cn(
-                "group relative flex min-h-[180px] flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br p-6 text-white transition-transform hover:-translate-y-0.5",
-                ad.gradient
-              )}
-            >
-              {ad.imageUrl && (
-                <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={ad.imageUrl}
-                    alt={ad.title}
-                    className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-                  />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/45 to-black/30" />
-                </>
-              )}
-              <div className="relative z-10 flex items-center justify-between">
-                <span className="rounded-md bg-white/20 px-2.5 py-0.5 text-[10px] font-semibold">
-                  {ad.badge}
-                </span>
-                <span className="text-[11px] text-white/75 tabular-nums">{ad.clicks} clicks</span>
-              </div>
-              <div className="relative z-10 my-3 flex-1 space-y-1.5">
-                <h3 className="text-lg font-extrabold leading-tight line-clamp-2 min-h-[2.75rem]">{ad.title}</h3>
-                <p className="text-xs text-white/85 leading-relaxed line-clamp-2">{ad.subtitle}</p>
-              </div>
-              <div className="relative z-10 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-1.5 text-xs font-bold text-[#0B1221]">
-                  {ad.ctaLabel}
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </span>
-                <span className="text-[10px] text-white/70">Sponsored Banner</span>
-              </div>
-            </Link>
-          ))}
+          {bottomBannerAds.map((ad) =>
+            ad.imageUrl ? (
+              <Link
+                key={ad.id}
+                href={ad.targetUrl}
+                aria-label={ad.title}
+                className="flex items-center justify-center overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] transition-transform hover:-translate-y-0.5"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={ad.imageUrl}
+                  alt={ad.title}
+                  className="block w-full h-auto object-contain"
+                />
+              </Link>
+            ) : (
+              <Link
+                key={ad.id}
+                href={ad.targetUrl}
+                className={cn(
+                  "group relative flex min-h-[180px] flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br p-6 text-white transition-transform hover:-translate-y-0.5",
+                  ad.gradient
+                )}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="rounded-md bg-white/20 px-2.5 py-0.5 text-[10px] font-semibold">
+                    {ad.badge}
+                  </span>
+                  <span className="text-[11px] text-white/75 tabular-nums">{ad.clicks} clicks</span>
+                </div>
+                <div className="my-3 flex-1 space-y-1.5">
+                  <h3 className="text-lg font-extrabold leading-tight line-clamp-2 min-h-[2.75rem]">{ad.title}</h3>
+                  <p className="text-xs text-white/85 leading-relaxed line-clamp-2">{ad.subtitle}</p>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-1.5 text-xs font-bold text-[#0B1221]">
+                    {ad.ctaLabel}
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="text-[10px] text-white/70">Sponsored Banner</span>
+                </div>
+              </Link>
+            )
+          )}
         </div>
       </section>
 
