@@ -1,11 +1,102 @@
 import { NextRequest, NextResponse } from "next/server";
+import dns from "node:dns/promises";
 import { z } from "zod";
-import { safePublicHttpsFetch } from "@/lib/url-security";
+import { safePublicHttpsFetch, validateAndNormalizePublicUrl } from "@/lib/url-security";
+import {
+  detectOwnershipTarget,
+  getVerificationMethodLabel,
+  type VerificationMethodId,
+} from "@/services/ownership";
 
 const VerifySchema = z.object({
-  url: z.string().min(5),
-  code: z.string().regex(/^(CR|DG)-[A-Z0-9]{5,12}$/i, "Invalid verification code format."),
+  url: z.string().min(4),
+  code: z.string().regex(/^(CR|DG)-[A-Z0-9-]{4,18}$/i, "Invalid verification code format."),
+  method: z
+    .enum(["AUTO", "DNS_TXT", "META_TAG", "WELL_KNOWN_FILE", "GITHUB_BIO", "BIO_CODE"])
+    .optional()
+    .default("AUTO"),
 });
+
+function containsExactToken(haystack: string, token: string): boolean {
+  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp(`(^|[^A-Z0-9])${escaped}([^A-Z0-9]|$)`, "i");
+  return re.test(haystack);
+}
+
+function matchesMetaVerificationTag(html: string, code: string): boolean {
+  const escaped = code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const namePattern = `(degepe-site-verification|degepe-verify|crestrank-verify)`;
+  const r1 = new RegExp(
+    `<meta[^>]+name=["']${namePattern}["'][^>]+content=["']${escaped}["']`,
+    "i"
+  );
+  const r2 = new RegExp(
+    `<meta[^>]+content=["']${escaped}["'][^>]+name=["']${namePattern}["']`,
+    "i"
+  );
+  return r1.test(html) || r2.test(html);
+}
+
+async function checkDnsTxt(host: string, code: string): Promise<{ ok: boolean; location?: string }> {
+  const targets = [`_degepe-verify.${host}`, host];
+  const expectedVariants = [
+    `degepe-site-verification=${code}`.toLowerCase(),
+    code.toLowerCase(),
+  ];
+
+  for (const name of targets) {
+    try {
+      const records = await dns.resolveTxt(name);
+      for (const chunks of records) {
+        const joined = chunks.join("").trim().toLowerCase();
+        if (
+          expectedVariants.some((v) => joined === v || joined.includes(`degepe-site-verification=${code.toLowerCase()}`)) ||
+          containsExactToken(joined, code)
+        ) {
+          return { ok: true, location: name };
+        }
+      }
+    } catch {
+      // NXDOMAIN / no TXT records yet — continue checking next target
+    }
+  }
+  return { ok: false };
+}
+
+async function checkGitHubApi(urlStr: string, code: string): Promise<{ ok: boolean; location?: string; error?: string }> {
+  try {
+    const u = new URL(urlStr);
+    const parts = u.pathname.split("/").filter(Boolean);
+    const username = (parts[0] ?? "").replace(/^@/, "");
+    if (!username || ["orgs", "topics", "explore", "settings"].includes(username.toLowerCase())) {
+      return { ok: false, error: "Could not extract a valid GitHub username from URL." };
+    }
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4000);
+    const res = await fetch(`https://api.github.com/users/${encodeURIComponent(username)}`, {
+      signal: ctrl.signal,
+      headers: {
+        Accept: "application/vnd.github+json",
+        "User-Agent": "DegepeVerifyBot/1.0 (+https://www.degepe.com)",
+      },
+      cache: "no-store",
+    });
+    clearTimeout(timer);
+
+    if (!res.ok) {
+      return { ok: false, error: `GitHub API returned HTTP ${res.status}.` };
+    }
+    const profile = (await res.json()) as { bio?: string | null; blog?: string | null; name?: string | null };
+    const haystack = `${profile.bio ?? ""} ${profile.blog ?? ""} ${profile.name ?? ""}`;
+    if (containsExactToken(haystack, code)) {
+      return { ok: true, location: `github.com/${username} (Official API bio)` };
+    }
+    return { ok: false };
+  } catch {
+    return { ok: false, error: "Could not reach GitHub public API." };
+  }
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -18,52 +109,145 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Hop-by-hop DNS + IPv4/IPv6 SSRF-safe public HTTPS fetch (zero cookies, capped redirects & bytes)
-    const fetchResult = await safePublicHttpsFetch(parsed.data.url, {
-      maxRedirects: 3,
-      timeoutMs: 4500,
-      maxBytes: 200_000,
-      userAgent: "DegepeVerifyBot/1.0 (+https://www.degepe.com)",
-    });
+    const rawCandidate = parsed.data.url.trim();
+    const candidateUrl = !/^https?:\/\//i.test(rawCandidate) ? `https://${rawCandidate}` : rawCandidate;
+    const urlCheck = validateAndNormalizePublicUrl(candidateUrl, { requireHttps: true });
+    if (!urlCheck.valid || !urlCheck.normalizedUrl || !urlCheck.hostname) {
+      return NextResponse.json(
+        { verified: false, error: urlCheck.error ?? "Invalid public HTTPS URL." },
+        { status: 400 }
+      );
+    }
 
-    if (!fetchResult.ok || !fetchResult.text) {
+    const detected = detectOwnershipTarget(urlCheck.normalizedUrl);
+    const code = parsed.data.code.toUpperCase();
+    const host = urlCheck.hostname;
+    const requested = parsed.data.method;
+    const checkedMethods: VerificationMethodId[] = [];
+    const errors: string[] = [];
+
+    const respondVerified = (method: VerificationMethodId, checkedLocation: string, finalUrl?: string) =>
+      NextResponse.json({
+        verified: true,
+        targetType: detected.targetType,
+        platform: detected.platform,
+        host,
+        method,
+        methodLabel: getVerificationMethodLabel(method),
+        trustLevel: method === "BIO_CODE" ? "MEDIUM" : "HIGH",
+        checkedLocation,
+        checkedMethods,
+        finalUrl: finalUrl ?? urlCheck.normalizedUrl,
+        verifiedAt: new Date().toISOString(),
+        message: `Ownership verified via ${getVerificationMethodLabel(method)}! You may safely remove temporary tokens after confirmation.`,
+      });
+
+    // === WEBSITE VERIFICATION (DNS TXT, Meta Tag, Well-Known File) ===
+    if (detected.targetType === "WEBSITE" || ["DNS_TXT", "META_TAG", "WELL_KNOWN_FILE"].includes(requested)) {
+      if (requested === "AUTO" || requested === "DNS_TXT") {
+        checkedMethods.push("DNS_TXT");
+        const dnsRes = await checkDnsTxt(host, code);
+        if (dnsRes.ok) {
+          return respondVerified("DNS_TXT", dnsRes.location ?? `_degepe-verify.${host}`);
+        }
+      }
+
+      if (requested === "AUTO" || requested === "META_TAG") {
+        checkedMethods.push("META_TAG");
+        const pageRes = await safePublicHttpsFetch(urlCheck.normalizedUrl, {
+          maxRedirects: 3,
+          timeoutMs: 4500,
+          maxBytes: 250_000,
+          userAgent: "DegepeVerifyBot/1.0 (+https://www.degepe.com)",
+        });
+        if (pageRes.ok && pageRes.text && matchesMetaVerificationTag(pageRes.text, code)) {
+          return respondVerified("META_TAG", `Homepage <head> meta tag on ${host}`, pageRes.finalUrl);
+        }
+        if (!pageRes.ok && pageRes.error) errors.push(`Meta check: ${pageRes.error}`);
+      }
+
+      if (requested === "AUTO" || requested === "WELL_KNOWN_FILE") {
+        checkedMethods.push("WELL_KNOWN_FILE");
+        for (const filename of ["degepe-verify.txt", "crestrank-verify.txt"]) {
+          const fileUrl = `https://${host}/.well-known/${filename}`;
+          const fileRes = await safePublicHttpsFetch(fileUrl, {
+            maxRedirects: 2,
+            timeoutMs: 4000,
+            maxBytes: 4096,
+            userAgent: "DegepeVerifyBot/1.0 (+https://www.degepe.com)",
+          });
+          if (fileRes.ok && fileRes.text && containsExactToken(fileRes.text, code)) {
+            return respondVerified("WELL_KNOWN_FILE", fileUrl, fileRes.finalUrl);
+          }
+        }
+      }
+
       return NextResponse.json({
         verified: false,
-        reason:
-          fetchResult.error ??
-          "Could not read public page. Keep the profile public or request manual review.",
+        targetType: "WEBSITE",
+        platform: "Website",
+        host,
+        checkedMethods,
+        reason: `Token ${code} was not detected on ${host} yet (${checkedMethods.join(", ")}).`,
+        hints: [
+          "For DNS TXT: wait 1–5 minutes for propagation and ensure record name is _degepe-verify (or @).",
+          `For Meta Tag: confirm <meta name="degepe-site-verification" content="${code}" /> is live in <head>.`,
+          `For File Upload: check https://${host}/.well-known/degepe-verify.txt opens publicly with HTTP 200.`,
+          ...errors.slice(0, 1),
+        ],
       });
     }
 
-    const html = fetchResult.text;
-    const codeUpper = parsed.data.code.toUpperCase();
-    const htmlUpper = html.toUpperCase();
+    // === GITHUB OFFICIAL PUBLIC API VERIFICATION ===
+    if (detected.platform === "GitHub" || requested === "GITHUB_BIO") {
+      checkedMethods.push("GITHUB_BIO");
+      const gh = await checkGitHubApi(urlCheck.normalizedUrl, code);
+      if (gh.ok) {
+        return respondVerified("GITHUB_BIO", gh.location ?? urlCheck.normalizedUrl);
+      }
+      if (gh.error) errors.push(gh.error);
+    }
 
-    const metaTagRegex = new RegExp(
-      `<meta[^>]+name=["'](degepe-verify|crestrank-verify)["'][^>]+content=["']${codeUpper}["']`,
-      "i"
-    );
-    const foundInMeta = metaTagRegex.test(html);
-    const foundInPage = htmlUpper.includes(codeUpper);
+    // === STANDARD SOCIAL PUBLIC BIO / DESCRIPTION VERIFICATION ===
+    checkedMethods.push("BIO_CODE");
+    const fetchResult = await safePublicHttpsFetch(urlCheck.normalizedUrl, {
+      maxRedirects: 3,
+      timeoutMs: 4500,
+      maxBytes: 250_000,
+      userAgent: "DegepeVerifyBot/1.0 (+https://www.degepe.com)",
+    });
 
-    if (foundInMeta || foundInPage) {
-      return NextResponse.json({
-        verified: true,
-        method: foundInMeta ? "META_TAG" : "BIO_CODE",
-        finalUrl: fetchResult.finalUrl,
-        message: "Ownership verified! You may now remove the temporary verification token.",
-      });
+    if (fetchResult.ok && fetchResult.text) {
+      if (matchesMetaVerificationTag(fetchResult.text, code)) {
+        return respondVerified("META_TAG", fetchResult.finalUrl ?? urlCheck.normalizedUrl, fetchResult.finalUrl);
+      }
+      if (containsExactToken(fetchResult.text, code)) {
+        return respondVerified("BIO_CODE", fetchResult.finalUrl ?? urlCheck.normalizedUrl, fetchResult.finalUrl);
+      }
+    } else if (fetchResult.error) {
+      errors.push(fetchResult.error);
     }
 
     return NextResponse.json({
       verified: false,
-      reason: `Code ${parsed.data.code} was not found on the public page yet. Wait a minute after saving your bio/meta tag and try again, or request manual review.`,
+      targetType: "SOCIAL",
+      platform: detected.platform,
+      host,
+      checkedMethods,
+      reason: `Code ${code} was not found on your public ${detected.platform} page yet.`,
+      hints: [
+        `Ensure your ${detected.platform} profile is Public (not Private).`,
+        `Paste ${code} into: ${detected.methods[0]?.whereToPlace ?? "your public bio"}.`,
+        errors[0]
+          ? `${detected.platform} may restrict automated checks (${errors[0]}). You can request Manual Review anytime.`
+          : "Wait 30–60 seconds after saving for the public cache to refresh, then retry.",
+      ],
     });
   } catch {
     return NextResponse.json({
       verified: false,
       reason:
-        "Could not fetch this profile automatically (platform may restrict server access). Request manual review via /contact or /report-abuse.",
+        "Could not complete automatic verification right now. Please try again shortly or request Manual Review.",
     });
   }
 }

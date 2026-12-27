@@ -38,6 +38,7 @@ export const INITIAL_CATEGORIES: CatalogCategory[] = [
   { name: "Apple Podcasts", slug: "apple-podcasts", icon: "Apple Podcasts", description: "Shows, interview series, and audio storytelling.", group: "Audio & Music" },
   { name: "VK", slug: "vk", icon: "VK", description: "Public pages, groups, and creators on VK.", group: "Regional" },
   { name: "Weibo", slug: "weibo", icon: "Weibo", description: "Public micro-blogs and creator channels on Weibo.", group: "Regional" },
+  { name: "Website", slug: "website", icon: "Globe", description: "Official websites, blogs, SaaS products, portfolios, and online stores with auto favicon/logo & domain ownership verification.", group: "Web & Domains" },
 ];
 
 export const PLATFORM_GROUPS = [
@@ -69,6 +70,7 @@ export const PLATFORM_GROUPS = [
   { group: "Music & Audio", items: ["Spotify", "Apple Music", "SoundCloud", "Bandcamp", "Deezer", "Audiomack", "Apple Podcasts"] },
   { group: "Professional", items: ["GitHub", "GitLab", "Behance", "Dribbble"] },
   { group: "Publishing", items: ["Medium", "Substack"] },
+  { group: "Web & Domains", items: ["Website"] },
 ];
 
 export const COMPETITION_META = [

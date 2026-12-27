@@ -34,6 +34,7 @@ import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
 import { resolveBioAvatar, resolveBioBanner } from "@/services/media";
 import { ShareButton } from "@/components/share-modal";
 import { calculateGrowthScore } from "@/services/ecosystem";
+import { getVerificationMethodLabel } from "@/services/ownership";
 import { formatUsdCents, cn } from "@/lib/utils";
 
 export default function CreatorProfilePage({
@@ -285,7 +286,12 @@ export default function CreatorProfilePage({
                   </h1>
                   {creator.isVerified && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                      <ShieldCheck className="h-4 w-4" /> Ownership Verified
+                      <ShieldCheck className="h-4 w-4" />{" "}
+                      {creator.verificationMethod
+                        ? getVerificationMethodLabel(creator.verificationMethod)
+                        : creator.platform === "Website" || creator.categorySlug === "website"
+                          ? "Domain Verified"
+                          : "Ownership Verified"}
                     </span>
                   )}
                 </div>
@@ -568,10 +574,20 @@ export default function CreatorProfilePage({
                 <dt className="text-[var(--fg-muted)] flex items-center gap-1"><MousePointerClick className="h-3.5 w-3.5" /> Outbound Clicks</dt>
                 <dd className="font-bold tabular-nums text-[var(--fg)]">{creator.outboundClicks.toLocaleString()}</dd>
               </div>
-              <div className="flex justify-between py-2.5">
+              <div className="flex justify-between py-2.5 gap-2">
                 <dt className="text-[var(--fg-muted)]">Verification</dt>
-                <dd className="font-bold text-emerald-600">{creator.isVerified ? "Verified ✓" : "Pending"}</dd>
+                <dd className="font-bold text-emerald-600 text-right">
+                  {creator.isVerified
+                    ? `${creator.verificationMethod ? getVerificationMethodLabel(creator.verificationMethod) : "Verified"} ✓`
+                    : "Pending"}
+                </dd>
               </div>
+              {creator.isVerified && creator.verifiedHost && (
+                <div className="flex justify-between py-2.5 gap-2">
+                  <dt className="text-[var(--fg-muted)]">Verified Host</dt>
+                  <dd className="font-mono font-bold text-[var(--fg)] truncate">{creator.verifiedHost}</dd>
+                </div>
+              )}
               <div className="flex justify-between py-2.5">
                 <dt className="text-[var(--fg-muted)] flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" /> Joined</dt>
                 <dd className="font-bold text-[var(--fg)]">{creator.createdAt.slice(0, 10)}</dd>

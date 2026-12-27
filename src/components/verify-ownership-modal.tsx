@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import {
   X,
@@ -11,48 +11,27 @@ import {
   AlertCircle,
   ExternalLink,
   Globe,
-  Video,
-  Share2,
+  Sparkles,
+  FileText,
+  Server,
+  Code2,
+  UserCheck,
+  Lock,
 } from "lucide-react";
 import { PlatformIcon } from "@/components/creator-media";
 import {
-  generateBioVerificationCode,
-  normalizeSocialUrlForLock,
+  detectOwnershipTarget,
+  getVerificationMethodLabel,
+  type VerificationMethodId,
 } from "@/services/ownership";
 import { cn } from "@/lib/utils";
 
-type GuideTab = "SOCIAL" | "VIDEO" | "WEBSITE";
-
-function detectGuideTab(platform: string, categorySlug?: string): GuideTab {
-  const p = platform.toLowerCase();
-  const c = (categorySlug ?? "").toLowerCase();
-  if (
-    p.includes("youtube") ||
-    p.includes("twitch") ||
-    p.includes("kick") ||
-    p.includes("vimeo") ||
-    p.includes("rumble") ||
-    c.includes("video")
-  ) {
-    return "VIDEO";
-  }
-  if (
-    p.includes("website") ||
-    p.includes("saas") ||
-    p.includes("startup") ||
-    p.includes("shopify") ||
-    p.includes("etsy") ||
-    p.includes("wordpress") ||
-    p.includes("ghost") ||
-    p.includes("blogger") ||
-    p.includes("company") ||
-    c.includes("saas") ||
-    c.includes("website") ||
-    c.includes("ecommerce")
-  ) {
-    return "WEBSITE";
-  }
-  return "SOCIAL";
+export interface VerificationResultMeta {
+  method: VerificationMethodId | string;
+  methodLabel: string;
+  verifiedAt: string;
+  host: string;
+  targetType: "SOCIAL" | "WEBSITE";
 }
 
 interface VerifyOwnershipModalProps {
@@ -65,7 +44,24 @@ interface VerifyOwnershipModalProps {
     publicUrl: string;
   };
   onClose: () => void;
-  onVerified: (listingId: string) => void;
+  onVerified: (listingId: string, meta?: VerificationResultMeta) => void;
+}
+
+function getMethodIcon(id: VerificationMethodId) {
+  switch (id) {
+    case "DNS_TXT":
+      return Server;
+    case "META_TAG":
+      return Code2;
+    case "WELL_KNOWN_FILE":
+      return FileText;
+    case "GITHUB_BIO":
+      return ShieldCheck;
+    case "MANUAL_REVIEW":
+      return UserCheck;
+    default:
+      return Sparkles;
+  }
 }
 
 export function VerifyOwnershipModal({
@@ -73,18 +69,48 @@ export function VerifyOwnershipModal({
   onClose,
   onVerified,
 }: VerifyOwnershipModalProps) {
-  const code = generateBioVerificationCode(
-    normalizeSocialUrlForLock(listing.publicUrl) ?? listing.publicUrl
+  const detected = useMemo(
+    () => detectOwnershipTarget(listing.publicUrl),
+    [listing.publicUrl]
   );
-  const metaSnippet = `<meta name="crestrank-verify" content="${code}" />`;
 
-  const [tab, setTab] = useState<GuideTab>(() =>
-    detectGuideTab(listing.platform, listing.categorySlug)
+  const [selectedMethodId, setSelectedMethodId] = useState<VerificationMethodId>(
+    detected.methods[0]?.id ?? "BIO_CODE"
   );
-  const [copiedCode, setCopiedCode] = useState(false);
-  const [copiedMeta, setCopiedMeta] = useState(false);
+  const [siteIcon, setSiteIcon] = useState<{ url: string; kind: "favicon" | "logo" } | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [result, setResult] = useState<{
+    ok: boolean;
+    msg: string;
+    checkedLocation?: string;
+    methodLabel?: string;
+    trustLevel?: string;
+    hints?: string[];
+  } | null>(null);
+
+  const activeMethod =
+    detected.methods.find((m) => m.id === selectedMethodId) ?? detected.methods[0];
+
+  useEffect(() => {
+    setSelectedMethodId(detected.methods[0]?.id ?? "BIO_CODE");
+  }, [detected]);
+
+  useEffect(() => {
+    if (detected.targetType !== "WEBSITE") return;
+    let cancelled = false;
+    void fetch(`/api/v1/website/icon?url=${encodeURIComponent(listing.publicUrl)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.ok && data.iconUrl) {
+          setSiteIcon({ url: data.iconUrl, kind: data.kind === "logo" ? "logo" : "favicon" });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [detected.targetType, listing.publicUrl]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -94,111 +120,69 @@ export function VerifyOwnershipModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  async function copyText(text: string, type: "code" | "meta") {
+  async function copyText(text: string, key: string) {
     try {
       await navigator.clipboard.writeText(text);
-      if (type === "code") {
-        setCopiedCode(true);
-        setTimeout(() => setCopiedCode(false), 1800);
-      } else {
-        setCopiedMeta(true);
-        setTimeout(() => setCopiedMeta(false), 1800);
-      }
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 1800);
     } catch {
       // ignore clipboard errors
     }
   }
 
-  async function handleVerifyNow() {
+  async function handleVerifyNow(mode: "SELECTED" | "AUTO" = "AUTO") {
     setChecking(true);
     setResult(null);
     try {
+      const requestedMethod =
+        mode === "AUTO" || activeMethod.id === "MANUAL_REVIEW"
+          ? "AUTO"
+          : activeMethod.id;
+
       const res = await fetch("/api/v1/social/verify-ownership", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: listing.publicUrl, code }),
+        body: JSON.stringify({
+          url: listing.publicUrl,
+          code: detected.code,
+          method: requestedMethod,
+        }),
       });
       const data = await res.json();
       if (data.verified) {
+        const meta: VerificationResultMeta = {
+          method: data.method ?? activeMethod.id,
+          methodLabel: data.methodLabel ?? getVerificationMethodLabel(data.method),
+          verifiedAt: data.verifiedAt ?? new Date().toISOString(),
+          host: data.host ?? detected.domain,
+          targetType: data.targetType ?? detected.targetType,
+        };
         setResult({
           ok: true,
-          msg: "Ownership verified! You can safely remove the code from your bio/website now.",
+          msg: data.message ?? "Ownership verified! You may remove temporary tokens now.",
+          checkedLocation: data.checkedLocation,
+          methodLabel: meta.methodLabel,
+          trustLevel: data.trustLevel,
         });
-        onVerified(listing.id);
+        onVerified(listing.id, meta);
       } else {
         setResult({
           ok: false,
           msg:
             data.reason ||
-            `We couldn't see ${code} yet. Make sure you saved your changes and your profile is Public, then try again in 1 minute.`,
+            `We couldn't verify ${detected.code} on ${detected.domain} yet.`,
+          hints: Array.isArray(data.hints) ? data.hints : undefined,
         });
       }
     } catch {
       setResult({
         ok: false,
-        msg: "Network issue while checking. Wait a few seconds and click Check & Verify again.",
+        msg: "Network issue while checking. Wait a few seconds and click Verify Now again.",
       });
     } finally {
       setChecking(false);
     }
   }
-
-  const steps: Record<GuideTab, Array<{ title: string; desc: string }>> = {
-    SOCIAL: [
-      {
-        title: `Open your ${listing.platform} profile`,
-        desc: "Open the app or click the button below. Make sure your account is Public (not Private) for 2 minutes.",
-      },
-      {
-        title: "Tap “Edit Profile” → Bio / About",
-        desc: `Find the Bio or About box in your ${listing.platform} profile settings.`,
-      },
-      {
-        title: `Paste ${code} and click Save`,
-        desc: "Put the code anywhere at the end of your bio and press Save / Done.",
-      },
-      {
-        title: "Come back & click “Check & Verify Now”",
-        desc: "Once you see the green Verified badge, you can remove the code from your bio!",
-      },
-    ],
-    VIDEO: [
-      {
-        title: `Open your ${listing.platform} studio / channel`,
-        desc: "Go to your channel page or Studio Dashboard while signed in.",
-      },
-      {
-        title: "Open Description / About section",
-        desc: "On YouTube: Studio → Customization → Basic info → Description. On Twitch/Kick: Settings → Bio.",
-      },
-      {
-        title: `Paste ${code} and click Publish / Save`,
-        desc: "Add the code anywhere in your channel description and save it live.",
-      },
-      {
-        title: "Click “Check & Verify Now” below",
-        desc: "After verification succeeds, you can delete the code from your description anytime.",
-      },
-    ],
-    WEBSITE: [
-      {
-        title: "Open your website editor or HTML",
-        desc: "Works for WordPress, Shopify, Wix, Webflow, Next.js, or any custom website/store.",
-      },
-      {
-        title: "Paste the Meta Tag inside <head>",
-        desc: "Copy the HTML tag shown above and place it inside the homepage <head>…</head> section.",
-      },
-      {
-        title: "Save / Publish your website",
-        desc: "Make sure the homepage is live on the internet (not behind a password).",
-      },
-      {
-        title: "Click “Check & Verify Now” below",
-        desc: "We check your public homepage automatically — no password or login ever needed.",
-      },
-    ],
-  };
 
   return (
     <div
@@ -210,7 +194,7 @@ export function VerifyOwnershipModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5 shadow-2xl"
+        className="relative w-full sm:max-w-xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5 shadow-2xl"
       >
         <button
           type="button"
@@ -221,91 +205,151 @@ export function VerifyOwnershipModal({
           <X className="h-5 w-5" />
         </button>
 
-        {/* Header */}
+        {/* Header + Auto-Detected Type */}
         <div className="flex items-center gap-3 pr-8">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--accent-soft)]">
-            <PlatformIcon platform={listing.platform} sizePx={24} />
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--accent-soft)]">
+            {siteIcon?.url ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={siteIcon.url}
+                alt={listing.displayName}
+                className={cn(
+                  "h-full w-full",
+                  siteIcon.kind === "logo" ? "object-contain p-1.5" : "object-cover p-2"
+                )}
+              />
+            ) : detected.targetType === "WEBSITE" ? (
+              <Globe className="h-6 w-6" style={{ color: "var(--accent)" }} />
+            ) : (
+              <PlatformIcon platform={detected.platform} sizePx={28} />
+            )}
           </div>
           <div className="min-w-0">
-            <h2 className="text-lg font-bold text-[var(--fg)]">Verify Ownership</h2>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <h2 className="text-lg font-bold text-[var(--fg)]">Verify Ownership</h2>
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-[#10B981]">
+                <Lock className="h-2.5 w-2.5" /> Zero-Password
+              </span>
+            </div>
             <p className="truncate text-xs text-[var(--fg-muted)]">
-              {listing.displayName} · {listing.platform} · {listing.category}
+              {listing.displayName} · {detected.domain}
             </p>
           </div>
         </div>
 
-        {/* Big Friendly Copy Code Box */}
-        <div className="rounded-2xl border border-[var(--accent)]/35 bg-[var(--surface-tint-1)] p-4 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--fg-muted)]">
-              Your Secret Verification Code
-            </span>
-            <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-[#10B981]">
-              No Password Needed
+        {/* Auto-Detection Banner */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)]/55 px-4 py-2.5 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <Sparkles className="h-4 w-4 shrink-0" style={{ color: "var(--accent)" }} />
+            <span className="font-semibold text-[var(--fg)] truncate">
+              Auto-Detected:{" "}
+              <strong style={{ color: "var(--accent)" }}>
+                {detected.targetType === "WEBSITE"
+                  ? `Website (${detected.domain})`
+                  : `${detected.platform} (${detected.handle})`}
+              </strong>
             </span>
           </div>
-
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5">
-            <code className="text-xl font-extrabold tracking-widest" style={{ color: "var(--accent)" }}>
-              {code}
-            </code>
-            <button
-              type="button"
-              onClick={() => void copyText(code, "code")}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-xs font-bold text-white cursor-pointer hover:opacity-90"
-              style={{ backgroundColor: "var(--accent)" }}
-            >
-              {copiedCode ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              {copiedCode ? "Copied!" : "Copy Code"}
-            </button>
-          </div>
-
-          {tab === "WEBSITE" && (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
-              <code className="truncate text-[11px] text-[var(--fg)]">{metaSnippet}</code>
-              <button
-                type="button"
-                onClick={() => void copyText(metaSnippet, "meta")}
-                className="shrink-0 rounded-md border border-[var(--border)] px-2.5 py-1 text-[10px] font-semibold text-[var(--fg)] cursor-pointer hover:bg-[var(--surface-muted)]"
-              >
-                {copiedMeta ? "Copied!" : "Copy Tag"}
-              </button>
-            </div>
-          )}
+          <span className="rounded-md bg-[var(--surface)] px-2 py-0.5 text-[10px] font-bold text-[var(--fg-muted)] border border-[var(--border)]">
+            {detected.methods.length} legal method{detected.methods.length === 1 ? "" : "s"}
+          </span>
         </div>
 
-        {/* Guide Type Switcher (Works for ALL Categories & Platforms) */}
-        <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-1 text-xs font-semibold">
-          {(
-            [
-              { id: "SOCIAL" as const, label: "Social Bio", icon: Share2 },
-              { id: "VIDEO" as const, label: "Video / Audio", icon: Video },
-              { id: "WEBSITE" as const, label: "Website / Store", icon: Globe },
-            ]
-          ).map((item) => {
-            const Icon = item.icon;
-            const active = tab === item.id;
+        {/* Method Switcher */}
+        <div
+          className={cn(
+            "grid gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-1 text-xs font-semibold",
+            detected.methods.length === 3 ? "grid-cols-3" : "grid-cols-2"
+          )}
+        >
+          {detected.methods.map((m) => {
+            const Icon = getMethodIcon(m.id);
+            const active = activeMethod.id === m.id;
             return (
               <button
-                key={item.id}
+                key={m.id}
                 type="button"
-                onClick={() => setTab(item.id)}
+                onClick={() => setSelectedMethodId(m.id)}
                 className={cn(
-                  "inline-flex items-center justify-center gap-1.5 rounded-lg py-2 transition-colors cursor-pointer",
-                  active ? "text-white" : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
+                  "flex flex-col items-center justify-center gap-0.5 rounded-lg py-2 px-1 transition-colors cursor-pointer",
+                  active ? "text-white shadow-xs" : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
                 )}
                 style={active ? { backgroundColor: "var(--accent)" } : undefined}
               >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{item.label}</span>
+                <span className="inline-flex items-center gap-1">
+                  <Icon className="h-3.5 w-3.5" />
+                  <span className="truncate">{m.shortLabel}</span>
+                </span>
+                {m.badge && (
+                  <span
+                    className={cn(
+                      "text-[9px] font-bold",
+                      active ? "text-white/85" : "text-emerald-600"
+                    )}
+                  >
+                    {m.badge}
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
 
-        {/* Kid-Simple 4-Step Visual Checklist */}
-        <ol className="space-y-3">
-          {steps[tab].map((step, i) => (
+        {/* Copyable Token / Record Box */}
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <span className="font-bold uppercase tracking-wider text-[var(--fg-muted)]">
+              {activeMethod.copyLabel}
+            </span>
+            <span className="text-[var(--fg-muted)]">
+              Trust: <strong className="text-emerald-600">{activeMethod.trustLevel}</strong> · {activeMethod.eta}
+            </span>
+          </div>
+
+          {activeMethod.secondaryLabel && activeMethod.secondaryValue && (
+            <div className="space-y-1">
+              <span className="text-[10px] font-semibold text-[var(--fg-muted)]">
+                {activeMethod.secondaryLabel}
+              </span>
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
+                <code className="truncate text-xs font-mono font-bold text-[var(--fg)]">
+                  {activeMethod.secondaryValue}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => void copyText(activeMethod.secondaryValue!, "secondary")}
+                  className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-2.5 py-1 text-[10px] font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] cursor-pointer"
+                >
+                  {copiedKey === "secondary" ? <Check className="h-3 w-3 text-[#10B981]" /> : <Copy className="h-3 w-3" />}
+                  {copiedKey === "secondary" ? "Copied" : "Copy"}
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--accent)]/35 bg-[var(--surface)] px-3.5 py-2.5">
+            <code className={cn("truncate font-mono font-extrabold", activeMethod.copyValue.length > 18 ? "text-xs" : "text-lg tracking-widest")} style={{ color: "var(--accent)" }}>
+              {activeMethod.copyValue}
+            </code>
+            <button
+              type="button"
+              onClick={() => void copyText(activeMethod.copyValue, "primary")}
+              className="shrink-0 inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-bold text-white cursor-pointer hover:opacity-90"
+              style={{ backgroundColor: "var(--accent)" }}
+            >
+              {copiedKey === "primary" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedKey === "primary" ? "Copied!" : "Copy"}
+            </button>
+          </div>
+
+          <p className="text-[11px] text-[var(--fg-muted)]">
+            <strong className="text-[var(--fg)]">Where to paste:</strong> {activeMethod.whereToPlace}
+          </p>
+        </div>
+
+        {/* Step-by-Step Guide */}
+        <ol className="space-y-2.5">
+          {activeMethod.steps.map((step, i) => (
             <li key={step.title} className="flex items-start gap-3">
               <span
                 className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white mt-0.5"
@@ -314,30 +358,45 @@ export function VerifyOwnershipModal({
                 {i + 1}
               </span>
               <div>
-                <p className="text-sm font-bold text-[var(--fg)]">{step.title}</p>
-                <p className="text-xs text-[var(--fg-muted)] leading-relaxed">{step.desc}</p>
+                <p className="text-xs sm:text-sm font-bold text-[var(--fg)]">{step.title}</p>
+                <p className="text-[11px] sm:text-xs text-[var(--fg-muted)] leading-relaxed">{step.desc}</p>
               </div>
             </li>
           ))}
         </ol>
 
-        {/* Verification Result Banner */}
+        {/* Result Banner */}
         {result && (
           <div
             role="status"
             className={cn(
-              "flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold",
+              "rounded-xl border px-3.5 py-3 text-xs space-y-1.5",
               result.ok
-                ? "border-emerald-500/30 bg-emerald-500/10 text-[#10B981]"
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                 : "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
             )}
           >
-            {result.ok ? (
-              <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5" />
-            ) : (
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2 font-bold">
+              {result.ok ? (
+                <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5" />
+              ) : (
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              )}
+              <span>{result.msg}</span>
+            </div>
+            {result.ok && result.checkedLocation && (
+              <p className="text-[11px] opacity-90 pl-6">
+                Verified via <strong>{result.methodLabel}</strong> ({result.trustLevel} trust) at{" "}
+                <code className="font-mono">{result.checkedLocation}</code>
+              </p>
             )}
-            <span>{result.msg}</span>
+            {!result.ok && result.hints && result.hints.length > 0 && (
+              <ul className="list-disc pl-9 space-y-0.5 text-[11px] font-medium">
+                {result.hints.map((hint) => (
+                  <li key={hint}>{hint}</li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
 
@@ -349,33 +408,46 @@ export function VerifyOwnershipModal({
             rel="noopener noreferrer"
             className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]"
           >
-            Open {listing.platform} <ExternalLink className="h-3.5 w-3.5" />
+            Open {detected.targetType === "WEBSITE" ? "Website" : detected.platform}{" "}
+            <ExternalLink className="h-3.5 w-3.5" />
           </a>
-          <button
-            type="button"
-            disabled={checking || Boolean(result?.ok)}
-            onClick={() => void handleVerifyNow()}
-            className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-white cursor-pointer disabled:opacity-60 hover:opacity-90"
-            style={{ backgroundColor: "var(--accent)" }}
-          >
-            {checking ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" /> Checking...
-              </>
-            ) : result?.ok ? (
-              <>
-                <Check className="h-4 w-4" /> Verified!
-              </>
-            ) : (
-              <>
-                <ShieldCheck className="h-4 w-4" /> Check &amp; Verify Now
-              </>
-            )}
-          </button>
+
+          {activeMethod.id === "MANUAL_REVIEW" ? (
+            <Link
+              href="/contact"
+              onClick={onClose}
+              className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-white hover:opacity-90"
+              style={{ backgroundColor: "var(--accent)" }}
+            >
+              Request Manual Review <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
+          ) : (
+            <button
+              type="button"
+              disabled={checking || Boolean(result?.ok)}
+              onClick={() => void handleVerifyNow("AUTO")}
+              className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-white cursor-pointer disabled:opacity-60 hover:opacity-90"
+              style={{ backgroundColor: "var(--accent)" }}
+            >
+              {checking ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" /> Checking {detected.targetType === "WEBSITE" ? "DNS / Meta / File" : detected.platform}...
+                </>
+              ) : result?.ok ? (
+                <>
+                  <Check className="h-4 w-4" /> Verified!
+                </>
+              ) : (
+                <>
+                  <ShieldCheck className="h-4 w-4" /> Auto-Verify Now
+                </>
+              )}
+            </button>
+          )}
         </div>
 
         <p className="text-center text-[11px] text-[var(--fg-muted)]">
-          Platform blocking automatic check?{" "}
+          We never ask for passwords. Automated check blocked?{" "}
           <Link href="/contact" onClick={onClose} className="font-semibold underline text-[var(--fg)]">
             Request Manual Review
           </Link>

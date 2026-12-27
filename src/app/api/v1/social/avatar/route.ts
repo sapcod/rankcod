@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateExternalLinkSafety } from "@/services/trust-safety";
+import { detectOwnershipTarget } from "@/services/ownership";
+import { GET as getWebsiteIcon } from "@/app/api/v1/website/icon/route";
 
 function buildDirectAvatarUrl(rawUrl: string): string | null {
   try {
@@ -105,6 +107,35 @@ export async function GET(req: NextRequest) {
   const safety = validateExternalLinkSafety(rawUrl);
   if (!safety.safe || !safety.normalizedUrl) {
     return NextResponse.json({ ok: false, error: safety.reason }, { status: 400 });
+  }
+
+  // For custom websites, automatically fetch favicon first and fall back to logo
+  const detected = detectOwnershipTarget(safety.normalizedUrl);
+  if (detected.targetType === "WEBSITE") {
+    const iconReq = new NextRequest(
+      `${req.nextUrl.origin}/api/v1/website/icon?url=${encodeURIComponent(safety.normalizedUrl)}`
+    );
+    const iconRes = await getWebsiteIcon(iconReq);
+    if (iconRes.ok) {
+      const iconData = (await iconRes.json()) as {
+        ok?: boolean;
+        iconUrl?: string;
+        kind?: "favicon" | "logo";
+        source?: string;
+      };
+      if (iconData?.ok && iconData.iconUrl) {
+        return NextResponse.json(
+          {
+            ok: true,
+            avatarUrl: iconData.iconUrl,
+            kind: iconData.kind ?? "favicon",
+            source: iconData.source ?? "website-icon",
+          },
+          { headers: { "Cache-Control": "public, max-age=3600" } }
+        );
+      }
+    }
+    return NextResponse.json({ ok: false });
   }
 
   // 1. Official fast direct avatar endpoint (e.g. GitHub .png)

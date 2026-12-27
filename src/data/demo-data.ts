@@ -22,6 +22,10 @@ export interface DemoListing {
   accentColor: string;
   initials: string;
   isVerified: boolean;
+  verificationMethod?: string;
+  verifiedAt?: string;
+  verifiedHost?: string;
+  detectedType?: "SOCIAL" | "WEBSITE";
   status: "ACTIVE" | "APPROVED" | "PENDING_REVIEW" | "REJECTED" | "SUSPENDED";
   rejectionReason?: string;
   outboundClicks: number;

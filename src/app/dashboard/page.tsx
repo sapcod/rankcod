@@ -38,8 +38,10 @@ import { useDemoStore } from "@/lib/demo-store";
 import { useEngagementStore } from "@/lib/engagement-store";
 import { usePlatformStore } from "@/lib/platform-store";
 import {
+  detectOwnershipTarget,
   findDuplicateListingByUrl,
   generateBioVerificationCode,
+  getVerificationMethodLabel,
   normalizeSocialUrlForLock,
 } from "@/services/ownership";
 import { getPlanByTier } from "@/services/subscriptions";
@@ -94,7 +96,7 @@ export default function DashboardPage() {
 function DashboardContent() {
   const searchParams = useSearchParams();
   const initialTab = (searchParams.get("tab") ?? "overview") as DashTab;
-  const { state, addListing, updateListing, deleteListing, setListingStatus, toggleListingVerified } = useDemoStore();
+  const { state, addListing, updateListing, deleteListing, setListingStatus } = useDemoStore();
   const { engagement, toggleFollow } = useEngagementStore();
   const { platform, setCreatorMedia, getSubscription } = usePlatformStore();
   const { user } = useLocalAuth();
@@ -133,6 +135,8 @@ function DashboardContent() {
 
   const [verifyMsg, setVerifyMsg] = useState<Record<string, { ok: boolean; text: string }>>({});
   const [verifyGuideListing, setVerifyGuideListing] = useState<DemoListing | null>(null);
+  const [newAccIconPreview, setNewAccIconPreview] = useState<{ url: string; kind: "favicon" | "logo" } | null>(null);
+  const [fetchingNewAccIcon, setFetchingNewAccIcon] = useState(false);
 
   const [newAcc, setNewAcc] = useState({
     displayName: "",
@@ -178,7 +182,7 @@ function DashboardContent() {
     [state.listings, ownerEmail]
   );
 
-  // Auto-fetch social profile picture for already-added accounts on refresh
+  // Auto-fetch social profile picture OR website favicon/logo for already-added accounts on refresh
   useEffect(() => {
     if (typeof window === "undefined") return;
     const missing = myListings.filter((l) => !platform.creatorMedia[l.slug]?.src);
@@ -189,13 +193,23 @@ function DashboardContent() {
       if (window.sessionStorage.getItem(guardKey)) continue;
       window.sessionStorage.setItem(guardKey, "1");
 
-      void fetch(`/api/v1/social/avatar?url=${encodeURIComponent(acc.publicUrl)}`)
+      const isWebsite =
+        acc.platform.toLowerCase() === "website" ||
+        acc.categorySlug === "website" ||
+        detectOwnershipTarget(acc.publicUrl).targetType === "WEBSITE";
+
+      const endpoint = isWebsite
+        ? `/api/v1/website/icon?url=${encodeURIComponent(acc.publicUrl)}`
+        : `/api/v1/social/avatar?url=${encodeURIComponent(acc.publicUrl)}`;
+
+      void fetch(endpoint)
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
-          if (data?.ok && data.avatarUrl) {
+          const fetchedUrl = data?.iconUrl ?? data?.avatarUrl;
+          if (data?.ok && fetchedUrl) {
             setCreatorMedia(acc.slug, {
-              imageType: "SOCIAL_IMAGE",
-              src: data.avatarUrl,
+              imageType: data.kind === "logo" ? "LOGO" : "SOCIAL_IMAGE",
+              src: fetchedUrl,
               updatedAt: new Date().toISOString(),
             });
           }
@@ -276,35 +290,54 @@ function DashboardContent() {
     setTimeout(() => setProfileNotice(null), 3200);
   }
 
+  // Live preview website favicon/logo or social avatar inside Connect Modal
+  useEffect(() => {
+    if (!showAddModal) {
+      setNewAccIconPreview(null);
+      return;
+    }
+    const raw = newAcc.publicUrl.trim();
+    if (!raw || raw.length < 8 || !raw.includes(".")) {
+      setNewAccIconPreview(null);
+      return;
+    }
+    const timer = setTimeout(() => {
+      const detected = detectOwnershipTarget(raw);
+      const endpoint =
+        detected.targetType === "WEBSITE"
+          ? `/api/v1/website/icon?url=${encodeURIComponent(raw)}`
+          : `/api/v1/social/avatar?url=${encodeURIComponent(raw)}`;
+      setFetchingNewAccIcon(true);
+      void fetch(endpoint)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          const iconUrl = data?.iconUrl ?? data?.avatarUrl;
+          if (data?.ok && iconUrl) {
+            setNewAccIconPreview({
+              url: iconUrl,
+              kind: data.kind === "logo" ? "logo" : "favicon",
+            });
+          } else {
+            setNewAccIconPreview(null);
+          }
+        })
+        .catch(() => setNewAccIconPreview(null))
+        .finally(() => setFetchingNewAccIcon(false));
+    }, 550);
+    return () => clearTimeout(timer);
+  }, [showAddModal, newAcc.publicUrl]);
+
   function detectPlatformFromUrl(url: string) {
-    const u = url.toLowerCase();
-    const rules: Array<[string, string, string]> = [
-      ["instagram.com", "Instagram", "instagram"],
-      ["youtube.com", "YouTube", "youtube"],
-      ["youtu.be", "YouTube", "youtube"],
-      ["facebook.com", "Facebook", "facebook"],
-      ["x.com", "X", "x-twitter"],
-      ["twitter.com", "X", "x-twitter"],
-      ["whatsapp.com", "WhatsApp Channels", "whatsapp"],
-      ["linkedin.com", "LinkedIn", "linkedin"],
-      ["tiktok.com", "TikTok", "tiktok"],
-      ["t.me", "Telegram", "telegram"],
-      ["snapchat.com", "Snapchat", "snapchat"],
-      ["reddit.com", "Reddit", "reddit"],
-      ["pinterest.com", "Pinterest", "pinterest"],
-      ["discord.gg", "Discord", "discord"],
-      ["threads.net", "Threads", "threads"],
-      ["twitch.tv", "Twitch", "twitch"],
-      ["spotify.com", "Spotify", "spotify"],
-      ["github.com", "GitHub", "github"],
-      ["substack.com", "Substack", "substack"],
-      ["medium.com", "Medium", "medium"],
-    ];
-    for (const [domain, plat, cat] of rules) {
-      if (u.includes(domain)) {
-        setNewAcc((prev) => ({ ...prev, publicUrl: url, platform: plat, categorySlug: cat }));
-        return;
-      }
+    const detected = detectOwnershipTarget(url);
+    if (url.trim().includes(".")) {
+      setNewAcc((prev) => ({
+        ...prev,
+        publicUrl: url,
+        platform: detected.platform,
+        categorySlug: detected.categorySlug,
+        handle: prev.handle || detected.handle,
+      }));
+      return;
     }
     setNewAcc((prev) => ({ ...prev, publicUrl: url }));
   }
@@ -314,13 +347,14 @@ function DashboardContent() {
     const dup = findDuplicateListingByUrl(state.listings, newAcc.publicUrl);
     if (dup) return;
 
+    const detected = detectOwnershipTarget(newAcc.publicUrl);
     const cat = INITIAL_CATEGORIES.find((c) => c.slug === newAcc.categorySlug) ?? INITIAL_CATEGORIES[0];
     const created = addListing({
       displayName: newAcc.displayName,
-      title: newAcc.title || `${newAcc.platform} creator profile`,
-      description: newAcc.description || `Promoted ${newAcc.platform} account (${newAcc.handle || newAcc.publicUrl}).`,
+      title: newAcc.title || `${newAcc.platform} ${detected.targetType === "WEBSITE" ? "official website" : "creator profile"}`,
+      description: newAcc.description || `Promoted ${newAcc.platform} (${newAcc.handle || newAcc.publicUrl}).`,
       platform: newAcc.platform,
-      handle: newAcc.handle || newAcc.publicUrl,
+      handle: newAcc.handle || detected.handle || newAcc.publicUrl,
       category: cat.name,
       categorySlug: cat.slug,
       countryCode: newAcc.countryCode,
@@ -328,18 +362,31 @@ function DashboardContent() {
       autoApprove: false,
     });
     if (created?.slug && newAcc.publicUrl) {
-      void fetch(`/api/v1/social/avatar?url=${encodeURIComponent(newAcc.publicUrl)}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          if (data?.ok && data.avatarUrl) {
-            setCreatorMedia(created.slug, {
-              imageType: "SOCIAL_IMAGE",
-              src: data.avatarUrl,
-              updatedAt: new Date().toISOString(),
-            });
-          }
-        })
-        .catch(() => {});
+      if (newAccIconPreview?.url) {
+        setCreatorMedia(created.slug, {
+          imageType: newAccIconPreview.kind === "logo" ? "LOGO" : "SOCIAL_IMAGE",
+          src: newAccIconPreview.url,
+          updatedAt: new Date().toISOString(),
+        });
+      } else {
+        const endpoint =
+          detected.targetType === "WEBSITE"
+            ? `/api/v1/website/icon?url=${encodeURIComponent(newAcc.publicUrl)}`
+            : `/api/v1/social/avatar?url=${encodeURIComponent(newAcc.publicUrl)}`;
+        void fetch(endpoint)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            const fetchedUrl = data?.iconUrl ?? data?.avatarUrl;
+            if (data?.ok && fetchedUrl) {
+              setCreatorMedia(created.slug, {
+                imageType: data.kind === "logo" ? "LOGO" : "SOCIAL_IMAGE",
+                src: fetchedUrl,
+                updatedAt: new Date().toISOString(),
+              });
+            }
+          })
+          .catch(() => {});
+      }
     }
     setNewAcc({
       displayName: "",
@@ -351,6 +398,7 @@ function DashboardContent() {
       categorySlug: "instagram",
       countryCode: "IN",
     });
+    setNewAccIconPreview(null);
     setShowAddModal(false);
     setTab("accounts");
   }
@@ -748,9 +796,14 @@ function DashboardContent() {
                           </span>
                         </div>
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <h2 className="truncate text-sm font-bold text-[var(--fg)]">{acc.displayName}</h2>
-                            {acc.isVerified && <ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" />}
+                            {acc.isVerified && (
+                              <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-[#10B981]">
+                                <ShieldCheck className="h-3 w-3" />
+                                {acc.verificationMethod ? getVerificationMethodLabel(acc.verificationMethod) : "Verified"}
+                              </span>
+                            )}
                           </div>
                           <p className="truncate text-xs text-[var(--fg-muted)]">
                             {acc.platform} · {acc.handle}
@@ -1387,12 +1440,21 @@ function DashboardContent() {
         <VerifyOwnershipModal
           listing={verifyGuideListing}
           onClose={() => setVerifyGuideListing(null)}
-          onVerified={(listingId) => {
-            toggleListingVerified(listingId);
+          onVerified={(listingId, meta) => {
+            updateListing(listingId, {
+              isVerified: true,
+              verificationMethod: meta?.method,
+              verifiedAt: meta?.verifiedAt ?? new Date().toISOString(),
+              verifiedHost: meta?.host,
+              detectedType: meta?.targetType,
+            });
             setListingStatus(listingId, "APPROVED");
             setVerifyMsg((m) => ({
               ...m,
-              [listingId]: { ok: true, text: "Ownership verified & approved!" },
+              [listingId]: {
+                ok: true,
+                text: `Ownership verified (${meta?.methodLabel ?? "Verified"}) & approved!`,
+              },
             }));
           }}
         />
@@ -1420,22 +1482,28 @@ function DashboardContent() {
             <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="relative shrink-0">
-                  <CreatorAvatar name={newAcc.displayName || newAcc.platform} sizePx={42} />
+                  <CreatorAvatar
+                    name={newAcc.displayName || newAcc.platform}
+                    src={newAccIconPreview?.url}
+                    imageType={newAccIconPreview ? (newAccIconPreview.kind === "logo" ? "LOGO" : "SOCIAL_IMAGE") : "INITIALS"}
+                    sizePx={42}
+                  />
                   <span className="absolute -bottom-1 -right-1 ring-2 ring-[var(--bg)] rounded-md">
                     <PlatformIcon platform={newAcc.platform} sizePx={16} />
                   </span>
                 </div>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-bold text-[var(--fg)]">
-                    {newAcc.displayName || `Your ${newAcc.platform} Channel`}
+                    {newAcc.displayName || (newAcc.platform === "Website" ? (newAcc.handle || "Your Website") : `Your ${newAcc.platform} Channel`)}
                   </p>
                   <p className="truncate text-xs text-[var(--fg-muted)]">
-                    {newAcc.platform} · {INITIAL_CATEGORIES.find((c) => c.slug === newAcc.categorySlug)?.name ?? "Social Media"}
+                    {newAcc.platform} · {INITIAL_CATEGORIES.find((c) => c.slug === newAcc.categorySlug)?.name ?? "Website"}
+                    {fetchingNewAccIcon ? " · Fetching icon..." : newAccIconPreview ? ` · Auto ${newAccIconPreview.kind}` : ""}
                   </p>
                 </div>
               </div>
               <CategoryIcon
-                name={INITIAL_CATEGORIES.find((c) => c.slug === newAcc.categorySlug)?.icon ?? "Layers"}
+                name={INITIAL_CATEGORIES.find((c) => c.slug === newAcc.categorySlug)?.icon ?? "Globe"}
                 slug={newAcc.categorySlug}
                 className="h-6 w-6"
               />
@@ -1444,13 +1512,13 @@ function DashboardContent() {
             <form onSubmit={handleAddAccount} className="space-y-3">
               <div>
                 <label htmlFor="add-url" className="block text-[11px] font-semibold text-[var(--fg-muted)] mb-1">
-                  Public Channel URL (auto-detects platform &amp; syncs to Bio Page)
+                  Social Channel or Website URL (auto-detects platform, favicon/logo &amp; verification guide)
                 </label>
                 <input
                   id="add-url"
                   type="url"
                   required
-                  placeholder="https://instagram.com/yourbrand"
+                  placeholder="https://yourwebsite.com or https://instagram.com/yourbrand"
                   value={newAcc.publicUrl}
                   onChange={(e) => detectPlatformFromUrl(e.target.value)}
                   className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5 text-sm"
@@ -1471,12 +1539,20 @@ function DashboardContent() {
                     );
                   }
                   if (newAcc.publicUrl.trim().length > 8) {
+                    const detected = detectOwnershipTarget(newAcc.publicUrl);
                     const code = generateBioVerificationCode(
                       normalizeSocialUrlForLock(newAcc.publicUrl) ?? newAcc.publicUrl
                     );
                     return (
                       <div className="mt-1.5 rounded-lg border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-2.5 py-1.5 text-[11px] text-[var(--fg)]">
-                        Ownership code: <strong className="font-mono" style={{ color: "var(--accent)" }}>{code}</strong> — verify via step-by-step popup after saving.
+                        Auto-detected:{" "}
+                        <strong style={{ color: "var(--accent)" }}>
+                          {detected.targetType === "WEBSITE" ? `Website (${detected.domain})` : `${detected.platform}`}
+                        </strong>{" "}
+                        · Token: <strong className="font-mono" style={{ color: "var(--accent)" }}>{code}</strong>{" "}
+                        {detected.targetType === "WEBSITE"
+                          ? "(verify via DNS TXT, Meta Tag, or File after saving)"
+                          : "(verify via Bio / About guide after saving)"}
                       </div>
                     );
                   }

@@ -384,7 +384,22 @@ export function useDemoStore() {
     (
       id: string,
       patch: Partial<
-        Pick<DemoListing, "displayName" | "title" | "description" | "platform" | "handle" | "publicUrl" | "category" | "categorySlug">
+        Pick<
+          DemoListing,
+          | "displayName"
+          | "title"
+          | "description"
+          | "platform"
+          | "handle"
+          | "publicUrl"
+          | "category"
+          | "categorySlug"
+          | "isVerified"
+          | "verificationMethod"
+          | "verifiedAt"
+          | "verifiedHost"
+          | "detectedType"
+        >
       >
     ) => {
       update((prev) => ({
