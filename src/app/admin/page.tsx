@@ -97,7 +97,13 @@ function AdminPanelContent() {
     updateChallengeStatus,
     removeEngagementForListings,
   } = useEngagementStore();
-  const { platform, removeLinkedChannelData } = usePlatformStore();
+  const {
+    platform,
+    removeLinkedChannelData,
+    changeSubscriptionPlan,
+    approveCpcCampaign,
+    rejectCpcCampaign,
+  } = usePlatformStore();
 
   const [tab, setTab] = useState<AdminTab>(
     [
@@ -1378,22 +1384,45 @@ function AdminPanelContent() {
                           type="button"
                           onClick={() => {
                             const approved = approvePendingTransaction(tx.id);
-                            if (approved && approved.userEmail.includes("@")) {
-                              void fetch("/api/v1/payments/notify", {
-                                method: "POST",
-                                headers: { "Content-Type": "application/json" },
-                                body: JSON.stringify({
-                                  type: "APPROVED",
-                                  to: approved.userEmail,
-                                  invoiceNumber: approved.invoiceNumber,
-                                  listingName: approved.listingName,
-                                  arena: approved.arena,
-                                  amountUsd: (approved.amountUsdCents / 100).toFixed(2),
-                                  gateway: approved.gateway,
-                                }),
-                              }).catch(() => {});
+                            if (approved) {
+                              // Sync Bio Plan upgrade upon admin payment approval
+                              if (approved.platform === "Bio Plan" && approved.listingId.startsWith("plan-")) {
+                                const tier = approved.listingId.replace("plan-", "").toUpperCase();
+                                if (["FREE", "STARTER", "PRO", "UNLIMITED"].includes(tier)) {
+                                  changeSubscriptionPlan(
+                                    approved.userEmail,
+                                    tier as "FREE" | "STARTER" | "PRO" | "UNLIMITED"
+                                  );
+                                }
+                              }
+                              // Sync matching CPC campaign upon admin payment approval
+                              const matchingCampaign = platform.cpcCampaigns.find(
+                                (c) => c.invoiceNumber === approved.invoiceNumber && c.status === "PENDING_REVIEW"
+                              );
+                              if (matchingCampaign) {
+                                approveCpcCampaign(
+                                  matchingCampaign.id,
+                                  "admin@degepe.com",
+                                  "Approved with payment verification."
+                                );
+                              }
+                              if (approved.userEmail.includes("@")) {
+                                void fetch("/api/v1/payments/notify", {
+                                  method: "POST",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({
+                                    type: "APPROVED",
+                                    to: approved.userEmail,
+                                    invoiceNumber: approved.invoiceNumber,
+                                    listingName: approved.listingName,
+                                    arena: approved.arena,
+                                    amountUsd: (approved.amountUsdCents / 100).toFixed(2),
+                                    gateway: approved.gateway,
+                                  }),
+                                }).catch(() => {});
+                              }
                             }
-                            setAdminNotice(`Approved ${tx.invoiceNumber}! ${tx.listingName} is now live at ${formatUsdCents(tx.newBidCents)}.`);
+                            setAdminNotice(`Approved ${tx.invoiceNumber}! ${tx.listingName} is now active.`);
                             setTimeout(() => setAdminNotice(null), 4000);
                           }}
                           className="inline-flex h-8 items-center gap-1 rounded-lg bg-emerald-600 px-3 text-[11px] font-bold text-white cursor-pointer hover:bg-emerald-700"
@@ -1405,23 +1434,31 @@ function AdminPanelContent() {
                           onClick={() => {
                             const reason = window.prompt("Optional rejection reason:", "Payment reference could not be verified.") || "Payment reference could not be verified.";
                             const rejected = rejectPendingTransaction(tx.id, reason);
-                            if (rejected && rejected.userEmail.includes("@")) {
-                              void fetch("/api/v1/payments/notify", {
-                                method: "POST",
-                                headers: { "Content-Type": "application/json" },
-                                body: JSON.stringify({
-                                  type: "REJECTED",
-                                  to: rejected.userEmail,
-                                  invoiceNumber: rejected.invoiceNumber,
-                                  listingName: rejected.listingName,
-                                  arena: rejected.arena,
-                                  amountUsd: (rejected.amountUsdCents / 100).toFixed(2),
-                                  gateway: rejected.gateway,
-                                  reason,
-                                }),
-                              }).catch(() => {});
+                            if (rejected) {
+                              const matchingCampaign = platform.cpcCampaigns.find(
+                                (c) => c.invoiceNumber === rejected.invoiceNumber && c.status === "PENDING_REVIEW"
+                              );
+                              if (matchingCampaign) {
+                                rejectCpcCampaign(matchingCampaign.id, reason);
+                              }
+                              if (rejected.userEmail.includes("@")) {
+                                void fetch("/api/v1/payments/notify", {
+                                  method: "POST",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({
+                                    type: "REJECTED",
+                                    to: rejected.userEmail,
+                                    invoiceNumber: rejected.invoiceNumber,
+                                    listingName: rejected.listingName,
+                                    arena: rejected.arena,
+                                    amountUsd: (rejected.amountUsdCents / 100).toFixed(2),
+                                    gateway: rejected.gateway,
+                                    reason,
+                                  }),
+                                }).catch(() => {});
+                              }
                             }
-                            setAdminNotice(`Rejected ${tx.invoiceNumber}. No bid credit was applied.`);
+                            setAdminNotice(`Rejected ${tx.invoiceNumber}. No plan/bid/campaign credit was applied.`);
                             setTimeout(() => setAdminNotice(null), 4000);
                           }}
                           className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 text-[11px] font-bold text-rose-600 cursor-pointer hover:bg-rose-500/20"

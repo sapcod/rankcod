@@ -27,6 +27,7 @@ import { useLocalAuth } from "@/lib/client-auth";
 import { usePlatformStore } from "@/lib/platform-store";
 import { useAuthModal } from "@/components/auth-modal";
 import { ROLE_META } from "@/services/ecosystem";
+import { normalizeUsername } from "@/services/username";
 import { cn } from "@/lib/utils";
 
 const QUICK_CATEGORIES = [
@@ -215,13 +216,18 @@ export function SiteHeader() {
                   className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] p-1 sm:pl-1.5 sm:pr-3.5 sm:py-1 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] transition-colors whitespace-nowrap"
                 >
                   {(() => {
-                    const mediaSlug =
+                    const accountSlug = user.email
+                      ? `acct-${normalizeUsername(user.email.replace("@", "-"))}`
+                      : "";
+                    const fallbackSlug =
                       user.role === "ADMIN" || user.role === "SUPER_ADMIN"
                         ? "admin-profile"
                         : user.role === "CREATOR"
                           ? "creator-demo"
                           : "user-profile";
-                    const media = platform.creatorMedia[mediaSlug];
+                    const media =
+                      (accountSlug ? platform.creatorMedia[accountSlug] : undefined) ??
+                      platform.creatorMedia[fallbackSlug];
                     return (
                       <CreatorAvatar
                         name={user.displayName}

@@ -17,6 +17,7 @@ import {
   Code2,
   UserCheck,
   Lock,
+  RefreshCw,
 } from "lucide-react";
 import { PlatformIcon } from "@/components/creator-media";
 import {
@@ -77,6 +78,10 @@ export function VerifyOwnershipModal({
   const [selectedMethodId, setSelectedMethodId] = useState<VerificationMethodId>(
     detected.methods[0]?.id ?? "BIO_CODE"
   );
+  const [strongCode, setStrongCode] = useState<string>(detected.code);
+  const [codeLoading, setCodeLoading] = useState<boolean>(true);
+  const [manualReviewSent, setManualReviewSent] = useState<boolean>(false);
+  const [manualReviewLoading, setManualReviewLoading] = useState<boolean>(false);
   const [siteIcon, setSiteIcon] = useState<{ url: string; kind: "favicon" | "logo" } | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
@@ -86,11 +91,61 @@ export function VerifyOwnershipModal({
     checkedLocation?: string;
     methodLabel?: string;
     trustLevel?: string;
+    codeDestroyed?: boolean;
     hints?: string[];
   } | null>(null);
 
-  const activeMethod =
+  async function loadUniqueCode(regenerate = false) {
+    setCodeLoading(true);
+    try {
+      const res = await fetch("/api/v1/social/verification-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          listingId: listing.id,
+          url: listing.publicUrl,
+          platform: detected.platform,
+          regenerate,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        code?: string;
+        manualReviewRequested?: boolean;
+      };
+      if (res.ok && data.ok && data.code) {
+        setStrongCode(data.code);
+        if (data.manualReviewRequested) setManualReviewSent(true);
+        if (regenerate) setResult(null);
+      }
+    } catch {
+      // fallback to deterministic code if offline
+    } finally {
+      setCodeLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadUniqueCode(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listing.id, listing.publicUrl]);
+
+  const rawActiveMethod =
     detected.methods.find((m) => m.id === selectedMethodId) ?? detected.methods[0];
+  const activeMethod = useMemo(() => {
+    const replaceCode = (s: string) => s.split(detected.code).join(strongCode);
+    return {
+      ...rawActiveMethod,
+      copyValue: replaceCode(rawActiveMethod.copyValue),
+      secondaryValue: rawActiveMethod.secondaryValue
+        ? replaceCode(rawActiveMethod.secondaryValue)
+        : undefined,
+      steps: rawActiveMethod.steps.map((st) => ({
+        title: replaceCode(st.title),
+        desc: replaceCode(st.desc),
+      })),
+    };
+  }, [rawActiveMethod, detected.code, strongCode]);
 
   useEffect(() => {
     setSelectedMethodId(detected.methods[0]?.id ?? "BIO_CODE");
@@ -144,7 +199,7 @@ export function VerifyOwnershipModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           url: listing.publicUrl,
-          code: detected.code,
+          code: strongCode,
           method: requestedMethod,
         }),
       });
@@ -159,10 +214,11 @@ export function VerifyOwnershipModal({
         };
         setResult({
           ok: true,
-          msg: data.message ?? "Ownership verified! You may remove temporary tokens now.",
+          msg: data.message ?? "Ownership verified! Your single-use code has been destroyed.",
           checkedLocation: data.checkedLocation,
           methodLabel: meta.methodLabel,
           trustLevel: data.trustLevel,
+          codeDestroyed: Boolean(data.codeDestroyed),
         });
         onVerified(listing.id, meta);
       } else {
@@ -170,7 +226,8 @@ export function VerifyOwnershipModal({
           ok: false,
           msg:
             data.reason ||
-            `We couldn't verify ${detected.code} on ${detected.domain} yet.`,
+            `We couldn't verify ${strongCode} on ${detected.domain} yet.`,
+          codeDestroyed: Boolean(data.codeDestroyed),
           hints: Array.isArray(data.hints) ? data.hints : undefined,
         });
       }
@@ -299,12 +356,21 @@ export function VerifyOwnershipModal({
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
             <span className="font-bold uppercase tracking-wider text-[var(--fg-muted)]">
-              {activeMethod.copyLabel}
+              {activeMethod.copyLabel} · <span className="text-emerald-600">Single-Use</span>
             </span>
-            <span className="text-[var(--fg-muted)]">
-              Trust: <strong className="text-emerald-600">{activeMethod.trustLevel}</strong> · {activeMethod.eta}
-            </span>
+            <button
+              type="button"
+              disabled={codeLoading || Boolean(result?.ok)}
+              onClick={() => void loadUniqueCode(true)}
+              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw className={cn("h-3 w-3", codeLoading && "animate-spin")} />
+              New Code
+            </button>
           </div>
+          <p className="text-[10px] text-[var(--fg-muted)]">
+            Unique strong code (<strong>3 letters · 3 numbers · 3 special</strong>). Automatically destroyed after verification.
+          </p>
 
           {activeMethod.secondaryLabel && activeMethod.secondaryValue && (
             <div className="space-y-1">
@@ -413,14 +479,43 @@ export function VerifyOwnershipModal({
           </a>
 
           {activeMethod.id === "MANUAL_REVIEW" ? (
-            <Link
-              href="/contact"
-              onClick={onClose}
-              className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-white hover:opacity-90"
-              style={{ backgroundColor: "var(--accent)" }}
+            <button
+              type="button"
+              disabled={manualReviewSent || manualReviewLoading}
+              onClick={async () => {
+                setManualReviewLoading(true);
+                try {
+                  const res = await fetch("/api/v1/social/verification-code", {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      action: "MANUAL_REVIEW",
+                      listingId: listing.id,
+                      code: strongCode,
+                    }),
+                  });
+                  if (res.ok) {
+                    setManualReviewSent(true);
+                    setResult({
+                      ok: false,
+                      msg: `Manual review requested with code ${strongCode}! Keep it in your bio — admin will verify it shortly.`,
+                    });
+                  }
+                } finally {
+                  setManualReviewLoading(false);
+                }
+              }}
+              className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-white hover:opacity-90 cursor-pointer disabled:opacity-60"
+              style={{ backgroundColor: manualReviewSent ? "#10B981" : "var(--accent)" }}
             >
-              Request Manual Review <ExternalLink className="h-3.5 w-3.5" />
-            </Link>
+              {manualReviewLoading ? (
+                <><Loader2 className="h-4 w-4 animate-spin" /> Submitting...</>
+              ) : manualReviewSent ? (
+                <><Check className="h-4 w-4" /> Manual Review Requested</>
+              ) : (
+                <><UserCheck className="h-4 w-4" /> Submit for Admin Review</>
+              )}
+            </button>
           ) : (
             <button
               type="button"

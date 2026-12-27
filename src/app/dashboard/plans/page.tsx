@@ -13,6 +13,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { AuthGuard } from "@/components/auth-guard";
+import { PackageCheckoutModal, type CheckoutPackageItem } from "@/components/package-checkout-modal";
 import { useLocalAuth } from "@/lib/client-auth";
 import { usePlatformStore } from "@/lib/platform-store";
 import { SUBSCRIPTION_PLANS, getPlanByTier, type SubscriptionTier } from "@/services/subscriptions";
@@ -35,11 +36,26 @@ function PlansCenterInner() {
   const sub = getSubscription(ownerEmail);
   const currentPlan = getPlanByTier(sub.tier);
   const [toast, setToast] = useState<string | null>(null);
+  const [checkoutItem, setCheckoutItem] = useState<CheckoutPackageItem | null>(null);
 
   function selectBioTier(tier: SubscriptionTier) {
-    changeSubscriptionPlan(ownerEmail, tier);
-    setToast(`Updated Creator Bio plan to ${getPlanByTier(tier).name} (local preview state).`);
-    setTimeout(() => setToast(null), 2600);
+    const plan = getPlanByTier(tier);
+    if (tier === "FREE" || plan.priceMonthlyUsdCents === 0) {
+      changeSubscriptionPlan(ownerEmail, tier);
+      setToast(`Switched Creator Bio plan to ${plan.name}.`);
+      setTimeout(() => setToast(null), 2600);
+      return;
+    }
+    setCheckoutItem({
+      kind: "BIO_PLAN",
+      id: `bio-${tier.toLowerCase()}`,
+      tier,
+      name: plan.name,
+      priceUsdCents: plan.priceMonthlyUsdCents,
+      billingLabel: "Monthly",
+      description: plan.tagline,
+      features: plan.features,
+    });
   }
 
   return (
@@ -235,6 +251,21 @@ function PlansCenterInner() {
           All monthly subscriptions and one-time ad packs are strictly separate from organic discovery and free voting. Excess Bio links are preserved (never deleted) if you downgrade. Live recurring billing activates once merchant credentials are configured in production.
         </p>
       </div>
+
+      {checkoutItem && (
+        <PackageCheckoutModal
+          item={checkoutItem}
+          onClose={() => setCheckoutItem(null)}
+          onCompleted={({ pendingApproval }) => {
+            setToast(
+              pendingApproval
+                ? "Payment submitted! Your Bio Plan will activate after Admin approval."
+                : "Bio Plan activated successfully!"
+            );
+            setTimeout(() => setToast(null), 4000);
+          }}
+        />
+      )}
     </div>
   );
 }

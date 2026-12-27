@@ -7,13 +7,22 @@ import {
   getVerificationMethodLabel,
   type VerificationMethodId,
 } from "@/services/ownership";
+import {
+  destroyVerificationCode,
+  isVerificationCodeDestroyed,
+} from "@/lib/verification-store";
 
 const VerifySchema = z.object({
   url: z.string().min(4),
   code: z
     .string()
     .transform((s) => s.trim().replace(/[\u2010-\u2015\u2212]/g, "-").toUpperCase())
-    .pipe(z.string().regex(/^(CR|DG)-[A-Z0-9-]{4,18}$/, "Invalid verification code format.")),
+    .pipe(
+      z.string().regex(
+        /^(CR|DG)-[A-Z0-9!$%&*+~=?@-]{4,24}$/,
+        "Invalid verification code format."
+      )
+    ),
   method: z
     .enum(["AUTO", "DNS_TXT", "META_TAG", "WELL_KNOWN_FILE", "GITHUB_BIO", "BIO_CODE"])
     .optional()
@@ -208,9 +217,33 @@ export async function POST(req: NextRequest) {
     const checkedMethods: VerificationMethodId[] = [];
     const errors: string[] = [];
 
-    const respondVerified = (method: VerificationMethodId, checkedLocation: string, finalUrl?: string) =>
-      NextResponse.json({
+    // Enforce single-use security: block codes that were already verified and destroyed
+    const destroyed = await isVerificationCodeDestroyed(code);
+    if (destroyed) {
+      return NextResponse.json(
+        {
+          verified: false,
+          codeDestroyed: true,
+          targetType: detected.targetType,
+          platform: detected.platform,
+          host: rootHost,
+          reason:
+            "This verification code has already been used and permanently destroyed. Click 'New Code' to generate a fresh single-use code.",
+        },
+        { status: 409 }
+      );
+    }
+
+    const respondVerified = async (
+      method: VerificationMethodId,
+      checkedLocation: string,
+      finalUrl?: string
+    ) => {
+      // Immediately destroy the code once verified so it can never be reused
+      await destroyVerificationCode({ code, verifiedVia: `${method}:${checkedLocation}` }).catch(() => {});
+      return NextResponse.json({
         verified: true,
+        codeDestroyed: true,
         targetType: detected.targetType,
         platform: detected.platform,
         host: rootHost,
@@ -221,8 +254,9 @@ export async function POST(req: NextRequest) {
         checkedMethods,
         finalUrl: finalUrl ?? urlCheck.normalizedUrl,
         verifiedAt: new Date().toISOString(),
-        message: `Ownership verified via ${getVerificationMethodLabel(method)}! You may safely remove temporary tokens after confirmation.`,
+        message: `Ownership verified via ${getVerificationMethodLabel(method)}! Your single-use code has been destroyed — you may safely remove it from your bio/site.`,
       });
+    };
 
     // === WEBSITE VERIFICATION (DNS TXT, Meta Tag, Well-Known File) ===
     if (detected.targetType === "WEBSITE" || ["DNS_TXT", "META_TAG", "WELL_KNOWN_FILE"].includes(requested)) {
@@ -315,6 +349,41 @@ export async function POST(req: NextRequest) {
         return respondVerified("GITHUB_BIO", gh.location ?? urlCheck.normalizedUrl);
       }
       if (gh.error) errors.push(gh.error);
+    }
+
+    // === X / TWITTER PUBLIC BIO CHECK (via public preview JSON + HTML fallback) ===
+    if (detected.platform === "X") {
+      checkedMethods.push("BIO_CODE");
+      const xPathParts = new URL(urlCheck.normalizedUrl).pathname.split("/").filter(Boolean);
+      const xHandle = (xPathParts[0] ?? "").replace(/^@/, "");
+      if (xHandle && !["home", "explore", "i", "search", "settings"].includes(xHandle.toLowerCase())) {
+        const xJsonEndpoints = [
+          `https://api.fxtwitter.com/${encodeURIComponent(xHandle)}`,
+          `https://api.vxtwitter.com/${encodeURIComponent(xHandle)}`,
+        ];
+        for (const endpoint of xJsonEndpoints) {
+          try {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 5000);
+            const res = await fetch(endpoint, {
+              signal: ctrl.signal,
+              headers: {
+                Accept: "application/json",
+                "User-Agent": "DegepeVerifyBot/1.0 (+https://www.degepe.com)",
+              },
+              cache: "no-store",
+            });
+            clearTimeout(timer);
+            if (!res.ok) continue;
+            const rawText = await res.text();
+            if (containsExactToken(rawText, code)) {
+              return await respondVerified("BIO_CODE", `x.com/${xHandle} (public bio)`);
+            }
+          } catch {
+            // Try next public endpoint
+          }
+        }
+      }
     }
 
     // === INSTAGRAM MULTI-SOURCE PUBLIC CHECK (profile HTML + crawler UA + public /embed/) ===

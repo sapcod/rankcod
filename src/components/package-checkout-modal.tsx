@@ -236,6 +236,7 @@ export function PackageCheckoutModal({
       setSkrillPin("");
 
       if (item.kind === "BIO_PLAN") {
+        const requireApproval = state.requirePaymentApproval !== false && item.priceUsdCents > 0;
         const tx = recordOrderTransaction({
           userEmail: ownerEmail,
           listingId: `plan-${item.tier.toLowerCase()}`,
@@ -245,27 +246,39 @@ export function PackageCheckoutModal({
           gateway,
           currency,
           label: `Bio Subscription: ${item.name}`,
-          note: `${note.trim() ? `${note.trim()} · ` : ""}Gateway Ref: ${refLabel}`,
-          status: "SUCCEEDED",
+          note: `${requireApproval ? "Awaiting admin approval · " : ""}${note.trim() ? `${note.trim()} · ` : ""}Gateway Ref: ${refLabel}`,
+          status: requireApproval ? "PENDING" : "SUCCEEDED",
         });
 
-        changeSubscriptionPlan(ownerEmail, item.tier);
+        if (!requireApproval) {
+          changeSubscriptionPlan(ownerEmail, item.tier);
+        }
 
         const result = {
           tx,
-          pendingApproval: false,
-          reasons: [] as string[],
+          pendingApproval: requireApproval,
+          reasons: requireApproval
+            ? ["Admin payment approval is enabled. Your Bio Plan will activate immediately once an admin verifies and approves your payment."]
+            : ([] as string[]),
           gatewayRef: refLabel,
         };
         setDoneData(result);
+        setNotifiedAdmin(requireApproval);
         setStep("DONE");
         onCompleted?.(result);
         return;
       }
 
-      const pendingApproval = !approvalCheck.autoApprove;
+      const requireApproval = state.requirePaymentApproval !== false;
+      const pendingApproval = requireApproval || !approvalCheck.autoApprove;
+      const approvalReasons = requireApproval
+        ? [
+            "Admin payment approval is enabled. Your CPC campaign stays pending until an admin verifies and approves your payment.",
+            ...approvalCheck.reasons,
+          ]
+        : approvalCheck.reasons;
       const approvalNote = pendingApproval
-        ? approvalCheck.reasons.join(" ")
+        ? approvalReasons.join(" ")
         : "Passed automated policy check — verified & activated.";
 
       const tx = recordOrderTransaction({
@@ -307,7 +320,7 @@ export function PackageCheckoutModal({
       const result = {
         tx,
         pendingApproval,
-        reasons: approvalCheck.reasons,
+        reasons: approvalReasons,
         campaignId: created.campaign?.id,
         gatewayRef: refLabel,
       };
