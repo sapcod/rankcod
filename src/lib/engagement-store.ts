@@ -260,6 +260,7 @@ const INITIAL_ENGAGEMENT: EngagementState = {
 
 function loadEngagement(): EngagementState {
   if (typeof window === "undefined") return INITIAL_ENGAGEMENT;
+  if (lastInMemoryEngagement) return lastInMemoryEngagement;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return INITIAL_ENGAGEMENT;
@@ -269,14 +270,18 @@ function loadEngagement(): EngagementState {
   }
 }
 
+let lastInMemoryEngagement: EngagementState | null = null;
+
 function saveEngagement(next: EngagementState) {
+  lastInMemoryEngagement = next;
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     window.dispatchEvent(new CustomEvent("crestrank-engagement-updated"));
     scheduleDbSync(STORAGE_KEY, next);
   } catch {
-    // ignore quota errors
+    window.dispatchEvent(new CustomEvent("crestrank-engagement-updated"));
+    window.alert("Storage is nearly full. Please use compressed images or remove unused battle banners.");
   }
 }
 

@@ -15,8 +15,11 @@ import {
 
 const STORAGE_KEY = "crestrank_demo_state_v5";
 
+let lastInMemoryDemoState: DemoAppState | null = null;
+
 function loadState(): DemoAppState {
   if (typeof window === "undefined") return INITIAL_DEMO_STATE;
+  if (lastInMemoryDemoState) return lastInMemoryDemoState;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return INITIAL_DEMO_STATE;
@@ -42,13 +45,15 @@ function loadState(): DemoAppState {
 }
 
 function persistState(state: DemoAppState) {
+  lastInMemoryDemoState = state;
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     window.dispatchEvent(new CustomEvent("crestrank-state-updated"));
     scheduleDbSync(STORAGE_KEY, state);
   } catch {
-    // ignore quota errors
+    window.dispatchEvent(new CustomEvent("crestrank-state-updated"));
+    window.alert("Storage is nearly full. Please replace oversized banners with smaller images (or remove unused ones).");
   }
 }
 

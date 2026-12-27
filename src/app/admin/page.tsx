@@ -118,15 +118,42 @@ function AdminPanelContent() {
   const [gwSavedId, setGwSavedId] = useState<string | null>(null);
   const [themeCfg, setThemeCfg] = useState(() => loadGlobalThemeConfig());
 
-  function handleImageUpload(file: File | undefined, onLoaded: (dataUrl: string) => void) {
+  function handleImageUpload(
+    file: File | undefined,
+    onLoaded: (dataUrl: string) => void,
+    maxWidth = 1200
+  ) {
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      window.alert("Image too large. Please upload an image under 2 MB (PNG, JPG, or WebP).");
+    if (file.size > 5 * 1024 * 1024) {
+      window.alert("Image too large. Please upload an image under 5 MB (PNG, JPG, or WebP).");
       return;
     }
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === "string") onLoaded(reader.result);
+      if (typeof reader.result !== "string") return;
+      const img = new Image();
+      img.onload = () => {
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          onLoaded(reader.result as string);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        // Compress to crisp WebP (~40-90 KB instead of 2 MB+) so all banners persist reliably
+        let compressed = canvas.toDataURL("image/webp", 0.82);
+        if (!compressed.startsWith("data:image/webp")) {
+          compressed = canvas.toDataURL("image/jpeg", 0.82);
+        }
+        onLoaded(compressed);
+      };
+      img.onerror = () => onLoaded(reader.result as string);
+      img.src = reader.result;
     };
     reader.readAsDataURL(file);
   }
