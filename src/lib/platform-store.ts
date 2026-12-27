@@ -97,7 +97,27 @@ export interface CpcCampaignState {
   rejectedClicks: number;
   status: CpcCampaignStatus;
   targetUrl: string;
+  invoiceNumber?: string;
+  approvalNote?: string;
+  approvedBy?: string;
+  approvedAt?: string;
+  requestedApprovalAt?: string;
   createdAt: string;
+}
+
+export interface ApprovalRequestRecord {
+  id: string;
+  type: "CPC_CAMPAIGN" | "PLAN_ORDER";
+  refId: string;
+  ownerEmail: string;
+  title: string;
+  summary: string;
+  invoiceNumber?: string;
+  amountUsdCents: number;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  adminNote?: string;
+  createdAt: string;
+  resolvedAt?: string;
 }
 
 export interface CpcClickRecord {
@@ -175,6 +195,7 @@ export interface PlatformStoreState {
   bannerFitModes: Record<string, BannerFitMode>;
   mediaLibrary: MediaAssetRecord[];
   safetyReports: SafetyReportRecord[];
+  approvalRequests: ApprovalRequestRecord[];
   blockedDomains: string[];
   blockedCreatorIds: string[];
 }
@@ -498,6 +519,7 @@ export const INITIAL_PLATFORM_STATE: PlatformStoreState = {
       createdAt: "2026-12-22T18:20:00.000Z",
     },
   ],
+  approvalRequests: [],
   blockedDomains: [...DEFAULT_BLOCKED_URL_DOMAINS],
   blockedCreatorIds: [],
 };
@@ -528,6 +550,7 @@ function readState(): PlatformStoreState {
       bannerFitModes: parsed.bannerFitModes ?? {},
       mediaLibrary: parsed.mediaLibrary ?? INITIAL_PLATFORM_STATE.mediaLibrary,
       safetyReports: parsed.safetyReports ?? INITIAL_PLATFORM_STATE.safetyReports,
+      approvalRequests: parsed.approvalRequests ?? [],
       blockedDomains: parsed.blockedDomains ?? INITIAL_PLATFORM_STATE.blockedDomains,
       blockedCreatorIds: parsed.blockedCreatorIds ?? [],
     };
@@ -782,10 +805,16 @@ export function usePlatformStore() {
       initials: string;
       accentColor: string;
       packageId: string;
+      status?: CpcCampaignStatus;
+      invoiceNumber?: string;
+      approvalNote?: string;
     }): { ok: boolean; campaign?: CpcCampaignState; error?: string } => {
       const current = readState();
       const pkg = current.cpcPackages.find((p) => p.id === input.packageId && p.isActive);
       if (!pkg) return { ok: false, error: "Selected CPC package is unavailable." };
+
+      const nextStatus: CpcCampaignStatus = input.status ?? "ACTIVE";
+      const nowIso = new Date().toISOString();
 
       const campaign: CpcCampaignState = {
         id: `cmp-${Date.now()}`,
@@ -807,15 +836,144 @@ export function usePlatformStore() {
         impressions: 0,
         validClicks: 0,
         rejectedClicks: 0,
-        status: "ACTIVE",
+        status: nextStatus,
         targetUrl: `/creator/${input.listingSlug}`,
-        createdAt: new Date().toISOString(),
+        invoiceNumber: input.invoiceNumber,
+        approvalNote: input.approvalNote,
+        requestedApprovalAt: nextStatus === "PENDING_REVIEW" ? nowIso : undefined,
+        createdAt: nowIso,
       };
       update((prev) => ({
         ...prev,
         cpcCampaigns: [campaign, ...prev.cpcCampaigns],
+        approvalRequests:
+          nextStatus === "PENDING_REVIEW"
+            ? [
+                {
+                  id: `apr-${Date.now()}`,
+                  type: "CPC_CAMPAIGN",
+                  refId: campaign.id,
+                  ownerEmail: input.ownerEmail,
+                  title: `${input.displayName} — ${pkg.name}`,
+                  summary: input.approvalNote || "Awaiting admin policy approval before activation.",
+                  invoiceNumber: input.invoiceNumber,
+                  amountUsdCents: pkg.priceUsdCents,
+                  status: "PENDING",
+                  createdAt: nowIso,
+                },
+                ...(prev.approvalRequests ?? []),
+              ]
+            : (prev.approvalRequests ?? []),
       }));
       return { ok: true, campaign };
+    },
+    [update]
+  );
+
+  const approveCpcCampaign = useCallback(
+    (campaignId: string, actorEmail = "admin@degepe.com", note?: string) => {
+      const nowIso = new Date().toISOString();
+      update((prev) => ({
+        ...prev,
+        cpcCampaigns: prev.cpcCampaigns.map((c) =>
+          c.id === campaignId
+            ? {
+                ...c,
+                status: "ACTIVE" as const,
+                approvedBy: actorEmail,
+                approvedAt: nowIso,
+                approvalNote: note ?? "Approved & activated by admin.",
+              }
+            : c
+        ),
+        approvalRequests: (prev.approvalRequests ?? []).map((r) =>
+          r.refId === campaignId
+            ? {
+                ...r,
+                status: "APPROVED" as const,
+                adminNote: note ?? "Approved & activated.",
+                resolvedAt: nowIso,
+              }
+            : r
+        ),
+      }));
+    },
+    [update]
+  );
+
+  const rejectCpcCampaign = useCallback(
+    (campaignId: string, reason = "Did not meet promotion policy.") => {
+      const nowIso = new Date().toISOString();
+      update((prev) => ({
+        ...prev,
+        cpcCampaigns: prev.cpcCampaigns.map((c) =>
+          c.id === campaignId
+            ? {
+                ...c,
+                status: "REJECTED" as const,
+                approvalNote: reason,
+              }
+            : c
+        ),
+        approvalRequests: (prev.approvalRequests ?? []).map((r) =>
+          r.refId === campaignId
+            ? {
+                ...r,
+                status: "REJECTED" as const,
+                adminNote: reason,
+                resolvedAt: nowIso,
+              }
+            : r
+        ),
+      }));
+    },
+    [update]
+  );
+
+  const requestCampaignApproval = useCallback(
+    (campaignId: string, note?: string) => {
+      const nowIso = new Date().toISOString();
+      update((prev) => {
+        const campaign = prev.cpcCampaigns.find((c) => c.id === campaignId);
+        if (!campaign) return prev;
+        const alreadyPending = (prev.approvalRequests ?? []).some(
+          (r) => r.refId === campaignId && r.status === "PENDING"
+        );
+        return {
+          ...prev,
+          cpcCampaigns: prev.cpcCampaigns.map((c) =>
+            c.id === campaignId
+              ? {
+                  ...c,
+                  status: "PENDING_REVIEW" as const,
+                  requestedApprovalAt: nowIso,
+                  approvalNote: note ?? c.approvalNote ?? "Approval requested by creator.",
+                }
+              : c
+          ),
+          approvalRequests: alreadyPending
+            ? (prev.approvalRequests ?? []).map((r) =>
+                r.refId === campaignId && r.status === "PENDING"
+                  ? { ...r, summary: note ?? r.summary, createdAt: nowIso }
+                  : r
+              )
+            : [
+                {
+                  id: `apr-${Date.now()}`,
+                  type: "CPC_CAMPAIGN",
+                  refId: campaign.id,
+                  ownerEmail: campaign.ownerEmail,
+                  title: `${campaign.displayName} — ${campaign.packageName}`,
+                  summary: note ?? campaign.approvalNote ?? "Approval requested by creator.",
+                  invoiceNumber: campaign.invoiceNumber,
+                  amountUsdCents: campaign.pricePaidUsdCents,
+                  status: "PENDING",
+                  createdAt: nowIso,
+                },
+                ...(prev.approvalRequests ?? []),
+              ],
+        };
+      });
     },
     [update]
   );
@@ -1150,6 +1308,9 @@ export function usePlatformStore() {
     addBioLink,
     recordBioLinkClick,
     createCpcCampaign,
+    approveCpcCampaign,
+    rejectCpcCampaign,
+    requestCampaignApproval,
     setCpcCampaignStatus,
     recordCpcClick,
     invalidateClickAndRestoreCredit,

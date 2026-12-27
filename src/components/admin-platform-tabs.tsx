@@ -12,18 +12,25 @@ import {
   Play,
   Trash2,
   Plus,
+  CheckCircle2,
+  XCircle,
+  Bell,
 } from "lucide-react";
 import { usePlatformStore } from "@/lib/platform-store";
+import { useDemoStore } from "@/lib/demo-store";
 import { SUBSCRIPTION_PLANS } from "@/services/subscriptions";
 import { INITIAL_CATEGORIES } from "@/data/catalog";
 import { ALLOWLISTED_ICON_NAMES, CategoryIcon } from "@/components/category-icon";
 import { formatUsdCents, cn } from "@/lib/utils";
 
 export function AdminCpcTab() {
+  const { updateTransactionStatus } = useDemoStore();
   const {
     platform,
     updateCpcPackage,
     setCpcCampaignStatus,
+    approveCpcCampaign,
+    rejectCpcCampaign,
     addCpcCampaign,
     updateCpcCampaign,
     deleteCpcCampaign,
@@ -33,6 +40,9 @@ export function AdminCpcTab() {
   const [newPromoTitle, setNewPromoTitle] = useState("");
   const [newPromoPlatform, setNewPromoPlatform] = useState("YouTube");
   const [newPromoUrl, setNewPromoUrl] = useState("");
+  const [adminNotice, setAdminNotice] = useState<string | null>(null);
+
+  const pendingCampaigns = platform.cpcCampaigns.filter((c) => c.status === "PENDING_REVIEW");
 
   const totalCpcRevenue = platform.cpcCampaigns.reduce(
     (sum, c) => sum + c.pricePaidUsdCents,
@@ -43,6 +53,78 @@ export function AdminCpcTab() {
 
   return (
     <div className="space-y-6">
+      {adminNotice && (
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-[#10B981]">
+          {adminNotice}
+        </div>
+      )}
+
+      {/* Pending Admin Approval Queue */}
+      {pendingCampaigns.length > 0 && (
+        <div className="rounded-2xl border border-blue-500/35 bg-blue-500/5 p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-2">
+              <Bell className="h-4 w-4 text-blue-600" />
+              Pending CPC Campaign Approvals ({pendingCampaigns.length})
+            </h2>
+            <span className="rounded-full bg-blue-500/15 px-2.5 py-0.5 text-[10px] font-bold text-blue-600">
+              Action Required
+            </span>
+          </div>
+          <div className="divide-y divide-[var(--border)]">
+            {pendingCampaigns.map((c) => (
+              <div key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
+                <div className="space-y-0.5 min-w-0">
+                  <p className="font-bold text-[var(--fg)]">
+                    {c.displayName} · {c.packageName}{" "}
+                    <span className="font-mono text-[11px] text-[var(--fg-muted)]">
+                      {c.invoiceNumber ? `(${c.invoiceNumber})` : ""}
+                    </span>
+                  </p>
+                  <p className="text-[11px] text-[var(--fg-muted)]">
+                    {c.ownerEmail} · {formatUsdCents(c.pricePaidUsdCents)} ({c.totalCredits.toLocaleString()} credits) · {c.platform}
+                  </p>
+                  {c.approvalNote && (
+                    <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                      {c.approvalNote}
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      approveCpcCampaign(c.id, "admin@degepe.com", "Approved & live across discovery.");
+                      if (c.invoiceNumber) {
+                        updateTransactionStatus(c.invoiceNumber, "SUCCEEDED", "Approved & activated by admin.");
+                      }
+                      setAdminNotice(`Approved & activated ${c.displayName} (${c.packageName}). Synced everywhere!`);
+                      setTimeout(() => setAdminNotice(null), 3500);
+                    }}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-emerald-600 px-3 text-[11px] font-bold text-white cursor-pointer hover:bg-emerald-700"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Approve &amp; Activate
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      rejectCpcCampaign(c.id, "Rejected by admin policy review. Payment refunded.");
+                      if (c.invoiceNumber) {
+                        updateTransactionStatus(c.invoiceNumber, "REFUNDED", "Auto-refunded after campaign rejection.");
+                      }
+                      setAdminNotice(`Rejected ${c.displayName} and marked invoice ${c.invoiceNumber ?? ""} REFUNDED.`);
+                      setTimeout(() => setAdminNotice(null), 3500);
+                    }}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 text-[11px] font-bold text-rose-600 cursor-pointer hover:bg-rose-500/20"
+                  >
+                    <XCircle className="h-3.5 w-3.5" /> Reject &amp; Refund
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
           <p className="text-xs text-[var(--fg-muted)]">CPC Pack Sales (Preview)</p>

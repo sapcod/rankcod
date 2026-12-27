@@ -61,6 +61,12 @@ import {
 } from "@/components/creator-platform-tabs";
 import { ImageUploadWidget } from "@/components/image-upload-widget";
 import { VerifyOwnershipModal } from "@/components/verify-ownership-modal";
+import {
+  PackageCheckoutModal,
+  InvoiceViewerModal,
+  type CheckoutPackageItem,
+} from "@/components/package-checkout-modal";
+import { SUBSCRIPTION_PLANS } from "@/services/subscriptions";
 import type { DemoListing, DemoTransaction } from "@/data/demo-data";
 import { formatUsdCents, formatCurrencyMinor, cn } from "@/lib/utils";
 
@@ -119,6 +125,7 @@ function DashboardContent() {
   const [selectedReceipt, setSelectedReceipt] = useState<DemoTransaction | null>(null);
 
   const [promoGoal, setPromoGoal] = useState<"bio" | "clicks" | "rank">("clicks");
+  const [quickCheckoutItem, setQuickCheckoutItem] = useState<CheckoutPackageItem | null>(null);
 
   const [profileDisplayName, setProfileDisplayName] = useState("");
   const [profileHeadline, setProfileHeadline] = useState("");
@@ -957,9 +964,31 @@ function DashboardContent() {
                         <li className="flex gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />Remove Degepe badge (Pro+)</li>
                       </ul>
                     </div>
-                    <button type="button" onClick={() => setTab("subscription")} className="w-full rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
-                      Compare Bio Plans →
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const pro = SUBSCRIPTION_PLANS.find((p) => p.id === "PRO")!;
+                          setQuickCheckoutItem({
+                            kind: "BIO_PLAN",
+                            id: "plan-pro",
+                            tier: "PRO",
+                            name: pro.name,
+                            priceUsdCents: pro.priceMonthlyUsdCents,
+                            billingLabel: "Monthly",
+                            description: "Popular creator tier with all 4 templates & no Degepe badge.",
+                            features: pro.features,
+                          });
+                        }}
+                        className="flex-1 rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer hover:opacity-90"
+                        style={{ backgroundColor: "var(--accent)" }}
+                      >
+                        Subscribe Pro ($3)
+                      </button>
+                      <button type="button" onClick={() => setTab("subscription")} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-xs font-bold text-[var(--fg)] cursor-pointer hover:bg-[var(--surface-muted)]">
+                        All
+                      </button>
+                    </div>
                   </div>
 
                   <div className={cn("flex flex-col justify-between rounded-2xl border p-5 space-y-4 transition-all", promoGoal === "clicks" ? "border-[var(--accent)] bg-[var(--surface-tint-1)] ring-1 ring-[var(--accent)]/30" : "border-[var(--border)] bg-[var(--bg)]")}>
@@ -972,9 +1001,32 @@ function DashboardContent() {
                         <li className="flex gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />Real-time click log &amp; CSV export</li>
                       </ul>
                     </div>
-                    <button type="button" onClick={() => setTab("cpc")} className="w-full rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
-                      Launch CPC Campaign →
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const growth = platform.cpcPackages.find((p) => p.id === "cpc-growth") ?? platform.cpcPackages[0];
+                          if (!growth) return;
+                          setQuickCheckoutItem({
+                            kind: "CPC_CAMPAIGN",
+                            id: growth.id,
+                            name: growth.name,
+                            priceUsdCents: growth.priceUsdCents,
+                            clickCredits: growth.clickCredits,
+                            billingLabel: `${growth.clickCredits.toLocaleString()} credits`,
+                            description: growth.description,
+                            features: [],
+                          });
+                        }}
+                        className="flex-1 rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer hover:opacity-90"
+                        style={{ backgroundColor: "var(--accent)" }}
+                      >
+                        Buy Growth ($10)
+                      </button>
+                      <button type="button" onClick={() => setTab("cpc")} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-xs font-bold text-[var(--fg)] cursor-pointer hover:bg-[var(--surface-muted)]">
+                        All
+                      </button>
+                    </div>
                   </div>
 
                   <div className={cn("flex flex-col justify-between rounded-2xl border p-5 space-y-4 transition-all", promoGoal === "rank" ? "border-[var(--accent)] bg-[var(--surface-tint-1)] ring-1 ring-[var(--accent)]/30" : "border-[var(--border)] bg-[var(--bg)]")}>
@@ -1407,32 +1459,20 @@ function DashboardContent() {
         </main>
       </div>
 
-      {/* Receipt Preview Modal */}
+      {/* Direct Package Checkout Modal from Plans & Promotions */}
+      {quickCheckoutItem && (
+        <PackageCheckoutModal
+          item={quickCheckoutItem}
+          onClose={() => setQuickCheckoutItem(null)}
+        />
+      )}
+
+      {/* Printable & Downloadable Invoice Modal */}
       {selectedReceipt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm" onClick={() => setSelectedReceipt(null)}>
-          <div className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider" style={{ color: "var(--accent)" }}>Official Receipt</p>
-                <h3 className="text-lg font-extrabold font-mono text-[var(--fg)]">{selectedReceipt.invoiceNumber}</h3>
-              </div>
-              <button type="button" onClick={() => setSelectedReceipt(null)} className="rounded-full p-1 hover:bg-[var(--surface-muted)] cursor-pointer">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="space-y-2 text-xs">
-              <div className="flex justify-between"><span className="text-[var(--fg-muted)]">Channel</span><span className="font-bold text-[var(--fg)]">{selectedReceipt.listingName} ({selectedReceipt.platform})</span></div>
-              <div className="flex justify-between"><span className="text-[var(--fg-muted)]">Arena</span><span className="font-bold text-[var(--fg)]">{selectedReceipt.arena.replace("_", " ")}</span></div>
-              <div className="flex justify-between"><span className="text-[var(--fg-muted)]">Gateway</span><span className="font-bold text-[var(--fg)]">{selectedReceipt.gateway}</span></div>
-              <div className="flex justify-between"><span className="text-[var(--fg-muted)]">Status</span><span className="font-bold text-emerald-600">{selectedReceipt.status}</span></div>
-              <div className="flex justify-between"><span className="text-[var(--fg-muted)]">Date</span><span className="font-bold text-[var(--fg)]">{new Date(selectedReceipt.createdAt).toLocaleString()}</span></div>
-              <div className="flex justify-between border-t border-[var(--border)] pt-2.5 text-sm"><span className="font-bold text-[var(--fg)]">Amount Paid (USD)</span><span className="font-black text-emerald-600">{formatUsdCents(selectedReceipt.amountUsdCents)}</span></div>
-            </div>
-            <button type="button" onClick={() => window.print()} className="w-full h-10 rounded-xl text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
-              Print / Save PDF
-            </button>
-          </div>
-        </div>
+        <InvoiceViewerModal
+          tx={selectedReceipt}
+          onClose={() => setSelectedReceipt(null)}
+        />
       )}
 
       {/* Step-by-Step Ownership Verification Guide Popup */}

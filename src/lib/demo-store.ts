@@ -11,6 +11,7 @@ import {
   type DemoTransaction,
   type ArenaKey,
   type PaymentGateway,
+  type TxStatus,
 } from "@/data/demo-data";
 
 const STORAGE_KEY = "crestrank_demo_state_v5";
@@ -380,6 +381,118 @@ export function useDemoStore() {
     [update]
   );
 
+  const recordOrderTransaction = useCallback(
+    (input: {
+      userEmail: string;
+      listingId: string;
+      listingName: string;
+      platform: string;
+      amountUsdCents: number;
+      gateway: PaymentGateway;
+      currency: string;
+      label: string;
+      note?: string;
+      status?: TxStatus;
+      arena?: ArenaKey;
+    }): DemoTransaction => {
+      const rate = EXCHANGE_RATES[input.currency] ?? 1;
+      const feeUsdCents =
+        input.amountUsdCents === 0
+          ? 0
+          : input.gateway === "STRIPE"
+            ? Math.round(input.amountUsdCents * 0.029 + 30)
+            : input.gateway === "PAYPAL"
+              ? Math.round(input.amountUsdCents * 0.0349 + 49)
+              : Math.round(input.amountUsdCents * 0.025 + 25);
+      const totalUsd = input.amountUsdCents + feeUsdCents;
+      const checkoutAmountMinor =
+        input.currency === "USD" ? totalUsd : Math.ceil(totalUsd * rate);
+      const invoiceNumber = `DG-2026-${1100 + Math.floor(Math.random() * 8900)}`;
+
+      const tx: DemoTransaction = {
+        id: `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        invoiceNumber,
+        userEmail: input.userEmail,
+        listingId: input.listingId,
+        listingName: input.listingName,
+        platform: input.platform,
+        arena: input.arena ?? "ALL_TIME",
+        gateway: input.gateway,
+        status: input.status ?? "SUCCEEDED",
+        previousBidCents: 0,
+        newBidCents: input.amountUsdCents,
+        amountUsdCents: input.amountUsdCents,
+        checkoutCurrency: input.currency,
+        checkoutAmountMinor,
+        exchangeRate: rate.toFixed(4),
+        feeUsdCents,
+        taxUsdCents: 0,
+        note: input.note ?? input.label,
+        createdAt: new Date().toISOString(),
+      };
+
+      update((prev) => ({
+        ...prev,
+        transactions: [tx, ...prev.transactions],
+        activities: [
+          {
+            id: `act-${Date.now()}`,
+            label: `${input.listingName} (${input.label})`,
+            arena: input.arena ?? "ALL_TIME",
+            amountCents: input.amountUsdCents,
+            gateway: input.gateway,
+            rank: 1,
+            timeAgo: "just now",
+          },
+          ...prev.activities.slice(0, 19),
+        ],
+        auditLogs: [
+          {
+            id: `aud-${Date.now()}`,
+            actor: input.userEmail,
+            action: "PACKAGE_ORDER_PAID",
+            target: tx.invoiceNumber,
+            details: `${input.label} · $${(input.amountUsdCents / 100).toFixed(2)} USD via ${input.gateway}.`,
+            createdAt: new Date().toISOString(),
+          },
+          ...prev.auditLogs,
+        ],
+      }));
+
+      return tx;
+    },
+    [update]
+  );
+
+  const updateTransactionStatus = useCallback(
+    (invoiceOrId: string, status: TxStatus, note?: string) => {
+      update((prev) => {
+        const target = prev.transactions.find(
+          (t) => t.id === invoiceOrId || t.invoiceNumber === invoiceOrId
+        );
+        if (!target) return prev;
+        return {
+          ...prev,
+          transactions: prev.transactions.map((t) =>
+            t.id === target.id ? { ...t, status, note: note ?? t.note } : t
+          ),
+          auditLogs: [
+            {
+              id: `aud-${Date.now()}`,
+              actor: "admin@degepe.com",
+              action: `PAYMENT_${status}`,
+              target: target.invoiceNumber,
+              details: note ?? `Transaction status updated to ${status}.`,
+              createdAt: new Date().toISOString(),
+            },
+            ...prev.auditLogs,
+          ],
+        };
+      });
+    },
+    [update]
+  );
+
   const updateListing = useCallback(
     (
       id: string,
@@ -436,6 +549,8 @@ export function useDemoStore() {
     updateAdBanner,
     toggleGateway,
     refundTransaction,
+    recordOrderTransaction,
+    updateTransactionStatus,
     completeBidCheckout,
     resetDemoData,
   };

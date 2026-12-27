@@ -12,8 +12,12 @@ import {
 import {
   evaluateClickEligibility,
   restoreInvalidatedClickCredit,
+  computeCpcAdvancedMetrics,
+  computeCampaignPacing,
+  evaluateCampaignAutoApproval,
   DEFAULT_DEDUP_WINDOW_MS,
 } from "@/services/cpc";
+import { buildInvoiceHtml } from "@/lib/invoice";
 import { signClickToken, verifyClickToken } from "@/lib/cpc-crypto";
 
 function makeCreators(count: number): DiscoverableCreator[] {
@@ -184,5 +188,93 @@ describe("CPC Signed Click Tokens & Billing Protection", () => {
     const restored = restoreInvalidatedClickCredit(0, "EXHAUSTED", 100);
     expect(restored.nextRemainingCredits).toBe(1);
     expect(restored.nextStatus).toBe("ACTIVE");
+  });
+
+  it("computes advanced CPC metrics (CTR, eCPC, CPM, IVT %, Quality Score, Pacing) and approval routing", () => {
+    const metrics = computeCpcAdvancedMetrics(
+      [
+        {
+          id: "cmp-a",
+          pricePaidUsdCents: 1000,
+          totalCredits: 2500,
+          remainingCredits: 2000,
+          impressions: 10000,
+          validClicks: 450,
+          rejectedClicks: 50,
+          status: "ACTIVE",
+          createdAt: "2026-12-20T00:00:00.000Z",
+        },
+      ],
+      [
+        { campaignId: "cmp-a", billable: false, reason: "BOT_DETECTED" },
+        { campaignId: "cmp-a", billable: false, reason: "DUPLICATE_CLICK" },
+      ]
+    );
+    expect(metrics.ctrPct).toBe(4.5);
+    expect(metrics.ivtPct).toBe(10);
+    expect(metrics.fraudSavingsUsdCents).toBeGreaterThan(0);
+    expect(metrics.qualityScore).toBeGreaterThan(70);
+    expect(metrics.fraudBreakdown.some((b) => b.key === "BOT_DETECTED" && b.count === 1)).toBe(true);
+
+    const pacing = computeCampaignPacing(
+      {
+        id: "cmp-a",
+        pricePaidUsdCents: 1000,
+        totalCredits: 1000,
+        remainingCredits: 500,
+        impressions: 5000,
+        validClicks: 500,
+        rejectedClicks: 0,
+        status: "ACTIVE",
+        createdAt: "2026-12-22T00:00:00.000Z",
+      },
+      Date.parse("2026-12-27T00:00:00.000Z")
+    );
+    expect(pacing.usedPct).toBe(50);
+    expect(pacing.dailyVelocity).toBe(100);
+    expect(pacing.estimatedDaysLeft).toBe(5);
+
+    expect(
+      evaluateCampaignAutoApproval({
+        priceUsdCents: 1000,
+        isVerifiedListing: true,
+        title: "Creator tutorials & reviews",
+        targetUrl: "https://youtube.com/@creator",
+      }).autoApprove
+    ).toBe(true);
+
+    const pending = evaluateCampaignAutoApproval({
+      priceUsdCents: 5000,
+      isVerifiedListing: false,
+      title: "Guaranteed profit launch",
+      targetUrl: "https://example.com",
+    });
+    expect(pending.autoApprove).toBe(false);
+    expect(pending.riskLevel).toBe("HIGH");
+
+    const html = buildInvoiceHtml({
+      id: "tx-1",
+      invoiceNumber: "DG-2026-1234",
+      userEmail: "creator@degepe.com",
+      listingId: "l-1",
+      listingName: "NovaPulse AI — Growth Boost",
+      platform: "YouTube",
+      arena: "ALL_TIME",
+      gateway: "STRIPE",
+      status: "SUCCEEDED",
+      previousBidCents: 0,
+      newBidCents: 1000,
+      amountUsdCents: 1000,
+      checkoutCurrency: "USD",
+      checkoutAmountMinor: 1059,
+      exchangeRate: "1.0000",
+      feeUsdCents: 59,
+      taxUsdCents: 0,
+      createdAt: "2026-12-27T10:00:00.000Z",
+      note: "Auto-confirmed",
+    });
+    expect(html).toContain("DG-2026-1234");
+    expect(html).toContain("NovaPulse AI");
+    expect(html).toContain("$10.59");
   });
 });

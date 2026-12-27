@@ -26,7 +26,16 @@ import {
   Image as ImageIcon,
   Loader2,
   UserCheck,
+  Bell,
+  FileText,
+  Search,
 } from "lucide-react";
+import {
+  PackageCheckoutModal,
+  InvoiceViewerModal,
+  type CheckoutPackageItem,
+} from "@/components/package-checkout-modal";
+import type { DemoTransaction } from "@/data/demo-data";
 import {
   usePlatformStore,
   type BioTemplateId,
@@ -41,7 +50,11 @@ import {
   getPlanByTier,
   type SubscriptionTier,
 } from "@/services/subscriptions";
-import { computeEffectiveCpcCents } from "@/services/cpc";
+import {
+  computeCpcAdvancedMetrics,
+  computeCampaignPacing,
+  computeEffectiveCpcCents,
+} from "@/services/cpc";
 import { PLATFORM_GROUPS } from "@/data/catalog";
 import { CreatorAvatar, PlatformIcon, SocialLinkAvatar } from "@/components/creator-media";
 import {
@@ -1259,20 +1272,60 @@ export function CreatorBioBuilderTab() {
 
 export function CreatorSubscriptionTab() {
   const { user } = useLocalAuth();
+  const { state } = useDemoStore();
   const { getSubscription, changeSubscriptionPlan, cancelSubscription } = usePlatformStore();
   const ownerEmail = user?.email ?? "creator@degepe.com";
   const sub = getSubscription(ownerEmail);
   const currentPlan = getPlanByTier(sub.tier);
   const [notice, setNotice] = useState<string | null>(null);
+  const [checkoutItem, setCheckoutItem] = useState<CheckoutPackageItem | null>(null);
+  const [selectedInvoice, setSelectedInvoice] = useState<DemoTransaction | null>(null);
+
+  const planInvoices = useMemo(
+    () =>
+      state.transactions.filter(
+        (t) =>
+          t.userEmail.toLowerCase() === ownerEmail.toLowerCase() &&
+          (t.platform === "Bio Plan" || (t.note ?? "").toLowerCase().includes("bio"))
+      ),
+    [state.transactions, ownerEmail]
+  );
 
   function pick(tier: SubscriptionTier) {
-    changeSubscriptionPlan(ownerEmail, tier);
-    setNotice(`Switched to ${getPlanByTier(tier).name}. Excess links are safely preserved & persisted.`);
-    setTimeout(() => setNotice(null), 2800);
+    const plan = getPlanByTier(tier);
+    if (plan.priceMonthlyUsdCents === 0) {
+      changeSubscriptionPlan(ownerEmail, tier);
+      setNotice(`Switched to ${plan.name}. Excess links are safely preserved & persisted.`);
+      setTimeout(() => setNotice(null), 2800);
+      return;
+    }
+    setCheckoutItem({
+      kind: "BIO_PLAN",
+      id: `plan-${plan.id}`,
+      tier: plan.id,
+      name: plan.name,
+      priceUsdCents: plan.priceMonthlyUsdCents,
+      billingLabel: "Monthly",
+      description: `${plan.maxSocialAccounts === null ? "Unlimited" : `Up to ${plan.maxSocialAccounts}`} social links · ${plan.allowsCustomTemplate ? "All 4 templates" : "Minimal template"}${plan.allowsRemoveBranding ? " · No Degepe badge" : ""}`,
+      features: plan.features,
+    });
   }
 
   return (
     <div className="space-y-6">
+      {checkoutItem && (
+        <PackageCheckoutModal
+          item={checkoutItem}
+          onClose={() => setCheckoutItem(null)}
+          onCompleted={({ tx }) => {
+            setNotice(`Subscribed & activated! Invoice ${tx.invoiceNumber} is ready to download.`);
+            setTimeout(() => setNotice(null), 4000);
+          }}
+        />
+      )}
+      {selectedInvoice && (
+        <InvoiceViewerModal tx={selectedInvoice} onClose={() => setSelectedInvoice(null)} />
+      )}
       {notice && (
         <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-[#10B981]">
           {notice}
@@ -1412,6 +1465,56 @@ export function CreatorSubscriptionTab() {
         </table>
       </div>
 
+      {/* Subscription Billing & Invoices */}
+      {planInvoices.length > 0 && (
+        <div className="overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+          <div className="border-b border-[var(--border)] px-5 py-3.5 flex items-center justify-between">
+            <h3 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-1.5">
+              <FileText className="h-4 w-4" style={{ color: "var(--accent)" }} />
+              Bio Plan Invoices ({planInvoices.length})
+            </h3>
+          </div>
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-[var(--border)] bg-[var(--surface-muted)]/50 text-[var(--fg-muted)]">
+              <tr>
+                <th className="px-4 py-2.5 font-bold">Invoice #</th>
+                <th className="px-4 py-2.5 font-bold">Plan</th>
+                <th className="px-4 py-2.5 font-bold">Gateway</th>
+                <th className="px-4 py-2.5 font-bold text-right">Amount</th>
+                <th className="px-4 py-2.5 font-bold">Status</th>
+                <th className="px-4 py-2.5 font-bold text-right">Invoice</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border)]">
+              {planInvoices.map((inv) => (
+                <tr key={inv.id}>
+                  <td className="px-4 py-2.5 font-mono font-bold text-[var(--fg)]">{inv.invoiceNumber}</td>
+                  <td className="px-4 py-2.5 text-[var(--fg)]">{inv.listingName}</td>
+                  <td className="px-4 py-2.5 text-[var(--fg-muted)]">{inv.gateway}</td>
+                  <td className="px-4 py-2.5 text-right font-bold tabular-nums text-[var(--fg)]">
+                    {formatUsdCents(inv.amountUsdCents)}
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-[#10B981]">
+                      {inv.status}
+                    </span>
+                  </td>
+                  <td className="px-4 py-2.5 text-right">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedInvoice(inv)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
+                    >
+                      <Download className="h-3 w-3" /> Invoice
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       {/* How to Use Bio Plans */}
       <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 text-xs">
         <h3 className="text-sm font-bold text-[var(--fg)]">How to Use Bio Plans</h3>
@@ -1428,12 +1531,16 @@ export function CreatorSubscriptionTab() {
 export function CreatorCpcTab() {
   const { user } = useLocalAuth();
   const { state } = useDemoStore();
-  const { platform, createCpcCampaign, setCpcCampaignStatus, recordCpcClick } = usePlatformStore();
+  const { platform, setCpcCampaignStatus, recordCpcClick, requestCampaignApproval } = usePlatformStore();
   const ownerEmail = user?.email ?? "creator@degepe.com";
 
   const [selectedListingId, setSelectedListingId] = useState(state.listings[0]?.id ?? "");
   const [selectedPkgId, setSelectedPkgId] = useState(platform.cpcPackages[1]?.id ?? "cpc-growth");
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [checkoutItem, setCheckoutItem] = useState<CheckoutPackageItem | null>(null);
+  const [selectedInvoice, setSelectedInvoice] = useState<DemoTransaction | null>(null);
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [campaignQuery, setCampaignQuery] = useState("");
 
   const myCampaigns = useMemo(
     () =>
@@ -1443,64 +1550,82 @@ export function CreatorCpcTab() {
     [platform.cpcCampaigns, ownerEmail, user?.role]
   );
 
+  const filteredCampaigns = useMemo(() => {
+    const q = campaignQuery.trim().toLowerCase();
+    return myCampaigns.filter((c) => {
+      if (statusFilter !== "ALL" && c.status !== statusFilter) return false;
+      if (!q) return true;
+      return `${c.displayName} ${c.packageName} ${c.platform} ${c.invoiceNumber ?? ""}`.toLowerCase().includes(q);
+    });
+  }, [myCampaigns, statusFilter, campaignQuery]);
+
   const myCampaignIds = useMemo(() => new Set(myCampaigns.map((c) => c.id)), [myCampaigns]);
   const myClickLogs = useMemo(
-    () => platform.cpcClicks.filter((cl) => myCampaignIds.has(cl.campaignId)).slice(0, 12),
+    () => platform.cpcClicks.filter((cl) => myCampaignIds.has(cl.campaignId)),
     [platform.cpcClicks, myCampaignIds]
   );
 
-  const totalImpressions = myCampaigns.reduce((s, c) => s + (c.impressions || 0), 0);
-  const totalValidClicks = myCampaigns.reduce((s, c) => s + c.validClicks, 0);
-  const totalRejectedClicks = myCampaigns.reduce((s, c) => s + c.rejectedClicks, 0);
-  const totalCreditsRemaining = myCampaigns.reduce((s, c) => s + c.remainingCredits, 0);
-  const avgCtr = totalImpressions > 0 ? ((totalValidClicks / totalImpressions) * 100).toFixed(2) : "0.00";
+  const metrics = useMemo(
+    () => computeCpcAdvancedMetrics(myCampaigns, myClickLogs),
+    [myCampaigns, myClickLogs]
+  );
   const activeCount = myCampaigns.filter((c) => c.status === "ACTIVE").length;
+  const pendingCount = myCampaigns.filter((c) => c.status === "PENDING_REVIEW").length;
 
   function showNotice(ok: boolean, text: string) {
     setNotice({ ok, text });
-    setTimeout(() => setNotice(null), 3500);
+    setTimeout(() => setNotice(null), 4000);
+  }
+
+  function openCheckoutForPackage(pkgId: string, listingId?: string) {
+    const pkg = platform.cpcPackages.find((p) => p.id === pkgId);
+    if (!pkg) return;
+    setCheckoutItem({
+      kind: "CPC_CAMPAIGN",
+      id: pkg.id,
+      name: pkg.name,
+      priceUsdCents: pkg.priceUsdCents,
+      clickCredits: pkg.clickCredits,
+      billingLabel: `${pkg.clickCredits.toLocaleString()} credits`,
+      description: pkg.description,
+      features: CPC_PACKAGE_DETAILS[pkg.id]?.features ?? [],
+      initialListingId: listingId || selectedListingId,
+    });
   }
 
   function handleLaunch(e: React.FormEvent) {
     e.preventDefault();
-    const listing = state.listings.find((l) => l.id === selectedListingId) ?? state.listings[0];
-    if (!listing) return;
-    const res = createCpcCampaign({
-      ownerEmail,
-      listingId: listing.id,
-      listingSlug: listing.slug,
-      displayName: listing.displayName,
-      title: listing.title,
-      platform: listing.platform,
-      category: listing.category,
-      categorySlug: listing.categorySlug,
-      initials: listing.initials,
-      accentColor: listing.accentColor,
-      packageId: selectedPkgId,
-    });
-    if (res.ok) {
-      showNotice(true, `Launched CPC campaign for ${listing.displayName} (${res.campaign?.totalCredits.toLocaleString()} credits). Saved permanently!`);
+    openCheckoutForPackage(selectedPkgId, selectedListingId);
+  }
+
+  function handleOpenInvoice(invoiceNumber?: string) {
+    if (!invoiceNumber) {
+      showNotice(false, "Demo pre-seeded campaign — new purchases generate downloadable invoices.");
+      return;
+    }
+    const found = state.transactions.find((t) => t.invoiceNumber === invoiceNumber);
+    if (found) {
+      setSelectedInvoice(found);
     } else {
-      showNotice(false, res.error ?? "Unable to launch campaign.");
+      showNotice(false, `Invoice ${invoiceNumber} not found in local transaction ledger yet.`);
     }
   }
 
   function handleTestTrackedClick(campaignId: string) {
-    // Runs real fraud-shield tracking logic (visitor dedup, self-click check, credit deduction)
     const outcome = recordCpcClick(campaignId, null);
     if (outcome.billable) {
-      showNotice(true, "Tracked Click Verified & Billable: 1 credit deducted and logged in Real-Time Tracking.");
+      showNotice(true, "Tracked Click Verified & Billable: 1 credit deducted & analytics updated live.");
     } else {
       showNotice(false, `Fraud Shield Blocked Click (${outcome.reason ?? "FILTERED"}): 0 credits deducted!`);
     }
   }
 
   function exportCpcCsv() {
-    const header = "Campaign,Package,Impressions,ValidClicks,RejectedClicks,CTR%,TotalCredits,RemainingCredits,Status\n";
+    const header = "Campaign,Package,Impressions,ValidClicks,RejectedClicks,CTR%,TotalCredits,RemainingCredits,Invoice,Status\n";
     const rows = myCampaigns
       .map((c) => {
         const ctr = c.impressions > 0 ? ((c.validClicks / c.impressions) * 100).toFixed(2) : "0.00";
-        return `"${c.displayName}","${c.packageName}",${c.impressions},${c.validClicks},${c.rejectedClicks},${ctr},${c.totalCredits},${c.remainingCredits},${c.status}`;
+        return `"${c.displayName}","${c.packageName}",${c.impressions},${c.validClicks},${c.rejectedClicks},${ctr},${c.totalCredits},${c.remainingCredits},"${c.invoiceNumber ?? ""}",${c.status}`;
       })
       .join("\n");
     const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
@@ -1512,10 +1637,45 @@ export function CreatorCpcTab() {
     URL.revokeObjectURL(url);
   }
 
+  function exportClickAuditCsv() {
+    const header = "Campaign,VisitorKey,Billable,Reason,AdminRefunded,Timestamp\n";
+    const rows = myClickLogs
+      .map(
+        (cl) =>
+          `"${cl.campaignName}","${cl.visitorKey}",${cl.billable},"${cl.reason ?? "VERIFIED"}",${Boolean(cl.invalidatedByAdmin)},"${cl.createdAt}"`
+      )
+      .join("\n");
+    const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "cpc-click-audit-ledger.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   const activePackages = platform.cpcPackages.filter((p) => p.isActive);
 
   return (
     <div className="space-y-6">
+      {checkoutItem && (
+        <PackageCheckoutModal
+          item={checkoutItem}
+          onClose={() => setCheckoutItem(null)}
+          onCompleted={({ tx, pendingApproval }) => {
+            showNotice(
+              !pendingApproval,
+              pendingApproval
+                ? `Payment confirmed (${tx.invoiceNumber}). Campaign sent to Admin Approval Queue.`
+                : `Campaign activated live! Invoice ${tx.invoiceNumber} is ready to download.`
+            );
+          }}
+        />
+      )}
+      {selectedInvoice && (
+        <InvoiceViewerModal tx={selectedInvoice} onClose={() => setSelectedInvoice(null)} />
+      )}
+
       {notice && (
         <div
           className={cn(
@@ -1530,15 +1690,17 @@ export function CreatorCpcTab() {
         </div>
       )}
 
-      {/* Real-Time CPC Analytics KPI Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      {/* Advanced 8-Metric CPC & Fraud-Shield Analytics Strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          { label: "Active Campaigns", value: String(activeCount), sub: `${myCampaigns.length} total`, color: "var(--fg)" },
-          { label: "Impressions", value: totalImpressions.toLocaleString(), sub: "Verified views", color: "var(--fg)" },
-          { label: "Valid Clicks", value: totalValidClicks.toLocaleString(), sub: "Human verified", color: "#10B981" },
-          { label: "Fraud Blocked", value: totalRejectedClicks.toLocaleString(), sub: "0¢ charged", color: "#F59E0B" },
-          { label: "Average CTR", value: `${avgCtr}%`, sub: "Click-through rate", color: "var(--accent)" },
-          { label: "Credits Left", value: totalCreditsRemaining.toLocaleString(), sub: "Ready to deliver", color: "var(--accent)" },
+          { label: "Active / Pending", value: `${activeCount} / ${pendingCount}`, sub: `${myCampaigns.length} total campaigns`, color: "var(--fg)" },
+          { label: "Impressions", value: metrics.impressions.toLocaleString(), sub: "Verified ad views", color: "var(--fg)" },
+          { label: "Valid Clicks", value: metrics.validClicks.toLocaleString(), sub: "Human verified", color: "#10B981" },
+          { label: "Average CTR", value: `${metrics.ctrPct.toFixed(2)}%`, sub: "Click-through rate", color: "var(--accent)" },
+          { label: "Effective CPC", value: `${metrics.eCpcCents.toFixed(2)}¢`, sub: "Per valid click", color: "var(--fg)" },
+          { label: "CPM (1k views)", value: `$${(metrics.cpmCents / 100).toFixed(2)}`, sub: "Cost per 1,000 impr.", color: "var(--fg)" },
+          { label: "IVT / Fraud Rate", value: `${metrics.ivtPct.toFixed(1)}%`, sub: `${metrics.rejectedClicks} blocked (${formatUsdCents(metrics.fraudSavingsUsdCents)} saved)`, color: metrics.ivtPct > 15 ? "#F59E0B" : "#10B981" },
+          { label: "Quality Score", value: `${metrics.qualityScore}/100`, sub: `${metrics.remainingCredits.toLocaleString()} credits left`, color: metrics.qualityScore >= 75 ? "#10B981" : "var(--accent)" },
         ].map((kpi) => (
           <div key={kpi.label} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
             <p className="text-[11px] font-semibold text-[var(--fg-muted)]">{kpi.label}</p>
@@ -1548,6 +1710,76 @@ export function CreatorCpcTab() {
             <p className="text-[10px] font-medium text-[var(--fg-muted)] mt-0.5">{kpi.sub}</p>
           </div>
         ))}
+      </div>
+
+      {/* Advanced Tracking Charts: Delivery Comparison + 5-Layer Fraud Shield */}
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+        <div className="lg:col-span-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-1.5">
+                <BarChart3 className="h-4 w-4" style={{ color: "var(--accent)" }} />
+                Campaign Delivery vs Fraud Shield
+              </h3>
+              <p className="text-[11px] text-[var(--fg-muted)]">Valid billed clicks (green) vs blocked invalid traffic (amber)</p>
+            </div>
+            <div className="flex items-center gap-3 text-[10px] font-bold">
+              <span className="inline-flex items-center gap-1 text-emerald-600"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Valid</span>
+              <span className="inline-flex items-center gap-1 text-amber-600"><span className="h-2 w-2 rounded-full bg-amber-500" /> Blocked</span>
+            </div>
+          </div>
+          {myCampaigns.length === 0 ? (
+            <p className="py-8 text-center text-xs text-[var(--fg-muted)]">Launch a campaign to visualize click delivery.</p>
+          ) : (
+            <svg viewBox="0 0 420 150" className="w-full h-auto" role="img" aria-label="Campaign valid vs blocked clicks chart">
+              {(() => {
+                const sample = myCampaigns.slice(0, 6);
+                const maxVal = Math.max(10, ...sample.map((c) => Math.max(c.validClicks, c.rejectedClicks * 4)));
+                const slot = 400 / Math.max(1, sample.length);
+                return sample.map((c, idx) => {
+                  const x = 16 + idx * slot;
+                  const vh = Math.max(4, Math.round((c.validClicks / maxVal) * 105));
+                  const bh = c.rejectedClicks > 0 ? Math.max(4, Math.round(((c.rejectedClicks * 4) / maxVal) * 105)) : 2;
+                  return (
+                    <g key={c.id} transform={`translate(${x}, 0)`}>
+                      <rect x="0" y="10" width="18" height="105" rx="5" fill="#64748B" fillOpacity="0.1" />
+                      <rect x="0" y={115 - vh} width="18" height={vh} rx="5" fill="#10B981" />
+                      <rect x="22" y={115 - bh} width="10" height={bh} rx="4" fill="#F59E0B" />
+                      <text x="16" y="132" textAnchor="middle" fill="#64748B" fontSize="9" fontWeight="700">
+                        {c.displayName.slice(0, 7)}
+                      </text>
+                    </g>
+                  );
+                });
+              })()}
+            </svg>
+          )}
+        </div>
+
+        <div className="lg:col-span-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-1.5">
+              <ShieldCheck className="h-4 w-4 text-emerald-500" />
+              5-Layer Fraud Shield
+            </h3>
+            <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-[#10B981]">
+              {formatUsdCents(metrics.fraudSavingsUsdCents)} saved
+            </span>
+          </div>
+          <div className="space-y-2.5 text-xs">
+            {metrics.fraudBreakdown.map((row) => (
+              <div key={row.key} className="space-y-1">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-semibold text-[var(--fg)]">{row.label}</span>
+                  <span className="font-bold tabular-nums text-[var(--fg-muted)]">{row.count} ({row.pct}%)</span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-[var(--surface-muted)] overflow-hidden">
+                  <div className="h-full rounded-full bg-amber-500" style={{ width: `${Math.max(row.count > 0 ? 6 : 0, row.pct)}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* Detailed Featured Creator CPC Campaigns (matching Bio Plan detail depth) */}
@@ -1713,28 +1945,53 @@ export function CreatorCpcTab() {
             style={{ backgroundColor: "var(--accent)" }}
           >
             <Sparkles className="inline h-3.5 w-3.5 mr-1.5" />
-            Launch CPC Campaign
+            Proceed to Payment &amp; Launch
           </button>
         </div>
       </form>
 
-      {/* Active Campaigns with Real Progress Bars & Tracked Click Test */}
+      {/* Active Campaigns with Pacing, Invoice & Approval Controls */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-1.5">
             <BarChart3 className="h-4 w-4" style={{ color: "var(--accent)" }} />
-            Active &amp; Paused Campaigns ({myCampaigns.length})
+            Campaigns &amp; Pacing ({filteredCampaigns.length})
           </h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search className="h-3.5 w-3.5 text-[var(--fg-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                value={campaignQuery}
+                onChange={(e) => setCampaignQuery(e.target.value)}
+                placeholder="Search campaign or invoice..."
+                className="h-8 rounded-xl border border-[var(--border)] bg-[var(--surface)] pl-8 pr-3 text-xs text-[var(--fg)]"
+              />
+            </div>
+            <select
+              aria-label="Filter campaigns by status"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="h-8 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-semibold text-[var(--fg)]"
+            >
+              <option value="ALL">All Statuses</option>
+              <option value="ACTIVE">Active</option>
+              <option value="PENDING_REVIEW">Pending Approval</option>
+              <option value="PAUSED">Paused</option>
+              <option value="EXHAUSTED">Exhausted</option>
+              <option value="REJECTED">Rejected</option>
+            </select>
+          </div>
         </div>
-        {myCampaigns.length === 0 ? (
+        {filteredCampaigns.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-8 text-center text-xs text-[var(--fg-muted)]">
-            No CPC campaigns launched yet. Select a package above to get started.
+            No matching CPC campaigns found. Select a package above to subscribe &amp; launch.
           </div>
         ) : (
-          myCampaigns.map((c) => {
+          filteredCampaigns.map((c) => {
+            const pacing = computeCampaignPacing(c);
             const used = c.totalCredits - c.remainingCredits;
-            const pct = Math.min(100, Math.round((used / Math.max(1, c.totalCredits)) * 100));
             const ctr = c.impressions > 0 ? ((c.validClicks / c.impressions) * 100).toFixed(2) : "0.00";
+            const unitCpc = computeEffectiveCpcCents(c.pricePaidUsdCents, c.totalCredits);
             return (
               <div
                 key={c.id}
@@ -1753,29 +2010,67 @@ export function CreatorCpcTab() {
                           "rounded-md px-2 py-0.5 text-[10px] font-bold",
                           c.status === "ACTIVE"
                             ? "bg-emerald-500/15 text-[#10B981]"
-                            : "bg-amber-500/15 text-amber-600"
+                            : c.status === "PENDING_REVIEW"
+                              ? "bg-blue-500/15 text-blue-600"
+                              : c.status === "REJECTED"
+                                ? "bg-rose-500/15 text-rose-500"
+                                : "bg-amber-500/15 text-amber-600"
                         )}
                       >
-                        {c.status}
+                        {c.status.replace("_", " ")}
                       </span>
+                      {c.invoiceNumber && (
+                        <span className="font-mono text-[10px] font-bold text-[var(--fg-muted)]">
+                          {c.invoiceNumber}
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-[var(--fg-muted)] tabular-nums">
-                      {c.impressions.toLocaleString()} impressions ·{" "}
-                      <strong className="text-emerald-600">{c.validClicks} valid clicks</strong> ·{" "}
+                      {c.impressions.toLocaleString()} impr. ·{" "}
+                      <strong className="text-emerald-600">{c.validClicks} valid</strong> ·{" "}
                       <strong className="text-amber-600">{c.rejectedClicks} blocked</strong> ·{" "}
-                      CTR <strong>{ctr}%</strong>
+                      CTR <strong>{ctr}%</strong> · ~{unitCpc.toFixed(2)}¢/click
+                      {pacing.estimatedDaysLeft !== null && pacing.estimatedDaysLeft > 0
+                        ? ` · ~${pacing.estimatedDaysLeft}d left (${pacing.dailyVelocity}/day)`
+                        : ""}
                     </p>
+                    {c.approvalNote && (c.status === "PENDING_REVIEW" || c.status === "REJECTED") && (
+                      <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                        Note: {c.approvalNote}
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {c.status === "PENDING_REVIEW" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          requestCampaignApproval(c.id, `Creator pinged admin for approval of ${c.displayName} (${c.packageName}).`);
+                          showNotice(true, `Admin notified to review & approve ${c.displayName}!`);
+                        }}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-blue-600 px-3 text-xs font-bold text-white cursor-pointer hover:bg-blue-700"
+                      >
+                        <Bell className="h-3.5 w-3.5" /> Notify Admin
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => handleTestTrackedClick(c.id)}
+                      onClick={() => handleOpenInvoice(c.invoiceNumber)}
                       className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
                     >
-                      <MousePointerClick className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
-                      Test Track Click
+                      <Download className="h-3.5 w-3.5" /> Invoice
                     </button>
+                    {c.status === "ACTIVE" && (
+                      <button
+                        type="button"
+                        onClick={() => handleTestTrackedClick(c.id)}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
+                      >
+                        <MousePointerClick className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
+                        Test Click
+                      </button>
+                    )}
                     {(c.status === "ACTIVE" || c.status === "PAUSED") && (
                       <button
                         type="button"
@@ -1791,16 +2086,19 @@ export function CreatorCpcTab() {
                   </div>
                 </div>
 
-                {/* Credit Consumption Progress Bar */}
+                {/* Credit Consumption & Pacing Bar */}
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-[11px] font-semibold tabular-nums text-[var(--fg-muted)]">
-                    <span>{used.toLocaleString()} credits used ({pct}%)</span>
+                    <span>{used.toLocaleString()} credits used ({pacing.usedPct}%)</span>
                     <span className="text-[var(--fg)] font-bold">{c.remainingCredits.toLocaleString()} / {c.totalCredits.toLocaleString()} remaining</span>
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
                     <div
                       className="h-full rounded-full transition-all"
-                      style={{ width: `${Math.max(2, pct)}%`, backgroundColor: "var(--accent)" }}
+                      style={{
+                        width: `${Math.max(2, pacing.usedPct)}%`,
+                        backgroundColor: c.status === "PENDING_REVIEW" ? "#2563EB" : c.status === "REJECTED" ? "#E11D48" : "var(--accent)",
+                      }}
                     />
                   </div>
                 </div>
@@ -1812,18 +2110,22 @@ export function CreatorCpcTab() {
 
       {/* Real-Time Click Tracking & Fraud Shield Log */}
       <div className="overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
-        <div className="border-b border-[var(--border)] px-5 py-3.5 flex items-center justify-between">
+        <div className="border-b border-[var(--border)] px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-1.5">
             <Activity className="h-4 w-4 text-emerald-500" />
-            Real-Time Click Tracking &amp; Fraud Shield Log
+            Real-Time Click Tracking &amp; Fraud Shield Log ({myClickLogs.length})
           </h3>
-          <span className="text-[11px] font-semibold text-[var(--fg-muted)]">
-            Live dedup &amp; bot audit trail
-          </span>
+          <button
+            type="button"
+            onClick={exportClickAuditCsv}
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
+          >
+            <Download className="h-3 w-3" /> Audit CSV
+          </button>
         </div>
         {myClickLogs.length === 0 ? (
           <p className="p-6 text-center text-xs text-[var(--fg-muted)]">
-            No tracked clicks recorded yet. Click &ldquo;Test Track Click&rdquo; on any active campaign to verify real-time logging &amp; dedup protection.
+            No tracked clicks recorded yet. Click &ldquo;Test Click&rdquo; on any active campaign to verify real-time logging &amp; dedup protection.
           </p>
         ) : (
           <table className="w-full text-left text-xs">
@@ -1837,7 +2139,7 @@ export function CreatorCpcTab() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
-              {myClickLogs.map((cl) => (
+              {myClickLogs.slice(0, 20).map((cl) => (
                 <tr key={cl.id}>
                   <td className="px-4 py-2.5 font-bold text-[var(--fg)]">{cl.campaignName}</td>
                   <td className="px-4 py-2.5 font-mono text-[var(--fg-muted)]">{cl.visitorKey}</td>
