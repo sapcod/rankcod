@@ -351,26 +351,34 @@ export function usePlatformStore() {
 
   const getSubscription = useCallback(
     (email?: string | null): CreatorSubscriptionState => {
-      const safeEmail = email || "guest";
-      return (
-        state.subscriptions[safeEmail] ?? {
-          ownerEmail: safeEmail,
-          tier: "FREE",
-          status: "ACTIVE",
-          renewsAt: addDaysIso(30),
-          priceMonthlyUsdCents: 0,
-          history: [],
-        }
+      const safeEmail = (email || "guest").trim().toLowerCase();
+      const direct = state.subscriptions[safeEmail] ?? (email ? state.subscriptions[email] : undefined);
+      if (direct) return direct;
+      const foundEntry = Object.entries(state.subscriptions).find(
+        ([k]) => k.trim().toLowerCase() === safeEmail
       );
+      if (foundEntry) return foundEntry[1];
+      return {
+        ownerEmail: safeEmail,
+        tier: "FREE",
+        status: "ACTIVE",
+        renewsAt: addDaysIso(30),
+        priceMonthlyUsdCents: 0,
+        history: [],
+      };
     },
     [state.subscriptions]
   );
 
   const changeSubscriptionPlan = useCallback(
     (ownerEmail: string, nextTier: SubscriptionTier) => {
+      const normalizedEmail = (ownerEmail || "guest").trim().toLowerCase();
       const plan = SUBSCRIPTION_PLANS.find((p) => p.id === nextTier) ?? SUBSCRIPTION_PLANS[0];
       update((prev) => {
-        const existing = prev.subscriptions[ownerEmail];
+        const existingEntry = Object.entries(prev.subscriptions).find(
+          ([k]) => k.trim().toLowerCase() === normalizedEmail
+        );
+        const existing = existingEntry?.[1] ?? prev.subscriptions[normalizedEmail];
         const prevPrice = existing?.priceMonthlyUsdCents ?? 0;
         const action =
           !existing
@@ -382,7 +390,7 @@ export function usePlatformStore() {
         // Preserve excess Bio Page links on downgrade — hide beyond limit, never delete
         const nextBioPages = { ...prev.bioPages };
         for (const [uname, page] of Object.entries(nextBioPages)) {
-          if (page.ownerEmail === ownerEmail) {
+          if (page.ownerEmail.trim().toLowerCase() === normalizedEmail) {
             const computed = computeDowngradeVisibility(page.links, nextTier, false);
             nextBioPages[uname] = {
               ...page,
@@ -394,29 +402,32 @@ export function usePlatformStore() {
           }
         }
 
+        const nextSubs: Record<string, CreatorSubscriptionState> = { ...prev.subscriptions };
+        if (existingEntry && existingEntry[0] !== normalizedEmail) {
+          delete nextSubs[existingEntry[0]];
+        }
+        nextSubs[normalizedEmail] = {
+          ownerEmail: normalizedEmail,
+          tier: nextTier,
+          status: "ACTIVE",
+          renewsAt: addDaysIso(30),
+          priceMonthlyUsdCents: plan.priceMonthlyUsdCents,
+          history: [
+            {
+              id: `sub-${Date.now()}`,
+              tier: nextTier,
+              action,
+              amountUsdCents: plan.priceMonthlyUsdCents,
+              createdAt: new Date().toISOString(),
+            },
+            ...(existing?.history ?? []),
+          ],
+        };
+
         return {
           ...prev,
           bioPages: nextBioPages,
-          subscriptions: {
-            ...prev.subscriptions,
-            [ownerEmail]: {
-              ownerEmail,
-              tier: nextTier,
-              status: "ACTIVE",
-              renewsAt: addDaysIso(30),
-              priceMonthlyUsdCents: plan.priceMonthlyUsdCents,
-              history: [
-                {
-                  id: `sub-${Date.now()}`,
-                  tier: nextTier,
-                  action,
-                  amountUsdCents: plan.priceMonthlyUsdCents,
-                  createdAt: new Date().toISOString(),
-                },
-                ...(existing?.history ?? []),
-              ],
-            },
-          },
+          subscriptions: nextSubs,
         };
       });
     },
@@ -425,8 +436,13 @@ export function usePlatformStore() {
 
   const cancelSubscription = useCallback(
     (ownerEmail: string) => {
+      const normalizedEmail = (ownerEmail || "guest").trim().toLowerCase();
       update((prev) => {
-        const existing = prev.subscriptions[ownerEmail];
+        const existingEntry = Object.entries(prev.subscriptions).find(
+          ([k]) => k.trim().toLowerCase() === normalizedEmail
+        );
+        const key = existingEntry?.[0] ?? normalizedEmail;
+        const existing = existingEntry?.[1] ?? prev.subscriptions[key];
         if (!existing) return prev;
         return {
           ...prev,

@@ -187,6 +187,8 @@ export function CrestLeaderboardHome() {
     router.push(`/checkout?${params.toString()}`);
   }
 
+  const [failedAdIds, setFailedAdIds] = useState<Record<string, boolean>>({});
+
   const bottomBannerAds = state.ads
     .filter((a) => a.placement === "BOTTOM_BANNER" && a.isActive)
     .sort((a, b) => a.slotIndex - b.slotIndex)
@@ -200,6 +202,14 @@ export function CrestLeaderboardHome() {
   const inlineAds = state.ads
     .filter((a) => a.placement === "INLINE_FEED" && a.isActive)
     .sort((a, b) => a.slotIndex - b.slotIndex);
+
+  const activeCpcHome = useMemo(
+    () =>
+      platform.cpcCampaigns
+        .filter((c) => c.status === "ACTIVE" && c.remainingCredits > 0)
+        .slice(0, 6),
+    [platform.cpcCampaigns]
+  );
 
   const hs = platform.homepageSettings;
 
@@ -1027,7 +1037,7 @@ export function CrestLeaderboardHome() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3">
                 {sidebarAds.map((ad) =>
-                  ad.imageUrl ? (
+                  ad.imageUrl && !failedAdIds[ad.id] ? (
                     <a
                       key={ad.id}
                       href={ad.targetUrl}
@@ -1040,6 +1050,9 @@ export function CrestLeaderboardHome() {
                       <img
                         src={ad.imageUrl}
                         alt={ad.title}
+                        onError={() =>
+                          setFailedAdIds((prev) => ({ ...prev, [ad.id]: true }))
+                        }
                         className="block h-full w-full object-cover"
                       />
                     </a>
@@ -1076,6 +1089,56 @@ export function CrestLeaderboardHome() {
       </div>
 
       {/* ============================================================
+          FEATURED CPC CAMPAIGNS (Synced live from Admin CPC & Fraud)
+         ============================================================ */}
+      {activeCpcHome.length > 0 && (
+        <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 mt-12 space-y-4" aria-label="Featured CPC Creators">
+          <div className="flex items-center justify-between px-1">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
+              <Sparkles className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
+              <span>Featured · Paid Promotions (CPC)</span>
+            </div>
+            <Link href="/creators" className="text-[11px] font-bold hover:underline" style={{ color: "var(--accent)" }}>
+              Explore all →
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {activeCpcHome.map((cmp) => (
+              <Link
+                key={cmp.id}
+                href={`/creator/${cmp.listingSlug}`}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--accent)]/30 bg-[var(--surface)] p-4 hover:border-[var(--accent)] transition-colors"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <CreatorAvatar
+                    name={cmp.displayName}
+                    initials={cmp.initials}
+                    src={platform.creatorMedia[cmp.listingSlug]?.src}
+                    imageType={platform.creatorMedia[cmp.listingSlug]?.imageType ?? "INITIALS"}
+                    accentGradient={cmp.accentColor}
+                    sizePx={42}
+                    roundedClass="rounded-xl"
+                  />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate text-sm font-bold text-[var(--fg)]">{cmp.displayName}</span>
+                      <span className="shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase" style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}>
+                        Sponsored
+                      </span>
+                    </div>
+                    <p className="truncate text-xs text-[var(--fg-muted)]">
+                      {cmp.platform} · {cmp.remainingCredits.toLocaleString()} credits left
+                    </p>
+                  </div>
+                </div>
+                <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--fg-muted)]" />
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ============================================================
           SECTION 5: FULL-WIDTH FEATURED DISPLAY BANNERS (Auto-Fit)
          ============================================================ */}
       {bottomBannerAds.length > 0 && (
@@ -1092,7 +1155,7 @@ export function CrestLeaderboardHome() {
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {bottomBannerAds.map((ad) =>
-            ad.imageUrl ? (
+            ad.imageUrl && !failedAdIds[ad.id] ? (
               <a
                 key={ad.id}
                 href={ad.targetUrl}
@@ -1105,6 +1168,9 @@ export function CrestLeaderboardHome() {
                 <img
                   src={ad.imageUrl}
                   alt={ad.title}
+                  onError={() =>
+                    setFailedAdIds((prev) => ({ ...prev, [ad.id]: true }))
+                  }
                   className="block h-full w-full object-cover"
                 />
               </a>

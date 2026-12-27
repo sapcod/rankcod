@@ -377,6 +377,86 @@ function AdminPanelContent() {
     );
   }, [state.transactions, txSearch]);
 
+  function handleApproveTx(txId: string) {
+    const approved = approvePendingTransaction(txId);
+    if (!approved) return;
+
+    if (approved.platform === "Bio Plan" && approved.listingId.startsWith("plan-")) {
+      const tier = approved.listingId.replace("plan-", "").toUpperCase();
+      if (["FREE", "STARTER", "PRO", "UNLIMITED"].includes(tier)) {
+        changeSubscriptionPlan(
+          approved.userEmail.trim().toLowerCase(),
+          tier as "FREE" | "STARTER" | "PRO" | "UNLIMITED"
+        );
+      }
+    }
+
+    const matchingCampaign = platform.cpcCampaigns.find(
+      (c) => c.invoiceNumber === approved.invoiceNumber && c.status === "PENDING_REVIEW"
+    );
+    if (matchingCampaign) {
+      approveCpcCampaign(
+        matchingCampaign.id,
+        "admin@degepe.com",
+        "Approved with payment verification."
+      );
+    }
+
+    if (approved.userEmail.includes("@")) {
+      void fetch("/api/v1/payments/notify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "APPROVED",
+          to: approved.userEmail,
+          invoiceNumber: approved.invoiceNumber,
+          listingName: approved.listingName,
+          arena: approved.arena,
+          amountUsd: (approved.amountUsdCents / 100).toFixed(2),
+          gateway: approved.gateway,
+        }),
+      }).catch(() => {});
+    }
+
+    setAdminNotice(`Approved ${approved.invoiceNumber}! ${approved.listingName} is now active.`);
+    setTimeout(() => setAdminNotice(null), 4000);
+  }
+
+  function handleRejectTx(txId: string) {
+    const reason =
+      window.prompt("Optional rejection reason:", "Payment reference could not be verified.") ||
+      "Payment reference could not be verified.";
+    const rejected = rejectPendingTransaction(txId, reason);
+    if (!rejected) return;
+
+    const matchingCampaign = platform.cpcCampaigns.find(
+      (c) => c.invoiceNumber === rejected.invoiceNumber && c.status === "PENDING_REVIEW"
+    );
+    if (matchingCampaign) {
+      rejectCpcCampaign(matchingCampaign.id, reason);
+    }
+
+    if (rejected.userEmail.includes("@")) {
+      void fetch("/api/v1/payments/notify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "REJECTED",
+          to: rejected.userEmail,
+          invoiceNumber: rejected.invoiceNumber,
+          listingName: rejected.listingName,
+          arena: rejected.arena,
+          amountUsd: (rejected.amountUsdCents / 100).toFixed(2),
+          gateway: rejected.gateway,
+          reason,
+        }),
+      }).catch(() => {});
+    }
+
+    setAdminNotice(`Rejected ${rejected.invoiceNumber}. No plan/bid/campaign credit was applied.`);
+    setTimeout(() => setAdminNotice(null), 4000);
+  }
+
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6 space-y-6">
       {/* Header */}
@@ -1459,85 +1539,14 @@ function AdminPanelContent() {
                       <div className="flex items-center gap-2 shrink-0">
                         <button
                           type="button"
-                          onClick={() => {
-                            const approved = approvePendingTransaction(tx.id);
-                            if (approved) {
-                              // Sync Bio Plan upgrade upon admin payment approval
-                              if (approved.platform === "Bio Plan" && approved.listingId.startsWith("plan-")) {
-                                const tier = approved.listingId.replace("plan-", "").toUpperCase();
-                                if (["FREE", "STARTER", "PRO", "UNLIMITED"].includes(tier)) {
-                                  changeSubscriptionPlan(
-                                    approved.userEmail,
-                                    tier as "FREE" | "STARTER" | "PRO" | "UNLIMITED"
-                                  );
-                                }
-                              }
-                              // Sync matching CPC campaign upon admin payment approval
-                              const matchingCampaign = platform.cpcCampaigns.find(
-                                (c) => c.invoiceNumber === approved.invoiceNumber && c.status === "PENDING_REVIEW"
-                              );
-                              if (matchingCampaign) {
-                                approveCpcCampaign(
-                                  matchingCampaign.id,
-                                  "admin@degepe.com",
-                                  "Approved with payment verification."
-                                );
-                              }
-                              if (approved.userEmail.includes("@")) {
-                                void fetch("/api/v1/payments/notify", {
-                                  method: "POST",
-                                  headers: { "Content-Type": "application/json" },
-                                  body: JSON.stringify({
-                                    type: "APPROVED",
-                                    to: approved.userEmail,
-                                    invoiceNumber: approved.invoiceNumber,
-                                    listingName: approved.listingName,
-                                    arena: approved.arena,
-                                    amountUsd: (approved.amountUsdCents / 100).toFixed(2),
-                                    gateway: approved.gateway,
-                                  }),
-                                }).catch(() => {});
-                              }
-                            }
-                            setAdminNotice(`Approved ${tx.invoiceNumber}! ${tx.listingName} is now active.`);
-                            setTimeout(() => setAdminNotice(null), 4000);
-                          }}
+                          onClick={() => handleApproveTx(tx.id)}
                           className="inline-flex h-8 items-center gap-1 rounded-lg bg-emerald-600 px-3 text-[11px] font-bold text-white cursor-pointer hover:bg-emerald-700"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" /> Approve &amp; Activate
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            const reason = window.prompt("Optional rejection reason:", "Payment reference could not be verified.") || "Payment reference could not be verified.";
-                            const rejected = rejectPendingTransaction(tx.id, reason);
-                            if (rejected) {
-                              const matchingCampaign = platform.cpcCampaigns.find(
-                                (c) => c.invoiceNumber === rejected.invoiceNumber && c.status === "PENDING_REVIEW"
-                              );
-                              if (matchingCampaign) {
-                                rejectCpcCampaign(matchingCampaign.id, reason);
-                              }
-                              if (rejected.userEmail.includes("@")) {
-                                void fetch("/api/v1/payments/notify", {
-                                  method: "POST",
-                                  headers: { "Content-Type": "application/json" },
-                                  body: JSON.stringify({
-                                    type: "REJECTED",
-                                    to: rejected.userEmail,
-                                    invoiceNumber: rejected.invoiceNumber,
-                                    listingName: rejected.listingName,
-                                    arena: rejected.arena,
-                                    amountUsd: (rejected.amountUsdCents / 100).toFixed(2),
-                                    gateway: rejected.gateway,
-                                    reason,
-                                  }),
-                                }).catch(() => {});
-                              }
-                            }
-                            setAdminNotice(`Rejected ${tx.invoiceNumber}. No plan/bid/campaign credit was applied.`);
-                            setTimeout(() => setAdminNotice(null), 4000);
-                          }}
+                          onClick={() => handleRejectTx(tx.id)}
                           className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 text-[11px] font-bold text-rose-600 cursor-pointer hover:bg-rose-500/20"
                         >
                           <XCircle className="h-3.5 w-3.5" /> Reject
@@ -1613,14 +1622,14 @@ function AdminPanelContent() {
                           <div className="inline-flex gap-1">
                             <button
                               type="button"
-                              onClick={() => approvePendingTransaction(tx.id)}
+                              onClick={() => handleApproveTx(tx.id)}
                               className="rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white cursor-pointer"
                             >
                               Approve
                             </button>
                             <button
                               type="button"
-                              onClick={() => rejectPendingTransaction(tx.id)}
+                              onClick={() => handleRejectTx(tx.id)}
                               className="rounded-full border border-rose-500/30 px-2.5 py-1 text-[10px] font-bold text-rose-600 cursor-pointer"
                             >
                               Reject
