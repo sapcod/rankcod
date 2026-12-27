@@ -734,9 +734,25 @@ export function CrestLeaderboardHome() {
                     <button
                       type="button"
                       onClick={() => setSelectedInlineAd(inlineAd)}
-                      className="my-3 flex w-full items-center justify-between gap-4 rounded-2xl border border-dashed border-[var(--accent)]/45 bg-[var(--surface-tint-1)]/70 px-5 py-4 text-left transition-all hover:border-[var(--accent)] hover:shadow-xs cursor-pointer"
+                      className={cn(
+                        "relative overflow-hidden my-3 flex w-full items-center justify-between gap-4 rounded-2xl border px-5 py-4 text-left transition-all hover:border-[var(--accent)] hover:shadow-xs cursor-pointer",
+                        inlineAd.imageUrl
+                          ? "border-[var(--border)] text-white"
+                          : "border-dashed border-[var(--accent)]/45 bg-[var(--surface-tint-1)]/70"
+                      )}
                     >
-                      <div className="flex items-center gap-3 min-w-0">
+                      {inlineAd.imageUrl && (
+                        <>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={inlineAd.imageUrl}
+                            alt={inlineAd.title}
+                            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                          />
+                          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/80 via-black/55 to-black/35" />
+                        </>
+                      )}
+                      <div className="relative z-10 flex items-center gap-3 min-w-0">
                         <span
                           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white"
                           style={{ backgroundColor: "var(--accent)" }}
@@ -996,19 +1012,30 @@ export function CrestLeaderboardHome() {
                     key={ad.id}
                     href={ad.targetUrl}
                     className={cn(
-                      "group block rounded-2xl bg-gradient-to-br p-4 text-white transition-transform hover:-translate-y-0.5",
+                      "group relative overflow-hidden block rounded-2xl bg-gradient-to-br p-4 text-white transition-transform hover:-translate-y-0.5",
                       ad.gradient
                     )}
                   >
-                    <div className="flex items-center justify-between mb-2">
+                    {ad.imageUrl && (
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={ad.imageUrl}
+                          alt={ad.title}
+                          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                        />
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/25" />
+                      </>
+                    )}
+                    <div className="relative z-10 flex items-center justify-between mb-2">
                       <span className="rounded-md bg-white/20 px-2 py-0.5 text-[10px] font-semibold">
                         {ad.badge}
                       </span>
                       <ArrowUpRight className="h-4 w-4 opacity-80" />
                     </div>
-                    <h3 className="text-sm font-bold leading-snug">{ad.title}</h3>
-                    <p className="mt-1 text-xs text-white/85 leading-relaxed">{ad.subtitle}</p>
-                    <span className="mt-3 inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1 text-[11px] font-bold text-[#0B1221]">
+                    <h3 className="relative z-10 text-sm font-bold leading-snug">{ad.title}</h3>
+                    <p className="relative z-10 mt-1 text-xs text-white/85 leading-relaxed">{ad.subtitle}</p>
+                    <span className="relative z-10 mt-3 inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1 text-[11px] font-bold text-[#0B1221]">
                       {ad.ctaLabel}
                     </span>
                   </Link>

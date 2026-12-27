@@ -148,7 +148,9 @@ function CheckoutContent() {
       ? 0
       : gateway === "STRIPE"
         ? Math.round(additionalUsdCents * 0.029 + 30)
-        : Math.round(additionalUsdCents * 0.0349 + 49);
+        : gateway === "SKRILL"
+          ? Math.round(additionalUsdCents * 0.0299 + 25)
+          : Math.round(additionalUsdCents * 0.0349 + 49);
 
   const totalUsdCents = additionalUsdCents + feeUsdCents;
   const fxRate = fx.rates[currency] ?? 1;
@@ -437,46 +439,45 @@ function CheckoutContent() {
               Choose Payment Method
             </h2>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => setGateway("STRIPE")}
-                className={cn(
-                  "rounded-2xl border p-4 text-left transition-all cursor-pointer",
-                  gateway === "STRIPE"
-                    ? "border-[#635BFF] bg-[#635BFF]/5 ring-1 ring-[#635BFF]/40"
-                    : "border-[var(--border)] bg-[var(--bg)] hover:border-[var(--accent)]/40"
-                )}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#635BFF] text-white">
-                    <CreditCard className="h-4 w-4" />
-                  </span>
-                  {gateway === "STRIPE" && <CheckCircle2 className="h-4 w-4 text-[#635BFF]" />}
-                </div>
-                <p className="text-sm font-bold text-[var(--fg)]">Stripe</p>
-                <p className="text-[11px] text-[var(--fg-muted)]">Cards, Apple Pay, Google Pay · 2.9% + $0.30</p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setGateway("PAYPAL")}
-                className={cn(
-                  "rounded-2xl border p-4 text-left transition-all cursor-pointer",
-                  gateway === "PAYPAL"
-                    ? "border-[#0070BA] bg-[#0070BA]/5 ring-1 ring-[#0070BA]/40"
-                    : "border-[var(--border)] bg-[var(--bg)] hover:border-[var(--accent)]/40"
-                )}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#0070BA] text-white">
-                    <Wallet className="h-4 w-4" />
-                  </span>
-                  {gateway === "PAYPAL" && <CheckCircle2 className="h-4 w-4 text-[#0070BA]" />}
-                </div>
-                <p className="text-sm font-bold text-[var(--fg)]">PayPal</p>
-                <p className="text-[11px] text-[var(--fg-muted)]">PayPal Balance &amp; International · 3.49% + $0.49</p>
-              </button>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {(["STRIPE", "PAYPAL", "SKRILL"] as const).map((gwId) => {
+                const gwCfg = state.gateways.find((g) => g.id === gwId);
+                if (gwCfg && !gwCfg.enabled) return null;
+                const active = gateway === gwId;
+                const meta =
+                  gwId === "STRIPE"
+                    ? { label: "Stripe", desc: "Cards, Apple/Google Pay · 2.9% + $0.30", color: "#635BFF", Icon: CreditCard }
+                    : gwId === "SKRILL"
+                      ? { label: "Skrill", desc: "Wallet & Global Cards · 2.99% + $0.25", color: "#811E68", Icon: Wallet }
+                      : { label: "PayPal", desc: "Balance & Protection · 3.49% + $0.49", color: "#0070BA", Icon: Wallet };
+                const Icon = meta.Icon;
+                return (
+                  <button
+                    key={gwId}
+                    type="button"
+                    onClick={() => setGateway(gwId)}
+                    className={cn(
+                      "rounded-2xl border p-4 text-left transition-all cursor-pointer",
+                      active
+                        ? "bg-[var(--accent-soft)]/25 ring-1"
+                        : "border-[var(--border)] bg-[var(--bg)] hover:border-[var(--accent)]/40"
+                    )}
+                    style={active ? { borderColor: meta.color } : undefined}
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <span
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-white"
+                        style={{ backgroundColor: meta.color }}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      {active && <CheckCircle2 className="h-4 w-4" style={{ color: meta.color }} />}
+                    </div>
+                    <p className="text-sm font-bold text-[var(--fg)]">{meta.label}</p>
+                    <p className="text-[11px] text-[var(--fg-muted)]">{meta.desc}</p>
+                  </button>
+                );
+              })}
             </div>
 
             {gateway === "STRIPE" ? (
@@ -557,7 +558,7 @@ function CheckoutContent() {
                 <strong className="tabular-nums text-[var(--fg)]">{formatUsdCents(additionalUsdCents)}</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-[var(--fg-muted)]">{gateway === "STRIPE" ? "Stripe" : "PayPal"} Processing Fee</span>
+                <span className="text-[var(--fg-muted)]">{gateway === "STRIPE" ? "Stripe" : gateway === "SKRILL" ? "Skrill" : "PayPal"} Processing Fee</span>
                 <span className="tabular-nums text-[var(--fg)]">{formatUsdCents(feeUsdCents)}</span>
               </div>
               <div className="flex justify-between">
@@ -583,12 +584,12 @@ function CheckoutContent() {
               disabled={!isBidValid || processing}
               className={cn(
                 "h-12 w-full rounded-xl text-sm font-bold text-white transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-95",
-                gateway === "STRIPE" ? "bg-[#635BFF]" : "bg-[#0070BA]"
+                gateway === "STRIPE" ? "bg-[#635BFF]" : gateway === "SKRILL" ? "bg-[#811E68]" : "bg-[#0070BA]"
               )}
             >
               {processing
                 ? "Processing Payment..."
-                : `Pay ${formatCurrencyMinor(totalLocalMinor, currency)} with ${gateway === "STRIPE" ? "Stripe" : "PayPal"}`}
+                : `Pay ${formatCurrencyMinor(totalLocalMinor, currency)} with ${gateway === "STRIPE" ? "Stripe" : gateway === "SKRILL" ? "Skrill" : "PayPal"}`}
             </button>
 
             <div className="flex items-start gap-2 text-[11px] text-[var(--fg-muted)]">

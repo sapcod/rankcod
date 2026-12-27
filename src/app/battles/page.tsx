@@ -107,25 +107,47 @@ export default function BattlesPage() {
           const pctA = Math.round((b.votesA / total) * 100);
           const pctB = 100 - pctA;
           const votedSide = engagement.battleVotesCast[b.id];
+          const status = b.status ?? "LIVE";
+          const votingDisabled = Boolean(votedSide) || status !== "LIVE";
 
           return (
             <section
               key={b.id}
-              className="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-4 hover:border-[var(--accent)]/50 transition-colors"
+              className="overflow-hidden flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)]/50 transition-colors"
             >
+              {/* Optional Admin-Uploaded Battle Banner */}
+              {b.bannerUrl ? (
+                <div className="relative h-24 w-full overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={b.bannerUrl} alt={b.title} className="h-full w-full object-cover" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+                  <div className="absolute bottom-2 left-3 right-3 flex items-center justify-between text-[10px] text-white">
+                    <span className="rounded-full bg-white/20 backdrop-blur px-2 py-0.5 font-bold uppercase tracking-wide">
+                      {b.typeLabel.replace(" Battle", "")}
+                    </span>
+                    <span className={cn("rounded-full px-2 py-0.5 font-extrabold uppercase", status === "LIVE" ? "bg-emerald-500" : status === "PAUSED" ? "bg-amber-500" : "bg-slate-600")}>
+                      {status}
+                    </span>
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="flex flex-1 flex-col justify-between p-4 space-y-4">
               {/* Meta */}
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2 text-[10px]">
-                  <span
-                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-bold uppercase tracking-wide"
-                    style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
-                  >
-                    <Swords className="h-3 w-3" /> {b.typeLabel.replace(" Battle", "")}
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-[var(--fg-muted)] tabular-nums">
-                    <Clock className="h-3 w-3" /> {mounted ? formatUtcCountdown(b.endsAtIso) : "Live"}
-                  </span>
-                </div>
+                {!b.bannerUrl && (
+                  <div className="flex items-center justify-between gap-2 text-[10px]">
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-bold uppercase tracking-wide"
+                      style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
+                    >
+                      <Swords className="h-3 w-3" /> {b.typeLabel.replace(" Battle", "")}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[var(--fg-muted)] tabular-nums">
+                      <Clock className="h-3 w-3" /> {status !== "LIVE" ? status : mounted ? formatUtcCountdown(b.endsAtIso) : "Live"}
+                    </span>
+                  </div>
+                )}
                 <h2 className="text-sm font-bold leading-snug text-[var(--fg)] line-clamp-2 min-h-[2.45rem]">
                   {b.title}
                 </h2>
@@ -194,12 +216,12 @@ export default function BattlesPage() {
                         key={btn.side}
                         type="button"
                         onClick={() => handleVote(b.id, btn.side)}
-                        disabled={Boolean(votedSide)}
+                        disabled={votingDisabled}
                         className={cn(
                           "inline-flex items-center justify-center gap-1 rounded-full py-1.5 px-1.5 text-[10px] font-semibold transition-colors cursor-pointer disabled:cursor-default min-w-0",
                           chosen
                             ? "bg-emerald-500/15 text-[#10B981]"
-                            : votedSide
+                            : votingDisabled
                               ? "border border-[var(--border)] text-[var(--fg-muted)] opacity-60"
                               : "border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
                         )}
@@ -211,8 +233,9 @@ export default function BattlesPage() {
                   })}
                 </div>
                 <p className="text-center text-[10px] text-[var(--fg-muted)] tabular-nums">
-                  {b.votesA + b.votesB} total free votes
+                  {b.votesA + b.votesB} total free votes{status !== "LIVE" ? ` · ${status}` : ""}
                 </p>
+              </div>
               </div>
             </section>
           );
