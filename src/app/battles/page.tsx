@@ -161,29 +161,25 @@ export default function BattlesPage() {
               key={b.id}
               className="overflow-hidden flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-xs hover:border-[var(--accent)]/60 transition-all"
             >
-              {/* Banner Header with Admin Banner Update Control */}
-              <div className="relative h-28 w-full bg-gradient-to-br from-[#0B1221] via-[#1E293B] to-[var(--accent)]/70 flex flex-col justify-between p-3.5 text-white">
-                {b.bannerUrl && (
-                  <>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={b.bannerUrl}
-                      alt={b.title}
-                      className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-                    />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/30" />
-                  </>
-                )}
-
-                {/* Top row: Leading crown + Status / Admin upload */}
-                <div className="relative z-10 flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur px-2 py-0.5 text-[10px] font-bold truncate max-w-[65%]">
-                    <Crown className="h-2.5 w-2.5 shrink-0 text-amber-300" />
-                    <span className="truncate">{leader}</span>
-                  </span>
-                  <div className="flex items-center gap-1 shrink-0">
-                    {isAdmin && (
-                      <>
+              {/* Banner Header: full uncropped image when uploaded, or sleek gradient header */}
+              {b.bannerUrl ? (
+                <div className="w-full overflow-hidden border-b border-[var(--border)] bg-[var(--bg)]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={b.bannerUrl}
+                    alt={b.title}
+                    className="block w-full h-auto object-contain"
+                  />
+                </div>
+              ) : (
+                <div className="relative h-28 w-full bg-gradient-to-br from-[#0B1221] via-[#1E293B] to-[var(--accent)]/70 flex flex-col justify-between p-3.5 text-white">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur px-2 py-0.5 text-[10px] font-bold truncate max-w-[65%]">
+                      <Crown className="h-2.5 w-2.5 shrink-0 text-amber-300" />
+                      <span className="truncate">{leader}</span>
+                    </span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {isAdmin && (
                         <label
                           title="Update Battle Banner (1200×500 px)"
                           className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-full bg-black/55 hover:bg-black/75 backdrop-blur px-2 text-[9.5px] font-bold text-white transition"
@@ -200,41 +196,88 @@ export default function BattlesPage() {
                             }}
                           />
                         </label>
-                        {b.bannerUrl && (
-                          <button
-                            type="button"
-                            onClick={() => updateBattle(b.id, { bannerUrl: undefined })}
-                            title="Remove banner"
-                            className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-rose-600/85 hover:bg-rose-600 text-white cursor-pointer"
-                          >
-                            <Trash2 className="h-2.5 w-2.5" />
-                          </button>
-                        )}
-                      </>
-                    )}
-                    <span
-                      className={cn(
-                        "rounded-full px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wide",
-                        status === "LIVE"
-                          ? "bg-emerald-500 text-white"
-                          : status === "PAUSED"
-                            ? "bg-amber-500 text-white"
-                            : "bg-slate-600 text-white"
                       )}
-                    >
-                      {status}
-                    </span>
+                      <span
+                        className={cn(
+                          "rounded-full px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wide",
+                          status === "LIVE"
+                            ? "bg-emerald-500 text-white"
+                            : status === "PAUSED"
+                              ? "bg-amber-500 text-white"
+                              : "bg-slate-600 text-white"
+                        )}
+                      >
+                        {status}
+                      </span>
+                    </div>
                   </div>
+                  <h2 className="text-sm font-extrabold leading-snug line-clamp-2">
+                    {b.title}
+                  </h2>
                 </div>
-
-                {/* Title */}
-                <h2 className="relative z-10 text-sm font-extrabold leading-snug line-clamp-2">
-                  {b.title}
-                </h2>
-              </div>
+              )}
 
               {/* Card Body */}
               <div className="p-3.5 space-y-3.5 flex-1 flex flex-col">
+                {/* Clean Meta & Title below uploaded banner so image stays 100% clear */}
+                {b.bannerUrl && (
+                  <div className="space-y-1.5 pb-2 border-b border-[var(--border)]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold truncate max-w-[60%]"
+                        style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
+                      >
+                        <Crown className="h-2.5 w-2.5 shrink-0 text-amber-500" />
+                        <span className="truncate">{leader}</span>
+                      </span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {isAdmin && (
+                          <>
+                            <label
+                              title="Update Battle Banner"
+                              className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-muted)] px-2 text-[9.5px] font-bold text-[var(--fg)] hover:border-[var(--accent)] transition"
+                            >
+                              <Upload className="h-2.5 w-2.5" />
+                              <span>Banner</span>
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                className="hidden"
+                                onChange={(e) => {
+                                  handleBannerUpload(b.id, e.target.files?.[0]);
+                                  e.target.value = "";
+                                }}
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => updateBattle(b.id, { bannerUrl: undefined })}
+                              title="Remove banner"
+                              className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-rose-500/30 text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+                            >
+                              <Trash2 className="h-2.5 w-2.5" />
+                            </button>
+                          </>
+                        )}
+                        <span
+                          className={cn(
+                            "rounded-full px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wide",
+                            status === "LIVE"
+                              ? "bg-emerald-500 text-white"
+                              : status === "PAUSED"
+                                ? "bg-amber-500 text-white"
+                                : "bg-slate-600 text-white"
+                          )}
+                        >
+                          {status}
+                        </span>
+                      </div>
+                    </div>
+                    <h2 className="text-sm font-extrabold leading-snug text-[var(--fg)] line-clamp-2">
+                      {b.title}
+                    </h2>
+                  </div>
+                )}
                 {/* Competitors Profile Pictures VS Row */}
                 <div className="flex items-center justify-between gap-2 pt-0.5">
                   <div className="flex flex-1 flex-col items-center text-center min-w-0">

@@ -715,34 +715,52 @@ function AdminPanelContent() {
 
               return (
                 <div key={b.id} className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] flex flex-col">
-                  {/* Battle Banner Preview */}
-                  <div className="relative h-28 w-full bg-gradient-to-br from-[#0B1221] via-[#1E293B] to-[var(--accent)]/70 flex items-end p-4 text-white">
-                    {b.bannerUrl && (
-                      <>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={b.bannerUrl} alt={b.title} className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
-                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/20" />
-                      </>
-                    )}
-                    <div className="relative z-10 flex w-full items-end justify-between gap-2">
-                      <div className="min-w-0">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-white/20 backdrop-blur px-2 py-0.5 text-[10px] font-bold">
-                          <Crown className="h-3 w-3 text-amber-300" /> Leading: {leader}
-                        </span>
-                        <h2 className="mt-1 text-sm font-extrabold truncate">{b.title}</h2>
-                      </div>
-                      <span
-                        className={cn(
-                          "shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase",
-                          status === "LIVE" ? "bg-emerald-500 text-white" : status === "PAUSED" ? "bg-amber-500 text-white" : "bg-slate-600 text-white"
-                        )}
-                      >
-                        {status}
-                      </span>
+                  {/* Battle Banner Preview — full uncropped image when uploaded */}
+                  {b.bannerUrl ? (
+                    <div className="w-full overflow-hidden border-b border-[var(--border)] bg-[var(--bg)]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={b.bannerUrl} alt={b.title} className="block w-full h-auto object-contain" />
                     </div>
-                  </div>
+                  ) : (
+                    <div className="relative h-28 w-full bg-gradient-to-br from-[#0B1221] via-[#1E293B] to-[var(--accent)]/70 flex items-end p-4 text-white">
+                      <div className="flex w-full items-end justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white/20 backdrop-blur px-2 py-0.5 text-[10px] font-bold">
+                            <Crown className="h-3 w-3 text-amber-300" /> Leading: {leader}
+                          </span>
+                          <h2 className="mt-1 text-sm font-extrabold truncate">{b.title}</h2>
+                        </div>
+                        <span
+                          className={cn(
+                            "shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase",
+                            status === "LIVE" ? "bg-emerald-500 text-white" : status === "PAUSED" ? "bg-amber-500 text-white" : "bg-slate-600 text-white"
+                          )}
+                        >
+                          {status}
+                        </span>
+                      </div>
+                    </div>
+                  )}
 
                   <div className="p-4 space-y-3 flex-1 flex flex-col">
+                    {b.bannerUrl && (
+                      <div className="flex items-start justify-between gap-2 pb-2 border-b border-[var(--border)]">
+                        <div className="min-w-0">
+                          <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}>
+                            <Crown className="h-3 w-3 text-amber-500" /> Leading: {leader}
+                          </span>
+                          <h2 className="mt-1 text-sm font-extrabold text-[var(--fg)] truncate">{b.title}</h2>
+                        </div>
+                        <span
+                          className={cn(
+                            "shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase",
+                            status === "LIVE" ? "bg-emerald-500 text-white" : status === "PAUSED" ? "bg-amber-500 text-white" : "bg-slate-600 text-white"
+                          )}
+                        >
+                          {status}
+                        </span>
+                      </div>
+                    )}
                     {/* Vote Split Bar */}
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between text-xs">
