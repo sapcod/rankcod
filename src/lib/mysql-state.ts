@@ -146,6 +146,8 @@ export async function readStateSnapshot(key: AllowedStateKey): Promise<{
   }
 }
 
+const localDevStateStore = new Map<string, { value: unknown; version: number; updatedAt: string }>();
+
 export async function writeStateSnapshot(
   key: AllowedStateKey,
   value: unknown,
@@ -159,7 +161,11 @@ export async function writeStateSnapshot(
   currentValue?: unknown;
 }> {
   if (!isDatabaseConfigured()) {
-    return { saved: false, reason: "DATABASE_URL is not configured on this server." };
+    const prev = localDevStateStore.get(key);
+    const nextVersion = (prev?.version ?? 0) + 1;
+    const updatedAt = new Date().toISOString();
+    localDevStateStore.set(key, { value, version: nextVersion, updatedAt });
+    return { saved: true, version: nextVersion, updatedAt };
   }
   if (isEmptyObjectValue(value)) {
     return { saved: false, reason: "Refusing to overwrite state snapshot with an empty object." };
