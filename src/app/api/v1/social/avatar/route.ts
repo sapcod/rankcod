@@ -2,7 +2,151 @@ import { NextRequest, NextResponse } from "next/server";
 import { validateExternalLinkSafety } from "@/services/trust-safety";
 import { detectOwnershipTarget } from "@/services/ownership";
 import { validateAndNormalizePublicUrl } from "@/lib/url-security";
+import { prisma, isDatabaseConfigured } from "@/lib/prisma";
 import { GET as getWebsiteIcon } from "@/app/api/v1/website/icon/route";
+
+async function cacheRemoteAvatarInMysql(
+  remoteUrl: string,
+  safePrefix: string
+): Promise<string | null> {
+  if (!isDatabaseConfigured()) return null;
+  const check = validateAndNormalizePublicUrl(remoteUrl, { requireHttps: true });
+  if (!check.valid) return null;
+
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    const res = await fetch(remoteUrl, {
+      signal: ctrl.signal,
+      redirect: "follow",
+      headers: { "User-Agent": "DegepeBot/1.0 (+https://www.degepe.com)" },
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const rawMime = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+    const mime =
+      rawMime === "image/png"
+        ? "image/png"
+        : rawMime === "image/webp"
+          ? "image/webp"
+          : rawMime === "image/jpeg" || rawMime === "image/jpg"
+            ? "image/jpeg"
+            : null;
+    if (!mime) return null;
+
+    const ext = mime === "image/png" ? ".png" : mime === "image/webp" ? ".webp" : ".jpg";
+    const arr = await res.arrayBuffer();
+    if (arr.byteLength === 0 || arr.byteLength > 512 * 1024) return null;
+    const base64 = Buffer.from(arr).toString("base64");
+
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS \`degepe_media_assets\` (
+        \`name\` VARCHAR(160) NOT NULL,
+        \`mime_type\` VARCHAR(64) NOT NULL,
+        \`data_base64\` LONGTEXT NOT NULL,
+        \`size_bytes\` INTEGER NOT NULL DEFAULT 0,
+        \`created_at\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+        PRIMARY KEY (\`name\`)
+      ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    `);
+
+    const fileName = `${safePrefix.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40)}${ext}`;
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO \`degepe_media_assets\` (name, mime_type, data_base64, size_bytes)
+       VALUES (?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE
+         mime_type = VALUES(mime_type),
+         data_base64 = VALUES(data_base64),
+         size_bytes = VALUES(size_bytes)`,
+      fileName,
+      mime,
+      base64,
+      arr.byteLength
+    );
+
+    return `/api/v1/media/banner?name=${encodeURIComponent(fileName)}`;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchInstagramAvatarUrl(rawUrl: string): Promise<{ url: string; handle: string } | null> {
+  try {
+    const u = new URL(rawUrl);
+    const parts = u.pathname.split("/").filter(Boolean);
+    const handle = (parts[0] ?? "").replace(/^@/, "");
+    if (!handle || ["p", "reel", "reels", "stories", "explore", "accounts"].includes(handle.toLowerCase())) {
+      return null;
+    }
+
+    const targets: Array<{ url: string; ua: string }> = [
+      {
+        url: `https://www.instagram.com/${encodeURIComponent(handle)}/embed/`,
+        ua: "Mozilla/5.0 (compatible; DegepeBot/1.0; +https://www.degepe.com)",
+      },
+      {
+        url: `https://www.instagram.com/${encodeURIComponent(handle)}/`,
+        ua: "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+      },
+      {
+        url: `https://www.instagram.com/${encodeURIComponent(handle)}/`,
+        ua: "Twitterbot/1.0",
+      },
+    ];
+
+    for (const target of targets) {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 6000);
+        const res = await fetch(target.url, {
+          signal: ctrl.signal,
+          redirect: "follow",
+          headers: {
+            "User-Agent": target.ua,
+            Accept: "text/html,application/xhtml+xml",
+            "Accept-Language": "en-US,en;q=0.9",
+          },
+          cache: "no-store",
+        });
+        clearTimeout(timer);
+        if (!res.ok) continue;
+
+        const html = (await res.text()).slice(0, 600_000);
+
+        // 1. JSON profile_pic_url from /embed/
+        const picMatch = html.match(/profile_pic_url\\?":\\?"(https:[^"\\]*(?:\\.[^"\\]*)*)/i);
+        if (picMatch?.[1]) {
+          const decoded = picMatch[1]
+            .replace(/\\\\\//g, "/")
+            .replace(/\\\//g, "/")
+            .replace(/\\u0025/gi, "%")
+            .replace(/\\u0026/gi, "&")
+            .replace(/&amp;/gi, "&")
+            .trim();
+          if (/^https:\/\//i.test(decoded) && !isGenericOgImage(decoded)) {
+            return { url: decoded, handle };
+          }
+        }
+
+        // 2. og:image meta tag
+        const ogMatch =
+          html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) ??
+          html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
+        if (ogMatch?.[1]) {
+          const decoded = ogMatch[1].trim().replaceAll("&amp;", "&");
+          if (/^https:\/\//i.test(decoded) && !isGenericOgImage(decoded)) {
+            return { url: decoded, handle };
+          }
+        }
+      } catch {
+        // try next target
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
 
 function buildDirectAvatarUrl(rawUrl: string): string | null {
   try {
@@ -201,6 +345,22 @@ export async function GET(req: NextRequest) {
     if (xAvatar && (await verifyImageUrl(xAvatar))) {
       return NextResponse.json(
         { ok: true, avatarUrl: xAvatar, source: "x-public" },
+        { headers: { "Cache-Control": "public, max-age=3600" } }
+      );
+    }
+  }
+
+  // 1c. Instagram multi-source avatar (embed profile_pic_url + crawler og:image) cached in MySQL
+  if (detected.platform === "Instagram") {
+    const ig = await fetchInstagramAvatarUrl(safety.normalizedUrl);
+    if (ig?.url) {
+      const cachedUrl = await cacheRemoteAvatarInMysql(ig.url, `ig-${ig.handle.toLowerCase()}`);
+      return NextResponse.json(
+        {
+          ok: true,
+          avatarUrl: cachedUrl ?? ig.url,
+          source: cachedUrl ? "instagram-cached" : "instagram-public",
+        },
         { headers: { "Cache-Control": "public, max-age=3600" } }
       );
     }
