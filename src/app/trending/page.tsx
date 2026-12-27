@@ -3,14 +3,17 @@
 import Link from "next/link";
 import { Flame, TrendingUp, Swords, ThumbsUp, ArrowUpRight, ShieldCheck } from "lucide-react";
 import { BattleArenaNav } from "@/components/battle-arena-nav";
+import { BattleMatchCard } from "@/components/battle-match-card";
 import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
 import { useDemoStore } from "@/lib/demo-store";
 import { useEngagementStore } from "@/lib/engagement-store";
+import { usePlatformStore } from "@/lib/platform-store";
 import { formatUsdCents } from "@/lib/utils";
 
 export default function TrendingPage() {
   const { state } = useDemoStore();
   const { engagement } = useEngagementStore();
+  const { platform } = usePlatformStore();
 
   const risingCreators = [...state.listings]
     .filter((l) => l.status === "ACTIVE" || l.status === "APPROVED")
@@ -19,7 +22,12 @@ export default function TrendingPage() {
 
   const hotBattles = [...engagement.battles]
     .sort((a, b) => b.votesA + b.votesB - (a.votesA + a.votesB))
-    .slice(0, 4);
+    .slice(0, 6);
+
+  function getAvatar(listingId: string) {
+    const l = state.listings.find((x) => x.id === listingId);
+    return l ? platform.creatorMedia[l.slug]?.src : undefined;
+  }
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6 space-y-6">
@@ -108,26 +116,14 @@ export default function TrendingPage() {
           <Swords className="h-4 w-4" style={{ color: "var(--accent)" }} />
           Most Active Battles
         </h2>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {hotBattles.map((b) => (
-            <Link
+            <BattleMatchCard
               key={b.id}
-              href="/battles"
-              className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 hover:border-[var(--accent)] transition-colors"
-            >
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold" style={{ color: "var(--accent)" }}>
-                  {b.typeLabel}
-                </p>
-                <p className="truncate text-sm font-bold text-[var(--fg)]">{b.title}</p>
-                <p className="text-xs text-[var(--fg-muted)]">
-                  {b.creatorAName} vs {b.creatorBName}
-                </p>
-              </div>
-              <span className="shrink-0 rounded-xl bg-[var(--surface-muted)] px-3 py-1.5 text-xs font-bold tabular-nums text-[var(--fg)]">
-                {(b.votesA + b.votesB).toLocaleString("en-US")} votes
-              </span>
-            </Link>
+              battle={b}
+              avatarASrc={getAvatar(b.creatorAId)}
+              avatarBSrc={getAvatar(b.creatorBId)}
+            />
           ))}
         </div>
       </section>

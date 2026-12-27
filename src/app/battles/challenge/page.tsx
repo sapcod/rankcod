@@ -4,9 +4,13 @@ import { useState } from "react";
 import { Swords, CheckCircle2, ShieldCheck, Clock } from "lucide-react";
 import { BattleArenaNav } from "@/components/battle-arena-nav";
 import { useDemoStore } from "@/lib/demo-store";
+import { useEngagementStore } from "@/lib/engagement-store";
+import { useLocalAuth } from "@/lib/client-auth";
 
 export default function ChallengeCreatorPage() {
   const { state } = useDemoStore();
+  const { addChallenge } = useEngagementStore();
+  const { user } = useLocalAuth();
   const [opponent, setOpponent] = useState(state.listings[1]?.id ?? "");
   const [duration, setDuration] = useState("24h");
   const [sent, setSent] = useState(false);
@@ -15,6 +19,13 @@ export default function ChallengeCreatorPage() {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!selectedOpp) return;
+    addChallenge({
+      challengerName: user?.displayName ?? "Creator Member",
+      opponentId: selectedOpp.id,
+      opponentName: selectedOpp.displayName,
+      duration,
+    });
     setSent(true);
   }
 

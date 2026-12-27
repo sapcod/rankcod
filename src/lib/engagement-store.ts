@@ -26,6 +26,27 @@ export interface DemoBattle {
   votesB: number;
   bannerUrl?: string;
   status?: "LIVE" | "PAUSED" | "ENDED";
+  arenaSection?: "LIVE" | "UPCOMING" | "TRENDING" | "TOURNAMENT" | "CROWN";
+}
+
+export interface BattleNomination {
+  id: string;
+  matchup: string;
+  category: string;
+  supports: number;
+  threshold: number;
+  supported?: boolean;
+  status: "OPEN" | "APPROVED" | "DISMISSED";
+}
+
+export interface BattleChallenge {
+  id: string;
+  challengerName: string;
+  opponentId: string;
+  opponentName: string;
+  duration: string;
+  status: "PENDING" | "APPROVED" | "DECLINED";
+  createdAtIso: string;
 }
 
 export interface EngagementState {
@@ -37,6 +58,8 @@ export interface EngagementState {
   battleVotesCast: Record<string, "A" | "B">;
   battles: DemoBattle[];
   followedListingIds: string[];
+  nominations?: BattleNomination[];
+  challenges?: BattleChallenge[];
 }
 
 const STORAGE_KEY = "crestrank_engagement_v4";
@@ -363,6 +386,138 @@ export function useEngagementStore() {
     [update]
   );
 
+  const addBattle = useCallback(
+    (input: {
+      title: string;
+      typeLabel: string;
+      creatorAName: string;
+      creatorBName: string;
+      arenaSection?: DemoBattle["arenaSection"];
+      status?: DemoBattle["status"];
+      bannerUrl?: string;
+    }) => {
+      const initials = (name: string) =>
+        name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "CR";
+      const id = `btl-${Date.now()}`;
+      const newBattle: DemoBattle = {
+        id,
+        slug: `${input.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString(36).slice(-3)}`,
+        title: input.title,
+        typeLabel: input.typeLabel || "24-Hour Battle",
+        endsAtIso: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        creatorAId: `lst-${id}-a`,
+        creatorAName: input.creatorAName,
+        creatorAPlatform: "YouTube",
+        creatorABio: "Featured Degepe creator matchup.",
+        creatorAInitials: initials(input.creatorAName),
+        creatorAGradient: "from-blue-600 to-indigo-600",
+        votesA: 0,
+        creatorBId: `lst-${id}-b`,
+        creatorBName: input.creatorBName,
+        creatorBPlatform: "Instagram",
+        creatorBBio: "Featured Degepe creator matchup.",
+        creatorBInitials: initials(input.creatorBName),
+        creatorBGradient: "from-rose-500 to-orange-500",
+        votesB: 0,
+        status: input.status ?? "LIVE",
+        arenaSection: input.arenaSection ?? "LIVE",
+        bannerUrl: input.bannerUrl,
+      };
+      update((prev) => ({ ...prev, battles: [newBattle, ...prev.battles] }));
+      return newBattle;
+    },
+    [update]
+  );
+
+  const deleteBattle = useCallback(
+    (battleId: string) => {
+      update((prev) => ({ ...prev, battles: prev.battles.filter((b) => b.id !== battleId) }));
+    },
+    [update]
+  );
+
+  const addNomination = useCallback(
+    (matchup: string, category: string) => {
+      update((prev) => {
+        const list = prev.nominations ?? [
+          { id: "nom-1", matchup: "ByteSizedTech vs AlgoSprint", category: "Technology & Developers", supports: 8, threshold: 10, status: "OPEN" },
+          { id: "nom-2", matchup: "NovaPulse AI vs PromptVault", category: "AI Tools & Creators", supports: 9, threshold: 10, status: "OPEN" },
+          { id: "nom-3", matchup: "LensCraft Co vs UrbanFrame", category: "Photography", supports: 6, threshold: 10, status: "OPEN" },
+        ];
+        return {
+          ...prev,
+          nominations: [
+            { id: `nom-${Date.now()}`, matchup, category, supports: 1, threshold: 10, supported: true, status: "OPEN" },
+            ...list,
+          ],
+        };
+      });
+    },
+    [update]
+  );
+
+  const supportNomination = useCallback(
+    (id: string) => {
+      update((prev) => {
+        const list = prev.nominations ?? [
+          { id: "nom-1", matchup: "ByteSizedTech vs AlgoSprint", category: "Technology & Developers", supports: 8, threshold: 10, status: "OPEN" },
+          { id: "nom-2", matchup: "NovaPulse AI vs PromptVault", category: "AI Tools & Creators", supports: 9, threshold: 10, status: "OPEN" },
+          { id: "nom-3", matchup: "LensCraft Co vs UrbanFrame", category: "Photography", supports: 6, threshold: 10, status: "OPEN" },
+        ];
+        return {
+          ...prev,
+          nominations: list.map((n) => (n.id === id && !n.supported ? { ...n, supports: n.supports + 1, supported: true } : n)),
+        };
+      });
+    },
+    [update]
+  );
+
+  const updateNominationStatus = useCallback(
+    (id: string, status: BattleNomination["status"]) => {
+      update((prev) => {
+        const list = prev.nominations ?? [
+          { id: "nom-1", matchup: "ByteSizedTech vs AlgoSprint", category: "Technology & Developers", supports: 8, threshold: 10, status: "OPEN" },
+          { id: "nom-2", matchup: "NovaPulse AI vs PromptVault", category: "AI Tools & Creators", supports: 9, threshold: 10, status: "OPEN" },
+          { id: "nom-3", matchup: "LensCraft Co vs UrbanFrame", category: "Photography", supports: 6, threshold: 10, status: "OPEN" },
+        ];
+        return { ...prev, nominations: list.map((n) => (n.id === id ? { ...n, status } : n)) };
+      });
+    },
+    [update]
+  );
+
+  const addChallenge = useCallback(
+    (input: { challengerName: string; opponentId: string; opponentName: string; duration: string }) => {
+      update((prev) => ({
+        ...prev,
+        challenges: [
+          {
+            id: `ch-${Date.now()}`,
+            challengerName: input.challengerName,
+            opponentId: input.opponentId,
+            opponentName: input.opponentName,
+            duration: input.duration,
+            status: "PENDING",
+            createdAtIso: new Date().toISOString(),
+          },
+          ...(prev.challenges ?? []),
+        ],
+      }));
+    },
+    [update]
+  );
+
+  const updateChallengeStatus = useCallback(
+    (id: string, status: BattleChallenge["status"]) => {
+      update((prev) => ({
+        ...prev,
+        challenges: (prev.challenges ?? []).map((c) => (c.id === id ? { ...c, status } : c)),
+      }));
+    },
+    [update]
+  );
+
   return {
     engagement: data,
     hasVotedCategoryToday,
@@ -370,5 +525,12 @@ export function useEngagementStore() {
     castBattleVote,
     toggleFollow,
     updateBattle,
+    addBattle,
+    deleteBattle,
+    addNomination,
+    supportNomination,
+    updateNominationStatus,
+    addChallenge,
+    updateChallengeStatus,
   };
 }

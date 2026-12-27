@@ -76,7 +76,14 @@ function AdminPanelContent() {
     toggleGateway,
     resetDemoData,
   } = useDemoStore();
-  const { engagement, updateBattle } = useEngagementStore();
+  const {
+    engagement,
+    updateBattle,
+    addBattle,
+    deleteBattle,
+    updateNominationStatus,
+    updateChallengeStatus,
+  } = useEngagementStore();
 
   const [tab, setTab] = useState<AdminTab>(
     [
@@ -100,6 +107,13 @@ function AdminPanelContent() {
   const [listingStatusFilter, setListingStatusFilter] = useState<string>("ALL");
   const [txSearch, setTxSearch] = useState("");
   const [editingBattleId, setEditingBattleId] = useState<string | null>(null);
+  const [battleSubTab, setBattleSubTab] = useState<"ALL" | "CHALLENGES" | "NOMINATIONS">("ALL");
+  const [battleSectionFilter, setBattleSectionFilter] = useState<string>("ALL");
+  const [newBattleTitle, setNewBattleTitle] = useState("");
+  const [newBattleA, setNewBattleA] = useState("");
+  const [newBattleB, setNewBattleB] = useState("");
+  const [newBattleType, setNewBattleType] = useState("24-Hour Battle");
+  const [newBattleSection, setNewBattleSection] = useState<"LIVE" | "UPCOMING" | "TRENDING" | "TOURNAMENT" | "CROWN">("LIVE");
   const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
   const [gwSavedId, setGwSavedId] = useState<string | null>(null);
   const [themeCfg, setThemeCfg] = useState(() => loadGlobalThemeConfig());
@@ -690,22 +704,131 @@ function AdminPanelContent() {
         </div>
       )}
 
-      {/* PROFESSIONAL BATTLES MANAGER */}
+      {/* PROFESSIONAL BATTLES MANAGER (All 7 Battle Arena Tabs) */}
       {tab === "battles" && (
         <div className="space-y-4">
+          {/* Quick Links to Every Battle Arena Tab */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-xs">
-            <div className="flex items-center gap-2 font-bold text-[var(--fg)]">
-              <Swords className="h-4 w-4 text-rose-500" />
-              {engagement.battles.length} Active Battles · {totalBattleVotes.toLocaleString()} Total Free Votes
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: "ALL" as const, label: `All Battles (${engagement.battles.length})` },
+                  { id: "CHALLENGES" as const, label: `Challenges (${(engagement.challenges ?? []).length})` },
+                  { id: "NOMINATIONS" as const, label: `Nominations (${(engagement.nominations ?? []).length})` },
+                ]
+              ).map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => setBattleSubTab(st.id)}
+                  className={cn(
+                    "rounded-full px-3 py-1.5 text-[11px] font-bold cursor-pointer whitespace-nowrap",
+                    battleSubTab === st.id ? "text-white" : "border border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
+                  )}
+                  style={battleSubTab === st.id ? { backgroundColor: "var(--accent)" } : undefined}
+                >
+                  {st.label}
+                </button>
+              ))}
             </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-muted)] px-2.5 py-1 text-[10.5px] font-semibold text-[var(--fg-muted)]">
-              <ImageIcon className="h-3 w-3" style={{ color: "var(--accent)" }} />
-              Battle Banner Size: <strong className="text-[var(--fg)]">1200 × 500 px (12:5)</strong> · max 2 MB
-            </span>
+            <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-semibold text-[var(--fg-muted)]">
+              <Link href="/battles" className="hover:underline" style={{ color: "var(--accent)" }}>Live</Link>
+              <Link href="/battles/calendar" className="hover:underline" style={{ color: "var(--accent)" }}>Upcoming</Link>
+              <Link href="/trending" className="hover:underline" style={{ color: "var(--accent)" }}>Trending</Link>
+              <Link href="/battles/tournaments" className="hover:underline" style={{ color: "var(--accent)" }}>Tournaments</Link>
+              <Link href="/battles/crown" className="hover:underline" style={{ color: "var(--accent)" }}>Crown</Link>
+              <Link href="/battles/challenge" className="hover:underline" style={{ color: "var(--accent)" }}>Challenge</Link>
+              <Link href="/battles/nominate" className="hover:underline" style={{ color: "var(--accent)" }}>Nominate</Link>
+            </div>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            {engagement.battles.map((b) => {
+          {battleSubTab === "ALL" && (
+            <>
+              {/* Create New Battle Form */}
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3">
+                <p className="text-xs font-bold text-[var(--fg)] flex items-center gap-1.5">
+                  <Swords className="h-4 w-4 text-rose-500" /> Create New Battle (Assign to Any Arena Tab)
+                </p>
+                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-6">
+                  <input
+                    type="text"
+                    placeholder="Battle Title"
+                    value={newBattleTitle}
+                    onChange={(e) => setNewBattleTitle(e.target.value)}
+                    className="lg:col-span-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Creator A Name"
+                    value={newBattleA}
+                    onChange={(e) => setNewBattleA(e.target.value)}
+                    className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Creator B Name"
+                    value={newBattleB}
+                    onChange={(e) => setNewBattleB(e.target.value)}
+                    className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-xs"
+                  />
+                  <select
+                    value={newBattleSection}
+                    onChange={(e) => setNewBattleSection(e.target.value as typeof newBattleSection)}
+                    className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-xs"
+                  >
+                    <option value="LIVE">Live Battles</option>
+                    <option value="UPCOMING">Upcoming</option>
+                    <option value="TRENDING">Trending</option>
+                    <option value="TOURNAMENT">Tournaments</option>
+                    <option value="CROWN">Defend Crown</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!newBattleTitle.trim() || !newBattleA.trim() || !newBattleB.trim()) return;
+                      addBattle({
+                        title: newBattleTitle.trim(),
+                        creatorAName: newBattleA.trim(),
+                        creatorBName: newBattleB.trim(),
+                        typeLabel: newBattleType,
+                        arenaSection: newBattleSection,
+                        status: newBattleSection === "UPCOMING" ? "PAUSED" : "LIVE",
+                      });
+                      setNewBattleTitle("");
+                      setNewBattleA("");
+                      setNewBattleB("");
+                    }}
+                    className="rounded-lg px-3 py-1.5 text-xs font-bold text-white cursor-pointer hover:opacity-90"
+                    style={{ backgroundColor: "var(--accent)" }}
+                  >
+                    + Create Battle
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  {["ALL", "LIVE", "UPCOMING", "TRENDING", "TOURNAMENT", "CROWN"].map((sec) => (
+                    <button
+                      key={sec}
+                      type="button"
+                      onClick={() => setBattleSectionFilter(sec)}
+                      className={cn(
+                        "rounded-full px-2.5 py-1 text-[10px] font-bold cursor-pointer",
+                        battleSectionFilter === sec ? "bg-[#0B1221] text-white dark:bg-white dark:text-[#0B1221]" : "bg-[var(--surface-muted)] text-[var(--fg-muted)]"
+                      )}
+                    >
+                      {sec}
+                    </button>
+                  ))}
+                  <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-[var(--surface-muted)] px-2.5 py-1 text-[10px] font-semibold text-[var(--fg-muted)]">
+                    <ImageIcon className="h-3 w-3" style={{ color: "var(--accent)" }} />
+                    Banner: <strong className="text-[var(--fg)]">1200 × 500 px</strong> · max 2 MB
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {engagement.battles
+                  .filter((b) => battleSectionFilter === "ALL" || (b.arenaSection ?? "LIVE") === battleSectionFilter)
+                  .map((b) => {
               const total = Math.max(1, b.votesA + b.votesB);
               const pctA = Math.round((b.votesA / total) * 100);
               const pctB = 100 - pctA;
@@ -863,26 +986,136 @@ function AdminPanelContent() {
                             />
                           </div>
                         </div>
+                        <div>
+                          <label className="block text-[10px] font-bold text-[var(--fg-muted)]">Arena Tab</label>
+                          <select
+                            value={b.arenaSection ?? "LIVE"}
+                            onChange={(e) => updateBattle(b.id, { arenaSection: e.target.value as "LIVE" | "UPCOMING" | "TRENDING" | "TOURNAMENT" | "CROWN" })}
+                            className="mt-0.5 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs"
+                          >
+                            <option value="LIVE">Live Battles</option>
+                            <option value="UPCOMING">Upcoming</option>
+                            <option value="TRENDING">Trending</option>
+                            <option value="TOURNAMENT">Tournaments</option>
+                            <option value="CROWN">Defend Crown</option>
+                          </select>
+                        </div>
                       </div>
                     )}
 
-                    <div className="mt-auto flex items-center justify-between pt-2 border-t border-[var(--border)]">
-                      <button
-                        type="button"
-                        onClick={() => setEditingBattleId(isEditing ? null : b.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-3 py-1.5 text-[11px] font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] cursor-pointer"
-                      >
-                        <Pencil className="h-3 w-3" /> {isEditing ? "Done Editing" : "Edit Battle"}
-                      </button>
+                    <div className="mt-auto flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setEditingBattleId(isEditing ? null : b.id)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-3 py-1.5 text-[11px] font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] cursor-pointer"
+                        >
+                          <Pencil className="h-3 w-3" /> {isEditing ? "Done" : "Edit"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteBattle(b.id)}
+                          title="Delete Battle"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-rose-500/30 text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
                       <Link href="/battles" className="text-xs font-semibold hover:underline" style={{ color: "var(--accent)" }}>
-                        Open public battle →
+                        View →
                       </Link>
                     </div>
                   </div>
                 </div>
               );
             })}
-          </div>
+              </div>
+            </>
+          )}
+
+          {/* Challenges Queue */}
+          {battleSubTab === "CHALLENGES" && (
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+              <h2 className="text-sm font-bold text-[var(--fg)]">Creator Challenge Requests</h2>
+              {(engagement.challenges ?? []).length === 0 ? (
+                <p className="text-xs text-[var(--fg-muted)]">No pending challenges yet. Creators can submit challenges on <Link href="/battles/challenge" className="underline" style={{ color: "var(--accent)" }}>/battles/challenge</Link>.</p>
+              ) : (
+                <div className="divide-y divide-[var(--border)] text-xs">
+                  {(engagement.challenges ?? []).map((c) => (
+                    <div key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                      <div>
+                        <p className="font-bold text-[var(--fg)]">{c.challengerName} vs {c.opponentName}</p>
+                        <p className="text-[11px] text-[var(--fg-muted)]">Duration: {c.duration} · Status: {c.status}</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            updateChallengeStatus(c.id, "APPROVED");
+                            addBattle({
+                              title: `Challenge: ${c.challengerName} vs ${c.opponentName}`,
+                              creatorAName: c.challengerName,
+                              creatorBName: c.opponentName,
+                              typeLabel: `${c.duration} Battle`,
+                              arenaSection: "LIVE",
+                              status: "LIVE",
+                            });
+                          }}
+                          className="rounded-lg bg-emerald-500/15 px-3 py-1.5 text-[11px] font-bold text-[#10B981] cursor-pointer"
+                        >
+                          Approve → Live
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateChallengeStatus(c.id, "DECLINED")}
+                          className="rounded-lg border border-rose-500/30 px-3 py-1.5 text-[11px] font-bold text-rose-600 cursor-pointer"
+                        >
+                          Decline
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Nominations Queue */}
+          {battleSubTab === "NOMINATIONS" && (
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+              <h2 className="text-sm font-bold text-[var(--fg)]">Public Demand Nominations</h2>
+              {(engagement.nominations ?? []).length === 0 ? (
+                <p className="text-xs text-[var(--fg-muted)]">No nominations submitted yet. Users can nominate matchups on <Link href="/battles/nominate" className="underline" style={{ color: "var(--accent)" }}>/battles/nominate</Link>.</p>
+              ) : (
+                <div className="divide-y divide-[var(--border)] text-xs">
+                  {(engagement.nominations ?? []).map((n) => (
+                    <div key={n.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                      <div>
+                        <p className="font-bold text-[var(--fg)]">{n.matchup}</p>
+                        <p className="text-[11px] text-[var(--fg-muted)]">{n.category} · {n.supports}/{n.threshold} supports · {n.status}</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => updateNominationStatus(n.id, "APPROVED")}
+                          className="rounded-lg bg-emerald-500/15 px-3 py-1.5 text-[11px] font-bold text-[#10B981] cursor-pointer"
+                        >
+                          Approve
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateNominationStatus(n.id, "DISMISSED")}
+                          className="rounded-lg border border-rose-500/30 px-3 py-1.5 text-[11px] font-bold text-rose-600 cursor-pointer"
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 

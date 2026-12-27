@@ -13,9 +13,11 @@ import {
   Sparkles,
 } from "lucide-react";
 import { BattleArenaNav } from "@/components/battle-arena-nav";
-import { CreatorAvatar } from "@/components/creator-media";
+import { BattleMatchCard } from "@/components/battle-match-card";
 import { useEngagementStore } from "@/lib/engagement-store";
-import { formatUtcCountdown, cn } from "@/lib/utils";
+import { useDemoStore } from "@/lib/demo-store";
+import { usePlatformStore } from "@/lib/platform-store";
+import { cn } from "@/lib/utils";
 
 const SCHEDULE_REFERENCE = [
   {
@@ -46,7 +48,14 @@ const SCHEDULE_REFERENCE = [
 
 export default function BattleCalendarPage() {
   const { engagement } = useEngagementStore();
+  const { state: demoState } = useDemoStore();
+  const { platform } = usePlatformStore();
   const [mounted, setMounted] = useState(false);
+
+  function getAvatar(listingId: string) {
+    const l = demoState.listings.find((x) => x.id === listingId);
+    return l ? platform.creatorMedia[l.slug]?.src : undefined;
+  }
   const [typeFilter, setTypeFilter] = useState<string>("ALL");
   const [sortBy, setSortBy] = useState<"ENDING" | "VOTES">("ENDING");
 
@@ -174,105 +183,17 @@ export default function BattleCalendarPage() {
         </div>
       </div>
 
-      {/* Rich Informational Battle Schedule Cards */}
-      <div className="grid gap-4 md:grid-cols-2">
-        {filteredBattles.map((b) => {
-          const total = Math.max(1, b.votesA + b.votesB);
-          const pctA = Math.round((b.votesA / total) * 100);
-          const pctB = 100 - pctA;
-          const endDate = new Date(b.endsAtIso);
-          const localEndStr = mounted
-            ? endDate.toLocaleString(undefined, {
-                month: "short",
-                day: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-              })
-            : "UTC";
-
-          return (
-            <article
-              key={b.id}
-              className="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4 hover:border-[var(--accent)]/50 transition-colors"
-            >
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-0.5 font-semibold"
-                    style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
-                  >
-                    <CalendarDays className="h-3.5 w-3.5" /> {b.typeLabel}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--fg-muted)] tabular-nums">
-                    <Clock className="h-3.5 w-3.5" />
-                    {mounted ? formatUtcCountdown(b.endsAtIso) : "Live"}
-                    <span className="text-[11px] font-normal">· Ends {localEndStr}</span>
-                  </span>
-                </div>
-
-                <h2 className="text-base font-bold text-[var(--fg)]">{b.title}</h2>
-              </div>
-
-              {/* Matchup Comparison */}
-              <div className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <CreatorAvatar
-                      name={b.creatorAName}
-                      initials={b.creatorAInitials}
-                      accentGradient={b.creatorAGradient}
-                      sizePx={36}
-                      roundedClass="rounded-full"
-                    />
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-[var(--fg)]">{b.creatorAName}</p>
-                      <p className="text-[11px] font-semibold tabular-nums" style={{ color: "var(--accent)" }}>
-                        {b.votesA.toLocaleString("en-US")} votes ({pctA}%)
-                      </p>
-                    </div>
-                  </div>
-
-                  <span className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-black text-[var(--fg-muted)]">
-                    VS
-                  </span>
-
-                  <div className="flex items-center gap-2.5 min-w-0 text-right">
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-[var(--fg)]">{b.creatorBName}</p>
-                      <p className="text-[11px] font-semibold tabular-nums text-[var(--fg-muted)]">
-                        {b.votesB.toLocaleString("en-US")} votes ({pctB}%)
-                      </p>
-                    </div>
-                    <CreatorAvatar
-                      name={b.creatorBName}
-                      initials={b.creatorBInitials}
-                      accentGradient={b.creatorBGradient}
-                      sizePx={36}
-                      roundedClass="rounded-full"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex h-2 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
-                  <div className="h-full" style={{ width: `${pctA}%`, backgroundColor: "var(--accent)" }} />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="inline-flex items-center gap-1 text-[var(--fg-muted)] tabular-nums">
-                  <ThumbsUp className="h-3.5 w-3.5" /> {(b.votesA + b.votesB).toLocaleString("en-US")} total votes
-                </span>
-                <Link
-                  href="/battles"
-                  className="inline-flex items-center gap-1 font-semibold hover:underline"
-                  style={{ color: "var(--accent)" }}
-                >
-                  Cast Free Vote →
-                </Link>
-              </div>
-            </article>
-          );
-        })}
+      {/* 3-Column Unified Battle Schedule Cards */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {filteredBattles.map((b) => (
+          <BattleMatchCard
+            key={b.id}
+            battle={b}
+            avatarASrc={getAvatar(b.creatorAId)}
+            avatarBSrc={getAvatar(b.creatorBId)}
+            mounted={mounted}
+          />
+        ))}
       </div>
 
       {/* Canonical UTC Schedule Reference */}

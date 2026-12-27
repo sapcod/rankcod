@@ -3,53 +3,33 @@
 import { useState } from "react";
 import { ThumbsUp, CheckCircle2, Sparkles, ShieldCheck } from "lucide-react";
 import { BattleArenaNav } from "@/components/battle-arena-nav";
+import { useEngagementStore, type BattleNomination } from "@/lib/engagement-store";
 
-interface NominationItem {
-  id: string;
-  matchup: string;
-  category: string;
-  supports: number;
-  threshold: number;
-  supported?: boolean;
-}
-
-const INITIAL_NOMINATIONS: NominationItem[] = [
-  { id: "nom-1", matchup: "ByteSizedTech vs AlgoSprint", category: "Technology & Developers", supports: 8, threshold: 10 },
-  { id: "nom-2", matchup: "NovaPulse AI vs PromptVault", category: "AI Tools & Creators", supports: 9, threshold: 10 },
-  { id: "nom-3", matchup: "LensCraft Co vs UrbanFrame", category: "Photography", supports: 6, threshold: 10 },
+const FALLBACK_NOMINATIONS: BattleNomination[] = [
+  { id: "nom-1", matchup: "ByteSizedTech vs AlgoSprint", category: "Technology & Developers", supports: 8, threshold: 10, status: "OPEN" },
+  { id: "nom-2", matchup: "NovaPulse AI vs PromptVault", category: "AI Tools & Creators", supports: 9, threshold: 10, status: "OPEN" },
+  { id: "nom-3", matchup: "LensCraft Co vs UrbanFrame", category: "Photography", supports: 6, threshold: 10, status: "OPEN" },
 ];
 
 export default function NominateBattlePage() {
+  const { engagement, addNomination, supportNomination } = useEngagementStore();
   const [matchup, setMatchup] = useState("");
   const [category, setCategory] = useState("Technology & Developers");
   const [submitted, setSubmitted] = useState(false);
-  const [nominations, setNominations] = useState<NominationItem[]>(INITIAL_NOMINATIONS);
+
+  const nominations = engagement.nominations ?? FALLBACK_NOMINATIONS;
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!matchup.trim()) return;
-    setNominations((prev) => [
-      {
-        id: `nom-${Date.now()}`,
-        matchup: matchup.trim(),
-        category,
-        supports: 1,
-        threshold: 10,
-        supported: true,
-      },
-      ...prev,
-    ]);
+    addNomination(matchup.trim(), category);
     setMatchup("");
     setSubmitted(true);
     setTimeout(() => setSubmitted(false), 3000);
   }
 
   function handleSupport(id: string) {
-    setNominations((prev) =>
-      prev.map((n) =>
-        n.id === id && !n.supported ? { ...n, supports: n.supports + 1, supported: true } : n
-      )
-    );
+    supportNomination(id);
   }
 
   return (
