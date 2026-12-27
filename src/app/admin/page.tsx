@@ -31,6 +31,15 @@ import {
   Image as ImageIcon,
   Link2,
   Mail,
+  Activity,
+  DollarSign,
+  Gift,
+  GraduationCap,
+  ShoppingBag,
+  Sliders,
+  Store,
+  ToggleRight,
+  Zap,
 } from "lucide-react";
 import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
 import { useDemoStore } from "@/lib/demo-store";
@@ -43,8 +52,9 @@ import { AuthGuard } from "@/components/auth-guard";
 import { AdminCpcTab, AdminPlatformSettingsTab, AdminBioPagesTab } from "@/components/admin-platform-tabs";
 import { AdminTrustSafetyTab, AdminMediaManagerTab } from "@/components/admin-trust-media-tabs";
 import { AdminEmailSettingsTab } from "@/components/admin-email-tab";
-import { AdminNativeStudioTab } from "@/components/creator-studio/native-admin-studio";
+import { AdminNativeStudioTab, type AdminStudioSection } from "@/components/creator-studio/native-admin-studio";
 import { AdminReferralsPanel } from "@/components/creator-studio/admin-referrals-panel";
+import { AdminEcosystemPanel, type EcosystemSection } from "@/components/creator-studio/admin-ecosystem-panel";
 import {
   AdminStyleFullScreenShell,
   type SidebarNavGroup,
@@ -56,7 +66,19 @@ import { formatUsdCents, cn } from "@/lib/utils";
 type AdminTab =
   | "overview"
   | "studio"
+  | "studio-products"
+  | "studio-courses"
+  | "studio-stores"
+  | "studio-orders"
+  | "studio-automation"
+  | "studio-plans"
   | "referrals"
+  | "eco-overview"
+  | "eco-branding"
+  | "eco-flags"
+  | "eco-growth"
+  | "eco-revenue"
+  | "eco-health"
   | "ads"
   | "listings"
   | "bios"
@@ -471,8 +493,30 @@ function AdminPanelContent() {
       label: "Core",
       items: [
         { id: "overview", label: "Overview", icon: LayoutDashboard },
-        { id: "studio", label: "Creator Studio", icon: Megaphone },
-        { id: "referrals", label: "Refer & Earn", icon: Crown },
+        { id: "referrals", label: "Refer & Earn", icon: Gift },
+      ],
+    },
+    {
+      label: "Creator Studio",
+      items: [
+        { id: "studio", label: "Studio Overview", icon: Store },
+        { id: "studio-products", label: "Digital Products", icon: ShoppingBag },
+        { id: "studio-courses", label: "Courses", icon: GraduationCap },
+        { id: "studio-stores", label: "Bio Stores", icon: Link2 },
+        { id: "studio-orders", label: "Orders & Fees", icon: CreditCard },
+        { id: "studio-automation", label: "Automation Engine", icon: Zap },
+        { id: "studio-plans", label: "Studio Plans & Flags", icon: Settings },
+      ],
+    },
+    {
+      label: "Ecosystem",
+      items: [
+        { id: "eco-overview", label: "Ecosystem Overview", icon: LayoutDashboard },
+        { id: "eco-branding", label: "White-Label Branding", icon: Palette },
+        { id: "eco-flags", label: "Feature Flags", icon: ToggleRight },
+        { id: "eco-growth", label: "Growth Weights", icon: Sliders },
+        { id: "eco-revenue", label: "Revenue Streams", icon: DollarSign },
+        { id: "eco-health", label: "System Health", icon: Activity },
       ],
     },
     {
@@ -481,7 +525,7 @@ function AdminPanelContent() {
         { id: "ads", label: "Ads & Banners", icon: Megaphone, badge: `${activeAdsCount}/${state.ads.length}` },
         { id: "cpc", label: "CPC & Fraud", icon: ShieldCheck },
         { id: "listings", label: "Listings", icon: ClipboardCheck, badge: String(state.listings.length) },
-        { id: "bios", label: "Bio Pages", icon: Link2, badge: String(Object.keys(platform.bioPages).length) },
+        { id: "bios", label: "Legacy Bio Pages", icon: Link2, badge: String(Object.keys(platform.bioPages).length) },
         { id: "battles", label: "Battles", icon: Swords, badge: String(engagement.battles.length) },
       ],
     },
@@ -505,32 +549,47 @@ function AdminPanelContent() {
     },
   ];
 
+  const studioSectionMap: Partial<Record<AdminTab, AdminStudioSection>> = {
+    studio: "overview",
+    "studio-products": "products",
+    "studio-courses": "courses",
+    "studio-stores": "stores",
+    "studio-orders": "orders",
+    "studio-automation": "automation",
+    "studio-plans": "plans",
+  };
+  const activeStudioSection = studioSectionMap[tab];
+
+  const ecosystemSectionMap: Partial<Record<AdminTab, EcosystemSection>> = {
+    "eco-overview": "overview",
+    "eco-branding": "branding",
+    "eco-flags": "flags",
+    "eco-growth": "growth",
+    "eco-revenue": "revenue",
+    "eco-health": "health",
+  };
+  const activeEcosystemSection = ecosystemSectionMap[tab];
+
   return (
     <AdminStyleFullScreenShell
       eyebrow="Master Admin Control Center"
       title="Manage Everything"
-      subtitle="Full-screen control for Creator Studio, Refer & Earn, Ads, Listings, Battles, Payments, Themes & Automation."
+      subtitle="All Admin, Creator Studio, Refer & Earn & Ecosystem controls unified in one full-screen menu."
       groups={adminSidebarGroups}
       activeId={tab}
       onSelect={(id) => setTab(id as AdminTab)}
       headerActions={
         <>
           <Link
-            href="/admin/studio"
+            href="/studio"
             className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold hover:border-[var(--accent)]"
           >
-            Studio Console
-          </Link>
-          <Link
-            href="/admin/ecosystem"
-            className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white"
-            style={{ backgroundColor: "var(--accent)" }}
-          >
-            Ecosystem Controls
+            Creator Studio
           </Link>
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold hover:bg-[var(--surface-muted)]"
+            className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white"
+            style={{ backgroundColor: "var(--accent)" }}
           >
             View Live Site <ExternalLink className="h-3.5 w-3.5" />
           </Link>
@@ -548,9 +607,43 @@ function AdminPanelContent() {
       {/* Visual Guide */}
       <VisualInfoGuide config={PANEL_GUIDE_CONFIGS.admin} />
 
-      {/* CREATOR STUDIO & AUTOMATION */}
-      {tab === "studio" && (
-        <AdminNativeStudioTab actorEmail="admin@degepe.com" />
+      {/* UNIFIED CREATOR STUDIO SECTIONS */}
+      {activeStudioSection && (
+        <AdminNativeStudioTab
+          actorEmail="admin@degepe.com"
+          section={activeStudioSection}
+          onSectionChange={(s) => {
+            const reverse: Record<AdminStudioSection, AdminTab> = {
+              overview: "studio",
+              referrals: "referrals",
+              products: "studio-products",
+              courses: "studio-courses",
+              stores: "studio-stores",
+              orders: "studio-orders",
+              automation: "studio-automation",
+              plans: "studio-plans",
+            };
+            setTab(reverse[s]);
+          }}
+        />
+      )}
+
+      {/* UNIFIED ECOSYSTEM SECTIONS */}
+      {activeEcosystemSection && (
+        <AdminEcosystemPanel
+          section={activeEcosystemSection}
+          onSectionChange={(s) => {
+            const reverse: Record<EcosystemSection, AdminTab> = {
+              overview: "eco-overview",
+              branding: "eco-branding",
+              flags: "eco-flags",
+              growth: "eco-growth",
+              revenue: "eco-revenue",
+              health: "eco-health",
+            };
+            setTab(reverse[s]);
+          }}
+        />
       )}
 
       {/* REFER & EARN FULL MANAGEMENT */}

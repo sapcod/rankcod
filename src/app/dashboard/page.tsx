@@ -35,9 +35,11 @@ import {
   Database,
   Handshake,
   ShoppingBag,
+  Gift,
 } from "lucide-react";
 import { CreatorCollabsTab, CreatorMarketplaceTab } from "@/components/creator-ecosystem-tabs";
 import { NativeCreatorToolkit } from "@/components/creator-studio/native-creator-tools";
+import { CreatorAffiliateTab } from "@/components/creator-studio/creator-affiliate-tab";
 import { useEcosystemStore } from "@/lib/ecosystem-store";
 import { useDemoStore } from "@/lib/demo-store";
 import { useEngagementStore } from "@/lib/engagement-store";
@@ -85,6 +87,7 @@ type DashTab =
   | "overview"
   | "accounts"
   | "studio"
+  | "affiliate"
   | "bio"
   | "collabs"
   | "marketplace"
@@ -128,7 +131,7 @@ function DashboardContent() {
   const { user } = useLocalAuth();
 
   const [tab, setTab] = useState<DashTab>(
-    ["overview", "accounts", "studio", "bio", "collabs", "marketplace", "subscription", "cpc", "plans", "following", "transactions", "profile"].includes(initialTab)
+    ["overview", "accounts", "studio", "affiliate", "bio", "collabs", "marketplace", "subscription", "cpc", "plans", "following", "transactions", "profile"].includes(initialTab)
       ? initialTab
       : "overview"
   );
@@ -511,6 +514,7 @@ function DashboardContent() {
   const navItems: Array<{ id: DashTab; label: string; icon: typeof LayoutDashboard; badge?: string }> = [
     { id: "overview", label: "Dashboard", icon: LayoutDashboard },
     { id: "studio", label: "Creator Tools (Store)", icon: ShoppingBag, badge: "NEW" },
+    { id: "affiliate", label: "Affiliate Program", icon: Gift, badge: "EARN" },
     { id: "accounts", label: "Social Channels", icon: Users, badge: String(myListings.length) },
     { id: "bio", label: "Bio Page", icon: Link2 },
     { id: "collabs", label: "Collabs", icon: Handshake, badge: String(myCollabCount > 0 ? myCollabCount : ecosystem.collaborations.length) },
@@ -1411,6 +1415,14 @@ function DashboardContent() {
               initialTab="digital-products"
               ownerEmail={ownerEmail}
               compact
+            />
+          )}
+
+          {tab === "affiliate" && (
+            <CreatorAffiliateTab
+              ownerEmail={ownerEmail}
+              displayName={user?.displayName || profileDisplayName || "Creator"}
+              handleHint={profileUsername || myBioPage?.username}
             />
           )}
 
