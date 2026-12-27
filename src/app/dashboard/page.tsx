@@ -179,15 +179,12 @@ function DashboardContent() {
     countryCode: "IN",
   });
 
-  const ownerEmail = user?.email ?? state.currentUserEmail;
+  const ownerEmail = user?.email ?? "";
   const sub = getSubscription(ownerEmail);
   const plan = getPlanByTier(sub.tier);
-  const profileSlug =
-    user?.role === "ADMIN" || user?.role === "SUPER_ADMIN"
-      ? "admin-profile"
-      : user?.role === "CREATOR"
-        ? "creator-demo"
-        : "user-profile";
+  const profileSlug = ownerEmail
+    ? `acct-${normalizeUsername(ownerEmail.replace("@", "-"))}`
+    : "guest-profile";
   const myMedia = platform.creatorMedia[profileSlug];
 
   const [prefsRev, setPrefsRev] = useState(0);
@@ -221,9 +218,11 @@ function DashboardContent() {
 
   const myListings = useMemo(
     () =>
-      state.listings.filter(
-        (l) => l.ownerEmail.toLowerCase() === ownerEmail.toLowerCase()
-      ),
+      ownerEmail
+        ? state.listings.filter(
+            (l) => l.ownerEmail.toLowerCase() === ownerEmail.toLowerCase()
+          )
+        : [],
     [state.listings, ownerEmail]
   );
 
@@ -265,14 +264,12 @@ function DashboardContent() {
 
   const myTransactions = useMemo(
     () =>
-      state.transactions.filter((t) => {
-        const em = (t.userEmail || "").toLowerCase();
-        return (
-          em === ownerEmail.toLowerCase() ||
-          em === (state.currentUserEmail || "").toLowerCase()
-        );
-      }),
-    [state.transactions, ownerEmail, state.currentUserEmail]
+      ownerEmail
+        ? state.transactions.filter(
+            (t) => (t.userEmail || "").toLowerCase() === ownerEmail.toLowerCase()
+          )
+        : [],
+    [state.transactions, ownerEmail]
   );
 
   function getTxType(t: DemoTransaction): "BIO_PLAN" | "CPC_CAMPAIGN" | "LEADERBOARD_BID" {
@@ -444,6 +441,7 @@ function DashboardContent() {
       countryCode: newAcc.countryCode,
       publicUrl: newAcc.publicUrl,
       autoApprove: false,
+      ownerEmail,
     });
     if (created?.slug && newAcc.publicUrl) {
       if (newAccIconPreview?.url) {

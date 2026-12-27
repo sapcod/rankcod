@@ -151,24 +151,26 @@ export function CreatorBioBuilderTab() {
     setCreatorMedia,
     addMediaRecord,
   } = usePlatformStore();
-  const ownerEmail = user?.email ?? "creator@degepe.com";
+  const ownerEmail = user?.email ?? "";
   const sub = getSubscription(ownerEmail);
   const plan = getPlanByTier(sub.tier);
   const accountLimit = getEffectiveAccountLimit(sub.tier);
 
-  const profileSlug =
-    user?.role === "ADMIN" || user?.role === "SUPER_ADMIN"
-      ? "admin-profile"
-      : user?.role === "CREATOR"
-        ? "creator-demo"
-        : "user-profile";
+  const safeSlugBase = normalizeUsername(
+    user?.displayName || ownerEmail.split("@")[0] || "my-bio"
+  ) || "my-bio";
+  const profileSlug = ownerEmail
+    ? `acct-${normalizeUsername(ownerEmail.replace("@", "-"))}`
+    : "guest-profile";
   const profileMedia = platform.creatorMedia[profileSlug];
 
   const myListings = useMemo(
     () =>
-      demoState.listings.filter(
-        (l) => l.ownerEmail.toLowerCase() === ownerEmail.toLowerCase()
-      ),
+      ownerEmail
+        ? demoState.listings.filter(
+            (l) => l.ownerEmail.toLowerCase() === ownerEmail.toLowerCase()
+          )
+        : [],
     [demoState.listings, ownerEmail]
   );
 
@@ -189,11 +191,11 @@ export function CreatorBioBuilderTab() {
     };
   }, [ownerEmail]);
 
-  const existingPage =
-    resolveActiveBioPage(platform.bioPages, ownerEmail, preferredUsername) ??
-    platform.bioPages["creator-demo"];
+  const existingPage = ownerEmail
+    ? resolveActiveBioPage(platform.bioPages, ownerEmail, preferredUsername)
+    : undefined;
 
-  const [username, setUsername] = useState(existingPage?.username ?? "creator-demo");
+  const [username, setUsername] = useState(existingPage?.username ?? safeSlugBase);
   const [displayName, setDisplayName] = useState(existingPage?.displayName ?? user?.displayName ?? "My Creator Bio");
   const [headline, setHeadline] = useState(existingPage?.headline ?? "All my channels in one link");
   const [bioText, setBioText] = useState(existingPage?.bio ?? "");
@@ -218,7 +220,7 @@ export function CreatorBioBuilderTab() {
   const [syncWithProfilePhoto, setSyncWithProfilePhoto] = useState(true);
   const [bannerStats, setBannerStats] = useState<string | null>(null);
   const [avatarStats, setAvatarStats] = useState<string | null>(null);
-  const [draftUsername, setDraftUsername] = useState(existingPage?.username ?? "creator-demo");
+  const [draftUsername, setDraftUsername] = useState(existingPage?.username ?? safeSlugBase);
   const [usernameAvailable, setUsernameAvailable] = useState(true);
   const [showDeleteBioModal, setShowDeleteBioModal] = useState(false);
 
@@ -254,7 +256,7 @@ export function CreatorBioBuilderTab() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existingPage?.username]);
 
-  const activeBio = platform.bioPages[username] ?? existingPage;
+  const activeBio = existingPage;
   const resolvedAvatar = resolveBioAvatar(activeBio, platform.creatorMedia, profileSlug);
   const rawBannerUrl = resolveBioBanner(activeBio, platform.bioPages);
   const activeBannerFit = activeBio?.bannerFit ?? "cover";
@@ -282,10 +284,7 @@ export function CreatorBioBuilderTab() {
   // Instant live auto-save helper for any field edit
   function livePersist(patch: Partial<CreatorBioPageState>) {
     setSaveState("saving");
-    const targetSlug = (patch.username ?? username)
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9-]+/g, "-") || "creator-demo";
+    const targetSlug = normalizeUsername(patch.username ?? username) || safeSlugBase;
 
     const nextDisplay = patch.displayName ?? displayName;
     const nextPage: CreatorBioPageState = {
@@ -351,22 +350,26 @@ export function CreatorBioBuilderTab() {
 
   function handleSaveUsername() {
     const clean = normalizeUsername(draftUsername);
-    if (!usernameAvailable || !clean || !activeBio) {
+    if (!usernameAvailable || !clean) {
       flash(false, "Please choose an available unique username first.");
       return;
     }
-    const oldName = activeBio.username;
-    const nextPage: CreatorBioPageState = {
-      ...activeBio,
-      username: clean,
-      updatedAt: new Date().toISOString(),
-    };
     setPreferredUsername(clean);
     setUsername(clean);
     setDraftUsername(clean);
-    renameBioPage(oldName, clean, nextPage);
+    if (activeBio) {
+      const oldName = activeBio.username;
+      const nextPage: CreatorBioPageState = {
+        ...activeBio,
+        username: clean,
+        updatedAt: new Date().toISOString(),
+      };
+      renameBioPage(oldName, clean, nextPage);
+    } else {
+      livePersist({ username: clean });
+    }
     saveAccountProfilePrefs(ownerEmail, { username: clean });
-    flash(true, `Username updated to @${clean}! Your live bio URL is now /bio/${clean}.`);
+    flash(true, `Username saved as @${clean}! Your live bio URL is now /bio/${clean}.`);
   }
 
   function handleConfirmDeleteBio() {
@@ -659,7 +662,11 @@ export function CreatorBioBuilderTab() {
       flash(false, "Only http:// or https:// links are permitted.");
       return;
     }
-    const res = addBioLink(activeBio.username, ownerEmail, {
+    const targetSlug = activeBio?.username ?? (normalizeUsername(draftUsername || username) || safeSlugBase);
+    if (!activeBio) {
+      livePersist({ username: targetSlug });
+    }
+    const res = addBioLink(targetSlug, ownerEmail, {
       platform: newPlatform,
       label: newLabel.trim(),
       url: newUrl.trim(),
@@ -1445,7 +1452,7 @@ export function CreatorSubscriptionTab() {
   const { user } = useLocalAuth();
   const { state } = useDemoStore();
   const { getSubscription, changeSubscriptionPlan, cancelSubscription } = usePlatformStore();
-  const ownerEmail = user?.email ?? "creator@degepe.com";
+  const ownerEmail = user?.email ?? "";
   const sub = getSubscription(ownerEmail);
   const currentPlan = getPlanByTier(sub.tier);
   const [notice, setNotice] = useState<string | null>(null);
@@ -1703,7 +1710,7 @@ export function CreatorCpcTab() {
   const { user } = useLocalAuth();
   const { state } = useDemoStore();
   const { platform, setCpcCampaignStatus, recordCpcClick, requestCampaignApproval } = usePlatformStore();
-  const ownerEmail = user?.email ?? "creator@degepe.com";
+  const ownerEmail = user?.email ?? "";
 
   const [selectedListingId, setSelectedListingId] = useState(state.listings[0]?.id ?? "");
   const [selectedPkgId, setSelectedPkgId] = useState(platform.cpcPackages[1]?.id ?? "cpc-growth");

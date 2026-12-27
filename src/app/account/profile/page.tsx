@@ -36,12 +36,9 @@ function ProfileContent() {
   const { state: demoState, deleteListingsByIds } = useDemoStore();
   const { removeEngagementForListings } = useEngagementStore();
   const ownerEmail = user?.email ?? "";
-  const profileSlug =
-    user?.role === "ADMIN" || user?.role === "SUPER_ADMIN"
-      ? "admin-profile"
-      : user?.role === "CREATOR"
-        ? "creator-demo"
-        : "user-profile";
+  const profileSlug = ownerEmail
+    ? `acct-${normalizeUsername(ownerEmail.replace("@", "-"))}`
+    : "guest-profile";
 
   const prefs = readAccountProfilePrefs(ownerEmail);
   const myBioPage = resolveActiveBioPage(platform.bioPages, ownerEmail, prefs.username);

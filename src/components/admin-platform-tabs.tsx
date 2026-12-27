@@ -567,7 +567,6 @@ export function AdminBioPagesTab() {
     platform,
     saveBioPage,
     deleteBioPage,
-    restoreStarterBioPages,
     removeLinkedChannelData,
   } = usePlatformStore();
   const { state: demoState, deleteListing, deleteListingsByIds } = useDemoStore();
@@ -768,25 +767,12 @@ export function AdminBioPagesTab() {
 
       {/* Bio Pages List */}
       {filteredPages.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center space-y-3">
+        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center">
           <p className="text-xs text-[var(--fg-muted)]">
             {allPages.length === 0
-              ? "No bio pages currently exist in MySQL."
+              ? "No bio pages have been created yet."
               : "No bio pages match your search or filter."}
           </p>
-          {allPages.length === 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                const n = restoreStarterBioPages();
-                flash(n > 0 ? `Restored ${n} starter Bio Page(s) into MySQL!` : "Starter bio pages already exist.");
-              }}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white cursor-pointer hover:opacity-90"
-              style={{ backgroundColor: "var(--accent)" }}
-            >
-              Restore Starter Bio Pages
-            </button>
-          )}
         </div>
       ) : (
         <div className="space-y-4">

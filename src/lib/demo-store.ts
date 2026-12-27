@@ -102,8 +102,10 @@ export function useDemoStore() {
       countryCode: string;
       publicUrl: string;
       autoApprove?: boolean;
+      ownerEmail?: string;
     }) => {
       const id = `lst-${Date.now()}`;
+      const resolvedOwner = input.ownerEmail || state.currentUserEmail || "creator@degepe.com";
       const initials = input.displayName
         .split(/\s+/)
         .map((w) => w[0])
@@ -120,7 +122,7 @@ export function useDemoStore() {
       const newListing: DemoListing = {
         id,
         slug: `${input.displayName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString(36).slice(-3)}`,
-        ownerEmail: state.currentUserEmail,
+        ownerEmail: resolvedOwner,
         displayName: input.displayName,
         title: input.title,
         description: input.description,

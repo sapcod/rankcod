@@ -74,7 +74,7 @@ function CheckoutContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user } = useLocalAuth();
-  const { state, hydrated, addListing, completeBidCheckout, restoreStarterListings } = useDemoStore();
+  const { state, hydrated, addListing, completeBidCheckout } = useDemoStore();
   const { platform, setCreatorMedia } = usePlatformStore();
 
   const paramListingId = searchParams.get("listing");
@@ -306,6 +306,7 @@ function CheckoutContent() {
         countryCode: "US",
         publicUrl: normalized,
         autoApprove: true,
+        ownerEmail: user?.email,
       });
 
       // Auto-fetch website favicon/logo OR social profile avatar immediately
@@ -690,7 +691,7 @@ function CheckoutContent() {
                   <div className="space-y-1">
                     <p className="font-bold text-[var(--fg)]">No active Accounts / Properties found yet</p>
                     <p className="text-[var(--fg-muted)]">
-                      Add your Social Channel or Website using the buttons above — or if you are an Admin, restore the starter listings into MySQL.
+                      Add your first Social Channel or Website using the buttons below to start promoting on the leaderboard.
                     </p>
                   </div>
                 </div>
@@ -710,18 +711,6 @@ function CheckoutContent() {
                   >
                     <Globe className="h-3.5 w-3.5" /> Add Website
                   </button>
-                  {(user?.role === "ADMIN" || user?.role === "SUPER_ADMIN") && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const n = restoreStarterListings();
-                        flashNotice(`Restored ${n} starter listing(s) into MySQL!`);
-                      }}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 text-xs font-bold text-[#10B981] cursor-pointer hover:bg-emerald-500/20"
-                    >
-                      <RefreshCw className="h-3.5 w-3.5" /> Restore Starter Listings
-                    </button>
-                  )}
                 </div>
               </div>
             )}
