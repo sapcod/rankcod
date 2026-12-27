@@ -33,7 +33,11 @@ import {
   TrendingUp,
   Globe2,
   Database,
+  Handshake,
+  ShoppingBag,
 } from "lucide-react";
+import { CreatorCollabsTab, CreatorMarketplaceTab } from "@/components/creator-ecosystem-tabs";
+import { useEcosystemStore } from "@/lib/ecosystem-store";
 import { useDemoStore } from "@/lib/demo-store";
 import { useEngagementStore } from "@/lib/engagement-store";
 import { usePlatformStore } from "@/lib/platform-store";
@@ -78,6 +82,8 @@ type DashTab =
   | "overview"
   | "accounts"
   | "bio"
+  | "collabs"
+  | "marketplace"
   | "subscription"
   | "cpc"
   | "plans"
@@ -106,6 +112,7 @@ function DashboardContent() {
   const initialTab = (searchParams.get("tab") ?? "overview") as DashTab;
   const { state, addListing, updateListing, deleteListing, deleteListingsByIds, setListingStatus } = useDemoStore();
   const { engagement, toggleFollow, removeEngagementForListings } = useEngagementStore();
+  const { ecosystem } = useEcosystemStore();
   const {
     platform,
     setCreatorMedia,
@@ -117,7 +124,7 @@ function DashboardContent() {
   const { user } = useLocalAuth();
 
   const [tab, setTab] = useState<DashTab>(
-    ["overview", "accounts", "bio", "subscription", "cpc", "plans", "following", "transactions", "profile"].includes(initialTab)
+    ["overview", "accounts", "bio", "collabs", "marketplace", "subscription", "cpc", "plans", "following", "transactions", "profile"].includes(initialTab)
       ? initialTab
       : "overview"
   );
@@ -475,10 +482,15 @@ function DashboardContent() {
     URL.revokeObjectURL(url);
   }
 
+  const myCollabCount = (ecosystem.collabMemberships ?? []).filter(
+    (m) => m.memberEmail.toLowerCase() === ownerEmail.toLowerCase()
+  ).length;
   const navItems: Array<{ id: DashTab; label: string; icon: typeof LayoutDashboard; badge?: string }> = [
     { id: "overview", label: "Dashboard", icon: LayoutDashboard },
     { id: "accounts", label: "Social Channels", icon: Users, badge: String(myListings.length) },
     { id: "bio", label: "Bio Page", icon: Link2 },
+    { id: "collabs", label: "Collabs", icon: Handshake, badge: String(myCollabCount > 0 ? myCollabCount : ecosystem.collaborations.length) },
+    { id: "marketplace", label: "Marketplace", icon: ShoppingBag, badge: String(ecosystem.services.length) },
     { id: "subscription", label: "Bio Plan", icon: CreditCard, badge: plan.name.replace("Creator ", "") },
     { id: "cpc", label: "CPC Campaigns", icon: Megaphone, badge: myCampaigns.length > 0 ? String(myCampaigns.length) : undefined },
     { id: "plans", label: "Plans & Promotions", icon: Sparkles },
@@ -577,14 +589,8 @@ function DashboardContent() {
               className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-white cursor-pointer hover:opacity-90"
               style={{ backgroundColor: "var(--accent)" }}
             >
-              <Plus className="h-4 w-4" /> Connect Channel
+              <Plus className="h-4 w-4" /> Connect Channel / Site
             </button>
-            <Link
-              href="/collaborations"
-              className="block w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] py-2 text-center text-[11px] font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]"
-            >
-              Collaboration Board →
-            </Link>
           </div>
 
           {/* Dedicated Section Navigation */}
@@ -689,9 +695,9 @@ function DashboardContent() {
                     <button type="button" onClick={() => setTab("cpc")} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] cursor-pointer">
                       Track CPC Ads
                     </button>
-                    <Link href="/collaborations" className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]">
-                      Explore Collaboration
-                    </Link>
+                    <button type="button" onClick={() => setTab("collabs")} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] cursor-pointer">
+                      Open Collabs
+                    </button>
                   </div>
                 </div>
 
@@ -815,25 +821,47 @@ function DashboardContent() {
                 </div>
               </div>
 
-              {/* Quick Ecosystem Modules */}
+              {/* Quick Ecosystem Modules — Stay Inside Your Single Panel */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {[
-                  { label: "Creator Battles", href: "/battles", desc: "Compete for community votes" },
-                  { label: "Collaboration", href: "/collaborations", desc: "Find joint creator collabs" },
-                  { label: "Marketplace", href: "/marketplace", desc: "Sell fixed-price services" },
-                  { label: "Compare Creators", href: "/compare", desc: "Benchmark Growth Score" },
-                ].map((q) => (
-                  <Link
-                    key={q.href}
-                    href={q.href}
-                    className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 hover:border-[var(--accent)] transition-colors space-y-1"
-                  >
-                    <p className="text-xs font-extrabold text-[var(--fg)] flex items-center justify-between">
-                      {q.label} <ArrowUpRight className="h-3.5 w-3.5 text-[var(--fg-muted)]" />
-                    </p>
-                    <p className="text-[11px] text-[var(--fg-muted)]">{q.desc}</p>
-                  </Link>
-                ))}
+                <button
+                  type="button"
+                  onClick={() => setTab("collabs")}
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 hover:border-[var(--accent)] transition-colors space-y-1 text-left cursor-pointer"
+                >
+                  <p className="text-xs font-extrabold text-[var(--fg)] flex items-center justify-between">
+                    Collabs <ArrowUpRight className="h-3.5 w-3.5 text-[var(--fg-muted)]" />
+                  </p>
+                  <p className="text-[11px] text-[var(--fg-muted)]">Joined &amp; available collabs</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab("marketplace")}
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 hover:border-[var(--accent)] transition-colors space-y-1 text-left cursor-pointer"
+                >
+                  <p className="text-xs font-extrabold text-[var(--fg)] flex items-center justify-between">
+                    Marketplace <ArrowUpRight className="h-3.5 w-3.5 text-[var(--fg-muted)]" />
+                  </p>
+                  <p className="text-[11px] text-[var(--fg-muted)]">Sell &amp; order creator services</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab("cpc")}
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 hover:border-[var(--accent)] transition-colors space-y-1 text-left cursor-pointer"
+                >
+                  <p className="text-xs font-extrabold text-[var(--fg)] flex items-center justify-between">
+                    CPC Campaigns <ArrowUpRight className="h-3.5 w-3.5 text-[var(--fg-muted)]" />
+                  </p>
+                  <p className="text-[11px] text-[var(--fg-muted)]">Buy verified click credits</p>
+                </button>
+                <Link
+                  href="/battles"
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 hover:border-[var(--accent)] transition-colors space-y-1"
+                >
+                  <p className="text-xs font-extrabold text-[var(--fg)] flex items-center justify-between">
+                    Creator Battles <ArrowUpRight className="h-3.5 w-3.5 text-[var(--fg-muted)]" />
+                  </p>
+                  <p className="text-[11px] text-[var(--fg-muted)]">Compete for community votes</p>
+                </Link>
               </div>
             </div>
           )}
@@ -1345,6 +1373,12 @@ function DashboardContent() {
 
           {/* BIO PAGE */}
           {tab === "bio" && <CreatorBioBuilderTab />}
+
+          {/* COLLABORATIONS (In-Panel Workspace) */}
+          {tab === "collabs" && <CreatorCollabsTab />}
+
+          {/* MARKETPLACE (In-Panel Services & Orders) */}
+          {tab === "marketplace" && <CreatorMarketplaceTab />}
 
           {/* SUBSCRIPTION */}
           {tab === "subscription" && <CreatorSubscriptionTab />}

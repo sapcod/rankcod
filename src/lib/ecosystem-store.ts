@@ -79,12 +79,36 @@ export interface AgencyRosterMember {
 export interface CollaborationPost {
   id: string;
   creatorName: string;
+  ownerEmail?: string;
   platform: string;
   type: string;
   title: string;
   description: string;
+  audienceSize?: string;
+  budgetOrSplit?: string;
+  deadlineLabel?: string;
+  deliverables?: string;
+  requirements?: string;
+  spotsTotal?: number;
+  spotsFilled?: number;
+  requiresApproval?: boolean;
+  status?: "OPEN" | "FULL" | "CLOSED";
   requests: number;
   createdAt: string;
+}
+
+export interface CollaborationMembership {
+  id: string;
+  collabId: string;
+  memberEmail: string;
+  memberName: string;
+  memberPlatform: string;
+  pitchNote: string;
+  status: "PENDING_APPROVAL" | "APPROVED" | "REJECTED";
+  workspaceNotes: Array<{ id: string; author: string; text: string; createdAt: string }>;
+  completedDeliverables: string[];
+  joinedAt: string;
+  approvedAt?: string;
 }
 
 export interface CreatorJob {
@@ -164,6 +188,7 @@ export interface EcosystemState {
   campaigns: BrandCampaign[];
   agencyRoster: AgencyRosterMember[];
   collaborations: CollaborationPost[];
+  collabMemberships: CollaborationMembership[];
   jobs: CreatorJob[];
   savedJobIds: string[];
   appliedJobIds: string[];
@@ -334,24 +359,65 @@ export const INITIAL_ECOSYSTEM_STATE: EcosystemState = {
     {
       id: "col-1",
       creatorName: "AlgoSprint",
+      ownerEmail: "admin@degepe.com",
       platform: "YouTube",
       type: "Joint Video",
       title: "Looking for 2 UI/UX creators for a design-meets-algorithms collab",
-      description: "Splitting a 12-minute animated breakdown across both channels with mutual credit.",
+      description: "Splitting a 12-minute animated breakdown across both channels with mutual credit, pinned links, and shared thumbnail A/B testing.",
+      audienceSize: "35k+ avg views",
+      budgetOrSplit: "50/50 Sponsor Split + Cross-Promo",
+      deadlineLabel: "Jan 25, 2027",
+      deliverables: "Script review|Record 4-min segment|Publish teaser Short|Share analytics",
+      requirements: "Public channel with 1,000+ subscribers and verified ownership badge.",
+      spotsTotal: 3,
+      spotsFilled: 1,
+      requiresApproval: true,
+      status: "OPEN",
       requests: 4,
       createdAt: "2026-12-22",
     },
     {
       id: "col-2",
       creatorName: "VoiceCast Studio",
+      ownerEmail: "admin@degepe.com",
       platform: "Spotify",
       type: "Podcast Guest",
       title: "Inviting indie creators under 10k subs to share honest growth stories",
-      description: "30-minute remote recording, zero sponsorship fees, focused on real lessons.",
+      description: "30-minute remote recording, zero sponsorship fees, focused on real lessons, mistakes, and monetization milestones.",
+      audienceSize: "12k monthly listeners",
+      budgetOrSplit: "Free Cross-Promo + Full Clips Pack",
+      deadlineLabel: "Feb 02, 2027",
+      deliverables: "Submit 3 topic bullets|Join 30-min recording|Share episode reel",
+      requirements: "Active creator posting at least 2×/month.",
+      spotsTotal: 5,
+      spotsFilled: 2,
+      requiresApproval: false,
+      status: "OPEN",
       requests: 7,
       createdAt: "2026-12-23",
     },
+    {
+      id: "col-3",
+      creatorName: "Degepe Web Guild",
+      ownerEmail: "admin@degepe.com",
+      platform: "Website",
+      type: "Backlink & Case Study",
+      title: "SaaS & Blog Owners: Mutual tool review + verified Website showcase",
+      description: "Exchange honest product reviews with verified websites, do-follow editorial mentions, and co-promoted newsletter spotlights.",
+      audienceSize: "40k+ monthly visitors",
+      budgetOrSplit: "Mutual Value (No Cash Needed)",
+      deadlineLabel: "Jan 31, 2027",
+      deliverables: "Verify website ownership|Draft 300-word review|Publish live mention",
+      requirements: "HTTPS website with verified DNS/Meta/File ownership.",
+      spotsTotal: 4,
+      spotsFilled: 1,
+      requiresApproval: true,
+      status: "OPEN",
+      requests: 3,
+      createdAt: "2026-12-26",
+    },
   ],
+  collabMemberships: [],
   jobs: [
     {
       id: "job-1",
@@ -547,6 +613,7 @@ function loadState(): EcosystemState {
       growthWeights: { ...DEFAULT_GROWTH_WEIGHTS, ...(parsed.growthWeights ?? {}) },
       featureFlags: parsed.featureFlags ?? DEFAULT_FEATURE_FLAGS,
       revenueStreams: parsed.revenueStreams ?? DEFAULT_REVENUE_STREAMS,
+      collabMemberships: parsed.collabMemberships ?? [],
     };
   } catch {
     return INITIAL_ECOSYSTEM_STATE;
@@ -814,9 +881,12 @@ export function useEcosystemStore() {
         ...input,
         id: `col-${Date.now()}`,
         requests: 0,
+        spotsFilled: input.spotsFilled ?? 0,
+        status: input.status ?? "OPEN",
         createdAt: new Date().toISOString().slice(0, 10),
       };
       update((prev) => ({ ...prev, collaborations: [post, ...prev.collaborations] }));
+      return post;
     },
     [update]
   );
@@ -828,6 +898,216 @@ export function useEcosystemStore() {
         collaborations: prev.collaborations.map((c) =>
           c.id === id ? { ...c, requests: c.requests + 1 } : c
         ),
+      }));
+    },
+    [update]
+  );
+
+  const joinCollaboration = useCallback(
+    (input: {
+      collabId: string;
+      memberEmail: string;
+      memberName: string;
+      memberPlatform: string;
+      pitchNote: string;
+    }): CollaborationMembership | null => {
+      let created: CollaborationMembership | null = null;
+      update((prev) => {
+        const collab = prev.collaborations.find((c) => c.id === input.collabId);
+        if (!collab) return prev;
+        const already = (prev.collabMemberships ?? []).find(
+          (m) =>
+            m.collabId === input.collabId &&
+            m.memberEmail.toLowerCase() === input.memberEmail.toLowerCase()
+        );
+        if (already) {
+          created = already;
+          return prev;
+        }
+        const needsApproval = Boolean(collab.requiresApproval);
+        const nowIso = new Date().toISOString();
+        const mem: CollaborationMembership = {
+          id: `cmem-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          collabId: input.collabId,
+          memberEmail: input.memberEmail,
+          memberName: input.memberName,
+          memberPlatform: input.memberPlatform,
+          pitchNote: input.pitchNote.trim() || "Excited to collaborate!",
+          status: needsApproval ? "PENDING_APPROVAL" : "APPROVED",
+          workspaceNotes: [
+            {
+              id: `note-${Date.now()}`,
+              author: collab.creatorName,
+              text: needsApproval
+                ? "Application received — full collaboration workspace unlocks after approval."
+                : `Welcome ${input.memberName}! You're approved to start collaborating right away.`,
+              createdAt: nowIso,
+            },
+          ],
+          completedDeliverables: [],
+          joinedAt: nowIso,
+          approvedAt: needsApproval ? undefined : nowIso,
+        };
+        created = mem;
+        return {
+          ...prev,
+          collabMemberships: [mem, ...(prev.collabMemberships ?? [])],
+          collaborations: prev.collaborations.map((c) =>
+            c.id === input.collabId
+              ? {
+                  ...c,
+                  requests: c.requests + 1,
+                  spotsFilled: needsApproval ? c.spotsFilled : (c.spotsFilled ?? 0) + 1,
+                }
+              : c
+          ),
+          notifications: [
+            {
+              id: `ntf-${Date.now()}`,
+              title: needsApproval ? "Collab Approval Requested" : "Joined Collaboration",
+              body: needsApproval
+                ? `${input.memberName} requested to join "${collab.title}".`
+                : `You joined "${collab.title}" — workspace unlocked!`,
+              read: false,
+              createdAt: "Just now",
+            },
+            ...prev.notifications,
+          ],
+        };
+      });
+      return created;
+    },
+    [update]
+  );
+
+  const updateCollabMembershipStatus = useCallback(
+    (membershipId: string, status: "APPROVED" | "REJECTED") => {
+      const nowIso = new Date().toISOString();
+      update((prev) => {
+        const mem = (prev.collabMemberships ?? []).find((m) => m.id === membershipId);
+        if (!mem) return prev;
+        return {
+          ...prev,
+          collabMemberships: (prev.collabMemberships ?? []).map((m) =>
+            m.id === membershipId
+              ? {
+                  ...m,
+                  status,
+                  approvedAt: status === "APPROVED" ? nowIso : m.approvedAt,
+                  workspaceNotes: [
+                    ...m.workspaceNotes,
+                    {
+                      id: `note-${Date.now()}`,
+                      author: "System",
+                      text:
+                        status === "APPROVED"
+                          ? "Collaboration approved! All shared tools, deliverables & chat are now unlocked."
+                          : "Collaboration request was declined.",
+                      createdAt: nowIso,
+                    },
+                  ],
+                }
+              : m
+          ),
+          collaborations: prev.collaborations.map((c) =>
+            c.id === mem.collabId && status === "APPROVED" && mem.status !== "APPROVED"
+              ? { ...c, spotsFilled: (c.spotsFilled ?? 0) + 1 }
+              : c
+          ),
+        };
+      });
+    },
+    [update]
+  );
+
+  const addCollabWorkspaceNote = useCallback(
+    (membershipId: string, author: string, text: string) => {
+      if (!text.trim()) return;
+      update((prev) => ({
+        ...prev,
+        collabMemberships: (prev.collabMemberships ?? []).map((m) =>
+          m.id === membershipId
+            ? {
+                ...m,
+                workspaceNotes: [
+                  ...m.workspaceNotes,
+                  {
+                    id: `note-${Date.now()}`,
+                    author,
+                    text: text.trim(),
+                    createdAt: new Date().toISOString(),
+                  },
+                ],
+              }
+            : m
+        ),
+      }));
+    },
+    [update]
+  );
+
+  const toggleCollabDeliverable = useCallback(
+    (membershipId: string, deliverable: string) => {
+      update((prev) => ({
+        ...prev,
+        collabMemberships: (prev.collabMemberships ?? []).map((m) => {
+          if (m.id !== membershipId) return m;
+          const exists = m.completedDeliverables.includes(deliverable);
+          return {
+            ...m,
+            completedDeliverables: exists
+              ? m.completedDeliverables.filter((d) => d !== deliverable)
+              : [...m.completedDeliverables, deliverable],
+          };
+        }),
+      }));
+    },
+    [update]
+  );
+
+  const leaveCollaboration = useCallback(
+    (collabId: string, memberEmail: string) => {
+      update((prev) => ({
+        ...prev,
+        collabMemberships: (prev.collabMemberships ?? []).filter(
+          (m) =>
+            !(
+              m.collabId === collabId &&
+              m.memberEmail.toLowerCase() === memberEmail.toLowerCase()
+            )
+        ),
+      }));
+    },
+    [update]
+  );
+
+  const addService = useCallback(
+    (input: Omit<MarketplaceService, "id">) => {
+      const srv: MarketplaceService = {
+        ...input,
+        id: `srv-${Date.now()}`,
+      };
+      update((prev) => ({ ...prev, services: [srv, ...prev.services] }));
+      return srv;
+    },
+    [update]
+  );
+
+  const deleteService = useCallback(
+    (serviceId: string) => {
+      update((prev) => ({
+        ...prev,
+        services: prev.services.filter((s) => s.id !== serviceId),
+      }));
+    },
+    [update]
+  );
+
+  const updateOrderStatus = useCallback(
+    (orderId: string, status: MarketplaceOrder["status"]) => {
+      update((prev) => ({
+        ...prev,
+        orders: prev.orders.map((o) => (o.id === orderId ? { ...o, status } : o)),
       }));
     },
     [update]
@@ -906,6 +1186,9 @@ export function useEcosystemStore() {
     toggleRevenueStream,
     addChallengeSubmission,
     createMarketplaceOrder,
+    addService,
+    deleteService,
+    updateOrderStatus,
     addCampaign,
     toggleJobSave,
     applyToJob,
@@ -916,6 +1199,11 @@ export function useEcosystemStore() {
     toggleJoinClub,
     addCollab,
     sendCollabRequest,
+    joinCollaboration,
+    updateCollabMembershipStatus,
+    addCollabWorkspaceNote,
+    toggleCollabDeliverable,
+    leaveCollaboration,
     addTicket,
     updateTicketStatus,
     addAgencyMember,

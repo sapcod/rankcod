@@ -46,6 +46,7 @@ const QUICK_CATEGORIES = [
   { label: "Threads", slug: "threads", icon: null },
   { label: "Twitch", slug: "twitch", icon: null },
   { label: "Spotify", slug: "spotify", icon: null },
+  { label: "Website", slug: "website", icon: null },
 ];
 
 const NAV_ITEMS = [

@@ -227,6 +227,7 @@ export default function CollaborationsPage() {
             <option>X</option>
             <option>Spotify</option>
             <option>Twitch</option>
+            <option>Website</option>
           </select>
           <select value={type} onChange={(e) => setType(e.target.value)} className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5 text-xs font-bold text-[var(--fg)]">
             <option>Joint Video</option>
@@ -235,6 +236,7 @@ export default function CollaborationsPage() {
             <option>Brand Partnership</option>
             <option>Podcast Guest</option>
             <option>Live Stream</option>
+            <option>Backlink &amp; Case Study</option>
           </select>
           <input
             value={description}

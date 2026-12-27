@@ -54,12 +54,25 @@ const CURRENCY_LABELS: Record<string, string> = {
 function CheckoutContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { state, completeBidCheckout } = useDemoStore();
-  const { platform } = usePlatformStore();
+  const { state, addListing, completeBidCheckout } = useDemoStore();
+  const { platform, setCreatorMedia } = usePlatformStore();
+
+  const [typeFilter, setTypeFilter] = useState<"ALL" | "SOCIAL" | "WEBSITE">("ALL");
+  const [showAddWebsite, setShowAddWebsite] = useState(false);
+  const [newSiteUrl, setNewSiteUrl] = useState("");
+  const [newSiteName, setNewSiteName] = useState("");
+  const [addingSite, setAddingSite] = useState(false);
 
   const eligibleListings = useMemo(
-    () => state.listings.filter((l) => l.status === "ACTIVE" || l.status === "APPROVED"),
-    [state.listings]
+    () =>
+      state.listings.filter((l) => {
+        if (l.status !== "ACTIVE" && l.status !== "APPROVED") return false;
+        const isWeb = l.platform.toLowerCase() === "website" || l.categorySlug === "website";
+        if (typeFilter === "WEBSITE") return isWeb;
+        if (typeFilter === "SOCIAL") return !isWeb;
+        return true;
+      }),
+    [state.listings, typeFilter]
   );
 
   const initialListingId = searchParams.get("listing") ?? eligibleListings[0]?.id ?? "";
@@ -115,6 +128,58 @@ function CheckoutContent() {
     }
     return String(minNewBidDollars);
   });
+
+  async function handleQuickAddWebsite() {
+    const raw = newSiteUrl.trim();
+    if (!raw || !raw.includes(".")) return;
+    const normalized = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+    let host = raw;
+    try {
+      host = new URL(normalized).hostname.replace(/^www\./, "");
+    } catch {
+      return;
+    }
+    setAddingSite(true);
+    try {
+      const created = addListing({
+        displayName: newSiteName.trim() || host,
+        title: `${host} — Official Website`,
+        description: `Promoted official website (${normalized}).`,
+        platform: "Website",
+        handle: host,
+        category: "Website",
+        categorySlug: "website",
+        countryCode: "US",
+        publicUrl: normalized,
+        autoApprove: true,
+      });
+      // Auto-fetch website favicon or logo immediately
+      try {
+        const res = await fetch(`/api/v1/website/icon?url=${encodeURIComponent(normalized)}`);
+        if (res.ok) {
+          const data = (await res.json()) as { ok?: boolean; iconUrl?: string; kind?: string };
+          if (data?.ok && data.iconUrl && created?.slug) {
+            setCreatorMedia(created.slug, {
+              imageType: data.kind === "logo" ? "LOGO" : "SOCIAL_IMAGE",
+              src: data.iconUrl,
+              updatedAt: new Date().toISOString(),
+            });
+          }
+        }
+      } catch {
+        // ignore icon fetch errors
+      }
+      if (created?.id) {
+        setTypeFilter("ALL");
+        handleListingChange(created.id);
+      }
+      setNewSiteUrl("");
+      setNewSiteName("");
+      setShowAddWebsite(false);
+    } finally {
+      setAddingSite(false);
+    }
+  }
 
   // Auto-sync bid input whenever user switches Account or Arena
   function handleListingChange(nextId: string) {
@@ -297,6 +362,68 @@ function CheckoutContent() {
                 </div>
               )}
             </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--bg)] p-1 text-[11px] font-bold">
+                {(
+                  [
+                    { id: "ALL" as const, label: "All Properties" },
+                    { id: "SOCIAL" as const, label: "Social Channels" },
+                    { id: "WEBSITE" as const, label: "Websites" },
+                  ]
+                ).map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setTypeFilter(f.id)}
+                    className={cn(
+                      "rounded-lg px-2.5 py-1 cursor-pointer transition-colors",
+                      typeFilter === f.id ? "text-white" : "text-[var(--fg-muted)]"
+                    )}
+                    style={typeFilter === f.id ? { backgroundColor: "var(--accent)" } : undefined}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddWebsite((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-3 py-1.5 text-[11px] font-bold cursor-pointer hover:opacity-90"
+                style={{ color: "var(--accent)" }}
+              >
+                <Globe className="h-3.5 w-3.5" /> {showAddWebsite ? "Close" : "+ Add Website"}
+              </button>
+            </div>
+
+            {showAddWebsite && (
+              <div className="rounded-xl border border-[var(--accent)]/30 bg-[var(--bg)] p-3.5 space-y-2.5 text-xs">
+                <p className="font-bold text-[var(--fg)]">Promote a Website (Auto-fetches Favicon / Logo)</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <input
+                    placeholder="https://yourwebsite.com"
+                    value={newSiteUrl}
+                    onChange={(e) => setNewSiteUrl(e.target.value)}
+                    className="h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--fg)]"
+                  />
+                  <input
+                    placeholder="Website Name (optional)"
+                    value={newSiteName}
+                    onChange={(e) => setNewSiteName(e.target.value)}
+                    className="h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--fg)]"
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={addingSite || !newSiteUrl.includes(".")}
+                  onClick={() => void handleQuickAddWebsite()}
+                  className="h-9 rounded-xl px-4 text-xs font-bold text-white cursor-pointer disabled:opacity-50"
+                  style={{ backgroundColor: "var(--accent)" }}
+                >
+                  {addingSite ? "Adding & Fetching Icon..." : "Add Website & Select"}
+                </button>
+              </div>
+            )}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>

@@ -34,7 +34,7 @@ const EXTENDED_PLATFORM_GROUPS = [
   },
   {
     group: "Websites & Creator Destinations",
-    items: ["Personal Websites", "Portfolio Websites", "Blogs", "Newsletter Pages", "Link-in-bio Pages", "Business Websites", "Startup Websites", "Creator Storefronts"],
+    items: ["Website", "Personal Websites", "Portfolio Websites", "Blogs", "Newsletter Pages", "Link-in-bio Pages", "Business Websites", "Startup Websites", "Creator Storefronts"],
   },
 ];
 
