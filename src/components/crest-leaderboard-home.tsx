@@ -1078,6 +1078,7 @@ export function CrestLeaderboardHome() {
       {/* ============================================================
           SECTION 5: FULL-WIDTH FEATURED DISPLAY BANNERS (Auto-Fit)
          ============================================================ */}
+      {bottomBannerAds.length > 0 && (
       <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 mt-14 space-y-4" aria-label="Display Banner Ads">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
@@ -1140,6 +1141,7 @@ export function CrestLeaderboardHome() {
           )}
         </div>
       </section>
+      )}
 
       {/* Inline Promo Ad Space Booking Info Popup */}
       {selectedInlineAd && (

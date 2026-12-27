@@ -225,6 +225,32 @@ export function useDemoStore() {
     [update]
   );
 
+  const setPlacementAdsActive = useCallback(
+    (placement: DemoAdBanner["placement"], isActive: boolean) => {
+      update((prev) => {
+        const affected = prev.ads.filter((a) => a.placement === placement).length;
+        return {
+          ...prev,
+          ads: prev.ads.map((a) =>
+            a.placement === placement ? { ...a, isActive } : a
+          ),
+          auditLogs: [
+            {
+              id: `aud-${Date.now()}`,
+              actor: "admin@degepe.com",
+              action: isActive ? "AD_PLACEMENT_ACTIVATED" : "AD_PLACEMENT_PAUSED",
+              target: placement,
+              details: `${isActive ? "Activated" : "Paused"} all ${affected} slot(s) in ${placement}.`,
+              createdAt: new Date().toISOString(),
+            },
+            ...prev.auditLogs,
+          ],
+        };
+      });
+    },
+    [update]
+  );
+
   const toggleGateway = useCallback(
     (
       gatewayId: PaymentGateway,
@@ -590,6 +616,7 @@ export function useDemoStore() {
     setListingStatus,
     toggleListingVerified,
     updateAdBanner,
+    setPlacementAdsActive,
     toggleGateway,
     refundTransaction,
     recordOrderTransaction,

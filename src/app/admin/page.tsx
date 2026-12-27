@@ -74,6 +74,7 @@ function AdminPanelContent() {
   const {
     state,
     updateAdBanner,
+    setPlacementAdsActive,
     setListingStatus,
     toggleListingVerified,
     deleteListing,
@@ -505,34 +506,72 @@ function AdminPanelContent() {
             const ads = state.ads
               .filter((a) => a.placement === placement)
               .sort((a, b) => a.slotIndex - b.slotIndex);
+            const activeInPlacement = ads.filter((a) => a.isActive).length;
+            const allActive = ads.length > 0 && activeInPlacement === ads.length;
+            const allPaused = ads.length > 0 && activeInPlacement === 0;
             return (
               <div key={placement} className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--fg-muted)]">
-                    {placement === "BOTTOM_BANNER"
-                      ? "Bottom Display Banners (3 Responsive Slots)"
-                      : placement === "SIDEBAR"
-                        ? "Right Sidebar Ads (3 Responsive Slots)"
-                        : "Inline Feed Promo Spaces (After Every 10 Listings — #10, #20, #30, #40, #50)"}
-                  </h2>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[10.5px] font-bold text-[var(--fg-muted)]">
-                    <ImageIcon className="h-3 w-3" style={{ color: "var(--accent)" }} />
-                    Recommended:{" "}
-                    <strong className="text-[var(--fg)]">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--fg-muted)]">
                       {placement === "BOTTOM_BANNER"
-                        ? "1200 × 600 px (2:1)"
+                        ? "Bottom Display Banners (3 Responsive Slots)"
                         : placement === "SIDEBAR"
-                          ? "600 × 500 px (6:5)"
-                          : "1200 × 300 px (4:1)"}
-                    </strong>{" "}
-                    · PNG/JPG/WebP (max 2 MB)
-                  </span>
+                          ? "Right Sidebar Ads (3 Responsive Slots)"
+                          : "Inline Feed Promo Spaces (After Every 10 Listings — #10, #20, #30, #40, #50)"}
+                    </h2>
+                    <span
+                      className={cn(
+                        "rounded-full px-2.5 py-0.5 text-[10px] font-bold",
+                        activeInPlacement > 0
+                          ? "bg-emerald-500/10 text-[#10B981]"
+                          : "bg-amber-500/10 text-amber-600"
+                      )}
+                    >
+                      {activeInPlacement}/{ads.length} Active
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={allActive}
+                      onClick={() => setPlacementAdsActive(placement, true)}
+                      className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-[10.5px] font-bold text-[#10B981] hover:bg-emerald-500/20 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      <CheckCircle2 className="h-3 w-3" /> Activate All
+                    </button>
+                    <button
+                      type="button"
+                      disabled={allPaused}
+                      onClick={() => setPlacementAdsActive(placement, false)}
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1 text-[10.5px] font-bold text-amber-600 hover:bg-amber-500/20 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      <PauseCircle className="h-3 w-3" /> Pause All
+                    </button>
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[10.5px] font-bold text-[var(--fg-muted)]">
+                      <ImageIcon className="h-3 w-3" style={{ color: "var(--accent)" }} />
+                      Recommended:{" "}
+                      <strong className="text-[var(--fg)]">
+                        {placement === "BOTTOM_BANNER"
+                          ? "1200 × 600 px (2:1)"
+                          : placement === "SIDEBAR"
+                            ? "600 × 500 px (6:5)"
+                            : "1200 × 300 px (4:1)"}
+                      </strong>{" "}
+                      · PNG/JPG/WebP (max 2 MB)
+                    </span>
+                  </div>
                 </div>
                 <div className="grid gap-4 md:grid-cols-3">
                   {ads.map((ad) => (
                     <div
                       key={ad.id}
-                      className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3"
+                      className={cn(
+                        "rounded-2xl border bg-[var(--surface)] p-4 space-y-3 transition-opacity",
+                        ad.isActive
+                          ? "border-[var(--border)]"
+                          : "border-amber-500/30 opacity-80"
+                      )}
                     >
                       {ad.imageUrl ? (
                         <div
@@ -668,16 +707,24 @@ function AdminPanelContent() {
                       </div>
 
                       <div className="flex items-center justify-between border-t border-[var(--border)] pt-2.5">
-                        <span className="text-[11px] text-[var(--fg-muted)]">{ad.impressions.toLocaleString()} views</span>
+                        <span className="text-[11px] text-[var(--fg-muted)]">
+                          Slot #{ad.slotIndex} · {ad.impressions.toLocaleString()} views
+                        </span>
                         <button
                           type="button"
                           onClick={() => updateAdBanner(ad.id, { isActive: !ad.isActive })}
                           className={cn(
-                            "rounded-full px-3 py-1 text-[11px] font-bold cursor-pointer",
-                            ad.isActive ? "bg-emerald-500/10 text-[#10B981]" : "bg-slate-500/10 text-[var(--fg-muted)]"
+                            "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-bold cursor-pointer transition-colors",
+                            ad.isActive
+                              ? "border-emerald-500/30 bg-emerald-500/10 text-[#10B981] hover:bg-emerald-500/20"
+                              : "border-amber-500/30 bg-amber-500/10 text-amber-600 hover:bg-amber-500/20"
                           )}
                         >
-                          {ad.isActive ? "Active" : "Paused"}
+                          {ad.isActive ? (
+                            <><CheckCircle2 className="h-3 w-3" /> Active (Click to Pause)</>
+                          ) : (
+                            <><PauseCircle className="h-3 w-3" /> Paused (Click to Activate)</>
+                          )}
                         </button>
                       </div>
                     </div>
