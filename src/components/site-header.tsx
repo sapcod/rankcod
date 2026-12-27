@@ -174,10 +174,14 @@ export function SiteHeader() {
           >
             {NAV_ITEMS.map((item) => {
               const active = item.match(pathname);
+              const Icon = item.icon;
+              const isHome = item.href === "/";
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-label={item.label}
+                  title={item.label}
                   className={cn(
                     "inline-flex items-center rounded-xl px-2.5 lg:px-3 py-2 text-[14px] font-bold transition-colors whitespace-nowrap",
                     active
@@ -185,7 +189,7 @@ export function SiteHeader() {
                       : "text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--surface-muted)]"
                   )}
                 >
-                  <span>{item.label}</span>
+                  {isHome ? <Icon className="h-4 w-4" /> : <span>{item.label}</span>}
                 </Link>
               );
             })}
