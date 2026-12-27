@@ -957,42 +957,53 @@ export function CrestLeaderboardHome() {
           </div>
 
           {/* Creator Battle Teaser */}
-          {hs.showBattleTeaserSidebar && featuredBattle && (
-            <Link
-              href="/battles"
-              className="block rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2.5 hover:border-[var(--accent)] transition-colors"
-            >
-              <div className="flex items-center justify-between text-xs">
-                <span className="inline-flex items-center gap-1.5 font-bold text-[var(--fg)]">
-                  <Swords className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
-                  Live Creator Battle
-                </span>
-                <span className="rounded-md bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-medium text-[var(--fg-muted)]">
-                  Free Vote
-                </span>
-              </div>
-              <p className="text-xs font-semibold text-[var(--fg)]">
-                {featuredBattle.creatorAName}{" "}
-                <span className="text-[var(--fg-muted)]">vs</span> {featuredBattle.creatorBName}
-              </p>
-              <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
-                <div
-                  className="h-full"
-                  style={{
-                    width: `${Math.round(
-                      (featuredBattle.votesA /
-                        Math.max(1, featuredBattle.votesA + featuredBattle.votesB)) *
-                        100
-                    )}%`,
-                    backgroundColor: "var(--accent)",
-                  }}
-                />
-              </div>
-              <p className="text-[11px] font-medium hover:underline" style={{ color: "var(--accent)" }}>
-                Cast your free battle vote →
-              </p>
-            </Link>
-          )}
+          {hs.showBattleTeaserSidebar && featuredBattle && (() => {
+            const fbTotal = Math.max(1, featuredBattle.votesA + featuredBattle.votesB);
+            const fbPctA = Math.round((featuredBattle.votesA / fbTotal) * 100);
+            const fbPctB = 100 - fbPctA;
+            const fbLeader = featuredBattle.votesA >= featuredBattle.votesB ? featuredBattle.creatorAName : featuredBattle.creatorBName;
+            const fbStatus = featuredBattle.status ?? "LIVE";
+            return (
+              <Link
+                href="/battles"
+                className="block overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)] transition-colors"
+              >
+                <div className="relative h-24 w-full bg-gradient-to-br from-[#0B1221] via-[#1E293B] to-[var(--accent)]/70 flex items-end p-3.5 text-white">
+                  {featuredBattle.bannerUrl && (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={featuredBattle.bannerUrl} alt={featuredBattle.title} className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/20" />
+                    </>
+                  )}
+                  <div className="relative z-10 flex w-full items-end justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur px-2 py-0.5 text-[9.5px] font-bold">
+                        <Crown className="h-2.5 w-2.5 text-amber-300" /> {fbLeader}
+                      </span>
+                      <p className="mt-1 text-xs font-extrabold truncate">{featuredBattle.title}</p>
+                    </div>
+                    <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase", fbStatus === "LIVE" ? "bg-emerald-500 text-white" : fbStatus === "PAUSED" ? "bg-amber-500 text-white" : "bg-slate-600 text-white")}>
+                      {fbStatus}
+                    </span>
+                  </div>
+                </div>
+                <div className="p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-[var(--fg)]">
+                    <span className="truncate">{featuredBattle.creatorAName.split(" ")[0]} ({fbPctA}%)</span>
+                    <span className="truncate">{featuredBattle.creatorBName.split(" ")[0]} ({fbPctB}%)</span>
+                  </div>
+                  <div className="flex h-2 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
+                    <div className="h-full" style={{ width: `${fbPctA}%`, backgroundColor: "var(--accent)" }} />
+                    <div className="h-full bg-rose-500" style={{ width: `${fbPctB}%` }} />
+                  </div>
+                  <p className="text-[11px] font-bold hover:underline" style={{ color: "var(--accent)" }}>
+                    Cast your free battle vote →
+                  </p>
+                </div>
+              </Link>
+            );
+          })()}
 
           {/* 3 Responsive Sidebar Ads */}
           {hs.showSidebarAds && (

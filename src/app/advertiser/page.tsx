@@ -80,11 +80,22 @@ function AdvertiserPanelInner() {
               const ctr = ad.impressions > 0 ? ((ad.clicks / ad.impressions) * 100).toFixed(2) : "0.00";
               return (
                 <div key={ad.id} className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-                  <div>
-                    <p className="font-bold text-[var(--fg)]">{ad.title}</p>
-                    <p className="text-[var(--fg-muted)]">{ad.placement} · Slot #{ad.slotIndex} · {ad.badge}</p>
+                  <div className="flex items-center gap-3 min-w-0">
+                    {ad.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={ad.imageUrl} alt={ad.title} className="h-10 w-16 shrink-0 rounded-lg object-cover border border-[var(--border)]" />
+                    ) : (
+                      <div className={`h-10 w-16 shrink-0 rounded-lg bg-gradient-to-br ${ad.gradient}`} />
+                    )}
+                    <div className="min-w-0">
+                      <p className="font-bold text-[var(--fg)] truncate">{ad.title}</p>
+                      <p className="text-[var(--fg-muted)]">{ad.placement} · Slot #{ad.slotIndex} · {ad.badge}</p>
+                    </div>
                   </div>
                   <div className="flex items-center gap-4 tabular-nums">
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${ad.isActive ? "bg-emerald-500/10 text-emerald-600" : "bg-slate-500/10 text-[var(--fg-muted)]"}`}>
+                      {ad.isActive ? "Active" : "Paused"}
+                    </span>
                     <span>{ad.impressions.toLocaleString()} imp</span>
                     <span className="font-bold">{ad.clicks.toLocaleString()} clicks</span>
                     <span className="text-emerald-600 font-bold">{ctr}% CTR</span>

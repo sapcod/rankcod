@@ -1,9 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Swords, ThumbsUp, Check, Clock, Lock, ArrowLeft } from "lucide-react";
+import { Swords, ThumbsUp, Check, Clock, Lock, Crown } from "lucide-react";
 import { useEngagementStore } from "@/lib/engagement-store";
 import { useLocalAuth } from "@/lib/client-auth";
 import { useAuthModal } from "@/components/auth-modal";
@@ -13,7 +12,6 @@ import { VisualInfoGuide, PANEL_GUIDE_CONFIGS } from "@/components/visual-info-g
 import { formatUtcCountdown, cn } from "@/lib/utils";
 
 export default function BattlesPage() {
-  const router = useRouter();
   const { user } = useLocalAuth();
   const { openAuthModal } = useAuthModal();
   const { engagement, castBattleVote } = useEngagementStore();
@@ -33,6 +31,8 @@ export default function BattlesPage() {
     setNotice(res.message);
     setTimeout(() => setNotice(null), 2500);
   }
+
+  const totalBattleVotes = engagement.battles.reduce((s, b) => s + b.votesA + b.votesB, 0);
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6 space-y-6">
@@ -100,8 +100,20 @@ export default function BattlesPage() {
         </div>
       )}
 
-      {/* 4-Column Minimal Battle Grid */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Summary Bar (Matches Admin Battles Design) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-xs">
+        <div className="flex items-center gap-2 font-bold text-[var(--fg)]">
+          <Swords className="h-4 w-4 text-rose-500" />
+          {engagement.battles.length} Active Battles · {totalBattleVotes.toLocaleString()} Total Free Votes
+        </div>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-muted)] px-3 py-1 text-[10.5px] font-semibold text-[var(--fg-muted)]">
+          <Crown className="h-3 w-3 text-amber-500" />
+          100% Free Voting · Zero Paid Advantage
+        </span>
+      </div>
+
+      {/* 2-Column Premium Battle Grid (Matches Admin Battles Screenshot) */}
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         {engagement.battles.map((b) => {
           const total = Math.max(1, b.votesA + b.votesB);
           const pctA = Math.round((b.votesA / total) * 100);
@@ -109,105 +121,108 @@ export default function BattlesPage() {
           const votedSide = engagement.battleVotesCast[b.id];
           const status = b.status ?? "LIVE";
           const votingDisabled = Boolean(votedSide) || status !== "LIVE";
+          const leader = b.votesA >= b.votesB ? b.creatorAName : b.creatorBName;
 
           return (
             <section
               key={b.id}
-              className="overflow-hidden flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)]/50 transition-colors"
+              className="overflow-hidden flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-xs hover:border-[var(--accent)]/60 transition-all"
             >
-              {/* Optional Admin-Uploaded Battle Banner */}
-              {b.bannerUrl ? (
-                <div className="relative h-24 w-full overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={b.bannerUrl} alt={b.title} className="h-full w-full object-cover" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
-                  <div className="absolute bottom-2 left-3 right-3 flex items-center justify-between text-[10px] text-white">
-                    <span className="rounded-full bg-white/20 backdrop-blur px-2 py-0.5 font-bold uppercase tracking-wide">
-                      {b.typeLabel.replace(" Battle", "")}
-                    </span>
-                    <span className={cn("rounded-full px-2 py-0.5 font-extrabold uppercase", status === "LIVE" ? "bg-emerald-500" : status === "PAUSED" ? "bg-amber-500" : "bg-slate-600")}>
-                      {status}
-                    </span>
-                  </div>
-                </div>
-              ) : null}
-
-              <div className="flex flex-1 flex-col justify-between p-4 space-y-4">
-              {/* Meta */}
-              <div className="space-y-1.5">
-                {!b.bannerUrl && (
-                  <div className="flex items-center justify-between gap-2 text-[10px]">
-                    <span
-                      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-bold uppercase tracking-wide"
-                      style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
-                    >
-                      <Swords className="h-3 w-3" /> {b.typeLabel.replace(" Battle", "")}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-[var(--fg-muted)] tabular-nums">
-                      <Clock className="h-3 w-3" /> {status !== "LIVE" ? status : mounted ? formatUtcCountdown(b.endsAtIso) : "Live"}
-                    </span>
-                  </div>
+              {/* Banner Header (Admin-uploaded image or sleek dark gradient) */}
+              <div className="relative h-32 w-full bg-gradient-to-br from-[#0B1221] via-[#1E293B] to-[var(--accent)]/70 flex items-end p-4 sm:p-5 text-white">
+                {b.bannerUrl && (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={b.bannerUrl}
+                      alt={b.title}
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/20" />
+                  </>
                 )}
-                <h2 className="text-sm font-bold leading-snug text-[var(--fg)] line-clamp-2 min-h-[2.45rem]">
-                  {b.title}
-                </h2>
-              </div>
-
-              {/* Compact Side-by-Side Avatars with VS */}
-              <div className="relative flex items-center justify-between gap-2 py-1">
-                <div className="flex flex-1 flex-col items-center text-center min-w-0">
-                  <div
+                <div className="relative z-10 flex w-full items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur px-2.5 py-0.5 text-[10.5px] font-bold">
+                      <Crown className="h-3 w-3 text-amber-300" /> Leading: {leader}
+                    </span>
+                    <h2 className="mt-1.5 text-base sm:text-lg font-extrabold leading-tight truncate">
+                      {b.title}
+                    </h2>
+                  </div>
+                  <span
                     className={cn(
-                      "flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br text-sm font-bold text-white",
-                      b.creatorAGradient
+                      "shrink-0 rounded-full px-3 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wide",
+                      status === "LIVE"
+                        ? "bg-emerald-500 text-white"
+                        : status === "PAUSED"
+                          ? "bg-amber-500 text-white"
+                          : "bg-slate-600 text-white"
                     )}
                   >
-                    {b.creatorAInitials}
-                  </div>
-                  <p className="mt-1.5 w-full truncate text-xs font-bold text-[var(--fg)]">
-                    {b.creatorAName.split(" ")[0]}
-                  </p>
-                  <p className="text-[11px] font-extrabold tabular-nums" style={{ color: "var(--accent)" }}>
-                    {pctA}%
-                  </p>
-                </div>
-
-                <span
-                  aria-hidden="true"
-                  className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--surface-muted)] px-1.5 py-0.5 text-[9px] font-black text-[var(--fg-muted)]"
-                >
-                  VS
-                </span>
-
-                <div className="flex flex-1 flex-col items-center text-center min-w-0">
-                  <div
-                    className={cn(
-                      "flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br text-sm font-bold text-white",
-                      b.creatorBGradient
-                    )}
-                  >
-                    {b.creatorBInitials}
-                  </div>
-                  <p className="mt-1.5 w-full truncate text-xs font-bold text-[var(--fg)]">
-                    {b.creatorBName.split(" ")[0]}
-                  </p>
-                  <p className="text-[11px] font-extrabold tabular-nums text-[var(--fg-muted)]">
-                    {pctB}%
-                  </p>
+                    {status}
+                  </span>
                 </div>
               </div>
 
-              {/* Progress Bar + Votes */}
-              <div className="space-y-2.5">
-                <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
-                  <div className="h-full" style={{ width: `${pctA}%`, backgroundColor: "var(--accent)" }} />
+              {/* Card Body */}
+              <div className="p-4 sm:p-5 space-y-4 flex-1 flex flex-col">
+                {/* Vote Split Header + Dual-Color Bar */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs sm:text-[13px]">
+                    <span className="font-bold text-[var(--fg)] truncate">
+                      {b.creatorAName}{" "}
+                      <span className="font-normal text-[var(--fg-muted)] tabular-nums">
+                        ({b.votesA} · {pctA}%)
+                      </span>
+                    </span>
+                    <span className="font-bold text-[var(--fg)] truncate text-right">
+                      {b.creatorBName}{" "}
+                      <span className="font-normal text-[var(--fg-muted)] tabular-nums">
+                        ({b.votesB} · {pctB}%)
+                      </span>
+                    </span>
+                  </div>
+                  <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
+                    <div
+                      className="h-full transition-all duration-300"
+                      style={{ width: `${pctA}%`, backgroundColor: "var(--accent)" }}
+                    />
+                    <div
+                      className="h-full bg-rose-500 transition-all duration-300"
+                      style={{ width: `${pctB}%` }}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] text-[var(--fg-muted)]">
+                    <span className="inline-flex items-center gap-1 font-medium">
+                      {b.typeLabel} ·{" "}
+                      <Clock className="h-3 w-3" />{" "}
+                      {status !== "LIVE" ? status : mounted ? formatUtcCountdown(b.endsAtIso) : "Live"}
+                    </span>
+                    <span className="tabular-nums font-medium">
+                      {b.votesA + b.votesB} total free votes
+                    </span>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-1.5">
+                {/* Vote Free Buttons */}
+                <div className="mt-auto grid grid-cols-2 gap-2.5 pt-2 border-t border-[var(--border)]">
                   {(
                     [
-                      { side: "A" as const, label: b.creatorAName.split(" ")[0] },
-                      { side: "B" as const, label: b.creatorBName.split(" ")[0] },
+                      {
+                        side: "A" as const,
+                        name: b.creatorAName,
+                        initials: b.creatorAInitials,
+                        gradient: b.creatorAGradient,
+                        accent: "var(--accent)",
+                      },
+                      {
+                        side: "B" as const,
+                        name: b.creatorBName,
+                        initials: b.creatorBInitials,
+                        gradient: b.creatorBGradient,
+                        accent: "#F43F5E",
+                      },
                     ]
                   ).map((btn) => {
                     const chosen = votedSide === btn.side;
@@ -218,24 +233,30 @@ export default function BattlesPage() {
                         onClick={() => handleVote(b.id, btn.side)}
                         disabled={votingDisabled}
                         className={cn(
-                          "inline-flex items-center justify-center gap-1 rounded-full py-1.5 px-1.5 text-[10px] font-semibold transition-colors cursor-pointer disabled:cursor-default min-w-0",
+                          "inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold transition-all cursor-pointer disabled:cursor-default min-w-0",
                           chosen
-                            ? "bg-emerald-500/15 text-[#10B981]"
+                            ? "bg-emerald-500/15 text-[#10B981] border border-emerald-500/30"
                             : votingDisabled
                               ? "border border-[var(--border)] text-[var(--fg-muted)] opacity-60"
-                              : "border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                              : "border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] hover:border-[var(--accent)] hover:shadow-xs"
                         )}
                       >
-                        {chosen ? <Check className="h-3 w-3 shrink-0" /> : <ThumbsUp className="h-3 w-3 shrink-0" />}
-                        <span className="truncate">{chosen ? "Voted" : btn.label}</span>
+                        <span
+                          className={cn(
+                            "flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br text-[10px] font-extrabold text-white",
+                            btn.gradient
+                          )}
+                        >
+                          {chosen ? <Check className="h-3.5 w-3.5" /> : btn.initials}
+                        </span>
+                        <span className="truncate">
+                          {chosen ? `Voted ${btn.name.split(" ")[0]}` : `Vote ${btn.name.split(" ")[0]}`}
+                        </span>
+                        {!chosen && <ThumbsUp className="h-3.5 w-3.5 shrink-0" style={{ color: btn.accent }} />}
                       </button>
                     );
                   })}
                 </div>
-                <p className="text-center text-[10px] text-[var(--fg-muted)] tabular-nums">
-                  {b.votesA + b.votesB} total free votes{status !== "LIVE" ? ` · ${status}` : ""}
-                </p>
-              </div>
               </div>
             </section>
           );
