@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { prisma, isDatabaseConfigured } from "@/lib/prisma";
+import { notifyTelegramPayment } from "@/lib/telegram-notify";
 
 export type RazorpayMode = "TEST" | "LIVE";
 export type RazorpayPurpose =
@@ -680,6 +681,9 @@ export async function markRazorpayPaymentCaptured(params: {
     });
     if (!existing) return { tx: null, invoice: null };
 
+    const wasAlreadyCaptured =
+      existing.status === "CAPTURED" || existing.status === "REFUNDED";
+
     const updatedTx = await prisma.razorpayTransaction.update({
       where: { id: existing.id },
       data: {
@@ -690,6 +694,21 @@ export async function markRazorpayPaymentCaptured(params: {
         paidAt: existing.paidAt ?? nowDate,
       },
     });
+
+    if (!wasAlreadyCaptured) {
+      const amountMajor = (updatedTx.amountMinor / 100).toFixed(2);
+      void notifyTelegramPayment({
+        event: "CAPTURED",
+        amountLabel: `${updatedTx.currency} ${amountMajor}`,
+        gateway: `Razorpay (${updatedTx.mode})`,
+        payerName: updatedTx.payerName || undefined,
+        payerEmail: updatedTx.payerEmail || undefined,
+        itemTitle: updatedTx.itemTitle || undefined,
+        invoiceNumber: updatedTx.invoiceNumber || undefined,
+        orderId: params.razorpayOrderId,
+        paymentId: params.razorpayPaymentId,
+      }).catch(() => {});
+    }
 
     const inv =
       existing.invoice ??
@@ -730,12 +749,29 @@ export async function markRazorpayPaymentCaptured(params: {
 
   const memTx = getMemTxs().find((t) => t.razorpayOrderId === params.razorpayOrderId);
   if (!memTx) return { tx: null, invoice: null };
+  const wasMemAlreadyCaptured =
+    memTx.status === "CAPTURED" || memTx.status === "REFUNDED";
   memTx.status = memTx.status === "REFUNDED" ? "REFUNDED" : "CAPTURED";
   memTx.razorpayPaymentId = params.razorpayPaymentId;
   memTx.razorpaySignature = params.razorpaySignature ?? memTx.razorpaySignature;
   memTx.webhookEventId = params.webhookEventId ?? memTx.webhookEventId;
   memTx.paidAt = memTx.paidAt ?? nowIso;
   memTx.updatedAt = nowIso;
+
+  if (!wasMemAlreadyCaptured) {
+    const amountMajor = (memTx.amountMinor / 100).toFixed(2);
+    void notifyTelegramPayment({
+      event: "CAPTURED",
+      amountLabel: `${memTx.currency} ${amountMajor}`,
+      gateway: `Razorpay (${memTx.mode})`,
+      payerName: memTx.payerName || undefined,
+      payerEmail: memTx.payerEmail || undefined,
+      itemTitle: memTx.itemTitle || undefined,
+      invoiceNumber: memTx.invoiceNumber || undefined,
+      orderId: params.razorpayOrderId,
+      paymentId: params.razorpayPaymentId,
+    }).catch(() => {});
+  }
 
   let memInv = getMemInvoices().find((i) => i.transactionId === memTx.id);
   if (!memInv) {

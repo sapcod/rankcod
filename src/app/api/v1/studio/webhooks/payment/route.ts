@@ -7,6 +7,7 @@ import {
 } from "@/services/creator-studio/server-state";
 import { verifyRawWebhookHmac } from "@/services/creator-studio/server-crypto";
 import { resolveOrderTransition } from "@/services/creator-studio/workflow";
+import { notifyTelegramPayment } from "@/lib/telegram-notify";
 
 const webhookSchema = z.object({
   eventId: z.string().min(3),
@@ -119,6 +120,17 @@ export async function POST(req: NextRequest) {
     orders: nextOrders,
     entitlements: nextEntitlements,
   });
+
+  if (transition.nextStatus === "SUCCEEDED") {
+    void notifyTelegramPayment({
+      event: "CAPTURED",
+      amountLabel: `${order.currency} ${(order.totalPayableMinor / 100).toFixed(2)}`,
+      gateway: `Studio (${parsed.data.provider})`,
+      payerEmail: order.buyerEmail,
+      itemTitle: order.items.map((i) => i.title).join(", "),
+      orderId: order.id,
+    }).catch(() => {});
+  }
 
   return NextResponse.json({ ok: true, status: transition.nextStatus });
 }

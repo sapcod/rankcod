@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { verifyWebhookSignature, isPaymentReconciled } from "@/services/payments";
+import { notifyTelegramPayment } from "@/lib/telegram-notify";
 
 const webhookSchema = z.object({
   eventId: z.string().min(4),
@@ -247,6 +248,16 @@ export async function POST(req: NextRequest) {
         });
       }
     });
+
+    if (data.eventType === "payment.succeeded") {
+      void notifyTelegramPayment({
+        event: "SUCCEEDED",
+        amountLabel: `$${(data.settledUsdCents / 100).toFixed(2)} USD`,
+        gateway: data.provider,
+        orderId: data.paymentOrderId,
+        paymentId: data.eventId,
+      }).catch(() => {});
+    }
 
     return NextResponse.json({ received: true });
   } catch (err) {

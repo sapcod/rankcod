@@ -31,6 +31,7 @@ import {
   Image as ImageIcon,
   Link2,
   Mail,
+  Send,
   Activity,
   DollarSign,
   Gift,
@@ -52,6 +53,7 @@ import { AuthGuard } from "@/components/auth-guard";
 import { AdminCpcTab, AdminPlatformSettingsTab, AdminBioPagesTab } from "@/components/admin-platform-tabs";
 import { AdminTrustSafetyTab, AdminMediaManagerTab } from "@/components/admin-trust-media-tabs";
 import { AdminEmailSettingsTab } from "@/components/admin-email-tab";
+import { AdminTelegramSettingsTab } from "@/components/admin-telegram-tab";
 import { AdminRazorpayConfigPanel, AdminRazorpayTransactionsPanel } from "@/components/admin-razorpay-panel";
 import { AdminCouponsPanel } from "@/components/admin-coupons-panel";
 import { AdminNativeStudioTab, type AdminStudioSection } from "@/components/creator-studio/native-admin-studio";
@@ -103,6 +105,7 @@ type AdminTab =
   | "gateways"
   | "coupons"
   | "email"
+  | "telegram"
   | "theme"
   | "audit";
 
@@ -222,6 +225,7 @@ function AdminPanelContent() {
       "transactions",
       "gateways",
       "email",
+      "telegram",
       "theme",
       "audit",
     ].includes(initialTab)
@@ -565,6 +569,7 @@ function AdminPanelContent() {
         { id: "platform", label: "Plans, Hero & Icons", icon: Settings },
         { id: "media", label: "Media Manager", icon: ImageIcon },
         { id: "email", label: "Email / SMTP", icon: Mail },
+        { id: "telegram", label: "Telegram Alerts", icon: Send },
         { id: "theme", label: "Themes", icon: Palette },
       ],
     },
@@ -1885,6 +1890,9 @@ function AdminPanelContent() {
 
       {/* EMAIL / SMTP SETTINGS */}
       {tab === "email" && <AdminEmailSettingsTab />}
+
+      {/* TELEGRAM ALERTS SETTINGS */}
+      {tab === "telegram" && <AdminTelegramSettingsTab />}
 
       {/* GATEWAYS (All 5 Gateways rendered directly inside Admin Panel) */}
       {tab === "gateways" && (

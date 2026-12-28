@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { sendPaymentDecisionEmail, sendPaymentSubmittedEmail } from "@/lib/mailer";
+import { notifyTelegramPayment } from "@/lib/telegram-notify";
 
 const NotifySchema = z.object({
   type: z.enum(["SUBMITTED", "APPROVED", "REJECTED"]),
@@ -22,6 +23,17 @@ export async function POST(req: NextRequest) {
     }
 
     const d = parsed.data;
+    void notifyTelegramPayment({
+      event: d.type,
+      amountLabel: `$${d.amountUsd}`,
+      gateway: d.gateway,
+      payerEmail: d.to,
+      itemTitle: d.listingName,
+      arena: d.arena,
+      invoiceNumber: d.invoiceNumber,
+      reason: d.reason,
+    }).catch(() => {});
+
     const res =
       d.type === "SUBMITTED"
         ? await sendPaymentSubmittedEmail({

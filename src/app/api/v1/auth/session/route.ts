@@ -5,6 +5,7 @@ import {
   registerUserAccount,
 } from "@/lib/auth-store";
 import { sendWelcomeEmail } from "@/lib/mailer";
+import { notifyTelegramRegistration } from "@/lib/telegram-notify";
 import {
   SIGNED_SESSION_COOKIE,
   createSignedSessionToken,
@@ -59,6 +60,15 @@ export async function POST(req: NextRequest) {
       void sendWelcomeEmail({
         to: created.user.email,
         displayName: created.user.displayName,
+      }).catch(() => {});
+
+      // Send real-time Telegram registration alert non-blockingly
+      void notifyTelegramRegistration({
+        userId: created.user.id,
+        displayName: created.user.displayName,
+        email: created.user.email,
+        role: created.user.role,
+        source: "Web Sign-Up Modal",
       }).catch(() => {});
 
       const token = createSignedSessionToken({
