@@ -26,6 +26,8 @@ interface PanelShellProps<T extends string> {
   onTabChange: (tab: T) => void;
   primaryAction?: React.ReactNode;
   headerActions?: React.ReactNode;
+  hideUtilityLinks?: boolean;
+  avatarSrc?: string;
   children: React.ReactNode;
 }
 
@@ -39,6 +41,8 @@ export function PanelShell<T extends string>({
   onTabChange,
   primaryAction,
   headerActions,
+  hideUtilityLinks = false,
+  avatarSrc,
   children,
 }: PanelShellProps<T>) {
   const { user } = useLocalAuth();
@@ -61,12 +65,12 @@ export function PanelShell<T extends string>({
             <div className="flex items-center gap-3 min-w-0">
               <CreatorAvatar
                 name={user?.displayName ?? roleLabel}
-                src={media?.src}
-                imageType={media?.imageType ?? "INITIALS"}
-                cropZoom={media?.cropZoom}
-                cropX={media?.cropX}
-                cropY={media?.cropY}
-                rotation={media?.rotation}
+                src={avatarSrc ?? media?.src}
+                imageType={avatarSrc ? "PHOTO" : (media?.imageType ?? "INITIALS")}
+                cropZoom={avatarSrc ? 1 : media?.cropZoom}
+                cropX={avatarSrc ? 50 : media?.cropX}
+                cropY={avatarSrc ? 50 : media?.cropY}
+                rotation={avatarSrc ? 0 : media?.rotation}
                 sizePx={46}
                 roundedClass="rounded-full"
               />
@@ -131,26 +135,28 @@ export function PanelShell<T extends string>({
           </nav>
 
           {/* Shared Utility Links */}
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2 flex flex-col gap-0.5">
-            <Link
-              href="/account/profile"
-              className="flex h-9 items-center gap-2.5 rounded-xl px-3 text-xs font-bold text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
-            >
-              <User className="h-4 w-4 shrink-0" /> Profile &amp; Password
-            </Link>
-            <Link
-              href="/account/security"
-              className="flex h-9 items-center gap-2.5 rounded-xl px-3 text-xs font-bold text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
-            >
-              <ShieldCheck className="h-4 w-4 shrink-0" /> Security &amp; 2FA
-            </Link>
-            <Link
-              href="/ecosystem"
-              className="flex h-9 items-center gap-2.5 rounded-xl px-3 text-xs font-bold text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
-            >
-              <Compass className="h-4 w-4 shrink-0" /> Ecosystem Hub
-            </Link>
-          </div>
+          {!hideUtilityLinks && (
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2 flex flex-col gap-0.5">
+              <Link
+                href="/account/profile"
+                className="flex h-9 items-center gap-2.5 rounded-xl px-3 text-xs font-bold text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
+              >
+                <User className="h-4 w-4 shrink-0" /> Profile &amp; Password
+              </Link>
+              <Link
+                href="/account/security"
+                className="flex h-9 items-center gap-2.5 rounded-xl px-3 text-xs font-bold text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
+              >
+                <ShieldCheck className="h-4 w-4 shrink-0" /> Security &amp; 2FA
+              </Link>
+              <Link
+                href="/ecosystem"
+                className="flex h-9 items-center gap-2.5 rounded-xl px-3 text-xs font-bold text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
+              >
+                <Compass className="h-4 w-4 shrink-0" /> Ecosystem Hub
+              </Link>
+            </div>
+          )}
         </aside>
 
         {/* Main Workspace Content */}

@@ -63,7 +63,9 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [agreeTerms, setAgreeTerms] = useState(false);
-  const [roleChoice, setRoleChoice] = useState<"CREATOR" | "USER">("CREATOR");
+  const [roleChoice, setRoleChoice] = useState<
+    "CREATOR" | "USER" | "BRAND" | "AGENCY" | "ADVERTISER"
+  >("CREATOR");
 
   const openerRef = useRef<HTMLElement | null>(null);
 
@@ -432,20 +434,27 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
 
             {mode === "register" && (
               <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  {(["CREATOR", "USER"] as const).map((r) => (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                  {(
+                    [
+                      { id: "CREATOR", label: "Creator" },
+                      { id: "BRAND", label: "Brand" },
+                      { id: "AGENCY", label: "Agency" },
+                      { id: "ADVERTISER", label: "Advertiser" },
+                    ] as const
+                  ).map((r) => (
                     <button
-                      key={r}
+                      key={r.id}
                       type="button"
-                      onClick={() => setRoleChoice(r)}
+                      onClick={() => setRoleChoice(r.id)}
                       className={cn(
                         "rounded-xl border py-2 font-semibold cursor-pointer",
-                        roleChoice === r
+                        roleChoice === r.id
                           ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--fg)]"
                           : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)]"
                       )}
                     >
-                      {r === "CREATOR" ? "I'm a Creator" : "I'm a Fan / Voter"}
+                      {r.label}
                     </button>
                   ))}
                 </div>

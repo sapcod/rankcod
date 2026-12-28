@@ -87,7 +87,7 @@ function readSession(): LocalAuthUser | null {
 }
 
 const PRIVILEGED_ROLES: DemoRole[] = ["SUPER_ADMIN", "ADMIN", "STAFF"];
-const SELF_SERVICE_WORKSPACE_ROLES: DemoRole[] = ["USER", "CREATOR", "BRAND", "AGENCY"];
+const SELF_SERVICE_WORKSPACE_ROLES: DemoRole[] = ["USER", "CREATOR", "BRAND", "AGENCY", "ADVERTISER"];
 
 export function setLocalAuthSession(input: {
   email: string;

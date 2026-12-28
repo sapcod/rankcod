@@ -57,6 +57,8 @@ import { AdminCouponsPanel } from "@/components/admin-coupons-panel";
 import { AdminNativeStudioTab, type AdminStudioSection } from "@/components/creator-studio/native-admin-studio";
 import { AdminReferralsPanel } from "@/components/creator-studio/admin-referrals-panel";
 import { AdminEcosystemPanel, type EcosystemSection } from "@/components/creator-studio/admin-ecosystem-panel";
+import { AdminBrandEscrowPanel } from "@/components/admin-brand-escrow-panel";
+import { useEcosystemStore } from "@/lib/ecosystem-store";
 import {
   AdminStyleFullScreenShell,
   type SidebarNavGroup,
@@ -97,6 +99,7 @@ type AdminTab =
   | "safety"
   | "media"
   | "transactions"
+  | "brand-escrow"
   | "gateways"
   | "coupons"
   | "email"
@@ -499,17 +502,30 @@ function AdminPanelContent() {
     setTimeout(() => setAdminNotice(null), 4000);
   }
 
+  const { ecosystem } = useEcosystemStore();
+  const pendingEscrowBadge = (ecosystem.brandDeals ?? []).filter(
+    (d) => d.status === "APPROVED_PAYOUT_PENDING" || d.status === "DISPUTED"
+  ).length;
   const pendingTxCount = state.transactions.filter((t) => t.status === "PENDING").length;
   const adminSidebarGroups: SidebarNavGroup[] = [
     {
-      label: "Core",
+      label: "Dashboard",
       items: [
         { id: "overview", label: "Overview", icon: LayoutDashboard },
         { id: "referrals", label: "Refer & Earn", icon: Gift },
       ],
     },
     {
-      label: "Creator Studio",
+      label: "Finance & Transactions",
+      items: [
+        { id: "transactions", label: "Payments History", icon: CreditCard, badge: pendingTxCount > 0 ? `${pendingTxCount}!` : String(state.transactions.length) },
+        { id: "brand-escrow", label: "Unified Ops Hub", icon: ShieldCheck, badge: pendingEscrowBadge > 0 ? `${pendingEscrowBadge}!` : String((ecosystem.brandDeals ?? []).length + (ecosystem.agencyDeals ?? []).length + (ecosystem.adCampaigns ?? []).length) },
+        { id: "gateways", label: "Payment Gateways", icon: Settings },
+        { id: "coupons", label: "Coupons & Promos", icon: Gift },
+      ],
+    },
+    {
+      label: "Creator Studio (Sell)",
       items: [
         { id: "studio", label: "Studio Overview", icon: Store },
         { id: "studio-products", label: "Digital Products", icon: ShoppingBag },
@@ -521,32 +537,24 @@ function AdminPanelContent() {
       ],
     },
     {
-      label: "Ecosystem",
+      label: "Growth, Ads & Arena",
+      items: [
+        { id: "ads", label: "Ads & Banners", icon: Megaphone, badge: `${activeAdsCount}/${state.ads.length}` },
+        { id: "cpc", label: "CPC & Fraud Shield", icon: ShieldCheck },
+        { id: "listings", label: "Listings", icon: ClipboardCheck, badge: String(state.listings.length) },
+        { id: "battles", label: "Battles", icon: Swords, badge: String(engagement.battles.length) },
+        { id: "bios", label: "Legacy Bio Pages", icon: Link2, badge: String(Object.keys(platform.bioPages).length) },
+      ],
+    },
+    {
+      label: "Ecosystem & Safety",
       items: [
         { id: "eco-overview", label: "Ecosystem Overview", icon: LayoutDashboard },
-        { id: "eco-branding", label: "White-Label Branding", icon: Palette },
         { id: "eco-flags", label: "Feature Flags", icon: ToggleRight },
         { id: "eco-growth", label: "Growth Weights", icon: Sliders },
         { id: "eco-revenue", label: "Revenue Streams", icon: DollarSign },
+        { id: "eco-branding", label: "White-Label Branding", icon: Palette },
         { id: "eco-health", label: "System Health", icon: Activity },
-      ],
-    },
-    {
-      label: "Growth & Discovery",
-      items: [
-        { id: "ads", label: "Ads & Banners", icon: Megaphone, badge: `${activeAdsCount}/${state.ads.length}` },
-        { id: "cpc", label: "CPC & Fraud", icon: ShieldCheck },
-        { id: "listings", label: "Listings", icon: ClipboardCheck, badge: String(state.listings.length) },
-        { id: "bios", label: "Legacy Bio Pages", icon: Link2, badge: String(Object.keys(platform.bioPages).length) },
-        { id: "battles", label: "Battles", icon: Swords, badge: String(engagement.battles.length) },
-      ],
-    },
-    {
-      label: "Revenue & Safety",
-      items: [
-        { id: "transactions", label: "Payments", icon: CreditCard, badge: pendingTxCount > 0 ? `${pendingTxCount}!` : String(state.transactions.length) },
-        { id: "gateways", label: "Gateways", icon: Settings },
-        { id: "coupons", label: "Coupons", icon: Gift },
         { id: "safety", label: "Trust & Safety", icon: ShieldCheck },
         { id: "audit", label: "Audit Logs", icon: FileText, badge: String(state.auditLogs.length) },
       ],
@@ -650,6 +658,9 @@ function AdminPanelContent() {
           }}
         />
       )}
+
+      {/* BRAND ESCROW MANAGEMENT */}
+      {tab === "brand-escrow" && <AdminBrandEscrowPanel />}
 
       {/* REFER & EARN FULL MANAGEMENT */}
       {tab === "referrals" && (
@@ -2275,7 +2286,7 @@ function AdminPanelContent() {
 
 export default function AdminPage() {
   return (
-    <AuthGuard allowedRoles={["ADMIN"]}>
+    <AuthGuard allowedRoles={["SUPER_ADMIN", "ADMIN"]}>
       <Suspense fallback={<div className="mx-auto max-w-[1200px] px-4 py-12 text-sm text-[var(--fg-muted)]">Loading Admin Panel…</div>}>
         <AdminPanelContent />
       </Suspense>

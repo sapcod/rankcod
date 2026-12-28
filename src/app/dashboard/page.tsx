@@ -52,7 +52,8 @@ import {
   resolveStoreForOwner,
   useCreatorStudioStore,
 } from "@/services/creator-studio/store";
-import { useEcosystemStore } from "@/lib/ecosystem-store";
+import { useEcosystemStore, type BrandCampaign } from "@/lib/ecosystem-store";
+import { BrandDetailModal } from "@/components/brand-detail-modal";
 import { useDemoStore } from "@/lib/demo-store";
 import { useEngagementStore } from "@/lib/engagement-store";
 import { usePlatformStore, resolveActiveBioPage } from "@/lib/platform-store";
@@ -105,6 +106,7 @@ type DashTab =
   | "accounts"
   | "collabs"
   | "marketplace"
+  | "brands"
   | "subscription"
   | "cpc"
   | "plans"
@@ -586,6 +588,7 @@ function DashboardContent() {
     { id: "accounts", label: "Social Channels", icon: Users, badge: String(myListings.length) },
     { id: "collabs", label: "Collabs", icon: Handshake, badge: String(myCollabCount > 0 ? myCollabCount : ecosystem.collaborations.length) },
     { id: "marketplace", label: "Marketplace", icon: ShoppingBag, badge: String(ecosystem.services.length) },
+    { id: "brands", label: "Brand Deals", icon: Sparkles, badge: String(ecosystem.campaigns.filter((c) => c.status !== "CLOSED").length) },
     { id: "subscription", label: "Bio Plan", icon: CreditCard, badge: plan.name.replace("Creator ", "") },
     { id: "cpc", label: "CPC Campaigns", icon: Megaphone, badge: myCampaigns.length > 0 ? String(myCampaigns.length) : undefined },
     { id: "plans", label: "Plans & Promotions", icon: Sparkles },
@@ -1631,6 +1634,7 @@ function DashboardContent() {
 
           {/* MARKETPLACE (In-Panel Services & Orders) */}
           {tab === "marketplace" && <CreatorMarketplaceTab />}
+          {tab === "brands" && <CreatorBrandDealsTab />}
 
           {/* SUBSCRIPTION */}
           {tab === "subscription" && <CreatorSubscriptionTab />}
@@ -2228,6 +2232,352 @@ function DashboardContent() {
               </button>
             </form>
           </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+function CreatorBrandDealsTab() {
+  const { user } = useLocalAuth();
+  const { ecosystem, applyToBrandCampaign, submitBrandDealProof } = useEcosystemStore();
+  const [detailCampaign, setDetailCampaign] = useState<BrandCampaign | null>(null);
+  const [applyCampaign, setApplyCampaign] = useState<BrandCampaign | null>(null);
+  const [proofDealId, setProofDealId] = useState<string | null>(null);
+  const [proofUrl, setProofUrl] = useState("");
+  const [proofNote, setProofNote] = useState("");
+  const [pitch, setPitch] = useState("");
+  const [toast, setToast] = useState<string | null>(null);
+
+  const openCampaigns = ecosystem.campaigns.filter((c) => c.status !== "CLOSED");
+  const allDeals = ecosystem.brandDeals ?? [];
+  const proofDeal = allDeals.find((d) => d.id === proofDealId) ?? null;
+
+  function formatDealMoney(cents: number, currency: "USD" | "INR" = "USD") {
+    const whole = Math.round(cents / 100);
+    return currency === "INR"
+      ? `₹${whole.toLocaleString("en-IN")}`
+      : `$${whole.toLocaleString("en-US")}`;
+  }
+
+  function handleApply(e: React.FormEvent) {
+    e.preventDefault();
+    if (!applyCampaign || !user) return;
+    const created = applyToBrandCampaign(applyCampaign.id, {
+      creatorName: user.displayName,
+      creatorEmail: user.email,
+      creatorHandle: `@${user.displayName.toLowerCase().replace(/\s+/g, "")}`,
+      platform: applyCampaign.platform,
+      pitch: pitch.trim() || "Interested in collaborating on this brand campaign.",
+    });
+    const isDirect = applyCampaign.approvalMode === "DIRECT_APPROVED";
+    setApplyCampaign(null);
+    setPitch("");
+    setToast(
+      isDirect && created?.status === "APPROVED"
+        ? `Directly Approved for "${applyCampaign.title}"!`
+        : `Application sent to ${applyCampaign.brandName} for review.`
+    );
+    setTimeout(() => setToast(null), 4000);
+  }
+
+  function handleSubmitProof(e: React.FormEvent) {
+    e.preventDefault();
+    if (!proofDeal || !proofUrl.trim()) return;
+    submitBrandDealProof(proofDeal.id, proofUrl.trim(), proofNote.trim());
+    setToast(`Proof submitted for "${proofDeal.campaignTitle}". Brand will review & queue payout.`);
+    setProofDealId(null);
+    setProofUrl("");
+    setProofNote("");
+    setTimeout(() => setToast(null), 4500);
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-base font-extrabold text-[var(--fg)]">
+            Brand Deals &amp; Sponsorships ({openCampaigns.length})
+          </h2>
+          <p className="text-xs text-[var(--fg-muted)]">
+            Apply to verified brands, track escrow deposits, submit promotion proof, and receive net payouts.
+          </p>
+        </div>
+        <Link
+          href="/brands"
+          className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:border-[var(--accent)]"
+        >
+          Open /brands Page
+        </Link>
+      </div>
+
+      {toast && (
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+          {toast}
+        </div>
+      )}
+
+      {/* MY ESCROW DEALS & PAYOUTS */}
+      {allDeals.length > 0 && (
+        <div className="space-y-3">
+          <h3 className="text-sm font-extrabold text-[var(--fg)]">
+            Escrow Deals &amp; Payout Status ({allDeals.length})
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {allDeals.map((deal) => (
+              <div
+                key={deal.id}
+                className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="space-y-0.5 min-w-0">
+                    <p className="text-[11px] font-bold text-[var(--fg-muted)]">
+                      {deal.brandName} · {deal.platform} · {deal.currency}
+                    </p>
+                    <h4 className="text-sm font-extrabold text-[var(--fg)] truncate">
+                      {deal.campaignTitle}
+                    </h4>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+                      deal.status === "RELEASED_TO_CREATOR"
+                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                        : deal.status === "DISPUTED"
+                        ? "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                        : deal.status === "APPROVED_PAYOUT_PENDING"
+                        ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                        : "bg-blue-500/15 text-blue-700 dark:text-blue-300"
+                    }`}
+                  >
+                    {deal.status.replace(/_/g, " ")}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--bg)] px-3 py-2 text-[11px]">
+                  <span className="text-[var(--fg-muted)]">
+                    Total: <strong className="text-[var(--fg)]">{formatDealMoney(deal.amountCents, deal.currency)}</strong>
+                  </span>
+                  <span className="text-[var(--fg-muted)]">
+                    Fee ({deal.platformFeePct}%): <strong>{formatDealMoney(deal.platformFeeCents, deal.currency)}</strong>
+                  </span>
+                  <span className="font-extrabold text-emerald-600">
+                    Your Payout: {formatDealMoney(deal.creatorNetCents, deal.currency)}
+                  </span>
+                </div>
+
+                {deal.status === "FUNDED_IN_ESCROW" && (
+                  <button
+                    type="button"
+                    onClick={() => setProofDealId(deal.id)}
+                    className="w-full rounded-xl py-2 text-xs font-bold text-white cursor-pointer hover:opacity-90"
+                    style={{ backgroundColor: "var(--accent)" }}
+                  >
+                    Submit Live Promotion Proof
+                  </button>
+                )}
+                {deal.status === "PENDING_FUNDING" && (
+                  <p className="text-[11px] font-semibold text-amber-600">
+                    Waiting for {deal.brandName} to deposit funds into Escrow before you start.
+                  </p>
+                )}
+                {deal.status === "WORK_SUBMITTED" && (
+                  <p className="text-[11px] font-semibold text-indigo-600">
+                    Proof submitted — awaiting {deal.brandName} approval.
+                  </p>
+                )}
+                {deal.status === "APPROVED_PAYOUT_PENDING" && (
+                  <p className="text-[11px] font-semibold text-amber-600">
+                    Approved by brand! Admin is releasing your net payout.
+                  </p>
+                )}
+                {deal.status === "RELEASED_TO_CREATOR" && (
+                  <p className="text-[11px] font-bold text-emerald-600">
+                    Payout released to creator{deal.adminNote ? ` · ${deal.adminNote}` : ""}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* OPEN BRAND CAMPAIGNS */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {openCampaigns.map((c, idx) => {
+          const isDirect = c.approvalMode === "DIRECT_APPROVED";
+          const myApp = user?.email
+            ? (c.applications ?? []).find(
+                (a) => a.creatorEmail?.toLowerCase() === user.email.toLowerCase()
+              )
+            : undefined;
+          const banner =
+            c.bannerImage ||
+            (c.title.toLowerCase().includes("audio") || idx % 2 === 0
+              ? "/campaigns/audio-upgrade.jpg"
+              : "/campaigns/filmmaker-reels.jpg");
+
+          return (
+            <div
+              key={c.id}
+              className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] flex flex-col justify-between"
+            >
+              <div className="aspect-[16/9] w-full overflow-hidden border-b border-[var(--border)] bg-[#0B1221]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={banner} alt={c.title} className="h-full w-full object-cover" />
+              </div>
+              <div className="p-4 flex flex-col justify-between gap-3 flex-1">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-[var(--fg-muted)]">
+                      {c.brandName} · {c.platform}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        isDirect
+                          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                          : "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300"
+                      }`}
+                    >
+                      {isDirect ? "Direct Approved" : "Manual Review"}
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-extrabold text-[var(--fg)]">{c.title}</h3>
+                  <p className="text-xs text-[var(--fg-muted)] line-clamp-2">{c.objective}</p>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+                  <span className="text-xs font-extrabold tabular-nums" style={{ color: "var(--accent)" }}>
+                    Budget {formatDealMoney(c.budgetCents, c.currency ?? "USD")}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setDetailCampaign(c)}
+                      className="rounded-xl border border-[var(--border)] px-3 py-1.5 text-xs font-bold text-[var(--fg)] cursor-pointer"
+                    >
+                      Details
+                    </button>
+                    {myApp ? (
+                      <span className="rounded-xl bg-[var(--surface-muted)] px-2.5 py-1.5 text-[10px] font-extrabold text-[var(--fg)]">
+                        {myApp.status}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setApplyCampaign(c)}
+                        className="rounded-xl px-3 py-1.5 text-xs font-bold text-white cursor-pointer"
+                        style={{ backgroundColor: isDirect ? "#059669" : "var(--accent)" }}
+                      >
+                        {isDirect ? "Instant Join" : "Apply"}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <BrandDetailModal
+        campaign={detailCampaign}
+        onClose={() => setDetailCampaign(null)}
+        onApply={(c) => setApplyCampaign(c)}
+        userEmail={user?.email}
+      />
+
+      {proofDeal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <form
+            onSubmit={handleSubmitProof}
+            className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3 shadow-2xl"
+          >
+            <h3 className="text-base font-extrabold text-[var(--fg)]">
+              Submit Promotion Proof
+            </h3>
+            <p className="text-xs text-[var(--fg-muted)]">
+              {proofDeal.brandName} · {proofDeal.campaignTitle} (Your Payout:{" "}
+              <strong className="text-emerald-600">
+                {formatDealMoney(proofDeal.creatorNetCents, proofDeal.currency)}
+              </strong>
+              )
+            </p>
+            <input
+              type="url"
+              required
+              value={proofUrl}
+              onChange={(e) => setProofUrl(e.target.value)}
+              placeholder="Live YouTube / Reel / Post URL (https://...)"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--fg)]"
+            />
+            <textarea
+              rows={3}
+              value={proofNote}
+              onChange={(e) => setProofNote(e.target.value)}
+              placeholder="Optional delivery note (#sponsored included, link pinned, etc.)"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-xs text-[var(--fg)]"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setProofDealId(null)}
+                className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs font-bold text-[var(--fg)] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                style={{ backgroundColor: "var(--accent)" }}
+              >
+                Submit Proof for Payout
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {applyCampaign && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <form
+            onSubmit={handleApply}
+            className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3 shadow-2xl"
+          >
+            <h3 className="text-base font-extrabold text-[var(--fg)]">
+              Apply to {applyCampaign.brandName}
+            </h3>
+            <p className="text-xs text-[var(--fg-muted)]">{applyCampaign.title}</p>
+            <textarea
+              value={pitch}
+              onChange={(e) => setPitch(e.target.value)}
+              required
+              rows={3}
+              placeholder="Write your pitch for this brand..."
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-xs text-[var(--fg)]"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setApplyCampaign(null)}
+                className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs font-bold text-[var(--fg)] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                style={{
+                  backgroundColor:
+                    applyCampaign.approvalMode === "DIRECT_APPROVED" ? "#059669" : "var(--accent)",
+                }}
+              >
+                {applyCampaign.approvalMode === "DIRECT_APPROVED"
+                  ? "Join Now"
+                  : "Submit Application"}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

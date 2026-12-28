@@ -22,7 +22,7 @@ const RegisterSessionSchema = z.object({
   email: z.string().email("Please enter a valid email address."),
   password: z.string().min(8, "Password must be at least 8 characters long."),
   displayName: z.string().min(1).max(120),
-  role: z.enum(["USER", "CREATOR", "BRAND", "AGENCY"]).optional().default("USER"),
+  role: z.enum(["USER", "CREATOR", "BRAND", "AGENCY", "ADVERTISER"]).optional().default("USER"),
 });
 
 export async function GET() {

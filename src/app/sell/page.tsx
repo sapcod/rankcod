@@ -22,6 +22,7 @@ import { BRAND } from "@/config/brand";
 import { buildPageMetadata } from "@/lib/seo";
 import { DEFAULT_STUDIO_PLANS, formatStudioMoney } from "@/services/creator-studio/pricing";
 import { HeroFloatingIcons } from "@/components/hero-floating-icons";
+import { SellShowcaseClient } from "@/components/sell-showcase-client";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Sell Digital Products & Online Courses",
@@ -205,6 +206,11 @@ export default function SellPage() {
           ))}
         </div>
       </section>
+
+      {/* Interactive Digital Product Showcase & Earnings Calculator */}
+      <div className="mb-14">
+        <SellShowcaseClient />
+      </div>
 
       {/* What You Can Sell Grid */}
       <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 mb-14 space-y-6">

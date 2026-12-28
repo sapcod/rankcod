@@ -182,7 +182,9 @@ export async function registerUserAccount(input: {
   }
 
   const safeRole: PlatformRole =
-    input.role && ["USER", "CREATOR", "BRAND", "AGENCY"].includes(input.role) ? input.role : "USER";
+    input.role && ["USER", "CREATOR", "BRAND", "AGENCY", "ADVERTISER"].includes(input.role)
+      ? input.role
+      : "USER";
   const displayName = input.displayName.trim() || normalized.split("@")[0];
   const id = `usr-${crypto.randomUUID()}`;
   const passwordHash = await bcrypt.hash(input.password, 12);
