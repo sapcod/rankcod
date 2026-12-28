@@ -27,6 +27,7 @@ import { useDemoStore } from "@/lib/demo-store";
 import { usePlatformStore } from "@/lib/platform-store";
 import { useLocalAuth } from "@/lib/client-auth";
 import { openRazorpayCheckout } from "@/lib/razorpay-client";
+import { CouponInputBox, type AppliedCouponInfo } from "@/components/coupon-celebration";
 import { CreatorAvatar, CreatorAvatarWithBadge } from "@/components/creator-media";
 import { EXCHANGE_RATES, type ArenaKey, type PaymentGateway } from "@/data/demo-data";
 import { buildRankQuote } from "@/services/bidding";
@@ -144,6 +145,7 @@ function CheckoutContent() {
 
   // Payment reference / payer details (never stored raw card numbers)
   const [cardName, setCardName] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCouponInfo | null>(null);
   const [cardNumber, setCardNumber] = useState("");
   const [walletEmail, setWalletEmail] = useState("");
   const [paymentRef, setPaymentRef] = useState("");
@@ -384,9 +386,10 @@ function CheckoutContent() {
     Number.isFinite(parsedInput) && parsedInput > 0 ? Math.trunc(parsedInput) : 0;
   const liveBidCents = liveBidDollars * 100;
   const additionalUsdCents = Math.max(0, liveBidCents - currentBidCents);
+  const netUsdCents = Math.max(0, additionalUsdCents - (appliedCoupon?.discountMinor ?? 0));
 
-  const feeUsdCents = calcGatewayFeeCents(additionalUsdCents, gateway);
-  const totalUsdCents = additionalUsdCents + feeUsdCents;
+  const feeUsdCents = calcGatewayFeeCents(netUsdCents, gateway);
+  const totalUsdCents = netUsdCents + feeUsdCents;
   const fxRate = fx.rates[currency] ?? 1;
   const totalLocalMinor =
     currency === "USD" ? totalUsdCents : Math.ceil(totalUsdCents * fxRate);
@@ -1379,6 +1382,14 @@ function CheckoutContent() {
                 </Link>
               </div>
             )}
+
+            <CouponInputBox
+              subtotalMinor={additionalUsdCents}
+              currencySymbol="$"
+              applied={appliedCoupon}
+              onApply={setAppliedCoupon}
+              onClear={() => setAppliedCoupon(null)}
+            />
 
             <div className="space-y-2.5 border-y border-[var(--border)] py-4 text-xs">
               <div className="flex justify-between">

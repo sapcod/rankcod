@@ -22,6 +22,7 @@ import { useDemoStore } from "@/lib/demo-store";
 import { usePlatformStore } from "@/lib/platform-store";
 import { useLocalAuth } from "@/lib/client-auth";
 import { openRazorpayCheckout } from "@/lib/razorpay-client";
+import { CouponInputBox, type AppliedCouponInfo } from "@/components/coupon-celebration";
 import { evaluateCampaignAutoApproval } from "@/services/cpc";
 import type { DemoTransaction, PaymentGateway } from "@/data/demo-data";
 import { downloadInvoiceFile, printInvoiceDocument } from "@/lib/invoice";
@@ -98,7 +99,9 @@ export function PackageCheckoutModal({
       state.listings[0]?.id ||
       ""
   );
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(user?.displayName || "");
+  const [gstin, setGstin] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCouponInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Gateway-specific step inputs (never stored raw anywhere!)
@@ -143,16 +146,36 @@ export function PackageCheckoutModal({
     });
   }, [item, selectedListing]);
 
+  const enabledGateways = useMemo(() => {
+    const all: PaymentGateway[] = ["RAZORPAY", "STRIPE", "PAYPAL", "SKRILL"];
+    return all.filter((id) => {
+      const cfg = state.gateways.find((g) => g.id === id);
+      return !cfg || cfg.enabled;
+    });
+  }, [state.gateways]);
+
+  useEffect(() => {
+    if (enabledGateways.length > 0 && !enabledGateways.includes(gateway)) {
+      setGateway(enabledGateways[0]);
+    }
+  }, [enabledGateways, gateway]);
+
   const rate = FX_RATES[currency] ?? 1;
+  const discountedSubtotalUsdCents = Math.max(
+    0,
+    item.priceUsdCents - (appliedCoupon?.discountMinor ?? 0)
+  );
   const feeUsdCents =
-    item.priceUsdCents === 0
+    discountedSubtotalUsdCents === 0
       ? 0
-      : gateway === "STRIPE"
-        ? Math.round(item.priceUsdCents * 0.029 + 30)
-        : gateway === "PAYPAL"
-          ? Math.round(item.priceUsdCents * 0.0349 + 49)
-          : Math.round(item.priceUsdCents * 0.025 + 25);
-  const totalUsdCents = item.priceUsdCents + feeUsdCents;
+      : gateway === "RAZORPAY"
+        ? Math.round(discountedSubtotalUsdCents * 0.0236)
+        : gateway === "STRIPE"
+          ? Math.round(discountedSubtotalUsdCents * 0.029 + 30)
+          : gateway === "PAYPAL"
+            ? Math.round(discountedSubtotalUsdCents * 0.0349 + 49)
+            : Math.round(discountedSubtotalUsdCents * 0.025 + 25);
+  const totalUsdCents = discountedSubtotalUsdCents + feeUsdCents;
   const localTotalMinor = currency === "USD" ? totalUsdCents : Math.ceil(totalUsdCents * rate);
 
   useEffect(() => {
@@ -186,10 +209,14 @@ export function PackageCheckoutModal({
         itemTitle: `${item.name} (${item.billingLabel})`,
         itemRefId: item.kind === "BIO_PLAN" ? item.tier : item.id,
         usdAmountCents: totalUsdCents,
-        subtotalMinor: Math.round((item.priceUsdCents / 100) * (useInr ? (FX_RATES.INR ?? 84.5) : rate) * 100),
-        payerName: cardName.trim() || user?.displayName || "",
+        subtotalMinor: Math.round((discountedSubtotalUsdCents / 100) * (useInr ? (FX_RATES.INR ?? 84.5) : rate) * 100),
+        payerName: note.trim() || cardName.trim() || user?.displayName || "",
         payerEmail: ownerEmail,
         description: item.description,
+        metadata: {
+          couponCode: appliedCoupon?.code,
+          gstin: gstin.trim() || undefined,
+        },
       });
 
       if (!rzpRes.ok) {
@@ -431,9 +458,21 @@ export function PackageCheckoutModal({
   }
 
   const gatewayColor =
-    gateway === "STRIPE" ? "#635BFF" : gateway === "PAYPAL" ? "#0070BA" : "#862165";
+    gateway === "RAZORPAY"
+      ? "#EB5000"
+      : gateway === "STRIPE"
+        ? "#635BFF"
+        : gateway === "PAYPAL"
+          ? "#0070BA"
+          : "#862165";
   const gatewayLabel =
-    gateway === "STRIPE" ? "Stripe Checkout" : gateway === "PAYPAL" ? "PayPal Express" : "Skrill Wallet";
+    gateway === "RAZORPAY"
+      ? "Razorpay Checkout"
+      : gateway === "STRIPE"
+        ? "Stripe Checkout"
+        : gateway === "PAYPAL"
+          ? "PayPal Express"
+          : "Skrill Wallet";
 
   const stepIndex = step === "REVIEW" ? 1 : step === "GATEWAY" ? 2 : step === "VERIFYING" ? 3 : 4;
 
@@ -519,38 +558,16 @@ export function PackageCheckoutModal({
               </div>
             )}
 
-            <div
-              className={cn(
-                "rounded-2xl border px-4 py-3 text-xs flex items-start gap-2.5",
-                approvalCheck.autoApprove
-                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                  : "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
-              )}
-            >
-              {approvalCheck.autoApprove ? (
-                <Sparkles className="h-4 w-4 shrink-0 mt-0.5" />
-              ) : (
-                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-              )}
-              <div className="space-y-0.5">
-                <p className="font-bold">
-                  {approvalCheck.autoApprove
-                    ? "Activates Automatically After Gateway Verification"
-                    : "Admin Approval Required After Payment Verification"}
-                </p>
-                <p className="text-[11px] opacity-90">
-                  {approvalCheck.autoApprove
-                    ? "First complete the selected payment gateway steps. Your invoice and activation happen only after payment verification."
-                    : approvalCheck.reasons.join(" ") + " Admin receives an approval notification once gateway confirms payment."}
-                </p>
-              </div>
-            </div>
-
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <p className="text-xs font-bold text-[var(--fg-muted)]">Select Payment Gateway</p>
+                {enabledGateways.length === 0 ? (
+                  <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-600">
+                    No payment gateways are currently enabled by Admin.
+                  </p>
+                ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                  {(["RAZORPAY", "STRIPE", "PAYPAL", "SKRILL"] as PaymentGateway[]).map((g) => (
+                  {enabledGateways.map((g) => (
                     <button
                       key={g}
                       type="button"
@@ -580,6 +597,7 @@ export function PackageCheckoutModal({
                     </button>
                   ))}
                 </div>
+                )}
               </div>
 
               <div className="space-y-1.5">
@@ -602,17 +620,40 @@ export function PackageCheckoutModal({
               </div>
             </div>
 
-            <div className="space-y-1">
-              <label htmlFor="chk-note" className="text-xs font-semibold text-[var(--fg-muted)]">
-                Optional Invoice Reference / GST / VAT Note
-              </label>
-              <input
-                id="chk-note"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Company name or billing note..."
-                className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--fg)]"
-              />
+            <CouponInputBox
+              subtotalMinor={item.priceUsdCents}
+              currencySymbol="$"
+              applied={appliedCoupon}
+              onApply={setAppliedCoupon}
+              onClear={() => setAppliedCoupon(null)}
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label htmlFor="chk-note" className="text-xs font-semibold text-[var(--fg-muted)]">
+                  Customer / Billing Name (Auto-fetched)
+                </label>
+                <input
+                  id="chk-note"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Customer or company name..."
+                  className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--fg)]"
+                />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="chk-gstin" className="text-xs font-semibold text-[var(--fg-muted)]">
+                  Indian Customer GSTIN (Optional)
+                </label>
+                <input
+                  id="chk-gstin"
+                  value={gstin}
+                  onChange={(e) => setGstin(e.target.value.toUpperCase())}
+                  placeholder="e.g. 22AAAAA0000A1Z5"
+                  maxLength={15}
+                  className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-xs uppercase text-[var(--fg)]"
+                />
+              </div>
             </div>
 
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-2 text-xs">
@@ -620,6 +661,12 @@ export function PackageCheckoutModal({
                 <span className="text-[var(--fg-muted)]">{item.name} ({item.billingLabel})</span>
                 <span className="font-bold tabular-nums text-[var(--fg)]">{formatUsdCents(item.priceUsdCents)}</span>
               </div>
+              {appliedCoupon && (
+                <div className="flex justify-between text-emerald-600 font-bold">
+                  <span>Coupon ({appliedCoupon.code})</span>
+                  <span className="tabular-nums">-{formatUsdCents(appliedCoupon.discountMinor)}</span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span className="text-[var(--fg-muted)]">{gateway} Processing Fee</span>
                 <span className="tabular-nums text-[var(--fg-muted)]">{formatUsdCents(feeUsdCents)}</span>

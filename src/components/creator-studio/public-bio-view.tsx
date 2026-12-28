@@ -30,6 +30,7 @@ import {
   formatStudioMoney,
 } from "@/services/creator-studio/pricing";
 import { openRazorpayCheckout } from "@/lib/razorpay-client";
+import { CouponCelebrationOverlay } from "@/components/coupon-celebration";
 import {
   formatBytesLabel,
   getFileBadgeLabel,
@@ -224,6 +225,7 @@ export function StudioPublicBioView({
   const [couponError, setCouponError] = useState<string | null>(null);
   const [payingRzp, setPayingRzp] = useState(false);
   const [checkoutErr, setCheckoutErr] = useState<string | null>(null);
+  const [celebrateCoupon, setCelebrateCoupon] = useState(false);
 
   const safeDirectPay =
     activeOffer && activeOffer.priceMinor > 0 && activeOffer.paymentLinkUrl && activeOffer.paymentMode !== "DEGEPE_CHECKOUT"
@@ -251,6 +253,7 @@ export function StudioPublicBioView({
       return;
     }
     setAppliedCoupon({ code, discountMinor: res.discountMinor });
+    setCelebrateCoupon(true);
   }
 
   async function handleCheckoutSubmit(e: React.FormEvent) {
@@ -310,6 +313,16 @@ export function StudioPublicBioView({
 
   return (
     <div className={cn("bio-scope min-h-screen w-full", snapshot.themeMode === "dark" && "dark")}>
+      <CouponCelebrationOverlay
+        active={celebrateCoupon}
+        code={appliedCoupon?.code ?? ""}
+        savedLabel={
+          appliedCoupon && activeOffer
+            ? formatStudioMoney(appliedCoupon.discountMinor, activeOffer.currency)
+            : ""
+        }
+        onDone={() => setCelebrateCoupon(false)}
+      />
       <div className="mx-auto w-full max-w-[520px] min-h-screen bg-[var(--studio-bg)] flex flex-col sm:border-x sm:border-[var(--studio-border)]">
         {/* Clean Public Header — My Purchases removed, Share fully active */}
         <header className="flex h-[56px] items-center justify-between bg-[var(--studio-surface)] px-4 border-b border-[var(--studio-border)]">
