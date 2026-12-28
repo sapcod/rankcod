@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo";
+import { resolveCreatorOgData } from "@/lib/og-data";
 
 export async function generateMetadata({
   params,
@@ -7,21 +8,20 @@ export async function generateMetadata({
   params: Promise<{ username: string }>;
 }): Promise<Metadata> {
   const { username } = await params;
-  const decoded = decodeURIComponent(username);
-  const cleanName = decoded
-    .split(/[-_]+/)
-    .filter(Boolean)
-    .map((w) => w[0].toUpperCase() + w.slice(1))
-    .join(" ");
+  const data = await resolveCreatorOgData(username);
+  const metaPills: string[] = [];
+  if (data.platformPrimary) metaPills.push(data.platformPrimary);
+  if (data.topBidUsd) metaPills.push(`Top Bid ${data.topBidUsd}`);
+  if (data.offersCount > 0) metaPills.push(`${data.offersCount} Products`);
 
   return buildPageMetadata({
-    title: `${cleanName} — Creator Profile & Rankings`,
-    description: `Explore @${decoded}'s verified creator profile, leaderboard rankings, battle history, store & collaboration links on Degepe.`,
+    title: data.displayName,
+    description: data.bio,
     path: `/creator/${encodeURIComponent(username)}`,
-    badge: "VERIFIED CREATOR",
+    badge: data.isVerified ? "VERIFIED CREATOR" : "CREATOR PROFILE",
     variant: "creator",
-    handle: `@${decoded}`,
-    meta: ["Live Rankings", "Free Community Votes", "Bio Store & Collabs"],
+    handle: `@${data.handle}`,
+    meta: metaPills.length > 0 ? metaPills : ["Live Rankings", "Free Votes", "Bio Store"],
     type: "profile",
   });
 }

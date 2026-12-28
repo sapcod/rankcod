@@ -2,50 +2,97 @@ import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 
-interface CachedOgLogos {
-  wordmarkWhiteDataUrl: string | null;
-  iconDataUrl: string | null;
+export interface OgFontDef {
+  name: string;
+  data: Buffer;
+  weight: 500 | 700 | 800;
+  style: "normal";
 }
 
-let cached: CachedOgLogos | null = null;
+interface CachedOgAssets {
+  wordmarkWhite: { dataUrl: string; width: number; height: number } | null;
+  wordmarkOrange: { dataUrl: string; width: number; height: number } | null;
+  iconDataUrl: string | null;
+  fonts: OgFontDef[];
+}
+
+let cachedAssets: CachedOgAssets | null = null;
+
+async function tintWordmark(
+  rawBuf: Buffer,
+  rgb: [number, number, number],
+  targetHeight = 46
+): Promise<{ dataUrl: string; width: number; height: number }> {
+  // Resize at 2x for crisp rendering, then preserve alpha mask with solid target RGB
+  const meta = await sharp(rawBuf).metadata();
+  const srcW = meta.width ?? 2000;
+  const srcH = meta.height ?? 598;
+  const renderH = targetHeight;
+  const renderW = Math.max(1, Math.round((renderH * srcW) / srcH));
+
+  const resized = sharp(rawBuf).resize(renderW * 2, renderH * 2, { fit: "contain" });
+  const { data, info } = await resized.raw().ensureAlpha().toBuffer({ resolveWithObject: true });
+
+  for (let i = 0; i < data.length; i += info.channels) {
+    if (data[i + 3] > 0) {
+      data[i] = rgb[0];
+      data[i + 1] = rgb[1];
+      data[i + 2] = rgb[2];
+    }
+  }
+
+  const outPng = await sharp(data, {
+    raw: { width: info.width, height: info.height, channels: info.channels },
+  })
+    .png({ compressionLevel: 8 })
+    .toBuffer();
+
+  return {
+    dataUrl: `data:image/png;base64,${outPng.toString("base64")}`,
+    width: renderW,
+    height: renderH,
+  };
+}
+
+function loadFontFile(filename: string, weight: 500 | 700 | 800): OgFontDef | null {
+  try {
+    const fp = path.join(process.cwd(), "src", "lib", "og-fonts", filename);
+    if (!fs.existsSync(fp)) return null;
+    return {
+      name: "Inter",
+      data: fs.readFileSync(fp),
+      weight,
+      style: "normal",
+    };
+  } catch {
+    return null;
+  }
+}
 
 /**
- * Loads and caches the real Degepe company wordmark (tinted crisp white for dark OG cards)
- * and icon mark from /public as base64 Data URLs for zero-latency ImageResponse rendering.
+ * Loads & caches the full Degepe wordmark (white + signature #EB5000 orange),
+ * icon mark, and bundled Inter 500/700/800 fonts for Satori ImageResponse.
  */
-export async function getOgBrandLogos(): Promise<CachedOgLogos> {
-  if (cached) return cached;
+export async function getOgAssets(): Promise<CachedOgAssets> {
+  if (cachedAssets) return cachedAssets;
 
   const publicDir = path.join(process.cwd(), "public");
-  let wordmarkWhiteDataUrl: string | null = null;
+  let wordmarkWhite: CachedOgAssets["wordmarkWhite"] = null;
+  let wordmarkOrange: CachedOgAssets["wordmarkOrange"] = null;
   let iconDataUrl: string | null = null;
 
   try {
     const logoPath = path.join(publicDir, "degepe-logo-uploaded.png");
     if (fs.existsSync(logoPath)) {
-      const buf = fs.readFileSync(logoPath);
-      const resized = sharp(buf).resize({ width: 320, withoutEnlargement: true });
-      const { data, info } = await resized.raw().ensureAlpha().toBuffer({ resolveWithObject: true });
-
-      // Turn non-transparent pixels crisp pure white while preserving alpha silhouette
-      for (let i = 0; i < data.length; i += info.channels) {
-        if (data[i + 3] > 0) {
-          data[i] = 255;
-          data[i + 1] = 255;
-          data[i + 2] = 255;
-        }
-      }
-
-      const whitePng = await sharp(data, {
-        raw: { width: info.width, height: info.height, channels: info.channels },
-      })
-        .png({ compressionLevel: 8 })
-        .toBuffer();
-
-      wordmarkWhiteDataUrl = `data:image/png;base64,${whitePng.toString("base64")}`;
+      const rawBuf = fs.readFileSync(logoPath);
+      [wordmarkWhite, wordmarkOrange] = await Promise.all([
+        tintWordmark(rawBuf, [255, 255, 255], 44),
+        tintWordmark(rawBuf, [235, 80, 0], 44),
+      ]);
     }
   } catch {
-    wordmarkWhiteDataUrl = null;
+    wordmarkWhite = null;
+    wordmarkOrange = null;
   }
 
   try {
@@ -61,6 +108,70 @@ export async function getOgBrandLogos(): Promise<CachedOgLogos> {
     iconDataUrl = null;
   }
 
-  cached = { wordmarkWhiteDataUrl, iconDataUrl };
-  return cached;
+  const fonts: OgFontDef[] = [
+    loadFontFile("inter-medium.woff", 500),
+    loadFontFile("inter-bold.woff", 700),
+    loadFontFile("inter-extrabold.woff", 800),
+  ].filter((f): f is OgFontDef => f !== null);
+
+  cachedAssets = { wordmarkWhite, wordmarkOrange, iconDataUrl, fonts };
+  return cachedAssets;
+}
+
+/**
+ * Safely resolves an avatar/image URL (data URL, local /public path, or https:// remote URL)
+ * and normalizes it with sharp into a Satori-safe PNG data URL.
+ */
+export async function resolveOgImageToDataUrl(
+  rawUrl?: string | null,
+  sizePx = 196
+): Promise<string | null> {
+  if (!rawUrl || typeof rawUrl !== "string") return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  try {
+    let buf: Buffer | null = null;
+
+    if (trimmed.startsWith("data:image/")) {
+      const base64 = trimmed.split(",")[1];
+      if (!base64) return null;
+      buf = Buffer.from(base64, "base64");
+    } else if (trimmed.startsWith("/")) {
+      // Only allow safe local assets inside /public
+      const safeRel = path.normalize(trimmed).replace(/^(\.\.(\/|\\|$))+/, "");
+      const localPath = path.join(process.cwd(), "public", safeRel);
+      if (fs.existsSync(localPath)) {
+        buf = fs.readFileSync(localPath);
+      }
+    } else if (/^https?:\/\//i.test(trimmed)) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3500);
+      try {
+        const res = await fetch(trimmed, {
+          signal: controller.signal,
+          headers: { "User-Agent": "DegepeOGBot/1.0" },
+        });
+        if (res.ok) {
+          const ct = res.headers.get("content-type") || "";
+          if (ct.startsWith("image/") && !ct.includes("svg")) {
+            buf = Buffer.from(await res.arrayBuffer());
+          }
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    if (!buf || buf.length === 0 || buf.length > 8 * 1024 * 1024) return null;
+
+    const png = await sharp(buf)
+      .resize(sizePx, sizePx, { fit: "cover", position: "center" })
+      .png({ compressionLevel: 8 })
+      .toBuffer();
+
+    return `data:image/png;base64,${png.toString("base64")}`;
+  } catch {
+    return null;
+  }
 }

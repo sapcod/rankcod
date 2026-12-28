@@ -9,6 +9,7 @@ import {
   ArrowUpRight,
   Check,
   CheckCircle2,
+  Copy,
   ExternalLink,
   Flag,
   HelpCircle,
@@ -178,6 +179,10 @@ export function StudioPublicBioView({
   }
 
   async function handleShare() {
+    setShareOpen(true);
+  }
+
+  async function handleNativeDeviceShare() {
     const shareUrl =
       typeof window !== "undefined"
         ? window.location.href
@@ -188,7 +193,7 @@ export function StudioPublicBioView({
         return;
       }
     } catch {
-      // fallback
+      // ignore cancel
     }
     try {
       await navigator.clipboard.writeText(shareUrl);
@@ -212,6 +217,7 @@ export function StudioPublicBioView({
   const mailHref = snapshot.socialLinks.email ? safeHref(`mailto:${snapshot.socialLinks.email}`) : null;
 
   const { studio } = useCreatorStudioStore();
+  const [shareOpen, setShareOpen] = useState(false);
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountMinor: number } | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
@@ -262,23 +268,19 @@ export function StudioPublicBioView({
   return (
     <div className={cn("bio-scope min-h-screen w-full", snapshot.themeMode === "dark" && "dark")}>
       <div className="mx-auto w-full max-w-[520px] min-h-screen bg-[var(--studio-bg)] flex flex-col sm:border-x sm:border-[var(--studio-border)]">
-        {/* Clean Public Header */}
+        {/* Clean Public Header — My Purchases removed, Share fully active */}
         <header className="flex h-[56px] items-center justify-between bg-[var(--studio-surface)] px-4 border-b border-[var(--studio-border)]">
           <StudioWordmark href="/" widthPx={112} />
           <div className="flex items-center gap-2">
-            <Link
-              href="/me/purchases"
-              className="inline-flex h-[34px] items-center rounded-full border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 text-[11px] font-semibold text-[var(--studio-fg)] hover:border-[var(--studio-accent)]"
-            >
-              My Purchases
-            </Link>
             <button
               type="button"
               onClick={handleShare}
-              aria-label="Share page"
-              className="flex h-[36px] w-[36px] items-center justify-center rounded-full border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-fg)] cursor-pointer hover:border-[var(--studio-accent)]"
+              aria-label="Share this page"
+              title="Share this page"
+              className="inline-flex h-[36px] items-center gap-1.5 rounded-full border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3.5 text-xs font-bold text-[var(--studio-fg)] cursor-pointer hover:border-[var(--studio-accent)] hover:text-[var(--studio-accent)] transition-colors"
             >
               {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Share className="h-4 w-4" />}
+              <span>{copied ? "Copied" : "Share"}</span>
             </button>
           </div>
         </header>
@@ -724,6 +726,118 @@ export function StudioPublicBioView({
           </div>
         </div>
       )}
+      {/* FULLY ACTIVE SHARE MODAL with Live Orange Branded OG Preview */}
+      {shareOpen && (() => {
+        const shareUrl =
+          typeof window !== "undefined"
+            ? window.location.href
+            : `https://www.degepe.com/bio/${store.handle}`;
+        const encUrl = encodeURIComponent(shareUrl);
+        const encText = encodeURIComponent(`Check out ${snapshot.displayName} (@${store.handle}) on Degepe!`);
+        const previewParams = new URLSearchParams();
+        previewParams.set("title", snapshot.displayName.slice(0, 72));
+        previewParams.set("subtitle", (snapshot.bio || "All my official links, products & courses in one place.").slice(0, 140));
+        previewParams.set("variant", "creator");
+        previewParams.set("handle", `@${store.handle}`);
+        previewParams.set("badge", offers.length > 0 ? "BIO STORE & LINKS" : "CREATOR BIO & LINKS");
+        previewParams.set("path", `/bio/${store.handle}`);
+        const previewImg = `/api/og?${previewParams.toString()}`;
+        const shareTargets = [
+          { name: "WhatsApp", href: `https://wa.me/?text=${encText}%20${encUrl}`, bg: "bg-[#25D366]" },
+          { name: "Telegram", href: `https://t.me/share/url?url=${encUrl}&text=${encText}`, bg: "bg-[#229ED9]" },
+          { name: "X / Twitter", href: `https://twitter.com/intent/tweet?text=${encText}&url=${encUrl}`, bg: "bg-[#111827]" },
+          { name: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${encUrl}`, bg: "bg-[#0A66C2]" },
+          { name: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${encUrl}`, bg: "bg-[#1877F2]" },
+          { name: "Reddit", href: `https://reddit.com/submit?url=${encUrl}&title=${encText}`, bg: "bg-[#FF4500]" },
+        ];
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Share ${snapshot.displayName}`}
+            onClick={() => setShareOpen(false)}
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-xs p-0 sm:p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-t-3xl sm:rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-5 space-y-4 shadow-2xl"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-extrabold text-[var(--studio-fg)]">Share {snapshot.displayName}</h3>
+                  <p className="text-[11px] text-[var(--studio-fg-muted)]">@{store.handle} · Branded preview card</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShareOpen(false)}
+                  aria-label="Close share dialog"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--studio-border)] text-[var(--studio-fg-muted)] cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                <div className="overflow-hidden rounded-xl border border-[var(--studio-border)] bg-[#140A05] aspect-[1200/630]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={previewImg} alt={`Share preview for ${snapshot.displayName}`} className="h-full w-full object-cover" />
+                </div>
+                <div className="flex items-center justify-between text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => void handleNativeDeviceShare()}
+                    className="font-bold text-[var(--studio-accent)] hover:underline cursor-pointer"
+                  >
+                    Share via Device App
+                  </button>
+                  <a
+                    href={previewImg}
+                    download={`degepe-${store.handle}.png`}
+                    className="inline-flex items-center gap-1 font-bold text-[var(--studio-fg-secondary)] hover:underline"
+                  >
+                    <Download className="h-3 w-3" /> Download PNG
+                  </a>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                {shareTargets.map((t) => (
+                  <a
+                    key={t.name}
+                    href={t.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${t.bg} rounded-xl px-3 py-2 text-center text-xs font-bold text-white hover:opacity-90`}
+                  >
+                    {t.name}
+                  </a>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] p-2">
+                <input
+                  readOnly
+                  value={shareUrl}
+                  aria-label="Share URL"
+                  className="min-w-0 flex-1 bg-transparent text-xs text-[var(--studio-fg-secondary)] outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(shareUrl);
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 1800);
+                  }}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[var(--studio-accent)] px-3 py-1.5 text-xs font-bold text-white cursor-pointer"
+                >
+                  {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copied ? "Copied" : "Copy"}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
