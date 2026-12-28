@@ -27,15 +27,21 @@ import {
 import { BrandLogo } from "@/components/brand-logo";
 
 const HIDE_FOREVER_KEY = "degepe_hide_welcome_v1";
+const HIDE_FOREVER_COOKIE = "degepe_hide_welcome";
 const SESSION_DISMISSED_KEY = "degepe_welcome_dismissed_session";
 
+function hasWelcomeCookie(): boolean {
+  if (typeof document === "undefined") return false;
+  return document.cookie.split(";").some((c) => c.trim().startsWith(`${HIDE_FOREVER_COOKIE}=1`));
+}
+
 const AUDIENCE_LIST = [
-  { label: "Creators & Influencers", desc: "Rank, battle & get sponsors", icon: Users, color: "var(--accent)", bg: "var(--accent-soft)" },
+  { label: "Creators & Coaches", desc: "Sell courses, PDFs & rank", icon: Users, color: "#EA580C", bg: "rgba(234,88,12,0.14)" },
   { label: "Brands & Sponsors", desc: "Discover verified talent", icon: Building2, color: "#7C3AED", bg: "rgba(124,58,237,0.12)" },
-  { label: "Agencies & Managers", desc: "Run multi-creator campaigns", icon: HeartHandshake, color: "#059669", bg: "rgba(16,185,129,0.12)" },
+  { label: "Agencies & Managers", desc: "Multi-creator stores (1% fee)", icon: HeartHandshake, color: "#059669", bg: "rgba(16,185,129,0.12)" },
   { label: "Websites, Apps & SaaS", desc: "Drive global traffic from $1+", icon: Globe, color: "#D97706", bg: "rgba(245,158,11,0.14)" },
   { label: "Fans & Voters", desc: "Vote 100% free & fair daily", icon: ThumbsUp, color: "#E11D48", bg: "rgba(225,29,72,0.12)" },
-  { label: "Founders & Freelancers", desc: "Launch projects & find jobs", icon: Rocket, color: "#0284C7", bg: "rgba(2,132,199,0.12)" },
+  { label: "Founders & Sellers", desc: "Coupons, checkout & receipts", icon: Rocket, color: "#0284C7", bg: "rgba(2,132,199,0.12)" },
 ];
 
 const PLATFORM_FEATURES = [
@@ -56,6 +62,7 @@ export function WelcomeGuideModal() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
+      if (hasWelcomeCookie()) return;
       if (window.localStorage.getItem(HIDE_FOREVER_KEY) === "true") return;
       if (window.sessionStorage.getItem(SESSION_DISMISSED_KEY) === "true") return;
     } catch {
@@ -79,6 +86,7 @@ export function WelcomeGuideModal() {
     try {
       if (saveForever) {
         window.localStorage.setItem(HIDE_FOREVER_KEY, "true");
+        document.cookie = `${HIDE_FOREVER_COOKIE}=1; path=/; max-age=${365 * 24 * 60 * 60}; SameSite=Lax`;
       } else {
         window.sessionStorage.setItem(SESSION_DISMISSED_KEY, "true");
       }
@@ -136,6 +144,37 @@ export function WelcomeGuideModal() {
 
         {/* Scrollable Visual Guide Body */}
         <div className="overflow-y-auto px-4 py-4 sm:px-5 space-y-4">
+          {/* Core 3 Highlights Strip (Sell + 6m Default + 1y Layout) */}
+          <div className="grid grid-cols-3 gap-2 text-left">
+            <Link
+              href="/sell"
+              onClick={() => closeModal()}
+              className="rounded-xl border border-[#EA580C]/45 bg-[#EA580C]/10 p-2.5 transition hover:border-[#EA580C]"
+            >
+              <div className="text-[10px] font-extrabold text-[#EA580C]">SELL ONLINE</div>
+              <div className="text-[11px] font-extrabold text-[var(--fg)] leading-tight mt-0.5">PDFs &amp; Courses</div>
+              <div className="text-[9px] text-[var(--fg-muted)] mt-0.5">5%–1% fee · Free start</div>
+            </Link>
+            <Link
+              href="/promote?arena=half-yearly&plan=HALF_YEARLY"
+              onClick={() => closeModal()}
+              className="rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)]/50 p-2.5 transition hover:border-[var(--accent)]"
+            >
+              <div className="text-[10px] font-extrabold" style={{ color: "var(--accent)" }}>6 MO DEFAULT</div>
+              <div className="text-[11px] font-extrabold text-[var(--fg)] leading-tight mt-0.5">$1+ Sponsored</div>
+              <div className="text-[9px] text-[var(--fg-muted)] mt-0.5">Auto-shifts to Free</div>
+            </Link>
+            <Link
+              href="/promote?arena=yearly&plan=YEARLY"
+              onClick={() => closeModal()}
+              className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-2.5 transition hover:border-amber-500"
+            >
+              <div className="text-[10px] font-extrabold text-amber-600">1 YR LAYOUT</div>
+              <div className="text-[11px] font-extrabold text-[var(--fg)] leading-tight mt-0.5">$2+ Yearly</div>
+              <div className="text-[9px] text-[var(--fg-muted)] mt-0.5">Max #1 hold: 1 day</div>
+            </Link>
+          </div>
+
           {/* Section 1: What you can do on Degepe */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
@@ -215,8 +254,8 @@ export function WelcomeGuideModal() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
               <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] px-2 py-2">
                 <Link2 className="mx-auto h-4 w-4 mb-1" style={{ color: "var(--accent)" }} />
-                <div className="text-[10.5px] font-extrabold text-[var(--fg)]">1. Add Link</div>
-                <div className="text-[9px] text-[var(--fg-muted)]">Profile or website</div>
+                <div className="text-[10.5px] font-extrabold text-[var(--fg)]">1. Add / Upload</div>
+                <div className="text-[9px] text-[var(--fg-muted)]">URL, PDF or course</div>
               </div>
               <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] px-2 py-2">
                 <ShieldCheck className="mx-auto h-4 w-4 mb-1 text-emerald-500" />
@@ -224,14 +263,14 @@ export function WelcomeGuideModal() {
                 <div className="text-[9px] text-[var(--fg-muted)]">Real ownership check</div>
               </div>
               <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] px-2 py-2">
-                <Swords className="mx-auto h-4 w-4 mb-1 text-rose-500" />
-                <div className="text-[10.5px] font-extrabold text-[var(--fg)]">3. Rank / Battle</div>
-                <div className="text-[9px] text-[var(--fg-muted)]">Vote free or bid $1+</div>
+                <ShoppingBag className="mx-auto h-4 w-4 mb-1 text-[#EA580C]" />
+                <div className="text-[10.5px] font-extrabold text-[var(--fg)]">3. Sell / Sponsor</div>
+                <div className="text-[9px] text-[var(--fg-muted)]">95–99% or $1+/$2+</div>
               </div>
               <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] px-2 py-2">
                 <TrendingUp className="mx-auto h-4 w-4 mb-1 text-violet-500" />
-                <div className="text-[10.5px] font-extrabold text-[var(--fg)]">4. Grow Globally</div>
-                <div className="text-[9px] text-[var(--fg-muted)]">Traffic, fans &amp; deals</div>
+                <div className="text-[10.5px] font-extrabold text-[var(--fg)]">4. Auto-Free</div>
+                <div className="text-[9px] text-[var(--fg-muted)]">Shifts on expiry</div>
               </div>
             </div>
           </div>
@@ -240,37 +279,44 @@ export function WelcomeGuideModal() {
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[10.5px] font-semibold text-[var(--fg-muted)]">
             <span className="inline-flex items-center gap-1">
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-              100% Fair Free Voting
+              Free &amp; Sponsored Separate
             </span>
             <span className="inline-flex items-center gap-1">
               <CheckCircle2 className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
-              Transparent Sponsored Tags
+              Razorpay / Cashfree Ready
             </span>
             <span className="inline-flex items-center gap-1">
               <CheckCircle2 className="h-3.5 w-3.5 text-violet-500" />
-              Verified Ownership
+              support@degepe.com
             </span>
           </div>
         </div>
 
         {/* Sticky Footer CTAs */}
         <div className="shrink-0 border-t border-[var(--border)] bg-[var(--surface)] px-4 py-3 sm:px-5 space-y-2.5">
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
+            <Link
+              href="/sell"
+              onClick={() => closeModal()}
+              className="inline-flex h-10 items-center justify-center gap-1 rounded-xl bg-[#EA580C] px-2 text-xs font-bold text-white shadow-xs transition hover:opacity-95 active:scale-[0.98]"
+            >
+              Sell Online
+            </Link>
             <Link
               href="/promote"
               onClick={() => closeModal()}
-              className="inline-flex h-10 items-center justify-center gap-1 rounded-xl px-3 text-xs font-bold text-white shadow-xs transition hover:opacity-95 active:scale-[0.98]"
+              className="inline-flex h-10 items-center justify-center gap-1 rounded-xl px-2 text-xs font-bold text-white shadow-xs transition hover:opacity-95 active:scale-[0.98]"
               style={{ backgroundColor: "var(--accent)" }}
             >
-              <span>Promote Now</span>
+              <span>Promote</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
             <button
               type="button"
               onClick={() => closeModal()}
-              className="inline-flex h-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] transition-colors active:scale-[0.98] cursor-pointer"
+              className="inline-flex h-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] px-2 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] transition-colors active:scale-[0.98] cursor-pointer"
             >
-              Explore Platform
+              Explore
             </button>
           </div>
 
@@ -282,7 +328,7 @@ export function WelcomeGuideModal() {
                 onChange={(e) => setDontShowAgain(e.target.checked)}
                 className="h-3.5 w-3.5 rounded border-[var(--border)] accent-[var(--accent)] cursor-pointer"
               />
-              <span>Don&apos;t show again</span>
+              <span>Don&apos;t show again (until cookies cleared)</span>
             </label>
             <button
               type="button"
