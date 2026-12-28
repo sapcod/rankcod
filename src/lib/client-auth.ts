@@ -96,9 +96,7 @@ export function setLocalAuthSession(input: {
 }): LocalAuthUser {
   const normalized = input.email.trim().toLowerCase();
   const prefs = readAccountProfilePrefs(normalized);
-  const availableRoles: DemoRole[] = PRIVILEGED_ROLES.includes(input.role)
-    ? [input.role, ...SELF_SERVICE_WORKSPACE_ROLES]
-    : [...SELF_SERVICE_WORKSPACE_ROLES];
+  const availableRoles: DemoRole[] = [input.role];
 
   const user: LocalAuthUser = {
     email: normalized,
@@ -129,11 +127,8 @@ export function loginWithDemoCredentials(
   });
   if (!match) return { ok: false };
 
-  // One identity may switch between personal, creator, brand and agency workspaces,
-  // NEVER escalate to privileged admin/staff roles.
-  const availableRoles: DemoRole[] = PRIVILEGED_ROLES.includes(match.role)
-    ? [match.role, ...SELF_SERVICE_WORKSPACE_ROLES]
-    : [...SELF_SERVICE_WORKSPACE_ROLES];
+  // Strict role isolation: each account is locked to its own panel/role.
+  const availableRoles: DemoRole[] = [match.role];
 
   const user: LocalAuthUser = {
     email: match.email,
@@ -151,25 +146,34 @@ export function loginWithDemoCredentials(
   return { ok: true, user, redirectTo: match.redirectTo };
 }
 
+export function getPanelPathForRole(role: DemoRole): string {
+  switch (role) {
+    case "SUPER_ADMIN":
+    case "ADMIN":
+      return "/admin";
+    case "STAFF":
+      return "/staff";
+    case "BRAND":
+      return "/brand";
+    case "AGENCY":
+      return "/agency";
+    case "ADVERTISER":
+      return "/advertiser";
+    case "CREATOR":
+    case "USER":
+    default:
+      return "/dashboard";
+  }
+}
+
 export function switchActiveRole(nextRole: DemoRole): LocalAuthUser | null {
   const current = readSession();
   if (!current) return null;
-  const allowed = current.availableRoles ?? [current.role];
-  if (!allowed.includes(nextRole)) {
-    // Deny unauthorized role escalation
+  if (nextRole !== current.role) {
+    // Strict panel isolation: role switching is disabled for all accounts.
     return current;
   }
-  const updated: LocalAuthUser = {
-    ...current,
-    role: nextRole,
-  };
-  try {
-    window.localStorage.setItem(SESSION_KEY, JSON.stringify(updated));
-    window.dispatchEvent(new CustomEvent("crestrank-auth-updated"));
-  } catch {
-    // ignore
-  }
-  return updated;
+  return current;
 }
 
 export function registerLocalDemoAccount(input: {

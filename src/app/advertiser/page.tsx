@@ -19,7 +19,7 @@ type AdsTab = "overview" | "placements" | "packages" | "fraud";
 
 export default function AdvertiserPanelPage() {
   return (
-    <AuthGuard allowedRoles={["ADVERTISER", "ADMIN", "SUPER_ADMIN"]}>
+    <AuthGuard allowedRoles={["ADVERTISER"]}>
       <AdvertiserPanelInner />
     </AuthGuard>
   );

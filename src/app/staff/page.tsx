@@ -21,7 +21,7 @@ type StaffTab = "overview" | "reviews" | "tickets" | "escalations";
 
 export default function StaffPanelPage() {
   return (
-    <AuthGuard allowedRoles={["STAFF", "ADMIN", "SUPER_ADMIN"]}>
+    <AuthGuard allowedRoles={["STAFF"]}>
       <StaffPanelInner />
     </AuthGuard>
   );

@@ -24,7 +24,7 @@ import { ROLE_META } from "@/services/ecosystem";
 
 export default function AccountProfilePage() {
   return (
-    <AuthGuard allowedRoles={["ADMIN", "CREATOR", "USER"]}>
+    <AuthGuard allowedRoles={["CREATOR", "USER"]}>
       <ProfileContent />
     </AuthGuard>
   );

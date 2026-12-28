@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { Lock } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useLocalAuth, type DemoRole } from "@/lib/client-auth";
+import { useLocalAuth, getPanelPathForRole, type DemoRole } from "@/lib/client-auth";
 import { useAuthModal } from "@/components/auth-modal";
 
 interface AuthGuardProps {
@@ -18,10 +18,7 @@ export function AuthGuard({ allowedRoles, children }: AuthGuardProps) {
   const { openAuthModal } = useAuthModal();
 
   const authorized = Boolean(
-    user &&
-      (!allowedRoles ||
-        user.role === "SUPER_ADMIN" ||
-        allowedRoles.includes(user.role))
+    user && (!allowedRoles || allowedRoles.includes(user.role))
   );
 
   useEffect(() => {
@@ -64,13 +61,13 @@ export function AuthGuard({ allowedRoles, children }: AuthGuardProps) {
     return (
       <div className="mx-auto max-w-md px-4 py-20 text-center space-y-3">
         <Lock className="mx-auto h-8 w-8 text-rose-500" />
-        <h1 className="text-xl font-bold text-[var(--fg)]">Admin Access Required</h1>
+        <h1 className="text-xl font-bold text-[var(--fg)]">Access Restricted</h1>
         <p className="text-sm text-[var(--fg-muted)]">
-          Your current account ({user.role}) does not have permission to view this console.
+          Your current account ({user.role}) does not have permission to view this panel.
         </p>
         <div className="flex justify-center gap-2 pt-2">
           <Link
-            href="/dashboard"
+            href={getPanelPathForRole(user.role)}
             className="rounded-xl border border-[var(--border)] px-5 py-2 text-xs font-semibold text-[var(--fg)]"
           >
             My Panel

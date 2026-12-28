@@ -20,7 +20,7 @@ type AgencyTab = "overview" | "roster" | "campaigns" | "commissions";
 
 export default function AgencyPanelPage() {
   return (
-    <AuthGuard allowedRoles={["AGENCY", "ADMIN", "SUPER_ADMIN"]}>
+    <AuthGuard allowedRoles={["AGENCY"]}>
       <AgencyPanelInner />
     </AuthGuard>
   );

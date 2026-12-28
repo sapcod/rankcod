@@ -141,7 +141,7 @@ function resolveInitialDashTab(raw: string | null): DashTab {
 
 export default function DashboardPage() {
   return (
-    <AuthGuard allowedRoles={["SUPER_ADMIN", "ADMIN", "STAFF", "CREATOR", "USER", "BRAND", "AGENCY", "ADVERTISER"]}>
+    <AuthGuard allowedRoles={["CREATOR", "USER"]}>
       <Suspense
         fallback={
           <div className="mx-auto max-w-[1200px] px-4 py-12 text-sm text-[var(--fg-muted)]">

@@ -1047,6 +1047,97 @@ export function CrestLeaderboardHome() {
             </div>
           </div>
 
+          {/* Mobile: Top 6 Sponsored below Today's ranking */}
+          {hs.showTop6Sidebar && (
+            <div
+              className="lg:hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3"
+              aria-label="Top 6 Sponsored Mobile"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5">
+                  <Crown className="h-4 w-4 text-amber-500" />
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--fg)]">
+                    Top 6 · {boardMode === "SPONSORED" ? activeArenaMeta.label : "People's Choice"}
+                  </h2>
+                </div>
+                <Link
+                  href={boardMode === "SPONSORED" ? `/leaderboard/${activeArenaMeta.slug}` : "/hall-of-fame"}
+                  className="text-xs font-medium hover:underline whitespace-nowrap"
+                  style={{ color: "var(--accent)" }}
+                >
+                  View All
+                </Link>
+              </div>
+
+              <div className="divide-y divide-[var(--border)]">
+                {top6Entries.map((entry, idx) => (
+                  <div
+                    key={entry.id}
+                    className="flex items-center gap-2.5 py-2.5 first:pt-1 last:pb-0"
+                  >
+                    <span
+                      className={cn(
+                        "flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-bold tabular-nums",
+                        idx === 0
+                          ? "bg-amber-500 text-white"
+                          : "bg-[var(--surface-muted)] text-[var(--fg-muted)]"
+                      )}
+                    >
+                      {idx + 1}
+                    </span>
+
+                    <Link
+                      href={`/creator/${entry.slug}`}
+                      className="relative shrink-0"
+                    >
+                      <CreatorAvatar
+                        name={entry.displayName}
+                        initials={entry.initials}
+                        src={platform.creatorMedia[entry.slug]?.src}
+                        imageType={platform.creatorMedia[entry.slug]?.imageType ?? "INITIALS"}
+                        accentGradient={entry.accentColor}
+                        sizePx={AVATAR_DISPLAY_SIZES.top6}
+                        roundedClass="rounded-full"
+                        cropZoom={platform.creatorMedia[entry.slug]?.cropZoom}
+                        cropX={platform.creatorMedia[entry.slug]?.cropX}
+                        cropY={platform.creatorMedia[entry.slug]?.cropY}
+                        rotation={platform.creatorMedia[entry.slug]?.rotation}
+                      />
+                    </Link>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1">
+                        <Link
+                          href={`/creator/${entry.slug}`}
+                          className="truncate text-[13.5px] font-bold text-[var(--fg)] hover:underline"
+                        >
+                          {entry.displayName}
+                        </Link>
+                        {entry.isVerified && (
+                          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#10B981]" />
+                        )}
+                      </div>
+                      <p className="truncate text-[11px] text-[var(--fg-muted)]">
+                        {entry.platform}
+                      </p>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <p
+                        className="text-xs font-extrabold tabular-nums"
+                        style={{ color: "var(--accent)" }}
+                      >
+                        {boardMode === "SPONSORED"
+                          ? formatUsdCents(entry.bids[selectedArena], { compact: true })
+                          : `${engagement.listingVotes[entry.id] ?? 0}`}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Creator Battle Teaser */}
           {hs.showBattleTeaserSidebar && featuredBattle && (() => {
             const fbTotal = Math.max(1, featuredBattle.votesA + featuredBattle.votesB);
@@ -1208,7 +1299,7 @@ export function CrestLeaderboardHome() {
                       </span>
                     </div>
                     <p className="truncate text-xs text-[var(--fg-muted)]">
-                      {cmp.platform} · {cmp.remainingCredits.toLocaleString()} credits left
+                      {cmp.platform}
                     </p>
                   </div>
                 </div>

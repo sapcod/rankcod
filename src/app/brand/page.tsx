@@ -24,7 +24,7 @@ type BrandTab = "overview" | "campaigns" | "creators" | "orders";
 
 export default function BrandPanelPage() {
   return (
-    <AuthGuard allowedRoles={["BRAND", "ADMIN", "SUPER_ADMIN"]}>
+    <AuthGuard allowedRoles={["BRAND"]}>
       <BrandPanelInner />
     </AuthGuard>
   );

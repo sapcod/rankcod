@@ -488,21 +488,14 @@ export function SocialLinkAvatar({
   }
 
   const badgePx = Math.max(12, Math.min(20, Math.round(sizePx * 0.36)));
-  const overlapPx = Math.max(4, Math.round(badgePx * 0.38));
 
   return (
     <span
       className={cn(
-        "relative inline-flex shrink-0 flex-col items-center justify-center overflow-visible",
+        "relative inline-flex shrink-0 overflow-visible",
         className
       )}
     >
-      <span
-        style={{ marginBottom: -overlapPx }}
-        className="relative z-10 inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--surface)] p-[2px] shadow-xs ring-1 ring-[var(--border)]"
-      >
-        <PlatformIcon platform={platform} sizePx={badgePx} className="rounded-full" />
-      </span>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
@@ -512,6 +505,11 @@ export function SocialLinkAvatar({
         style={{ width: sizePx, height: sizePx }}
         className="shrink-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] object-cover"
       />
+      <span
+        className="absolute -bottom-1 -right-1 z-10 inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--surface)] p-[2px] shadow-xs ring-1 ring-[var(--border)]"
+      >
+        <PlatformIcon platform={platform} sizePx={badgePx} className="rounded-full" />
+      </span>
     </span>
   );
 }

@@ -23,7 +23,7 @@ import { formatUsdCents, cn } from "@/lib/utils";
 
 export default function DashboardPlansPage() {
   return (
-    <AuthGuard allowedRoles={["ADMIN", "CREATOR", "USER"]}>
+    <AuthGuard allowedRoles={["CREATOR", "USER"]}>
       <PlansCenterInner />
     </AuthGuard>
   );
