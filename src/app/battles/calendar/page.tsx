@@ -3,14 +3,12 @@
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import {
-  CalendarDays,
-  Clock,
   Swords,
-  ThumbsUp,
   Globe2,
   ShieldCheck,
   ArrowRight,
   Sparkles,
+  Search,
 } from "lucide-react";
 import { BattleArenaNav } from "@/components/battle-arena-nav";
 import { BattleMatchCard } from "@/components/battle-match-card";
@@ -57,6 +55,8 @@ export default function BattleCalendarPage() {
     return l ? platform.creatorMedia[l.slug]?.src : undefined;
   }
   const [typeFilter, setTypeFilter] = useState<string>("ALL");
+  const [sectionFilter, setSectionFilter] = useState<string>("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<"ENDING" | "VOTES">("ENDING");
 
   useEffect(() => {
@@ -69,16 +69,27 @@ export default function BattleCalendarPage() {
   }, [engagement.battles]);
 
   const filteredBattles = useMemo(() => {
-    const list = engagement.battles.filter((b) =>
-      typeFilter === "ALL" ? true : b.typeLabel === typeFilter
-    );
+    const q = searchQuery.trim().toLowerCase();
+    const list = engagement.battles.filter((b) => {
+      if (typeFilter !== "ALL" && b.typeLabel !== typeFilter) return false;
+      if (sectionFilter !== "ALL" && (b.arenaSection ?? "LIVE") !== sectionFilter) return false;
+      if (
+        q &&
+        !`${b.title} ${b.creatorAName} ${b.creatorBName} ${b.typeLabel} ${b.creatorAPlatform} ${b.creatorBPlatform}`
+          .toLowerCase()
+          .includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
     return [...list].sort((a, b) => {
       if (sortBy === "VOTES") {
         return b.votesA + b.votesB - (a.votesA + a.votesB);
       }
       return new Date(a.endsAtIso).getTime() - new Date(b.endsAtIso).getTime();
     });
-  }, [engagement.battles, typeFilter, sortBy]);
+  }, [engagement.battles, typeFilter, sectionFilter, searchQuery, sortBy]);
 
   const totalVotes = engagement.battles.reduce((sum, b) => sum + b.votesA + b.votesB, 0);
   const localTz = mounted ? Intl.DateTimeFormat().resolvedOptions().timeZone : "UTC";
@@ -145,8 +156,42 @@ export default function BattleCalendarPage() {
         </div>
       </div>
 
-      {/* Filter & Sort Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3">
+      {/* Filter, Search & Sort Controls */}
+      <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          <div className="relative">
+            <Search className="h-3.5 w-3.5 text-[var(--fg-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search battle or creator..."
+              className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] pl-8 pr-3 text-xs text-[var(--fg)]"
+            />
+          </div>
+          <select
+            aria-label="Filter by arena section"
+            value={sectionFilter}
+            onChange={(e) => setSectionFilter(e.target.value)}
+            className="h-9 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-semibold text-[var(--fg)] cursor-pointer"
+          >
+            <option value="ALL">All Arena Sections</option>
+            <option value="LIVE">Live Battles</option>
+            <option value="UPCOMING">Upcoming Scheduled</option>
+            <option value="TRENDING">Trending</option>
+            <option value="TOURNAMENT">Tournaments</option>
+            <option value="CROWN">Defend the Crown</option>
+          </select>
+          <select
+            aria-label="Sort calendar battles"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as "ENDING" | "VOTES")}
+            className="h-9 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-semibold text-[var(--fg)] cursor-pointer"
+          >
+            <option value="ENDING">Sort: Ending Soonest</option>
+            <option value="VOTES">Sort: Most Votes</option>
+          </select>
+        </div>
+
         <div className="flex flex-wrap items-center gap-1.5">
           {battleTypes.map((type) => {
             const active = typeFilter === type;
@@ -168,33 +213,38 @@ export default function BattleCalendarPage() {
             );
           })}
         </div>
-
-        <div className="flex items-center gap-2 text-xs">
-          <span className="font-medium text-[var(--fg-muted)]">Sort:</span>
-          <select
-            aria-label="Sort calendar battles"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as "ENDING" | "VOTES")}
-            className="h-9 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 font-semibold text-[var(--fg)] cursor-pointer"
-          >
-            <option value="ENDING">Ending Soonest</option>
-            <option value="VOTES">Most Votes</option>
-          </select>
-        </div>
       </div>
 
       {/* 3-Column Unified Battle Schedule Cards */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {filteredBattles.map((b) => (
-          <BattleMatchCard
-            key={b.id}
-            battle={b}
-            avatarASrc={getAvatar(b.creatorAId)}
-            avatarBSrc={getAvatar(b.creatorBId)}
-            mounted={mounted}
-          />
-        ))}
-      </div>
+      {filteredBattles.length > 0 ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {filteredBattles.map((b) => (
+            <BattleMatchCard
+              key={b.id}
+              battle={b}
+              avatarASrc={getAvatar(b.creatorAId)}
+              avatarBSrc={getAvatar(b.creatorBId)}
+              mounted={mounted}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center space-y-2">
+          <p className="text-sm font-bold text-[var(--fg)]">No battles match your current filters</p>
+          <p className="text-xs text-[var(--fg-muted)]">Try clearing your search or switching arena sections.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setTypeFilter("ALL");
+              setSectionFilter("ALL");
+              setSearchQuery("");
+            }}
+            className="mt-1 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2 text-xs font-bold text-[var(--fg)] cursor-pointer hover:border-[var(--accent)]"
+          >
+            Reset Filters
+          </button>
+        </div>
+      )}
 
       {/* Canonical UTC Schedule Reference */}
       <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-4">

@@ -32,17 +32,16 @@ interface BattleNavItem {
 
 const BATTLE_NAV_ITEMS: BattleNavItem[] = [
   { label: "Live Battles", href: "/battles", icon: Flame, group: "Discover", primary: true },
-  { label: "Upcoming", href: "/battles/calendar", icon: Clock, group: "Discover", primary: true },
-  { label: "Trending", href: "/trending", icon: TrendingUp, group: "Discover", primary: true },
+  { label: "Calendar", href: "/battles/calendar", icon: CalendarDays, group: "Discover", primary: true },
   { label: "Challenge", href: "/battles/challenge", icon: Swords, group: "Participate", primary: true },
   { label: "Nominate", href: "/battles/nominate", icon: Sparkles, group: "Participate", primary: true },
   { label: "Tournaments", href: "/battles/tournaments", icon: Trophy, group: "Championships", primary: true },
   { label: "Defend Crown", href: "/battles/crown", icon: Crown, group: "Championships", primary: true },
-  { label: "Champions", href: "/battles/champions", icon: Award, group: "Championships" },
+  { label: "Champions", href: "/battles/champions", icon: Award, group: "Championships", primary: true },
   { label: "Results", href: "/winners", icon: CheckCircle2, group: "History" },
   { label: "Hall of Fame", href: "/hall-of-fame", icon: Landmark, group: "History" },
-  { label: "Calendar", href: "/battles/calendar", icon: CalendarDays, group: "History" },
-  { label: "Rules", href: "/battle-rules", icon: Scale, group: "Info" },
+  { label: "Trending", href: "/trending", icon: TrendingUp, group: "History" },
+  { label: "Battle Rules", href: "/battle-rules", icon: Scale, group: "Info" },
   { label: "FAQ", href: "/faq", icon: HelpCircle, group: "Info" },
 ];
 
@@ -75,7 +74,7 @@ export function BattleArenaNav() {
       <div className="flex flex-1 items-center gap-1 overflow-x-auto no-scrollbar pb-1">
         {primaryItems.map((item) => {
           const Icon = item.icon;
-          const active = pathname === item.href && item.label !== "Upcoming";
+          const active = pathname === item.href;
           return (
             <Link
               key={`${item.label}-${item.href}`}
