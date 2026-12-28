@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { prisma, isDatabaseConfigured } from "@/lib/prisma";
+import { getSessionUser } from "@/lib/auth";
+import { getSignedSessionUser } from "@/lib/signed-session";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -101,6 +104,29 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    if (process.env.NODE_ENV === "production") {
+      const prismaUser = await getSessionUser();
+      const signedUser = prismaUser ? null : await getSignedSessionUser();
+      if (!prismaUser && !signedUser) {
+        return NextResponse.json(
+          { error: "Authentication required to upload banners." },
+          { status: 401 }
+        );
+      }
+    }
+
+    const clientIp =
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      req.headers.get("x-real-ip") ||
+      "unknown";
+    const rl = checkRateLimit(`banner-upload:${clientIp}`, 20, 10 * 60 * 1000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Too many uploads. Please wait before trying again." },
+        { status: 429 }
+      );
+    }
+
     const body = (await req.json()) as { dataUrl?: string; prefix?: string };
     const raw = body?.dataUrl || "";
     const match = raw.match(/^data:(image\/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]+)$/);

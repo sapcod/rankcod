@@ -119,8 +119,15 @@ function getEncKey(): Buffer {
     process.env.RAZORPAY_CONFIG_ENC_KEY ||
     process.env.AUTH_SECRET ||
     process.env.NEXTAUTH_SECRET ||
-    process.env.RAZORPAY_KEY_SECRET ||
-    "degepe-razorpay-config-fallback-key";
+    process.env.RAZORPAY_KEY_SECRET;
+  if (!seed || seed.trim().length === 0) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error(
+        "Missing encryption key in production. Set RAZORPAY_CONFIG_ENC_KEY or AUTH_SECRET."
+      );
+    }
+    return crypto.createHash("sha256").update("degepe-razorpay-config-dev-key").digest();
+  }
   return crypto.createHash("sha256").update(seed).digest();
 }
 

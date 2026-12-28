@@ -11,7 +11,13 @@ export interface SignedClickTokenPayload {
 const DEFAULT_TOKEN_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
 function getSecret(override?: string): string {
-  return override || process.env.CPC_SIGNING_SECRET || "dev-only-cpc-hmac-secret-change-in-prod";
+  if (override) return override;
+  const envSecret = process.env.CPC_SIGNING_SECRET?.trim();
+  if (envSecret) return envSecret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("CPC_SIGNING_SECRET must be set in production.");
+  }
+  return "dev-only-cpc-hmac-secret-change-in-prod";
 }
 
 function base64UrlEncode(input: string): string {

@@ -11,13 +11,18 @@ export interface SignedSessionPayload {
 }
 
 function getSigningSecret(): string {
-  if (process.env.AUTH_SECRET && process.env.AUTH_SECRET.trim().length >= 8) {
+  if (process.env.AUTH_SECRET && process.env.AUTH_SECRET.trim().length >= 16) {
     return process.env.AUTH_SECRET.trim();
   }
-  // Stable per-deployment fallback when AUTH_SECRET is not configured
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "AUTH_SECRET must be set to a strong random string (min 16 characters) in production."
+    );
+  }
+  // Dev/test-only fallback when AUTH_SECRET is not configured
   return crypto
     .createHash("sha256")
-    .update(`degepe-session-fallback:${process.env.DATABASE_URL || "local"}`)
+    .update(`degepe-session-dev:${process.env.DATABASE_URL || "local"}`)
     .digest("hex");
 }
 

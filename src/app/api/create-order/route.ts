@@ -6,8 +6,21 @@ import {
   recordRazorpayOrder,
   type RazorpayPurpose,
 } from "@/lib/razorpay-server";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
+
+const ALLOWED_CURRENCIES = new Set([
+  "INR",
+  "USD",
+  "EUR",
+  "GBP",
+  "AED",
+  "SGD",
+  "AUD",
+  "CAD",
+]);
+const MAX_AMOUNT_MINOR = 100_000_000; // 1,000,000 major units safety cap
 
 const VALID_PURPOSES = new Set<string>([
   "LEADERBOARD_SPONSORSHIP",
@@ -20,6 +33,18 @@ const VALID_PURPOSES = new Set<string>([
 
 export async function POST(req: NextRequest) {
   try {
+    const clientIp =
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      req.headers.get("x-real-ip") ||
+      "unknown";
+    const rl = checkRateLimit(`rzp-create-order:${clientIp}`, 20, 10 * 60 * 1000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Too many payment order requests. Please wait a few minutes." },
+        { status: 429 }
+      );
+    }
+
     const { config, mode, keyId, keySecret } = await getActiveRazorpayCredentials();
 
     if (!config.enabled) {
@@ -54,9 +79,14 @@ export async function POST(req: NextRequest) {
     } | null;
 
     const amount = Number(body?.amount);
-    if (!Number.isFinite(amount) || !Number.isInteger(amount) || amount < 100) {
+    if (
+      !Number.isFinite(amount) ||
+      !Number.isInteger(amount) ||
+      amount < 100 ||
+      amount > MAX_AMOUNT_MINOR
+    ) {
       return NextResponse.json(
-        { error: "Invalid amount. Minimum amount is 100 paise." },
+        { error: "Invalid amount. Must be an integer between 100 and 100,000,000 minor units." },
         { status: 400 }
       );
     }
@@ -82,7 +112,14 @@ export async function POST(req: NextRequest) {
     const currency =
       typeof body?.currency === "string" && body.currency.trim()
         ? body.currency.trim().toUpperCase()
-        : config.defaultCurrency || "INR";
+        : (config.defaultCurrency || "INR").toUpperCase();
+
+    if (!ALLOWED_CURRENCIES.has(currency)) {
+      return NextResponse.json(
+        { error: `Unsupported currency: ${currency}` },
+        { status: 400 }
+      );
+    }
 
     const invoiceNumber = await generateInvoiceNumber(config.invoicePrefix);
     const receipt =
