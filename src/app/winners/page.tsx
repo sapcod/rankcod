@@ -9,7 +9,8 @@ import { formatUsdCents, cn } from "@/lib/utils";
 import type { ArenaKey } from "@/data/demo-data";
 
 const ARENA_ARCHIVE: Array<{ key: ArenaKey; label: string; schedule: string; icon: typeof Trophy }> = [
-  { key: "ALL_TIME", label: "All-Time Hall Leaders", schedule: "Permanent cumulative ranking (never resets)", icon: Trophy },
+  { key: "YEARLY", label: "Yearly Leaders (1 Year)", schedule: "Annual sponsored ranking (12 months · $2+ min)", icon: Trophy },
+  { key: "HALF_YEARLY", label: "Half-Yearly Leaders (6 Months)", schedule: "6-month sponsored ranking ($1+ min)", icon: Trophy },
   { key: "MONTHLY", label: "Monthly Summit Leaders", schedule: "Archived on the final second of each UTC month", icon: Calendar },
   { key: "WEEKLY", label: "Weekly Arena Leaders", schedule: "Archived every Sunday at 23:59:59 UTC", icon: CalendarDays },
   { key: "DAILY", label: "Daily Spotlight Leaders", schedule: "Archived every day at 23:59:59 UTC", icon: Clock },

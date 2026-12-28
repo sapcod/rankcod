@@ -71,7 +71,7 @@ export default function PlatformDetailPage() {
               </div>
               <div className="flex items-center gap-3 shrink-0">
                 <span className="text-sm font-extrabold text-[#2563EB] tabular-nums">
-                  {formatUsdCents(entry.bids.ALL_TIME, { compact: true })}
+                  {formatUsdCents(entry.bids.YEARLY ?? 0, { compact: true })}
                 </span>
                 <a
                   href={entry.publicUrl}

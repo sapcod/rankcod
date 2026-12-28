@@ -20,7 +20,7 @@ function PaymentSuccessContent() {
   const invoice = sp.get("invoice") || "CR-2026-DEMO";
   const listing = sp.get("listing") || "Your Listing";
   const platform = sp.get("platform") || "Social Profile";
-  const arena = (sp.get("arena") || "ALL_TIME").replace("_", "-");
+  const arena = (sp.get("arena") || "HALF_YEARLY").replace("_", "-");
   const bid = sp.get("bid") || "1";
   const paidUsd = sp.get("paidUsd") || "1.00";
   const local = sp.get("local") || `$${paidUsd}`;

@@ -3,72 +3,72 @@ import { BRAND } from "@/config/brand";
 
 export const metadata = {
   title: "Platform & Competition Rules",
-  description: `Clear rules governing paid promotional bidding, listing approvals, prohibited content, and fair ranking on ${BRAND.name}.`,
+  description: `Clear rules governing paid promotional discovery, 6-month ($1+) & 1-year ($2+) sponsorship durations, People's Choice separation, prohibited content, and fair ranking on ${BRAND.name}.`,
 };
 
 const SECTIONS = [
   {
-    title: "1. Nature of the Platform (Paid Promotion, Not Gambling)",
-    body: `${BRAND.name} is a paid promotional discovery platform. Rankings are determined transparently by confirmed promotional bids paid to showcase a digital property (social media profile, channel, website, app, store, or brand). It is NOT a gambling site, lottery, betting platform, sweepstakes, investment scheme, or artificial-engagement service.`,
+    title: "1. Nature of the Platform (Paid Digital Promotion, Not Gambling)",
+    body: `${BRAND.name} (${BRAND.domain}) is a transparent paid digital promotional discovery and community voting platform operated from ${BRAND.operatorCountry}. Rankings on sponsored leaderboards reflect confirmed promotional payments made to advertise a public digital property (social media channel, creator profile, website, app, store, or brand). It is NOT gambling, betting, a lottery, sweepstakes, investment scheme, or artificial-engagement service.`,
   },
   {
-    title: "2. Bidding Minimums & Incremental Pricing",
+    title: "2. Sponsorship Duration, Pricing & Minimums",
     items: [
-      "Minimum initial entry bid: $1.00 USD (100 integer cents).",
-      "Minimum bid increment above your own existing bid: $1.00 USD (100 cents).",
-      "Pay only the difference: If your listing already holds a $75 confirmed bid and you raise it to $101, you pay only $26 additional (plus applicable gateway fees/taxes shown before payment).",
-      "Overtaking a leader: To pass the current #1 listing, your new total bid must exceed the leader's confirmed bid by at least $1.00 USD.",
+      "6 Months Sponsored (Half-Yearly — Minimum Plan): $1.00 USD minimum (100 integer cents). Every sponsored channel stays listed on the sponsored leaderboard for a minimum of 6 full months (180 days).",
+      "1 Year Sponsored Layout (Yearly Plan): $2.00 USD minimum (200 integer cents). Keeps your channel featured on the sponsored layout for a full 12 months (365 days).",
+      "Minimum bid increment above your own existing balance: $1.00 USD (100 cents).",
+      "Incremental billing: You only pay the difference needed to raise your confirmed bid (plus clearly disclosed gateway fees and applicable GST/taxes before payment).",
+      "Maximum #1 spotlight hold: 1 day (24 hours) per Daily cycle. Daily rankings reset at 00:00 UTC, and any paid position on any arena can be outbid at any time — there is NO permanent #1 spot.",
       "Deterministic tie-breaker: (1) Highest confirmed USD bid amount, (2) Earliest confirmed payment timestamp (UTC), (3) Stable entry ID.",
     ],
   },
   {
-    title: "3. Four Strictly Independent Competitions (UTC)",
+    title: "3. Five Strictly Independent Competitions (UTC)",
     items: [
-      "Daily: 00:00:00 UTC to 23:59:59 UTC every calendar day.",
+      "Daily: 00:00:00 UTC to 23:59:59 UTC (maximum #1 hold is 1 day).",
       "Weekly: Monday 00:00:00 UTC to Sunday 23:59:59 UTC.",
       "Monthly: First day 00:00:00 UTC through the final second of that UTC calendar month.",
-      "All-Time: Permanent cumulative leaderboard that never resets.",
-      "No cross-counting: A $50 bid in Daily never counts toward Weekly, Monthly, or All-Time. Each competition requires its own explicit payment and balance.",
+      "Half-Yearly: 6-month (180-day) sponsored board — minimum $1.00 USD.",
+      "Yearly: 12-month (365-day) sponsored board — minimum $2.00 USD (replaces the former All-Time leaderboard).",
+      "No cross-counting: A bid placed in one arena never copies or transfers to another.",
     ],
   },
   {
-    title: "4. Currency & Conversion Integrity",
-    body: "USD is the authoritative accounting currency stored in integer cents. Where local currency checkout (e.g., INR, EUR, GBP, CAD, AUD) is supported, quotes display the live exchange-rate snapshot, processing fees, taxes, and expiry before payment. Currency rounding never lowers the required minimum $1.00 USD increment.",
+    title: "4. Strict Separation & Automatic Shift to People's Choice — Free",
+    items: [
+      "Active sponsored channels are strictly EXCLUDED from the People's Choice — Free leaderboard.",
+      "When a channel's 6-month or 1-year sponsorship duration expires, the listing AUTOMATICALLY transitions into the People's Choice — Free leaderboard with zero loss of profile info, verified badge, or community vote history.",
+      "Paid bids never influence People's Choice votes, Creator Battles, Growth Scores, or Organic Discovery (/creators).",
+    ],
   },
   {
-    title: "5. Listing Approval & Ownership Rules",
+    title: "5. Currency, Gateways & Digital Delivery Compliance",
+    body: "USD is the authoritative accounting currency stored in integer cents. Eligible payments are processed via Razorpay, Cashfree, Stripe, or PayPal with live FX conversion snapshots (including INR, USD, EUR, GBP, CAD, AUD), transparent fee/tax disclosures, and digital invoices. Because placements are delivered electronically, service activation begins immediately upon payment confirmation/admin verification.",
+  },
+  {
+    title: "6. Listing Approval & Ownership Rules",
     items: [
-      "Every new listing requires human/admin approval (PENDING_REVIEW) before appearing in public search or leaderboards.",
+      "Every new listing is moderated against our Acceptable Use Policy before public activation.",
       "You must own or hold explicit authorization to promote the submitted public URL or social handle.",
       "We never ask for third-party social media account passwords.",
       "Rejected listings include a written reason and can be updated and resubmitted.",
-      "Suspended listings are immediately hidden from public rankings and blocked from receiving new bids.",
+      "Suspended listings are immediately hidden from public rankings and blocked from receiving new payments.",
     ],
   },
   {
-    title: "6. Strictly Prohibited Content & Conduct",
+    title: "7. Strictly Prohibited Content & Conduct",
     items: [
-      "Phishing, malware, spyware, deceptive redirects, or shortened/obfuscated URLs.",
+      "Phishing, malware, spyware, deceptive redirects, or obfuscated URLs.",
       "Impersonation of individuals, creators, public figures, or registered brands.",
       "Fake engagement services (selling artificial followers, likes, views, comments, or bots).",
-      "Illegal products or services, fraud, pyramid/Ponzi schemes, unlicensed gambling, or hate/harassment content.",
+      "Illegal products or services, unlicensed gambling/betting, adult/explicit content, crypto/Ponzi scams, weapons, or hate/harassment content.",
       "Copyright, trademark, or intellectual property infringement.",
-      "Click fraud, automated bots, payment replay attempts, or chargeback abuse.",
+      "Click fraud, automated bots, vote manipulation, payment replay attempts, or fraudulent chargebacks.",
     ],
   },
   {
-    title: "7. Sponsored Placement Disclosure",
-    body: "All leaderboard rows, Featured · Paid Promotion (CPC) cards, and display banner ads are clearly labeled as Sponsored or paid promotional placements. Paid rank indicates promotional bid amount only — never independent verification of quality, safety, profitability, or endorsement.",
-  },
-  {
-    title: "8. Free Organic Discovery, Bio Pages & Media Upload Safety",
-    items: [
-      "Organic Discovery (/creators) uses deterministic seeded randomization with zero influence from paid bids, CPC campaigns, or monthly Creator Bio subscriptions.",
-      "People's Choice voting and Creator Battles are 100% free (login & email verification required; no self-voting, no purchased votes, no cash prizes).",
-      "Monthly Creator Bio subscriptions ($0 / $1 / $3 / $10) unlock multi-account linking, templates, and analytics only. Downgraded accounts preserve excess links safely hidden rather than deleting them.",
-      "Image uploads accept safe raster formats only (JPEG, PNG, WebP, AVIF). Max 5 MB for avatars/logos and 10 MB for covers/banners. SVG uploads with executable script risk are blocked; EXIF/GPS metadata is automatically stripped during WebP optimization.",
-      "Layered anti-spam rate limits, disposable-email checks, domain blocklists, and proportionate spam risk scoring protect the platform. Automated risk scores never impose opaque permanent bans without human review.",
-    ],
+    title: "8. Sponsored Disclosure & Global Support",
+    body: `All paid rows, display banners, and CPC Featured cards are clearly labeled "Sponsored" in line with FTC, ASA, ASCI, and EU Unfair Commercial Practices guidelines. For rule questions, compliance notices, or takedown requests, email ${BRAND.supportEmail}.`,
   },
 ];
 
@@ -76,7 +76,7 @@ export default function RulesPage() {
   return (
     <LegalPageShell
       title="Platform & Competition Rules"
-      subtitle={`Plain-English rules covering how bidding, approvals, independent competitions, and moderation work on ${BRAND.name}.`}
+      subtitle={`Plain-English rules covering 6-month ($1+) & 1-year ($2+) sponsorships, max 1-day #1 hold, auto-shift to People's Choice — Free, and global compliance on ${BRAND.name}.`}
       badge="Rules & Fair Play"
       showLegalNotice
     >

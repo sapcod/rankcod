@@ -42,6 +42,8 @@ enum CompetitionType {
   DAILY
   WEEKLY
   MONTHLY
+  HALF_YEARLY
+  YEARLY
   ALL_TIME
 }
 

@@ -29,7 +29,8 @@ import type { ArenaKey } from "@/data/demo-data";
 import { formatUsdCents, cn } from "@/lib/utils";
 
 const ARENAS: Array<{ key: ArenaKey; slug: string; label: string; icon: typeof Trophy }> = [
-  { key: "ALL_TIME", slug: "all-time", label: "All-Time", icon: Trophy },
+  { key: "YEARLY", slug: "yearly", label: "Yearly", icon: Trophy },
+  { key: "HALF_YEARLY", slug: "half-yearly", label: "Half-Yearly", icon: Trophy },
   { key: "MONTHLY", slug: "monthly", label: "Monthly", icon: Calendar },
   { key: "WEEKLY", slug: "weekly", label: "Weekly", icon: CalendarDays },
   { key: "DAILY", slug: "daily", label: "Daily", icon: Clock },
@@ -47,7 +48,7 @@ export default function CategoryDetailPage({
   const { user } = useLocalAuth();
   const { openAuthModal } = useAuthModal();
 
-  const [arena, setArena] = useState<ArenaKey>("ALL_TIME");
+  const [arena, setArena] = useState<ArenaKey>("YEARLY");
   const [toast, setToast] = useState<string | null>(null);
 
   const category = INITIAL_CATEGORIES.find((c) => c.slug === slug);

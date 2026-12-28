@@ -5,6 +5,12 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { VisualInfoGuide, PANEL_GUIDE_CONFIGS } from "@/components/visual-info-guide";
 import {
+  isListingActivelySponsored,
+  isListingSponsorshipExpired,
+  getRemainingSponsorshipDays,
+  formatShortDate,
+} from "@/config/sponsorship";
+import {
   LayoutDashboard,
   Users,
   Link2,
@@ -1014,10 +1020,11 @@ function DashboardContent() {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-5 gap-2 border-y border-[var(--border)] py-3 text-center">
+                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 border-y border-[var(--border)] py-3 text-center">
                       {(
                         [
-                          { key: "ALL_TIME" as const, label: "All-Time" },
+                          { key: "YEARLY" as const, label: "Yearly" },
+                          { key: "HALF_YEARLY" as const, label: "Half-Yr" },
                           { key: "MONTHLY" as const, label: "Monthly" },
                           { key: "WEEKLY" as const, label: "Weekly" },
                           { key: "DAILY" as const, label: "Daily" },
@@ -1026,7 +1033,7 @@ function DashboardContent() {
                         <div key={arena.key}>
                           <p className="text-[10px] font-medium text-[var(--fg-muted)]">{arena.label}</p>
                           <p className="text-xs font-bold tabular-nums" style={{ color: "var(--accent)" }}>
-                            {formatUsdCents(acc.bids[arena.key], { compact: true })}
+                            {formatUsdCents(acc.bids[arena.key] ?? 0, { compact: true })}
                           </p>
                         </div>
                       ))}
@@ -1036,6 +1043,29 @@ function DashboardContent() {
                           {(engagement.listingVotes[acc.id] ?? 0).toLocaleString("en-US")}
                         </p>
                       </div>
+                    </div>
+
+                    {/* Live Sponsorship Term & Auto-Shift Status */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-[11px]">
+                      {isListingActivelySponsored(acc) ? (
+                        <>
+                          <span className="font-bold text-amber-600 dark:text-amber-400">
+                            Active Sponsored ({acc.sponsoredTier === "YEARLY" ? "1 Year · $2+" : "6 Months · $1+"}) · {getRemainingSponsorshipDays(acc)}d left
+                          </span>
+                          <span className="text-[var(--fg-muted)]">
+                            Auto-shifts to Free on {formatShortDate(acc.sponsoredExpiresAt)}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                            People&apos;s Choice — Free Board{isListingSponsorshipExpired(acc) ? " (Auto-shifted after expiry)" : ""}
+                          </span>
+                          <span className="text-[var(--fg-muted)]">
+                            Sponsor: 6 mo ($1+) · 1 yr ($2+)
+                          </span>
+                        </>
+                      )}
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
@@ -1091,13 +1121,22 @@ function DashboardContent() {
                           <Trash2 className="h-3 w-3" /> Delete
                         </button>
                       </div>
-                      <Link
-                        href={`/checkout?listing=${acc.id}&arena=all-time&bid=${Math.floor(acc.bids.ALL_TIME / 100) + 1}`}
-                        className="inline-flex items-center gap-1 rounded-xl px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90"
-                        style={{ backgroundColor: "var(--accent)" }}
-                      >
-                        Promote <ArrowUpRight className="h-3.5 w-3.5" />
-                      </Link>
+                      <div className="flex items-center gap-1.5">
+                        <Link
+                          href={`/checkout?listing=${acc.id}&arena=half-yearly&plan=HALF_YEARLY&bid=${Math.max(1, Math.floor((acc.bids.HALF_YEARLY ?? 0) / 100) + 1)}`}
+                          className="inline-flex items-center gap-1 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-2.5 py-1.5 text-[11px] font-semibold hover:opacity-90"
+                          style={{ color: "var(--accent)" }}
+                        >
+                          6m ($1+)
+                        </Link>
+                        <Link
+                          href={`/checkout?listing=${acc.id}&arena=yearly&plan=YEARLY&bid=${Math.max(2, Math.floor((acc.bids.YEARLY ?? 0) / 100) + 1)}`}
+                          className="inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-semibold text-white hover:opacity-90"
+                          style={{ backgroundColor: "var(--accent)" }}
+                        >
+                          1y ($2+) <ArrowUpRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
                     </div>
                     {verifyMsg[acc.id] && (
                       <p
@@ -1227,9 +1266,9 @@ function DashboardContent() {
                       <p className="text-xs font-bold uppercase tracking-wider text-violet-600">Sponsored Leaderboard</p>
                       <h3 className="text-xl font-black text-[var(--fg)]">From $1.00 USD</h3>
                       <ul className="space-y-1.5 text-xs text-[var(--fg-muted)]">
-                        <li className="flex gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />Daily, Weekly, Monthly &amp; All-Time</li>
-                        <li className="flex gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />Pay only incremental $1+ difference</li>
-                        <li className="flex gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />Multi-currency FX checkout</li>
+                        <li className="flex gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />Daily, Weekly, Monthly, Half-Yearly &amp; Yearly</li>
+                        <li className="flex gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />6 Mo ($1+ min) or 1 Yr ($2+ min) layout</li>
+                        <li className="flex gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />Auto-shifts to Free board after expiry</li>
                       </ul>
                     </div>
                     <Link href="/promote" className="block w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2.5 text-center text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]">

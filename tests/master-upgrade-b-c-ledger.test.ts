@@ -51,8 +51,9 @@ describe("Scenarios B & C — Bidding Math, 100 Concurrent Quotes, Ledger Conser
     expect(isTimestampInPeriod(daily, new Date("2026-12-27T00:00:00Z"))).toBe(false);
 
     const allTime = getUtcPeriodBounds("ALL_TIME");
-    expect(allTime.endsAt).toBeNull();
-    expect(allTime.endsAtExclusive).toBeNull();
+    expect(allTime.type).toBe("YEARLY");
+    expect(allTime.endsAt).not.toBeNull();
+    expect(allTime.endsAtExclusive).not.toBeNull();
   });
 
   it("handles 100 concurrent quotes, one pending checkout, duplicate webhooks, late settlement, partial refund & chargeback", () => {

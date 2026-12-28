@@ -36,12 +36,12 @@ const DEFAULT_FORM: EmailFormState = {
   host: "smtp.gmail.com",
   port: 465,
   secure: true,
-  user: "degepe.com@gmail.com",
+  user: "support@degepe.com",
   pass: "",
   hasPassword: false,
   fromName: "Degepe",
-  fromEmail: "degepe.com@gmail.com",
-  replyTo: "degepe.com@gmail.com",
+  fromEmail: "support@degepe.com",
+  replyTo: "support@degepe.com",
 };
 
 export function AdminEmailSettingsTab() {
@@ -50,7 +50,7 @@ export function AdminEmailSettingsTab() {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [showPass, setShowPass] = useState(false);
-  const [testTo, setTestTo] = useState("degepe.com@gmail.com");
+  const [testTo, setTestTo] = useState("support@degepe.com");
   const [notice, setNotice] = useState<{ ok: boolean; msg: string } | null>(null);
 
   useEffect(() => {
@@ -94,10 +94,10 @@ export function AdminEmailSettingsTab() {
       host: "smtp.gmail.com",
       port: 465,
       secure: true,
-      user: prev.user || "degepe.com@gmail.com",
+      user: prev.user || "support@degepe.com",
       fromName: prev.fromName || "Degepe",
-      fromEmail: prev.fromEmail || "degepe.com@gmail.com",
-      replyTo: prev.replyTo || "degepe.com@gmail.com",
+      fromEmail: prev.fromEmail || "support@degepe.com",
+      replyTo: prev.replyTo || "support@degepe.com",
     }));
     setNotice({
       ok: true,
@@ -215,7 +215,7 @@ export function AdminEmailSettingsTab() {
             </span>
           </div>
           <p className="text-xs text-[var(--fg-muted)]">
-            Connect <strong className="text-[var(--fg)]">degepe.com@gmail.com</strong> (Gmail App Password) or any custom SMTP server for password resets, welcome emails, and payment approval notifications.
+            Connect <strong className="text-[var(--fg)]">support@degepe.com</strong> or any custom SMTP server for password resets, welcome emails, and payment approval notifications.
           </p>
         </div>
 
@@ -289,7 +289,7 @@ export function AdminEmailSettingsTab() {
                     : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)]"
                 )}
               >
-                {prov === "GMAIL" ? "Gmail (degepe.com@gmail.com)" : "Custom SMTP"}
+                {prov === "GMAIL" ? "Gmail / Workspace" : "Custom SMTP"}
               </button>
             ))}
           </div>
@@ -329,7 +329,7 @@ export function AdminEmailSettingsTab() {
                 required
                 value={form.user}
                 onChange={(e) => setForm((p) => ({ ...p, user: e.target.value }))}
-                placeholder="degepe.com@gmail.com"
+                placeholder="support@degepe.com"
                 className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-[var(--fg)]"
               />
             </div>
@@ -375,7 +375,7 @@ export function AdminEmailSettingsTab() {
                 type="email"
                 value={form.fromEmail}
                 onChange={(e) => setForm((p) => ({ ...p, fromEmail: e.target.value }))}
-                placeholder="degepe.com@gmail.com"
+                placeholder="support@degepe.com"
                 className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-[var(--fg)]"
               />
             </div>
@@ -385,7 +385,7 @@ export function AdminEmailSettingsTab() {
                 type="email"
                 value={form.replyTo}
                 onChange={(e) => setForm((p) => ({ ...p, replyTo: e.target.value }))}
-                placeholder="degepe.com@gmail.com"
+                placeholder="support@degepe.com"
                 className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-[var(--fg)]"
               />
             </div>
@@ -415,7 +415,7 @@ export function AdminEmailSettingsTab() {
 
           {/* Gmail Quick Setup Help */}
           <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-3.5 text-[11px] leading-relaxed text-[var(--fg-muted)]">
-            <strong className="text-[var(--fg)]">How to connect Gmail (degepe.com@gmail.com):</strong>
+            <strong className="text-[var(--fg)]">How to connect support@degepe.com:</strong>
             <ol className="list-decimal pl-4 mt-1 space-y-0.5">
               <li>Enable 2-Step Verification on your Google Account.</li>
               <li>Open Google Account → Security → <strong>App passwords</strong>.</li>

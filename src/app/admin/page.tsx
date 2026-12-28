@@ -61,6 +61,12 @@ import {
 } from "@/components/creator-studio/admin-layout-shell";
 import { AdminPaymentsGatewayManager } from "@/components/creator-studio/admin-payments-manager";
 import { VisualInfoGuide, PANEL_GUIDE_CONFIGS } from "@/components/visual-info-guide";
+import {
+  isListingActivelySponsored,
+  isListingSponsorshipExpired,
+  getRemainingSponsorshipDays,
+  formatShortDate,
+} from "@/config/sponsorship";
 import type { DemoListing } from "@/data/demo-data";
 import { formatUsdCents, cn } from "@/lib/utils";
 
@@ -112,6 +118,8 @@ function AdminPanelContent() {
     setPlacementAdsActive,
     setListingStatus,
     toggleListingVerified,
+    expireSponsorshipToFree,
+    extendSponsorship,
     deleteListing,
     refundTransaction,
     setRequirePaymentApproval,
@@ -737,12 +745,58 @@ function AdminPanelContent() {
             </div>
           </div>
 
+          {/* Premium Sponsorship Term & Gateway Readiness Command Strip */}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {(() => {
+              const nowMs = Date.now();
+              const activeSponsored = state.listings.filter((l) => isListingActivelySponsored(l, nowMs));
+              const shiftedFree = state.listings.filter((l) => isListingSponsorshipExpired(l, nowMs));
+              const expiringSoon = activeSponsored.filter((l) => getRemainingSponsorshipDays(l, nowMs) <= 30);
+              const pendingTxCount = state.transactions.filter((t) => t.status === "PENDING").length;
+              return [
+                {
+                  label: "Active Sponsored",
+                  value: activeSponsored.length,
+                  sub: "Excluded from Free People's Choice",
+                  accent: "text-amber-600 dark:text-amber-400",
+                },
+                {
+                  label: "Auto-Shifted to Free",
+                  value: shiftedFree.length,
+                  sub: "Expired 6-mo / 1-yr terms",
+                  accent: "text-emerald-600 dark:text-emerald-400",
+                },
+                {
+                  label: "Expiring ≤ 30 Days",
+                  value: expiringSoon.length,
+                  sub: "Renewal outreach window",
+                  accent: "text-rose-600 dark:text-rose-400",
+                },
+                {
+                  label: "Pending Approvals",
+                  value: pendingTxCount,
+                  sub: "Razorpay / Cashfree / Stripe / PayPal",
+                  accent: "text-blue-600 dark:text-blue-400",
+                },
+              ];
+            })().map((kpi) => (
+              <div
+                key={kpi.label}
+                className="rounded-2xl border border-[var(--border)] bg-gradient-to-br from-[var(--surface)] to-[var(--surface-muted)]/60 p-4 space-y-1 shadow-xs"
+              >
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--fg-muted)]">{kpi.label}</p>
+                <p className={cn("text-2xl font-black tabular-nums", kpi.accent)}>{kpi.value}</p>
+                <p className="text-[10.5px] text-[var(--fg-muted)]">{kpi.sub}</p>
+              </div>
+            ))}
+          </div>
+
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
               { label: `Manage All ${state.ads.length} Ads`, tab: "ads" as const, desc: "Upload image banners & edit CTAs" },
-              { label: "Approve Pending Listings", tab: "listings" as const, desc: `${pendingCount} waiting · logos & full details` },
-              { label: "Stripe, PayPal & Skrill", tab: "gateways" as const, desc: `${enabledGatewaysCount} active · API keys & modes` },
-              { label: "Global Theme & Logo", tab: "theme" as const, desc: "Auto-updates logo & favicon live" },
+              { label: "Approve Pending Listings", tab: "listings" as const, desc: `${pendingCount} waiting · 6m/1y & →Free controls` },
+              { label: "Razorpay, Cashfree & Global", tab: "gateways" as const, desc: `${enabledGatewaysCount} active · Keys, modes & compliance` },
+              { label: "Support SMTP (support@degepe.com)", tab: "email" as const, desc: "Global alerts & transactional mail" },
             ].map((card) => (
               <button
                 key={card.label}
@@ -1044,14 +1098,18 @@ function AdminPanelContent() {
                   <tr>
                     <th className="px-4 py-3 font-semibold">Profile &amp; Logo</th>
                     <th className="px-4 py-3 font-semibold">Owner &amp; Country</th>
-                    <th className="px-4 py-3 font-semibold">Status</th>
+                    <th className="px-4 py-3 font-semibold">Status &amp; Board</th>
                     <th className="px-4 py-3 font-semibold text-right">Clicks / Votes</th>
-                    <th className="px-4 py-3 font-semibold text-right">Bid (All-Time)</th>
+                    <th className="px-4 py-3 font-semibold text-right">6 Mo / 1 Yr Bid</th>
                     <th className="px-4 py-3 font-semibold text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border)]">
-                  {filteredListings.map((l) => (
+                  {filteredListings.map((l) => {
+                    const activeSponsored = isListingActivelySponsored(l);
+                    const wasExpired = isListingSponsorshipExpired(l);
+                    const daysLeft = getRemainingSponsorshipDays(l);
+                    return (
                     <tr key={l.id} className="hover:bg-[var(--surface-muted)]/35 transition-colors">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3 min-w-[220px]">
@@ -1074,10 +1132,10 @@ function AdminPanelContent() {
                         <p className="text-[var(--fg)] font-medium">{l.ownerEmail}</p>
                         <p className="text-[10.5px] text-[var(--fg-muted)]">{l.category} · {l.countryCode}</p>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 space-y-1">
                         <span
                           className={cn(
-                            "rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase whitespace-nowrap",
+                            "inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase whitespace-nowrap",
                             l.status === "ACTIVE" || l.status === "APPROVED"
                               ? "bg-emerald-500/10 text-[#10B981]"
                               : l.status === "PENDING_REVIEW"
@@ -1087,16 +1145,58 @@ function AdminPanelContent() {
                         >
                           {l.status.replace("_", " ")}
                         </span>
+                        <div className="text-[10px] font-semibold">
+                          {activeSponsored ? (
+                            <span className="text-amber-600 dark:text-amber-400">
+                              Sponsored · {daysLeft}d left ({formatShortDate(l.sponsoredExpiresAt)})
+                            </span>
+                          ) : (
+                            <span className="text-emerald-600 dark:text-emerald-400">
+                              Free Board{wasExpired ? " (auto-shifted)" : ""}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums text-[var(--fg-muted)]">
                         <p className="font-bold text-[var(--fg)]">{l.outboundClicks.toLocaleString()} clicks</p>
                         <p className="text-[10.5px]">{(engagement.listingVotes[l.id] ?? 0).toLocaleString()} votes</p>
                       </td>
-                      <td className="px-4 py-3 text-right font-extrabold tabular-nums" style={{ color: "var(--accent)" }}>
-                        {formatUsdCents(l.bids.ALL_TIME, { compact: true })}
+                      <td className="px-4 py-3 text-right tabular-nums">
+                        <p className="font-extrabold" style={{ color: "var(--accent)" }}>
+                          6m: {formatUsdCents(l.bids.HALF_YEARLY ?? 0, { compact: true })}
+                        </p>
+                        <p className="text-[10.5px] font-semibold text-amber-600 dark:text-amber-400">
+                          1y: {formatUsdCents(l.bids.YEARLY ?? 0, { compact: true })}
+                        </p>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className="flex flex-wrap items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => extendSponsorship(l.id, "HALF_YEARLY", "support@degepe.com")}
+                            title="Extend Sponsorship +6 Months"
+                            className="rounded-lg border border-blue-500/30 bg-blue-500/10 px-1.5 py-1 text-[10px] font-bold text-blue-600 cursor-pointer"
+                          >
+                            +6m
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => extendSponsorship(l.id, "YEARLY", "support@degepe.com")}
+                            title="Extend Sponsorship +1 Year"
+                            className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-1.5 py-1 text-[10px] font-bold text-amber-600 cursor-pointer"
+                          >
+                            +1y
+                          </button>
+                          {activeSponsored && (
+                            <button
+                              type="button"
+                              onClick={() => expireSponsorshipToFree(l.id, "support@degepe.com")}
+                              title="End sponsorship & shift to Free board"
+                              className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-1 text-[10px] font-bold text-emerald-600 cursor-pointer"
+                            >
+                              →Free
+                            </button>
+                          )}
                           <a href={l.publicUrl} target="_blank" rel="noopener noreferrer" title="Open Public URL" className="rounded-lg border border-[var(--border)] p-1.5 text-[var(--fg-muted)] hover:text-[var(--fg)]">
                             <ExternalLink className="h-3.5 w-3.5" />
                           </a>
@@ -1137,7 +1237,8 @@ function AdminPanelContent() {
                         </div>
                       </td>
                     </tr>
-                  ))}
+                  );
+                  })}
                   {filteredListings.length === 0 && (
                     <tr>
                       <td colSpan={6} className="px-4 py-10 text-center text-xs text-[var(--fg-muted)]">
@@ -1694,7 +1795,20 @@ function AdminPanelContent() {
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold text-white", tx.gateway === "STRIPE" ? "bg-[#635BFF]" : tx.gateway === "SKRILL" ? "bg-[#811E68]" : "bg-[#0070BA]")}>
+                        <span
+                          className={cn(
+                            "rounded-full px-2 py-0.5 text-[10px] font-bold text-white",
+                            tx.gateway === "RAZORPAY"
+                              ? "bg-[#0C63E7]"
+                              : tx.gateway === "CASHFREE"
+                                ? "bg-[#6938EF]"
+                                : tx.gateway === "STRIPE"
+                                  ? "bg-[#635BFF]"
+                                  : tx.gateway === "SKRILL"
+                                    ? "bg-[#811E68]"
+                                    : "bg-[#0070BA]"
+                          )}
+                        >
                           {tx.gateway}
                         </span>
                       </td>
@@ -1760,6 +1874,8 @@ function AdminPanelContent() {
               const revealed = Boolean(showSecrets[gw.id]);
               const isSkrill = gw.id === "SKRILL";
               const isPayPal = gw.id === "PAYPAL";
+              const isRazorpay = gw.id === "RAZORPAY";
+              const isCashfree = gw.id === "CASHFREE";
               const hasCreds = isSkrill
                 ? Boolean(gw.merchantEmail && gw.secretKey)
                 : Boolean(gw.publishableKey && gw.secretKey);
@@ -1827,11 +1943,25 @@ function AdminPanelContent() {
                       <>
                         <div>
                           <label className="block text-[10.5px] font-bold text-[var(--fg-muted)]">
-                            {isPayPal ? "PayPal Client ID" : "Stripe Publishable Key"}
+                            {isRazorpay
+                              ? "Razorpay Key ID"
+                              : isCashfree
+                                ? "Cashfree App ID"
+                                : isPayPal
+                                  ? "PayPal Client ID"
+                                  : "Stripe Publishable Key"}
                           </label>
                           <input
                             type="text"
-                            placeholder={isPayPal ? "AX..." : "pk_live_... or pk_test_..."}
+                            placeholder={
+                              isRazorpay
+                                ? "rzp_live_... or rzp_test_..."
+                                : isCashfree
+                                  ? "TEST... or PROD..."
+                                  : isPayPal
+                                    ? "AX..."
+                                    : "pk_live_... or pk_test_..."
+                            }
                             value={gw.publishableKey ?? ""}
                             onChange={(e) => toggleGateway(gw.id, { publishableKey: e.target.value })}
                             className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 text-xs font-mono"

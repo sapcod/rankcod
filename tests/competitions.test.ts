@@ -34,15 +34,27 @@ describe("Independent UTC Competition Boundaries", () => {
     expect(b.endsAt?.toISOString()).toBe("2028-02-29T23:59:59.999Z");
   });
 
-  it("keeps All-Time open-ended with no reset", () => {
-    const b = getUtcPeriodBounds("ALL_TIME");
-    expect(b.periodKey).toBe("all-time");
-    expect(b.endsAt).toBeNull();
+  it("maps legacy ALL_TIME to YEARLY (12-month bounded cycle, never permanent)", () => {
+    const b = getUtcPeriodBounds("ALL_TIME", new Date("2026-06-15T12:00:00.000Z"));
+    expect(b.type).toBe("YEARLY");
+    expect(b.periodKey).toBe("Y-2026");
+    expect(b.endsAt).not.toBeNull();
+  });
+
+  it("calculates Half-Yearly UTC bounds (H1 and H2)", () => {
+    const h1 = getUtcPeriodBounds("HALF_YEARLY", new Date("2026-03-10T00:00:00.000Z"));
+    expect(h1.periodKey).toBe("2026-H1");
+    expect(h1.startsAt.toISOString()).toBe("2026-01-01T00:00:00.000Z");
+    const h2 = getUtcPeriodBounds("HALF_YEARLY", new Date("2026-09-10T00:00:00.000Z"));
+    expect(h2.periodKey).toBe("2026-H2");
+    expect(h2.startsAt.toISOString()).toBe("2026-07-01T00:00:00.000Z");
   });
 
   it("normalizes competition slugs safely", () => {
-    expect(normalizeCompetitionTypeSlug("all-time")).toBe("ALL_TIME");
-    expect(normalizeCompetitionTypeSlug("ALL_TIME")).toBe("ALL_TIME");
+    expect(normalizeCompetitionTypeSlug("all-time")).toBe("YEARLY");
+    expect(normalizeCompetitionTypeSlug("ALL_TIME")).toBe("YEARLY");
+    expect(normalizeCompetitionTypeSlug("yearly")).toBe("YEARLY");
+    expect(normalizeCompetitionTypeSlug("half-yearly")).toBe("HALF_YEARLY");
     expect(normalizeCompetitionTypeSlug("daily")).toBe("DAILY");
     expect(normalizeCompetitionTypeSlug("invalid")).toBeNull();
   });

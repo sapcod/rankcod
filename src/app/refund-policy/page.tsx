@@ -2,57 +2,58 @@ import { LegalPageShell } from "@/components/legal-page-shell";
 import { BRAND } from "@/config/brand";
 
 export const metadata = {
-  title: "Refund & Chargeback Policy",
-  description: `Clear billing, refund eligibility, cancellation, and dispute resolution rules on ${BRAND.name}.`,
+  title: "Refund, Cancellation & Delivery Policy",
+  description: `Clear billing, cancellation, refund eligibility, digital service delivery, and chargeback policy for ${BRAND.name} (Razorpay, Cashfree, Stripe & PayPal compliant).`,
 };
 
 const REFUND_SECTIONS = [
   {
-    title: "1. General Rule (Immediate Promotional Delivery)",
-    body: `Because paid leaderboard placement and visibility begin immediately upon verified payment confirmation (Stripe or PayPal webhook reconciliation), confirmed promotional bids are generally non-refundable once published on the selected competition leaderboard.`,
+    title: "1. Digital Service Delivery Policy (No Physical Shipping)",
+    body: `${BRAND.name} provides 100% digital promotional listing services delivered electronically on ${BRAND.domain}. There is no physical shipping. Once payment is verified (via Razorpay, Cashfree, Stripe, or PayPal), sponsored listings activate electronically — immediately in auto-confirm mode or within 24 hours when manual verification is enabled — for the selected 6-month (180-day) or 1-year (365-day) term.`,
   },
   {
-    title: "2. When You ARE Eligible for a Refund",
+    title: "2. Cancellation Policy",
     items: [
-      "Duplicate charge caused by a payment gateway or network retry error.",
+      "Before Activation: You may request cancellation before your listing is published or activated by emailing support@degepe.com with your invoice number.",
+      "Recurring Subscriptions (Bio Plans): Cancel or downgrade anytime inside your Creator Panel (/dashboard/plans). Access continues until the end of the current billing cycle, and excess bio links remain safely hidden rather than deleted.",
+      "After Sponsored Listing Expiry: No cancellation is needed — sponsored channels do NOT auto-charge or auto-renew; they automatically shift to People's Choice — Free when the 6-month or 1-year term ends.",
+    ],
+  },
+  {
+    title: "3. When You Are Eligible for a Refund",
+    items: [
+      "Duplicate or accidental double charge verified via payment gateway records.",
       "Verified unauthorized transaction reported promptly.",
-      "Payment succeeded for a listing that was subsequently rejected by moderation prior to receiving public placement.",
-      "Technical failure where your payment settled but your bid credit was never applied to the selected competition.",
-      "Any refund expressly mandated by applicable consumer protection laws in your jurisdiction.",
+      "Payment succeeded for a listing that was rejected during moderation prior to receiving public placement.",
+      "Digital products, templates, or online courses that fail to deliver electronic access or are materially misrepresented / prohibited.",
+      "Technical error where payment settled but promotional placement or click credits were not delivered.",
+      "Any refund expressly mandated by applicable consumer protection law in your jurisdiction.",
     ],
   },
   {
-    title: "3. Non-Refundable Situations",
+    title: "4. Non-Refundable Situations",
     items: [
-      "Being outbid by another competitor after your listing received verified placement (your bid remains active at its confirmed dollar amount).",
-      "Dissatisfaction with the number of followers, likes, sales, or clicks received (we do not guarantee outcomes).",
-      "Account or listing suspension caused by violating our Rules (phishing, impersonation, illegal content, or fake engagement).",
-      "Forgetting which independent arena (Daily / Weekly / Monthly / All-Time) you selected when clearly displayed at checkout.",
+      "Being outbid by another advertiser after verified placement began (maximum #1 spotlight hold per Daily cycle is 1 day, and any rank can be outbid at any time).",
+      "Subjective dissatisfaction with followers, likes, sales, or clicks (no traffic or revenue outcomes are guaranteed).",
+      "Suspension or removal resulting from violating our Rules (phishing, impersonation, illegal content, or fake engagement).",
+      "Selecting the wrong independent arena (Daily / Weekly / Monthly / Half-Yearly / Yearly) after clearly reviewing and confirming checkout.",
     ],
   },
   {
-    title: "4. How to Request a Refund & Processing Timelines",
-    body: `Email ${BRAND.supportEmail} with your Invoice Number (e.g., CR-2026-1001), payment gateway (Stripe or PayPal), and a brief explanation. Approved refunds are returned to the original payment method within 5–10 business days depending on your bank or card issuer. Chargebacks filed fraudulently may result in permanent account suspension.`,
+    title: "5. How to Request a Refund & Timeline",
+    body: `Email ${BRAND.supportEmail} with your Invoice Number (e.g., DG-2026-1006), payment gateway used (Razorpay, Cashfree, Stripe, or PayPal), and reason. Refund requests are reviewed within 2 business days. Approved refunds are credited back to the original payment method within 5–7 business days (bank/card settlement times vary by issuer).`,
   },
   {
-    title: "5. Currency & Exchange Rate Differences",
-    body: "All authoritative ledger refunds are calculated in USD integer cents. If you paid in a local currency (e.g., INR, EUR, GBP), your bank or payment provider converts the refunded USD amount at its prevailing exchange rate.",
-  },
-  {
-    title: "6. Creator Bio Subscriptions & CPC Click Credits",
-    items: [
-      "Monthly Creator Bio subscriptions ($1 Starter, $3 Pro, $10 Unlimited) can be cancelled or downgraded anytime from /dashboard/plans. On downgrade, excess connected social links are safely preserved and hidden rather than deleted.",
-      "CPC click credits are consumed only by server-verified valid clicks. If Trust & Safety invalidates a billed click as fraudulent or automated, that click credit is automatically restored to the campaign (reactivating an exhausted campaign if applicable).",
-      "Display banner and battle sponsorships that are rejected prior to going live qualify for a full refund or placement credit.",
-    ],
+    title: "6. Currency & FX Rounding",
+    body: "All authoritative ledger calculations use integer USD cents. Refunds on payments made in INR, EUR, GBP, CAD, or AUD are processed via the original gateway using the bank or provider's prevailing conversion rate.",
   },
 ];
 
 export default function RefundPolicyPage() {
   return (
     <LegalPageShell
-      title="Refund & Chargeback Policy"
-      subtitle={`Transparent guidelines explaining when refunds apply, how duplicate charges are handled, and how to contact billing support.`}
+      title="Refund, Cancellation & Delivery Policy"
+      subtitle="Transparent refund eligibility, cancellation rules, 5–7 business day refund timeline, and electronic digital delivery policy — compliant with Razorpay, Cashfree, Stripe, PayPal, and global consumer laws."
       badge="Billing & Refunds"
       showLegalNotice
     >

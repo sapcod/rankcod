@@ -3,95 +3,79 @@ import { BRAND } from "@/config/brand";
 
 export const metadata = {
   title: "Frequently Asked Questions (FAQ)",
-  description: `Answers to common questions about bidding, multi-account management, Stripe/PayPal payments, refunds, and privacy on ${BRAND.name}.`,
+  description: `Answers covering Yearly & Half-Yearly leaderboards, 6-month ($1+) & 1-year ($2+) sponsorships, auto-shift to Free, Razorpay/Cashfree payments, refunds, and privacy on ${BRAND.name}.`,
 };
 
 const FAQ_GROUPS = [
   {
-    heading: "Bidding & Leaderboards",
+    heading: "Leaderboards, Sponsorship Duration & Auto-Shift Rules",
     items: [
       {
-        q: "Does a $50 Daily bid also count for Weekly, Monthly, and All-Time?",
-        a: "No. All four competitions are completely independent with separate bid balances, payment records, rankings, and historical archives. You choose which competition to fund for each checkout.",
+        q: "What happened to the All-Time leaderboard?",
+        a: "All-Time has been replaced by the Yearly (12-month) leaderboard alongside a new Half-Yearly (6-month) leaderboard. No listing holds #1 permanently — the maximum spotlight hold per Daily cycle is 1 day (24 hours), and any paid rank can be outbid at any time.",
       },
       {
-        q: "If I already bid $75 and want to reach $101, how much do I pay?",
-        a: "You only pay the difference: $26.00 USD (plus any gateway processing fee or applicable tax displayed clearly before you confirm payment).",
+        q: "How long does a sponsored channel stay listed?",
+        a: "Every sponsored channel stays listed on the sponsored leaderboard for a minimum of 6 months (180 days) starting at $1.00 USD. If you want to remain on the sponsored layout for a full 1 year (365 days), the minimum is $2.00 USD.",
       },
       {
-        q: "What happens if two listings bid the exact same USD amount?",
-        a: "The listing with the earliest confirmed payment timestamp (UTC) wins the tie and ranks higher. If timestamps are identical, the stable entry UUID is used as the final deterministic tie-breaker.",
+        q: "Do sponsored channels appear in People's Choice — Free?",
+        a: "No. Active sponsored channels are strictly excluded from the People's Choice — Free leaderboard so organic community voting stays 100% separate from paid promotions.",
       },
       {
-        q: "When do the competitions reset?",
-        a: "Daily resets at 00:00 UTC every day. Weekly resets every Monday at 00:00 UTC. Monthly resets on the 1st day of each calendar month at 00:00 UTC. All-Time never resets.",
+        q: "What happens when my sponsorship expires?",
+        a: "As soon as your 6-month or 1-year sponsored term ends, your channel automatically shifts to the People's Choice — Free leaderboard with all of your profile details, verified badge, and votes preserved.",
+      },
+      {
+        q: "Does a bid in one arena count for other arenas?",
+        a: "No. Daily, Weekly, Monthly, Half-Yearly, and Yearly are five strictly independent competitions with separate balances.",
       },
     ],
   },
   {
-    heading: "Accounts, Approvals & Multi-Profile Management",
+    heading: "Payments, Gateways & Global Checkout",
     items: [
       {
-        q: "Where do I find Pricing, Bio Subscriptions, and CPC Packages?",
-        a: "Pricing and commercial packages are centralized inside your authenticated Plans & Promotions Center (/dashboard/plans). Public visitors can click Login to access the authentication popup and jump directly into their dashboard plans.",
+        q: "Which payment gateways do you support?",
+        a: "We support Razorpay and Cashfree Payments (UPI, Cards, NetBanking, Wallets, and international cards) as well as Stripe and PayPal where eligible, with clear USD and INR (plus EUR, GBP, CAD, AUD) totals before payment.",
       },
       {
-        q: "What happens if I downgrade my monthly Creator Bio plan?",
-        a: "Excess connected social links beyond your new plan limit are never deleted. They are safely preserved and hidden from your public /bio page and restored automatically if you upgrade again.",
+        q: "How are digital services delivered?",
+        a: "This is a 100% digital promotional listing service — no physical goods are shipped. Once payment settles (and passes any required safety review), your listing activates electronically and an invoice is issued immediately.",
       },
       {
-        q: "How do Featured Creator CPC campaigns charge credits?",
-        a: "CPC packs charge only for server-verified valid clicks protected by short-lived signed tokens. Impressions, bots, self-clicks, and duplicate clicks inside the deduplication window are never billed. Campaigns auto-pause when credits reach zero.",
+        q: "Do you guarantee followers, views, or income?",
+        a: "No. Sponsored placements buy transparent promotional visibility on our leaderboards. We never guarantee followers, traffic, sales, or earnings, and we strictly ban fake engagement.",
       },
       {
-        q: "How are uploaded creator photos, logos, and banners optimized?",
-        a: "All uploaded images pass through our server-side Sharp/WebP optimization pipeline (max 5 MB avatar/logo, 10 MB banner/cover), stripping EXIF/GPS metadata, blocking SVG scripts, fitting brand logos cleanly without distortion, and using Smart Fit on Display Banners.",
-      },
-      {
-        q: "Can one user promote multiple social media accounts from a single panel?",
-        a: "Yes. From your Client Panel (/dashboard), you can connect and promote multiple accounts (YouTube, Instagram, X, LinkedIn, TikTok, Spotify, GitHub, SaaS websites, Shopify stores, and more) under one login with unified transaction history.",
-      },
-      {
-        q: "Do I ever need to share my Instagram, YouTube, or X password?",
-        a: "Never. We only request your public profile URL and basic metadata. We never ask for third-party passwords or scrape private account data.",
-      },
-      {
-        q: "Why does every new listing require admin approval?",
-        a: "Human moderation protects visitors and advertisers from phishing, impersonation, malware, trademark abuse, and illegal content before a listing appears publicly.",
+        q: "How do refunds and cancellations work?",
+        a: "Duplicate charges, failed activations, or listings rejected before going live qualify for a full refund to the original payment method within 5–7 business days. See our Refund Policy for complete details.",
       },
     ],
   },
   {
-    heading: "Payments, Currencies & Refunds",
+    heading: "Selling Digital Products & Online Courses",
     items: [
       {
-        q: "Which payment gateways are supported?",
-        a: "We support Stripe and PayPal through a provider-agnostic checkout layer. All authoritative financial records are kept in integer USD cents, with local currency checkout quotes (INR, EUR, GBP, CAD, AUD) where supported.",
+        q: "Can I sell digital products and online courses on Degepe?",
+        a: "Yes. Visit /sell or open Creator Studio (/studio) to publish eBooks, PDFs, templates, presets, online courses, paid workshops, and 1:1 coaching calls directly on your /bio/handle storefront.",
       },
       {
-        q: "Will currency conversion ever make me lose the $1 minimum increment?",
-        a: "No. Local currency checkout quotes use ceiling rounding against the captured FX rate snapshot so the underlying USD equivalent is never under-collected.",
-      },
-      {
-        q: "Do you guarantee followers, views, sales, or conversions?",
-        a: "No. Paid promotional bids purchase visible ranking placement on our public leaderboards and display slots. We never guarantee followers, clicks, or sales, and we strictly prohibit fake engagement.",
-      },
-      {
-        q: "Are promotional bids refundable?",
-        a: "Confirmed bids begin delivering public visibility immediately and are generally non-refundable, except for duplicate charges, verified unauthorized transactions, rejected listings paid in error, or where required by applicable consumer law. See our Refund Policy for details.",
+        q: "What are the platform fees for selling digital products?",
+        a: "Free plan (₹0/mo): up to 3 published offers with a 5% platform fee on eligible sales. Creator Pro (₹299/mo or ₹2,990/yr): unlimited offers and 2% fee. Agency (₹999/mo): up to 10 consenting creators and 1% fee. Free downloads and sponsorships carry 0% fee.",
       },
     ],
   },
   {
-    heading: "Privacy & Global Compliance",
+    heading: "Security, Privacy & Support",
     items: [
       {
-        q: "Is my private contact email displayed publicly?",
-        a: "No. Only your public listing title, description, platform, country code, and public URL appear on the leaderboard. Your private contact email is used strictly for moderation, receipts, and account security.",
+        q: "Do you ever ask for my YouTube, Instagram, or X password?",
+        a: "Never. We only use public profile URLs and safe ownership checks (such as bio codes or domain verification). We never collect third-party passwords.",
       },
       {
-        q: "How can I export or delete my account data?",
-        a: `You can submit a privacy, data export, or account deletion request directly through your dashboard or by emailing ${BRAND.supportEmail}.`,
+        q: "How can I contact support, export data, or delete my account?",
+        a: `Email our global support & grievance desk anytime at ${BRAND.supportEmail}. Privacy, data portability, and deletion requests are processed under India DPDP, GDPR, and CCPA/CPRA timelines.`,
       },
     ],
   },
@@ -101,7 +85,7 @@ export default function FaqPage() {
   return (
     <LegalPageShell
       title="Frequently Asked Questions"
-      subtitle="Everything you need to know about bidding math, independent competitions, Stripe & PayPal payments, multi-account management, and privacy."
+      subtitle="Clear answers about Yearly & Half-Yearly arenas, 6-month ($1+) & 1-year ($2+) sponsorships, auto-shift to Free, Razorpay/Cashfree checkout, refunds, and privacy."
       badge="Help Center"
     >
       {FAQ_GROUPS.map((group) => (

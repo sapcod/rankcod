@@ -74,7 +74,7 @@ export default function AdvertiseLandingPage() {
           {
             icon: Trophy,
             title: "Sponsored Leaderboards",
-            desc: "Independent Daily, Weekly, Monthly & All-Time paid promotion arenas starting at $1 USD.",
+            desc: "Independent Daily (max 1 day #1), Weekly, Monthly, Half-Yearly (6 mo · $1+) & Yearly (1 yr · $2+) arenas. Auto-shifts to Free after expiry.",
             href: "/promote",
             cta: "Claim Rank",
           },

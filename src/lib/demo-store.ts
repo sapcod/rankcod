@@ -19,6 +19,60 @@ const STORAGE_KEY = "crestrank_demo_state_v5";
 let lastInMemoryDemoState: DemoAppState | null = null;
 let localStorageQuotaFailed = false;
 
+function normalizeListing(raw: DemoListing & { bids: Partial<Record<ArenaKey | "ALL_TIME", number>> }): DemoListing {
+  const legacyAllTime = raw.bids?.ALL_TIME ?? 0;
+  const yearly = Math.max(raw.bids?.YEARLY ?? 0, legacyAllTime);
+  const halfYearly = raw.bids?.HALF_YEARLY ?? 0;
+  const monthly = raw.bids?.MONTHLY ?? 0;
+  const weekly = raw.bids?.WEEKLY ?? 0;
+  const daily = raw.bids?.DAILY ?? 0;
+  const now = Date.now();
+  const hasBid = yearly > 0 || halfYearly > 0 || monthly > 0 || weekly > 0 || daily > 0;
+  let sponsoredExpiresAt = raw.sponsoredExpiresAt;
+  let sponsoredTier = raw.sponsoredTier;
+  let sponsoredStartedAt = raw.sponsoredStartedAt;
+  if (hasBid && !sponsoredExpiresAt) {
+    const startMs = Date.parse(raw.firstPaidAt || raw.createdAt) || now;
+    sponsoredStartedAt = new Date(startMs).toISOString();
+    sponsoredTier = yearly >= 200 ? "YEARLY" : "HALF_YEARLY";
+    const days = sponsoredTier === "YEARLY" ? 365 : 180;
+    sponsoredExpiresAt = new Date(startMs + days * 24 * 60 * 60 * 1000).toISOString();
+  }
+  const expired = sponsoredExpiresAt ? Date.parse(sponsoredExpiresAt) <= now : false;
+  const listingMode: DemoListing["listingMode"] =
+    raw.listingMode === "FREE_ONLY" || (hasBid && expired)
+      ? "FREE_ONLY"
+      : hasBid
+        ? "SPONSORED"
+        : "FREE_ONLY";
+  const autoShiftedToFreeAt =
+    raw.autoShiftedToFreeAt ?? (hasBid && expired ? new Date(now).toISOString() : undefined);
+
+  return {
+    ...raw,
+    bids: {
+      YEARLY: yearly,
+      HALF_YEARLY: halfYearly,
+      MONTHLY: monthly,
+      WEEKLY: weekly,
+      DAILY: daily,
+    },
+    sponsoredTier,
+    sponsoredStartedAt,
+    sponsoredExpiresAt,
+    listingMode,
+    autoShiftedToFreeAt,
+  };
+}
+
+function normalizeArenaKey(arena: ArenaKey | "ALL_TIME" | string): ArenaKey {
+  if (arena === "ALL_TIME") return "YEARLY";
+  if (arena === "DAILY" || arena === "WEEKLY" || arena === "MONTHLY" || arena === "HALF_YEARLY" || arena === "YEARLY") {
+    return arena;
+  }
+  return "YEARLY";
+}
+
 function loadState(): DemoAppState {
   if (typeof window === "undefined") return INITIAL_DEMO_STATE;
   if (localStorageQuotaFailed && lastInMemoryDemoState) return lastInMemoryDemoState;
@@ -31,15 +85,26 @@ function loadState(): DemoAppState {
       ...savedGateways,
       ...INITIAL_DEMO_STATE.gateways.filter((dg) => !savedGateways.some((sg) => sg.id === dg.id)),
     ];
+    const migratedListings = (parsed.listings ?? INITIAL_DEMO_STATE.listings).map((l) =>
+      normalizeListing(l as DemoListing & { bids: Partial<Record<ArenaKey | "ALL_TIME", number>> })
+    );
+    const migratedTxs = (parsed.transactions ?? INITIAL_DEMO_STATE.transactions).map((t) => ({
+      ...t,
+      arena: normalizeArenaKey(t.arena),
+    }));
+    const migratedActivities = (parsed.activities ?? INITIAL_DEMO_STATE.activities).map((a) => ({
+      ...a,
+      arena: normalizeArenaKey(a.arena),
+    }));
     return {
       ...INITIAL_DEMO_STATE,
       ...parsed,
-      listings: parsed.listings ?? INITIAL_DEMO_STATE.listings,
+      listings: migratedListings,
       ads: parsed.ads ?? INITIAL_DEMO_STATE.ads,
-      transactions: parsed.transactions ?? INITIAL_DEMO_STATE.transactions,
+      transactions: migratedTxs,
       gateways: mergedGateways,
       auditLogs: parsed.auditLogs ?? INITIAL_DEMO_STATE.auditLogs,
-      activities: parsed.activities ?? INITIAL_DEMO_STATE.activities,
+      activities: migratedActivities,
       requirePaymentApproval:
         typeof parsed.requirePaymentApproval === "boolean"
           ? parsed.requirePaymentApproval
@@ -142,7 +207,8 @@ export function useDemoStore() {
         isVerified: false,
         status: input.autoApprove ? "APPROVED" : "PENDING_REVIEW",
         outboundClicks: 0,
-        bids: { ALL_TIME: 0, MONTHLY: 0, WEEKLY: 0, DAILY: 0 },
+        bids: { YEARLY: 0, HALF_YEARLY: 0, MONTHLY: 0, WEEKLY: 0, DAILY: 0 },
+        listingMode: "FREE_ONLY",
         firstPaidAt: new Date().toISOString(),
         createdAt: new Date().toISOString(),
       };
@@ -356,11 +422,20 @@ export function useDemoStore() {
         };
         approvedTx = updatedTx;
 
+        const txTier = tx.sponsorshipTier ?? (tx.arena === "YEARLY" || tx.newBidCents >= 200 ? "YEARLY" : "HALF_YEARLY");
+        const txDays = tx.durationDays ?? (txTier === "YEARLY" ? 365 : 180);
+        const expiresIso = new Date(Date.now() + txDays * 24 * 60 * 60 * 1000).toISOString();
+
         const updatedListings = prev.listings.map((l) =>
           l.id === tx.listingId
             ? {
                 ...l,
                 status: "ACTIVE" as const,
+                listingMode: "SPONSORED" as const,
+                sponsoredTier: txTier,
+                sponsoredStartedAt: now,
+                sponsoredExpiresAt: expiresIso,
+                autoShiftedToFreeAt: undefined,
                 bids: {
                   ...l.bids,
                   [tx.arena]: Math.max(l.bids[tx.arena] ?? 0, tx.newBidCents),
@@ -454,6 +529,7 @@ export function useDemoStore() {
       newBidUsdCents: number;
       gateway: PaymentGateway;
       currency: string;
+      sponsorshipTier?: "HALF_YEARLY" | "YEARLY";
       userEmail?: string;
       paymentRef?: string;
       payerName?: string;
@@ -463,21 +539,31 @@ export function useDemoStore() {
         const listing = prev.listings.find((l) => l.id === input.listingId);
         if (!listing) return prev;
         const requireApproval = prev.requirePaymentApproval !== false;
+        const tier: "HALF_YEARLY" | "YEARLY" =
+          input.sponsorshipTier ?? (input.arena === "YEARLY" ? "YEARLY" : "HALF_YEARLY");
+        const minEntryCents = tier === "YEARLY" ? 200 : 100;
+        const durationDays = tier === "YEARLY" ? 365 : 180;
         const previousBidCents = listing.bids[input.arena] ?? 0;
-        const deltaCents = Math.max(100, input.newBidUsdCents - previousBidCents);
+        const deltaCents = Math.max(minEntryCents, input.newBidUsdCents - previousBidCents);
         const appliedNewBid = previousBidCents + deltaCents;
         const rate = EXCHANGE_RATES[input.currency] ?? 1;
         const feeUsdCents =
-          input.gateway === "STRIPE"
-            ? Math.round(deltaCents * 0.029 + 30)
-            : input.gateway === "SKRILL"
-              ? Math.round(deltaCents * 0.0299 + 25)
-              : Math.round(deltaCents * 0.0349 + 49);
+          input.gateway === "RAZORPAY"
+            ? Math.round(deltaCents * 0.0236)
+            : input.gateway === "CASHFREE"
+              ? Math.round(deltaCents * 0.023)
+              : input.gateway === "STRIPE"
+                ? Math.round(deltaCents * 0.029 + 30)
+                : input.gateway === "SKRILL"
+                  ? Math.round(deltaCents * 0.0299 + 25)
+                  : Math.round(deltaCents * 0.0349 + 49);
         const totalUsd = deltaCents + feeUsdCents;
         const checkoutAmountMinor =
           input.currency === "USD" ? totalUsd : Math.ceil(totalUsd * rate);
-        const invoiceNumber = `CR-2026-${1006 + prev.transactions.length}`;
-        const actorEmail = input.userEmail?.trim() || prev.currentUserEmail || "guest@degepe.com";
+        const invoiceNumber = `DG-2026-${1006 + prev.transactions.length}`;
+        const actorEmail = input.userEmail?.trim() || prev.currentUserEmail || "support@degepe.com";
+        const nowIso = new Date().toISOString();
+        const expiresIso = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
 
         const tx: DemoTransaction = {
           id: `tx-${Date.now()}`,
@@ -489,6 +575,8 @@ export function useDemoStore() {
           arena: input.arena,
           gateway: input.gateway,
           status: requireApproval ? "PENDING" : "SUCCEEDED",
+          sponsorshipTier: tier,
+          durationDays,
           previousBidCents,
           newBidCents: appliedNewBid,
           amountUsdCents: deltaCents,
@@ -500,9 +588,9 @@ export function useDemoStore() {
           paymentRef: input.paymentRef?.trim() || undefined,
           payerName: input.payerName?.trim() || undefined,
           note: requireApproval
-            ? `Awaiting admin approval${input.paymentRef ? ` · Ref: ${input.paymentRef.trim()}` : ""}`
-            : `Instant confirmation via ${input.gateway}`,
-          createdAt: new Date().toISOString(),
+            ? `${tier === "YEARLY" ? "1-Year ($2+)" : "6-Month ($1+)"} sponsored plan · Awaiting admin approval${input.paymentRef ? ` · Ref: ${input.paymentRef.trim()}` : ""}`
+            : `Instant confirmation via ${input.gateway} · ${tier === "YEARLY" ? "1-Year" : "6-Month"} sponsored`,
+          createdAt: nowIso,
         };
         createdTx = tx;
 
@@ -516,8 +604,8 @@ export function useDemoStore() {
                 actor: actorEmail,
                 action: `BID_PENDING_APPROVAL_${input.gateway}`,
                 target: invoiceNumber,
-                details: `${listing.displayName} submitted $${(appliedNewBid / 100).toFixed(2)} in ${input.arena} — pending admin approval.`,
-                createdAt: new Date().toISOString(),
+                details: `${listing.displayName} submitted $${(appliedNewBid / 100).toFixed(2)} in ${input.arena} (${tier === "YEARLY" ? "1 Year" : "6 Months"}) — pending admin approval.`,
+                createdAt: nowIso,
               },
               ...prev.auditLogs,
             ],
@@ -529,6 +617,11 @@ export function useDemoStore() {
             ? {
                 ...l,
                 status: "ACTIVE" as const,
+                listingMode: "SPONSORED" as const,
+                sponsoredTier: tier,
+                sponsoredStartedAt: nowIso,
+                sponsoredExpiresAt: expiresIso,
+                autoShiftedToFreeAt: undefined,
                 bids: { ...l.bids, [input.arena]: appliedNewBid },
               }
             : l
@@ -608,7 +701,7 @@ export function useDemoStore() {
         listingId: input.listingId,
         listingName: input.listingName,
         platform: input.platform,
-        arena: input.arena ?? "ALL_TIME",
+        arena: input.arena ?? "YEARLY",
         gateway: input.gateway,
         status: input.status ?? "SUCCEEDED",
         previousBidCents: 0,
@@ -630,7 +723,7 @@ export function useDemoStore() {
           {
             id: `act-${Date.now()}`,
             label: `${input.listingName} (${input.label})`,
-            arena: input.arena ?? "ALL_TIME",
+            arena: input.arena ?? "YEARLY",
             amountCents: input.amountUsdCents,
             gateway: input.gateway,
             rank: 1,
@@ -704,6 +797,11 @@ export function useDemoStore() {
           | "verifiedAt"
           | "verifiedHost"
           | "detectedType"
+          | "sponsoredTier"
+          | "sponsoredStartedAt"
+          | "sponsoredExpiresAt"
+          | "listingMode"
+          | "autoShiftedToFreeAt"
         >
       >
     ) => {
@@ -796,6 +894,82 @@ export function useDemoStore() {
     return addedCount;
   }, [update]);
 
+  const expireSponsorshipToFree = useCallback(
+    (listingId: string, actorEmail = "support@degepe.com") => {
+      const nowIso = new Date().toISOString();
+      update((prev) => {
+        const target = prev.listings.find((l) => l.id === listingId);
+        if (!target) return prev;
+        return {
+          ...prev,
+          listings: prev.listings.map((l) =>
+            l.id === listingId
+              ? {
+                  ...l,
+                  listingMode: "FREE_ONLY" as const,
+                  sponsoredExpiresAt: nowIso,
+                  autoShiftedToFreeAt: nowIso,
+                }
+              : l
+          ),
+          auditLogs: [
+            {
+              id: `aud-${Date.now()}`,
+              actor: actorEmail,
+              action: "SPONSORSHIP_SHIFTED_TO_FREE",
+              target: target.displayName,
+              details: `Sponsorship ended and listing automatically moved to People's Choice — Free.`,
+              createdAt: nowIso,
+            },
+            ...prev.auditLogs,
+          ],
+        };
+      });
+    },
+    [update]
+  );
+
+  const extendSponsorship = useCallback(
+    (listingId: string, tier: "HALF_YEARLY" | "YEARLY", actorEmail = "support@degepe.com") => {
+      const days = tier === "YEARLY" ? 365 : 180;
+      const nowIso = new Date().toISOString();
+      update((prev) => {
+        const target = prev.listings.find((l) => l.id === listingId);
+        if (!target) return prev;
+        const currentExpMs = target.sponsoredExpiresAt ? Date.parse(target.sponsoredExpiresAt) : 0;
+        const baseMs = Math.max(Date.now(), Number.isFinite(currentExpMs) ? currentExpMs : 0);
+        const nextExpIso = new Date(baseMs + days * 24 * 60 * 60 * 1000).toISOString();
+        return {
+          ...prev,
+          listings: prev.listings.map((l) =>
+            l.id === listingId
+              ? {
+                  ...l,
+                  listingMode: "SPONSORED" as const,
+                  sponsoredTier: tier,
+                  sponsoredStartedAt: l.sponsoredStartedAt ?? nowIso,
+                  sponsoredExpiresAt: nextExpIso,
+                  autoShiftedToFreeAt: undefined,
+                }
+              : l
+          ),
+          auditLogs: [
+            {
+              id: `aud-${Date.now()}`,
+              actor: actorEmail,
+              action: "SPONSORSHIP_EXTENDED",
+              target: target.displayName,
+              details: `Extended sponsorship by ${days} days (${tier === "YEARLY" ? "1 Year" : "6 Months"}) until ${nextExpIso.slice(0, 10)}.`,
+              createdAt: nowIso,
+            },
+            ...prev.auditLogs,
+          ],
+        };
+      });
+    },
+    [update]
+  );
+
   const resetDemoData = useCallback(() => {
     persistState(INITIAL_DEMO_STATE);
     setState(INITIAL_DEMO_STATE);
@@ -810,6 +984,8 @@ export function useDemoStore() {
     deleteListingsByIds,
     setListingStatus,
     toggleListingVerified,
+    expireSponsorshipToFree,
+    extendSponsorship,
     updateAdBanner,
     setPlacementAdsActive,
     toggleGateway,

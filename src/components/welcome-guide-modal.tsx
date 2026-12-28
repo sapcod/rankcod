@@ -22,6 +22,7 @@ import {
   FileBadge2,
   CheckCircle2,
   HeartHandshake,
+  ShoppingBag,
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 
@@ -38,14 +39,14 @@ const AUDIENCE_LIST = [
 ];
 
 const PLATFORM_FEATURES = [
-  { label: "Rank $1+", desc: "Sponsored top spots", icon: Trophy, href: "/promote", color: "var(--accent)", bg: "var(--accent-soft)" },
-  { label: "Free Voting", desc: "100% fair community", icon: ThumbsUp, href: "/leaderboard", color: "#059669", bg: "rgba(16,185,129,0.12)" },
-  { label: "Battles", desc: "1v1 crowns & prizes", icon: Swords, href: "/battles", color: "#E11D48", bg: "rgba(225,29,72,0.12)" },
+  { label: "Sell Online", desc: "Products & courses", icon: ShoppingBag, href: "/sell", color: "#EA580C", bg: "rgba(234,88,12,0.14)" },
+  { label: "6 Mo · $1+", desc: "Half-Yearly sponsored", icon: Trophy, href: "/promote?arena=half-yearly&plan=HALF_YEARLY", color: "var(--accent)", bg: "var(--accent-soft)" },
+  { label: "1 Yr · $2+", desc: "Yearly layout plan", icon: Rocket, href: "/promote?arena=yearly&plan=YEARLY", color: "#D97706", bg: "rgba(245,158,11,0.14)" },
+  { label: "Free Voting", desc: "Separate free board", icon: ThumbsUp, href: "/leaderboard", color: "#059669", bg: "rgba(16,185,129,0.12)" },
+  { label: "Battles", desc: "1v1 crowns & votes", icon: Swords, href: "/battles", color: "#E11D48", bg: "rgba(225,29,72,0.12)" },
   { label: "Brand Collabs", desc: "Deals & sponsorships", icon: Handshake, href: "/collaborations", color: "#7C3AED", bg: "rgba(124,58,237,0.12)" },
-  { label: "Launchpad", desc: "Showcase new apps", icon: Rocket, href: "/launchpad", color: "#D97706", bg: "rgba(245,158,11,0.14)" },
   { label: "Jobs & Gigs", desc: "Hire or get hired", icon: Briefcase, href: "/jobs", color: "#0284C7", bg: "rgba(2,132,199,0.12)" },
   { label: "Media Kits", desc: "Bio links & stats", icon: FileBadge2, href: "/creators", color: "#0D9488", bg: "rgba(13,148,136,0.12)" },
-  { label: "AI Tools", desc: "Growth & bio assistant", icon: Sparkles, href: "/ai-assistant", color: "#9333EA", bg: "rgba(147,51,234,0.12)" },
 ];
 
 export function WelcomeGuideModal() {
@@ -128,7 +129,7 @@ export function WelcomeGuideModal() {
               Global Creator &amp; Brand Growth Ecosystem
             </h2>
             <p className="text-xs text-[var(--fg-muted)] leading-snug max-w-[420px]">
-              One platform to rank profiles or websites from <strong className="text-[var(--fg)]">$1+</strong>, vote 100% free, compete in live battles, launch products, and connect with brands worldwide.
+              Sell <strong className="text-[var(--fg)]">digital products &amp; courses</strong> from your bio store, or sponsor profiles for <strong className="text-[var(--fg)]">6 months ($1+)</strong> / <strong className="text-[var(--fg)]">1 year ($2+)</strong> across Daily to Yearly boards. Expired sponsorships auto-shift to People&apos;s Choice — Free.
             </p>
           </div>
         </div>

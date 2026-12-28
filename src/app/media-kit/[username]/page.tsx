@@ -37,7 +37,7 @@ export default function MediaKitPage() {
       profileCompletenessPct: creator.isVerified ? 95 : 70,
       organicPerformancePct: 80,
       achievementsPct: creator.isVerified ? 84 : 60,
-      paidSpendCents: creator.bids.ALL_TIME,
+      paidSpendCents: creator.bids.YEARLY ?? 0,
     },
     ecosystem.growthWeights
   );

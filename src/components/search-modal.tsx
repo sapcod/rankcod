@@ -75,7 +75,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
           .toLowerCase();
         return hay.includes(trimmed);
       })
-      .sort((a, b) => b.bids.ALL_TIME - a.bids.ALL_TIME)
+      .sort((a, b) => (b.bids.YEARLY ?? 0) - (a.bids.YEARLY ?? 0))
       .slice(0, 8);
   }, [publicListings, trimmed]);
 
@@ -238,7 +238,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
                                 className="text-xs font-extrabold tabular-nums"
                                 style={{ color: "var(--accent)" }}
                               >
-                                ${(item.bids.ALL_TIME / 100).toLocaleString("en-US", { maximumFractionDigits: 0 })}
+                                ${((item.bids.YEARLY ?? 0) / 100).toLocaleString("en-US", { maximumFractionDigits: 0 })}
                               </span>
                               <ArrowUpRight className="h-4 w-4 text-[var(--fg-muted)] group-hover:text-[var(--fg)]" />
                             </div>

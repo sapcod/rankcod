@@ -41,11 +41,15 @@ function slugToArena(slug: string | null): ArenaKey {
   if (s === "daily") return "DAILY";
   if (s === "weekly") return "WEEKLY";
   if (s === "monthly") return "MONTHLY";
-  return "ALL_TIME";
+  if (s === "half-yearly" || s === "half_yearly" || s === "6-months") return "HALF_YEARLY";
+  if (s === "yearly" || s === "all-time" || s === "1-year") return "YEARLY";
+  return "HALF_YEARLY";
 }
 
 function calcGatewayFeeCents(baseCents: number, gw: PaymentGateway): number {
   if (baseCents <= 0) return 0;
+  if (gw === "RAZORPAY") return Math.round(baseCents * 0.0236);
+  if (gw === "CASHFREE") return Math.round(baseCents * 0.023);
   if (gw === "STRIPE") return Math.round(baseCents * 0.029 + 30);
   if (gw === "SKRILL") return Math.round(baseCents * 0.0299 + 25);
   return Math.round(baseCents * 0.0349 + 49);
@@ -80,6 +84,7 @@ function CheckoutContent() {
   const paramListingId = searchParams.get("listing");
   const paramPlatform = searchParams.get("platform");
   const paramArena = searchParams.get("arena");
+  const paramPlan = searchParams.get("plan");
   const paramBid = searchParams.get("bid");
 
   const [typeFilter, setTypeFilter] = useState<"ALL" | "SOCIAL" | "WEBSITE">(
@@ -127,8 +132,11 @@ function CheckoutContent() {
 
   const [listingId, setListingId] = useState<string>(paramListingId ?? "");
   const [arena, setArena] = useState<ArenaKey>(slugToArena(paramArena));
+  const [sponsorshipTier, setSponsorshipTier] = useState<"HALF_YEARLY" | "YEARLY">(
+    paramPlan === "YEARLY" || slugToArena(paramArena) === "YEARLY" ? "YEARLY" : "HALF_YEARLY"
+  );
   const [currency, setCurrency] = useState("INR");
-  const [gateway, setGateway] = useState<PaymentGateway>("STRIPE");
+  const [gateway, setGateway] = useState<PaymentGateway>("RAZORPAY");
   const [processing, setProcessing] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const initializedFromParamsRef = useRef(false);
@@ -234,7 +242,16 @@ function CheckoutContent() {
     eligibleListings.find((l) => l.id === listingId) ?? eligibleListings[0];
 
   const currentBidCents = selectedListing?.bids[arena] ?? 0;
-  const minNewBidDollars = Math.max(1, Math.floor(currentBidCents / 100) + 1);
+  const planMinDollars = sponsorshipTier === "YEARLY" || arena === "YEARLY" ? 2 : 1;
+  const minNewBidDollars = Math.max(planMinDollars, Math.floor(currentBidCents / 100) + 1);
+  const projectedExpiryLabel = useMemo(() => {
+    const days = sponsorshipTier === "YEARLY" ? 365 : 180;
+    return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  }, [sponsorshipTier]);
 
   function flashNotice(text: string) {
     setPropNotice(text);
@@ -254,7 +271,10 @@ function CheckoutContent() {
   function handleArenaChange(nextArena: ArenaKey) {
     setArena(nextArena);
     setCheckoutError(null);
-    const nextMin = Math.max(1, Math.floor((selectedListing?.bids[nextArena] ?? 0) / 100) + 1);
+    const nextTier = nextArena === "YEARLY" ? "YEARLY" : sponsorshipTier;
+    if (nextArena === "YEARLY") setSponsorshipTier("YEARLY");
+    const floor = nextTier === "YEARLY" || nextArena === "YEARLY" ? 2 : 1;
+    const nextMin = Math.max(floor, Math.floor((selectedListing?.bids[nextArena] ?? 0) / 100) + 1);
     setDesiredBidInput(String(nextMin));
   }
 
@@ -406,7 +426,7 @@ function CheckoutContent() {
   }, [selectedListing, arenaTopListings, arena, minNewBidDollars, liveBidCents]);
 
   const availableCurrencies = Object.keys(fx.rates);
-  const enabledGateways = (["STRIPE", "PAYPAL", "SKRILL"] as const).filter((gwId) => {
+  const enabledGateways = (["RAZORPAY", "CASHFREE", "STRIPE", "PAYPAL", "SKRILL"] as const).filter((gwId) => {
     const cfg = state.gateways.find((g) => g.id === gwId);
     return !cfg || cfg.enabled;
   });
@@ -422,11 +442,11 @@ function CheckoutContent() {
       setCheckoutError(`Minimum new total bid is $${minNewBidDollars} USD.`);
       return;
     }
-    if (gateway === "STRIPE" && !cardName.trim()) {
-      setCheckoutError("Please enter the cardholder / payer name.");
+    if ((gateway === "STRIPE" || gateway === "RAZORPAY" || gateway === "CASHFREE") && !cardName.trim()) {
+      setCheckoutError("Please enter the payer / billing name.");
       return;
     }
-    if (gateway !== "STRIPE" && !walletEmail.trim().includes("@")) {
+    if ((gateway === "PAYPAL" || gateway === "SKRILL") && !walletEmail.trim().includes("@")) {
       setCheckoutError(`Please enter a valid ${gateway === "SKRILL" ? "Skrill" : "PayPal"} account email.`);
       return;
     }
@@ -436,17 +456,19 @@ function CheckoutContent() {
     }
     setProcessing(true);
     await new Promise((r) => setTimeout(r, 450));
-    const fallbackInvoice = `CR-2026-${1006 + state.transactions.length}`;
-    const payerEmail = user?.email || (gateway !== "STRIPE" ? walletEmail.trim() : "") || state.currentUserEmail;
+    const fallbackInvoice = `DG-2026-${1006 + state.transactions.length}`;
+    const isWallet = gateway === "PAYPAL" || gateway === "SKRILL";
+    const payerEmail = user?.email || (isWallet ? walletEmail.trim() : "") || state.currentUserEmail;
     const tx = completeBidCheckout({
       listingId: selectedListing.id,
       arena,
+      sponsorshipTier,
       newBidUsdCents: liveBidCents,
       gateway,
       currency,
       userEmail: payerEmail,
       paymentRef: paymentRef.trim() || (gateway === "STRIPE" && cardNumber ? `Card •••• ${cardNumber.replace(/\D/g, "").slice(-4)}` : undefined),
-      payerName: gateway === "STRIPE" ? cardName.trim() : walletEmail.trim(),
+      payerName: isWallet ? walletEmail.trim() : cardName.trim(),
     });
     const invoiceNum = tx?.invoiceNumber ?? fallbackInvoice;
     const isPending = tx?.status === "PENDING" || requireApproval;
@@ -944,10 +966,11 @@ function CheckoutContent() {
                     onChange={(e) => handleArenaChange(e.target.value as ArenaKey)}
                     className="h-12 w-full appearance-none rounded-xl border border-[var(--border)] bg-[var(--bg)] pl-3.5 pr-9 text-sm font-medium text-[var(--fg)] cursor-pointer focus:border-[var(--accent)] focus:outline-none"
                   >
-                    <option value="ALL_TIME">All-Time (Permanent)</option>
+                    <option value="HALF_YEARLY">Half-Yearly (6 Months · $1+ min)</option>
+                    <option value="YEARLY">Yearly (1 Year · $2+ min)</option>
                     <option value="MONTHLY">Monthly (UTC Month)</option>
                     <option value="WEEKLY">Weekly (Mon–Sun UTC)</option>
-                    <option value="DAILY">Daily (00:00–23:59 UTC)</option>
+                    <option value="DAILY">Daily (Max 1 Day #1 · UTC)</option>
                   </select>
                   <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--fg-muted)]" />
                 </div>
@@ -1059,6 +1082,67 @@ function CheckoutContent() {
                 <p className="mt-1.5 text-[11px] text-[var(--fg-muted)]">{fx.source}</p>
               </div>
             </div>
+            {/* Sponsorship Term Selector — Clear Global & Gateway Compliance Disclosure */}
+            <div className="space-y-2.5 pt-2 border-t border-[var(--border)]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--fg-muted)]">
+                  Sponsored Listing Duration
+                </span>
+                <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                  Auto-shifts to Free after {projectedExpiryLabel}
+                </span>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {[
+                  {
+                    tier: "HALF_YEARLY" as const,
+                    title: "6 Months Sponsored (Minimum)",
+                    price: "$1.00 min",
+                    duration: "180 Days",
+                    note: "Minimum sponsored duration. Excluded from People's Choice — Free while active; automatically moves to Free after 6 months.",
+                  },
+                  {
+                    tier: "YEARLY" as const,
+                    title: "1 Year Sponsored Layout",
+                    price: "$2.00 min",
+                    duration: "365 Days",
+                    note: "Full 1-year sponsored layout placement. Excluded from People's Choice — Free while active; automatically moves to Free after 1 year.",
+                  },
+                ].map((plan) => {
+                  const active = sponsorshipTier === plan.tier;
+                  return (
+                    <button
+                      key={plan.tier}
+                      type="button"
+                      onClick={() => {
+                        setSponsorshipTier(plan.tier);
+                        if (plan.tier === "YEARLY" && arena !== "YEARLY") setArena("YEARLY");
+                        if (plan.tier === "HALF_YEARLY" && arena === "YEARLY") setArena("HALF_YEARLY");
+                        const floor = plan.tier === "YEARLY" ? 2 : 1;
+                        if (liveBidDollars < floor) setDesiredBidInput(String(floor));
+                      }}
+                      className={cn(
+                        "rounded-xl border p-3.5 text-left transition-all cursor-pointer",
+                        active
+                          ? "border-[var(--accent)] bg-[var(--accent-soft)]/50 ring-1 ring-[var(--accent)]/30"
+                          : "border-[var(--border)] bg-[var(--bg)] hover:border-[var(--accent)]/40"
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold text-[var(--fg)]">{plan.title}</span>
+                        <span className="rounded-md px-2 py-0.5 text-[10px] font-bold text-white" style={{ backgroundColor: "var(--accent)" }}>
+                          {plan.price}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[10.5px] font-semibold" style={{ color: "var(--accent)" }}>
+                        {plan.duration} · Max #1 Hold: 1 Day (24h, outbiddable anytime)
+                      </p>
+                      <p className="mt-1 text-[10.5px] text-[var(--fg-muted)] leading-snug">{plan.note}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           {/* Step 2: Payment Gateway */}
@@ -1073,31 +1157,45 @@ function CheckoutContent() {
               Choose Payment Method (Fee Comparison)
             </h2>
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {enabledGateways.map((gwId) => {
                 const active = gateway === gwId;
                 const gwFee = calcGatewayFeeCents(additionalUsdCents, gwId);
                 const meta =
-                  gwId === "STRIPE"
+                  gwId === "RAZORPAY"
                     ? {
-                        label: "Stripe",
-                        desc: "Cards, Apple/Google Pay · 2.9% + $0.30",
-                        color: "#635BFF",
+                        label: "Razorpay",
+                        desc: "UPI, Cards, NetBanking & Global · 2% + GST",
+                        color: "#0C63E7",
                         Icon: CreditCard,
                       }
-                    : gwId === "SKRILL"
+                    : gwId === "CASHFREE"
                       ? {
-                          label: "Skrill",
-                          desc: "Wallet & Global Cards · 2.99% + $0.25",
-                          color: "#811E68",
+                          label: "Cashfree",
+                          desc: "UPI, Cards, NetBanking & Intl · 1.95% + GST",
+                          color: "#6938EF",
                           Icon: Wallet,
                         }
-                      : {
-                          label: "PayPal",
-                          desc: "Balance & Protection · 3.49% + $0.49",
-                          color: "#0070BA",
-                          Icon: Wallet,
-                        };
+                      : gwId === "STRIPE"
+                        ? {
+                            label: "Stripe",
+                            desc: "Cards, Apple/Google Pay · 2.9% + $0.30",
+                            color: "#635BFF",
+                            Icon: CreditCard,
+                          }
+                        : gwId === "SKRILL"
+                          ? {
+                              label: "Skrill",
+                              desc: "Wallet & Global Cards · 2.99% + $0.25",
+                              color: "#811E68",
+                              Icon: Wallet,
+                            }
+                          : {
+                              label: "PayPal",
+                              desc: "Balance & Protection · 3.49% + $0.49",
+                              color: "#0070BA",
+                              Icon: Wallet,
+                            };
                 const Icon = meta.Icon;
                 return (
                   <button
@@ -1131,11 +1229,11 @@ function CheckoutContent() {
               })}
             </div>
 
-            {gateway === "STRIPE" ? (
+            {gateway === "STRIPE" || gateway === "RAZORPAY" || gateway === "CASHFREE" ? (
               <div className="grid gap-3 sm:grid-cols-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4">
                 <div>
                   <label htmlFor="st-name" className="block text-[11px] font-semibold text-[var(--fg-muted)] mb-1">
-                    Cardholder / Payer Name *
+                    Payer / Billing Name *
                   </label>
                   <input
                     id="st-name"
@@ -1148,11 +1246,11 @@ function CheckoutContent() {
                 </div>
                 <div>
                   <label htmlFor="st-num" className="block text-[11px] font-semibold text-[var(--fg-muted)] mb-1">
-                    Last 4 Digits / Card Ref (optional)
+                    UPI / Card Last 4 / Ref (optional)
                   </label>
                   <input
                     id="st-num"
-                    placeholder="e.g. 4242"
+                    placeholder="e.g. 4242 or UPI handle"
                     value={cardNumber}
                     onChange={(e) => setCardNumber(e.target.value)}
                     className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-mono text-[var(--fg)]"
@@ -1243,14 +1341,26 @@ function CheckoutContent() {
               <div className="flex justify-between">
                 <span className="text-[var(--fg-muted)]">Competition</span>
                 <strong className="text-[var(--fg)]">
-                  {arena === "ALL_TIME"
-                    ? "All-Time"
-                    : arena === "MONTHLY"
-                      ? "Monthly"
-                      : arena === "WEEKLY"
-                        ? "Weekly"
-                        : "Daily"}
+                  {arena === "YEARLY"
+                    ? "Yearly (1 Year)"
+                    : arena === "HALF_YEARLY"
+                      ? "Half-Yearly (6 Months)"
+                      : arena === "MONTHLY"
+                        ? "Monthly"
+                        : arena === "WEEKLY"
+                          ? "Weekly"
+                          : "Daily (Max 1 Day #1)"}
                 </strong>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--fg-muted)]">Sponsored Term</span>
+                <strong className="text-[var(--fg)]">
+                  {sponsorshipTier === "YEARLY" ? "1 Year (365d · $2+)" : "6 Months (180d · $1+)"}
+                </strong>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--fg-muted)]">Auto-Shift to Free</span>
+                <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{projectedExpiryLabel}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-[var(--fg-muted)]">Previous Bid</span>
@@ -1268,7 +1378,7 @@ function CheckoutContent() {
               </div>
               <div className="flex justify-between">
                 <span className="text-[var(--fg-muted)]">
-                  {gateway === "STRIPE" ? "Stripe" : gateway === "SKRILL" ? "Skrill" : "PayPal"} Processing Fee
+                  {gateway} Processing Fee
                 </span>
                 <span className="tabular-nums text-[var(--fg)]">{formatUsdCents(feeUsdCents)}</span>
               </div>
@@ -1297,11 +1407,15 @@ function CheckoutContent() {
                 "h-12 w-full rounded-xl text-sm font-bold text-white transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-95",
                 requireApproval
                   ? "bg-amber-600 hover:bg-amber-700"
-                  : gateway === "STRIPE"
-                    ? "bg-[#635BFF]"
-                    : gateway === "SKRILL"
-                      ? "bg-[#811E68]"
-                      : "bg-[#0070BA]"
+                  : gateway === "RAZORPAY"
+                    ? "bg-[#0C63E7]"
+                    : gateway === "CASHFREE"
+                      ? "bg-[#6938EF]"
+                      : gateway === "STRIPE"
+                        ? "bg-[#635BFF]"
+                        : gateway === "SKRILL"
+                          ? "bg-[#811E68]"
+                          : "bg-[#0070BA]"
               )}
             >
               {!selectedListing
@@ -1312,7 +1426,7 @@ function CheckoutContent() {
                     : "Processing Payment..."
                   : requireApproval
                     ? `Submit for Admin Approval (${formatCurrencyMinor(totalLocalMinor, currency)})`
-                    : `Pay ${formatCurrencyMinor(totalLocalMinor, currency)} with ${gateway === "STRIPE" ? "Stripe" : gateway === "SKRILL" ? "Skrill" : "PayPal"}`}
+                    : `Pay ${formatCurrencyMinor(totalLocalMinor, currency)} with ${gateway}`}
             </button>
 
             <div className="flex items-start gap-2 text-[11px] text-[var(--fg-muted)]">

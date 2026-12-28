@@ -1,8 +1,9 @@
 
-export type ArenaKey = "ALL_TIME" | "MONTHLY" | "WEEKLY" | "DAILY";
-export type PaymentGateway = "STRIPE" | "PAYPAL" | "SKRILL";
+export type ArenaKey = "YEARLY" | "HALF_YEARLY" | "MONTHLY" | "WEEKLY" | "DAILY";
+export type PaymentGateway = "RAZORPAY" | "CASHFREE" | "STRIPE" | "PAYPAL" | "SKRILL";
 export type TxStatus = "SUCCEEDED" | "PENDING" | "FAILED" | "REFUNDED";
 export type AdPlacement = "BOTTOM_BANNER" | "SIDEBAR" | "INLINE_FEED";
+export type ListingSponsorshipTier = "HALF_YEARLY" | "YEARLY";
 
 export interface DemoListing {
   id: string;
@@ -29,6 +30,11 @@ export interface DemoListing {
   rejectionReason?: string;
   outboundClicks: number;
   bids: Record<ArenaKey, number>; // USD cents, independent per arena
+  sponsoredTier?: ListingSponsorshipTier;
+  sponsoredStartedAt?: string;
+  sponsoredExpiresAt?: string;
+  listingMode?: "SPONSORED" | "FREE_ONLY";
+  autoShiftedToFreeAt?: string;
   firstPaidAt: string;
   createdAt: string;
 }
@@ -59,6 +65,8 @@ export interface DemoTransaction {
   arena: ArenaKey;
   gateway: PaymentGateway;
   status: TxStatus;
+  sponsorshipTier?: ListingSponsorshipTier;
+  durationDays?: number;
   previousBidCents: number;
   newBidCents: number;
   amountUsdCents: number;
@@ -183,7 +191,7 @@ export const INITIAL_DEMO_STATE: DemoAppState = {
       placement: "SIDEBAR",
       slotIndex: 1,
       title: "Advertise Here — Slot #1",
-      subtitle: "High-visibility sidebar placement next to live Daily & All-Time rankings.",
+      subtitle: "High-visibility sidebar placement next to live Daily, Half-Yearly & Yearly rankings.",
       ctaLabel: "Book Slot",
       targetUrl: "/advertise",
       badge: "Ad · 1/3",
@@ -239,6 +247,26 @@ export const INITIAL_DEMO_STATE: DemoAppState = {
   transactions: [],
   gateways: [
     {
+      id: "RAZORPAY",
+      name: "Razorpay",
+      enabled: true,
+      mode: "SANDBOX",
+      supportedCurrencies: ["INR", "USD", "EUR", "GBP", "CAD", "AUD"],
+      feePercent: "2.0% + GST (Domestic)",
+      webhookStatus: "PENDING",
+      description: "Primary India & global gateway — UPI, Cards, NetBanking, Wallets & International Cards via Razorpay.",
+    },
+    {
+      id: "CASHFREE",
+      name: "Cashfree Payments",
+      enabled: true,
+      mode: "SANDBOX",
+      supportedCurrencies: ["INR", "USD", "EUR", "GBP", "CAD", "AUD"],
+      feePercent: "1.95% + GST (Domestic)",
+      webhookStatus: "PENDING",
+      description: "India & global checkout — UPI, Cards, NetBanking, PayLater & International Cards via Cashfree PG.",
+    },
+    {
       id: "STRIPE",
       name: "Stripe",
       enabled: true,
@@ -261,7 +289,7 @@ export const INITIAL_DEMO_STATE: DemoAppState = {
     {
       id: "SKRILL",
       name: "Skrill",
-      enabled: true,
+      enabled: false,
       mode: "SANDBOX",
       supportedCurrencies: ["USD", "EUR", "GBP", "INR", "CAD", "AUD"],
       feePercent: "2.99% + $0.25",

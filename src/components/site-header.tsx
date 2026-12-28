@@ -17,6 +17,7 @@ import {
   Building2,
   Megaphone,
   Sparkles,
+  ShoppingBag,
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -88,6 +89,13 @@ const NAV_ITEMS = [
     match: (p: string) => p.startsWith("/agencies"),
   },
   {
+    label: "Sell",
+    subtitle: "Digital products & courses",
+    icon: ShoppingBag,
+    href: "/sell",
+    match: (p: string) => p.startsWith("/sell") || p.startsWith("/studio"),
+  },
+  {
     label: "Advertise",
     subtitle: "CPC & banner slots",
     icon: Megaphone,
@@ -147,7 +155,8 @@ export function SiteHeader() {
     pathname.startsWith("/agencies") ||
     pathname.startsWith("/advertise") ||
     pathname.startsWith("/collaborations") ||
-    pathname.startsWith("/promote");
+    pathname.startsWith("/promote") ||
+    pathname.startsWith("/sell");
 
   function handleLogout() {
     logout();

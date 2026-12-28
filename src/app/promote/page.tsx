@@ -32,7 +32,8 @@ function PromoteFormContent() {
   const initialUrl = searchParams.get("url") ?? "";
   const initialCategory = searchParams.get("category") ?? INITIAL_CATEGORIES[0].slug;
   const initialBid = searchParams.get("bid") ?? "1";
-  const initialArena = searchParams.get("arena") ?? "all-time";
+  const initialArena = searchParams.get("arena") ?? "half-yearly";
+  const initialPlan = initialArena === "yearly" ? "YEARLY" : "HALF_YEARLY";
 
   const { state } = useDemoStore();
   const [submitted, setSubmitted] = useState(false);
@@ -46,8 +47,9 @@ function PromoteFormContent() {
     category: INITIAL_CATEGORIES.some((c) => c.slug === initialCategory)
       ? initialCategory
       : INITIAL_CATEGORIES[0].slug,
-    arena: initialArena,
-    bidUsd: initialBid,
+    arena: initialArena === "all-time" ? "yearly" : initialArena,
+    plan: initialPlan as "HALF_YEARLY" | "YEARLY",
+    bidUsd: initialArena === "yearly" || initialArena === "all-time" ? String(Math.max(2, Number(initialBid) || 2)) : initialBid,
     countryCode: "IN",
     privateContactEmail: "",
     ownershipConfirmed: false,
@@ -96,9 +98,9 @@ function PromoteFormContent() {
             Get Discovered Worldwide
           </h1>
           <p className="mx-auto max-w-2xl text-sm text-[var(--fg-muted)] leading-relaxed">
-            List your social media profile, public channel, or website across {ENABLED_PLATFORM_COUNT} enabled adapters. Sponsored rankings start at{" "}
-            <strong className="text-[var(--fg)]">$1.00 USD</strong> with a{" "}
-            <strong className="text-[var(--fg)]">$1.00 minimum increment</strong>, and every approved creator also receives equal free Organic Discovery.
+            List your social media profile, public channel, or website across {ENABLED_PLATFORM_COUNT} enabled adapters. Choose{" "}
+            <strong className="text-[var(--fg)]">6 Months Sponsored ($1.00 min)</strong> or{" "}
+            <strong className="text-[var(--fg)]">1 Year Sponsored Layout ($2.00 min)</strong>. Active sponsored channels are excluded from People&apos;s Choice — Free and automatically shift to Free once expired. Maximum #1 hold per cycle is 1 day (24h).
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
             <a
@@ -130,13 +132,13 @@ function PromoteFormContent() {
           },
           {
             step: "Step 2",
-            title: "Choose an Independent Arena",
-            desc: "Pick Daily, Weekly, Monthly, or All-Time. Each arena keeps its own separate bid balance and winners.",
+            title: "Choose Arena & Sponsorship Term",
+            desc: "Pick Daily, Weekly, Monthly, Half-Yearly (6 mo · $1+), or Yearly (1 yr · $2+). Each arena has an independent balance; max #1 hold is 1 day (24h).",
           },
           {
             step: "Step 3",
-            title: "Confirm & Go Live",
-            desc: "Pay only the incremental amount needed in USD (or live local FX quote). Rankings update after verified confirmation.",
+            title: "Confirm, Stay Listed & Auto-Shift",
+            desc: "Pay via Razorpay, Cashfree, Stripe, or PayPal. Active sponsored channels stay excluded from People's Choice — Free and automatically move to Free after expiry.",
           },
         ].map((item) => (
           <div key={item.step} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-1.5">
@@ -166,7 +168,7 @@ function PromoteFormContent() {
           </div>
           <div className="flex flex-wrap justify-center gap-3 pt-2">
             <Link
-              href={`/checkout?arena=${form.arena}&bid=${form.bidUsd}`}
+              href={`/checkout?arena=${form.arena}&plan=${form.plan}&bid=${form.bidUsd}`}
               className="inline-flex h-11 items-center rounded-xl px-6 text-sm font-bold text-white"
               style={{ backgroundColor: "var(--accent)" }}
             >
@@ -236,30 +238,90 @@ function PromoteFormContent() {
                       id="promote-arena"
                       name="arena"
                       value={form.arena}
-                      onChange={(e) => setForm({ ...form, arena: e.target.value })}
+                      onChange={(e) => {
+                        const nextArena = e.target.value;
+                        const nextPlan = nextArena === "yearly" ? "YEARLY" : "HALF_YEARLY";
+                        const minBid = nextPlan === "YEARLY" ? 2 : 1;
+                        setForm({
+                          ...form,
+                          arena: nextArena,
+                          plan: nextPlan,
+                          bidUsd: String(Math.max(minBid, Number(form.bidUsd) || minBid)),
+                        });
+                      }}
                       className="h-11 w-full appearance-none rounded-xl border border-[var(--border)] bg-[var(--bg)] pl-3.5 pr-9 text-sm font-medium text-[var(--fg)] cursor-pointer"
                     >
-                      <option value="all-time">All-Time (Permanent)</option>
-                      <option value="monthly">Monthly (UTC)</option>
-                      <option value="weekly">Weekly (Mon–Sun UTC)</option>
-                      <option value="daily">Daily (00:00–23:59 UTC)</option>
+                      <option value="half-yearly">Half-Yearly (6 Months · $1+ min)</option>
+                      <option value="yearly">Yearly (1 Year · $2+ min)</option>
+                      <option value="monthly">Monthly (UTC · 6 mo listing)</option>
+                      <option value="weekly">Weekly (Mon–Sun UTC · 6 mo listing)</option>
+                      <option value="daily">Daily (Max 1 Day #1 · 00:00 UTC)</option>
                     </select>
                     <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--fg-muted)]" />
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="promote-bid" className="block text-[11px] font-bold uppercase tracking-wider text-[var(--fg-muted)] mb-1.5">Initial Bid (USD)</label>
+                  <label htmlFor="promote-bid" className="block text-[11px] font-bold uppercase tracking-wider text-[var(--fg-muted)] mb-1.5">
+                    Initial Bid (USD · Min ${form.plan === "YEARLY" ? "2" : "1"})
+                  </label>
                   <input
                     id="promote-bid"
                     name="bidUsd"
                     type="number"
-                    min={1}
+                    min={form.plan === "YEARLY" ? 2 : 1}
                     step={1}
                     value={form.bidUsd}
                     onChange={(e) => setForm({ ...form, bidUsd: e.target.value })}
                     className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 text-sm font-bold tabular-nums text-[var(--fg)]"
                   />
                 </div>
+              </div>
+
+              {/* Sponsorship Plan Disclosure Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                {[
+                  {
+                    tier: "HALF_YEARLY" as const,
+                    title: "6 Months Sponsored",
+                    price: "$1.00 min",
+                    desc: "Minimum 6-month (180-day) sponsored listing. Excluded from Free People's Choice while active; auto-shifts to Free after 6 months.",
+                  },
+                  {
+                    tier: "YEARLY" as const,
+                    title: "1 Year Sponsored Layout",
+                    price: "$2.00 min",
+                    desc: "Full 12-month (365-day) sponsored layout visibility. Excluded from Free People's Choice while active; auto-shifts to Free after 1 year.",
+                  },
+                ].map((plan) => {
+                  const active = form.plan === plan.tier;
+                  return (
+                    <button
+                      key={plan.tier}
+                      type="button"
+                      onClick={() =>
+                        setForm({
+                          ...form,
+                          plan: plan.tier,
+                          arena: plan.tier === "YEARLY" ? "yearly" : form.arena === "yearly" ? "half-yearly" : form.arena,
+                          bidUsd: String(Math.max(plan.tier === "YEARLY" ? 2 : 1, Number(form.bidUsd) || 1)),
+                        })
+                      }
+                      className={`rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
+                        active
+                          ? "border-[var(--accent)] bg-[var(--accent-soft)]/55"
+                          : "border-[var(--border)] bg-[var(--bg)] hover:border-[var(--accent)]/40"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold text-[var(--fg)]">{plan.title}</span>
+                        <span className="rounded-md px-2 py-0.5 text-[10px] font-bold text-white" style={{ backgroundColor: "var(--accent)" }}>
+                          {plan.price}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] text-[var(--fg-muted)] leading-snug">{plan.desc}</p>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -399,9 +461,9 @@ function PromoteFormContent() {
               </div>
 
               <div className="space-y-2 pt-2 border-t border-[var(--border)] text-xs text-[var(--fg-muted)]">
-                <p className="flex items-center gap-2"><Trophy className="h-3.5 w-3.5 text-amber-500" /> Compete across 4 independent arenas</p>
-                <p className="flex items-center gap-2"><ThumbsUp className="h-3.5 w-3.5 text-[#10B981]" /> Free People&apos;s Choice &amp; Battle eligible</p>
-                <p className="flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" /> Anti-spam &amp; safe URL verified</p>
+                <p className="flex items-center gap-2"><Trophy className="h-3.5 w-3.5 text-amber-500" /> 5 independent arenas (Daily to Yearly)</p>
+                <p className="flex items-center gap-2"><ThumbsUp className="h-3.5 w-3.5 text-[#10B981]" /> Auto-shifts to Free when term expires</p>
+                <p className="flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" /> Max #1 hold: 1 day (24h, outbiddable)</p>
                 <p className="flex items-center gap-2"><Lock className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} /> Never requires social passwords</p>
               </div>
             </div>
@@ -409,25 +471,26 @@ function PromoteFormContent() {
         </div>
       )}
 
-      {/* 4 Independent Arenas Explained */}
+      {/* 5 Independent Arenas Explained */}
       <section className="space-y-4 pt-2">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 className="text-xl font-extrabold text-[var(--fg)]">Four Independent Competition Arenas</h2>
+            <h2 className="text-xl font-extrabold text-[var(--fg)]">Five Independent Competition Arenas</h2>
             <p className="text-xs text-[var(--fg-muted)]">
-              A bid in one arena never copies or transfers to another. Every arena has its own ledger and winners archive.
+              A bid in one arena never copies or transfers to another. Maximum #1 hold is 1 day per cycle (outbiddable anytime).
             </p>
           </div>
           <Link href="/rules" className="text-xs font-bold hover:underline" style={{ color: "var(--accent)" }}>
             Read Full Rules →
           </Link>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {[
-            { name: "Daily", reset: "00:00–23:59 UTC", desc: "Fast 24-hour spotlight ideal for launches, drops, and new videos." },
+            { name: "Daily", reset: "Max 1 Day (UTC)", desc: "Fast 24-hour spotlight ideal for launches, drops, and new videos." },
             { name: "Weekly", reset: "Mon–Sun UTC", desc: "7-day sustained visibility across creator feeds and category lists." },
-            { name: "Monthly", reset: "1st–Last Day UTC", desc: "Month-long presence for established creators and active brands." },
-            { name: "All-Time", reset: "Never resets", desc: "Permanent cumulative leaderboard for flagship digital properties." },
+            { name: "Monthly", reset: "1st–Last UTC", desc: "Month-long presence for established creators and active brands." },
+            { name: "Half-Yearly", reset: "6 Mo · $1+ min", desc: "Standard 180-day sponsored listing. Shifts to Free automatically at expiry." },
+            { name: "Yearly", reset: "1 Yr · $2+ min", desc: "Full 365-day sponsored layout. Shifts to Free automatically at expiry." },
           ].map((a) => (
             <div key={a.name} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-1.5">
               <div className="flex items-center justify-between">

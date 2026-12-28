@@ -79,7 +79,7 @@ export const COMPETITION_META = [
     slug: "daily",
     title: "Daily Spotlight",
     shortTitle: "Daily",
-    description: "Resets every day at 00:00 UTC. Independent daily bidding balance.",
+    description: "Resets every day at 00:00 UTC. Maximum #1 hold per cycle is 1 day (24 hours).",
     accent: "from-blue-600 to-cyan-500",
   },
   {
@@ -99,11 +99,19 @@ export const COMPETITION_META = [
     accent: "from-emerald-600 to-teal-500",
   },
   {
-    type: "ALL_TIME" as const,
-    slug: "all-time",
-    title: "All-Time Hall",
-    shortTitle: "All-Time",
-    description: "Permanent cumulative promotional leaderboard. Never resets.",
+    type: "HALF_YEARLY" as const,
+    slug: "half-yearly",
+    title: "Half-Yearly Board",
+    shortTitle: "Half-Yearly",
+    description: "6-month (180-day) standard sponsored leaderboard ($1+ USD min). Auto-shifts to Free upon expiry.",
+    accent: "from-amber-500 to-orange-600",
+  },
+  {
+    type: "YEARLY" as const,
+    slug: "yearly",
+    title: "Yearly Hall",
+    shortTitle: "Yearly",
+    description: "12-month (365-day) sponsored leaderboard ($2+ USD min). No permanent #1 spot; auto-shifts to Free upon expiry.",
     accent: "from-slate-900 to-blue-700",
   },
 ];

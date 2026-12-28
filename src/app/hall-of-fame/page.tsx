@@ -8,7 +8,8 @@ import { formatUsdCents } from "@/lib/utils";
 import type { ArenaKey } from "@/data/demo-data";
 
 const ARENAS: Array<{ key: ArenaKey; label: string }> = [
-  { key: "ALL_TIME", label: "All-Time Hall of Fame" },
+  { key: "YEARLY", label: "Yearly Sponsored Leaders (1 Year)" },
+  { key: "HALF_YEARLY", label: "Half-Yearly Sponsored Leaders (6 Months)" },
   { key: "MONTHLY", label: "Monthly Top 3" },
   { key: "WEEKLY", label: "Weekly Top 3" },
   { key: "DAILY", label: "Daily Top 3" },
@@ -20,7 +21,7 @@ export default function HallOfFamePage() {
   return (
     <LegalPageShell
       title="Hall of Fame"
-      subtitle="Historical and current top-ranked promotional achievements across Daily, Weekly, Monthly, and All-Time arenas. Achievements represent sponsored bid rankings — no cash prizes or financial returns."
+      subtitle="Historical and current top-ranked promotional achievements across Daily (max 1 day #1), Weekly, Monthly, Half-Yearly (6 mo · $1+), and Yearly (1 yr · $2+) arenas. Achievements represent sponsored bid rankings — no cash prizes or financial returns."
       badge="Achievements Archive"
     >
       <div className="grid gap-4 md:grid-cols-2">

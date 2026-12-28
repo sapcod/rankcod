@@ -55,7 +55,7 @@ export default async function GlobalLeaderboardPage() {
         endsAt={bounds.endsAt}
         entries={entries}
         title="Global Top 50 Leaderboard"
-        subtitle="Showing today's active paid promotional arena (UTC). Switch tabs to view Weekly, Monthly, or All-Time independently."
+        subtitle="Showing today's active paid promotional arena (UTC, max 1 day #1 hold). Switch tabs to view Weekly, Monthly, Half-Yearly (6 mo, $1+), or Yearly (1 yr, $2+) independently."
       />
     </div>
   );

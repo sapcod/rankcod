@@ -29,11 +29,11 @@ const DEFAULT_SETTINGS: EmailSettings = {
   host: "smtp.gmail.com",
   port: 465,
   secure: true,
-  user: "degepe.com@gmail.com",
+  user: "support@degepe.com",
   pass: "",
   fromName: "Degepe",
-  fromEmail: "degepe.com@gmail.com",
-  replyTo: "degepe.com@gmail.com",
+  fromEmail: "support@degepe.com",
+  replyTo: "support@degepe.com",
 };
 
 let memorySettings: EmailSettings | null = null;

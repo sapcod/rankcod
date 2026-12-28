@@ -26,6 +26,7 @@ import {
   Info,
   Sparkles,
   Link2,
+  ShoppingBag,
 } from "lucide-react";
 import { getEnabledAdapters, detectAndValidateDestination } from "@/services/destination-registry";
 import { useDemoStore } from "@/lib/demo-store";
@@ -37,11 +38,20 @@ import { HeroFloatingIcons } from "@/components/hero-floating-icons";
 import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
 import { ShareButton } from "@/components/share-modal";
 import { AVATAR_DISPLAY_SIZES } from "@/services/media";
+import {
+  isListingActivelySponsored,
+  isListingInPeoplesChoice,
+  isListingSponsorshipExpired,
+  getRemainingSponsorshipDays,
+  getMinEntryDollarsForArena,
+  SPONSORSHIP_PLAN_LIST,
+} from "@/config/sponsorship";
 import type { ArenaKey, DemoAdBanner, DemoListing } from "@/data/demo-data";
 import { formatUsdCents, cn } from "@/lib/utils";
 
 const ARENA_TABS: Array<{ key: ArenaKey; slug: string; label: string; icon: typeof Trophy }> = [
-  { key: "ALL_TIME", slug: "all-time", label: "All-Time", icon: Trophy },
+  { key: "YEARLY", slug: "yearly", label: "Yearly", icon: Trophy },
+  { key: "HALF_YEARLY", slug: "half-yearly", label: "Half-Yearly", icon: Sparkles },
   { key: "MONTHLY", slug: "monthly", label: "Monthly", icon: Calendar },
   { key: "WEEKLY", slug: "weekly", label: "Weekly", icon: CalendarDays },
   { key: "DAILY", slug: "daily", label: "Daily", icon: Clock },
@@ -50,8 +60,14 @@ const ARENA_TABS: Array<{ key: ArenaKey; slug: string; label: string; icon: type
 const HERO_PLATFORMS = getEnabledAdapters().map((a) => a.name);
 
 function rankDemoListings(listings: DemoListing[], arena: ArenaKey): DemoListing[] {
+  const nowMs = Date.now();
   return [...listings]
-    .filter((l) => (l.status === "ACTIVE" || l.status === "APPROVED") && l.bids[arena] > 0)
+    .filter(
+      (l) =>
+        (l.status === "ACTIVE" || l.status === "APPROVED") &&
+        isListingActivelySponsored(l, nowMs) &&
+        (l.bids[arena] ?? 0) > 0
+    )
     .sort((a, b) => {
       if (b.bids[arena] !== a.bids[arena]) return b.bids[arena] - a.bids[arena];
       return new Date(a.firstPaidAt).getTime() - new Date(b.firstPaidAt).getTime();
@@ -76,7 +92,7 @@ export function CrestLeaderboardHome() {
   const { platform } = usePlatformStore();
 
   const [boardMode, setBoardMode] = useState<"SPONSORED" | "PEOPLES_CHOICE">("SPONSORED");
-  const [selectedArena, setSelectedArena] = useState<ArenaKey>("ALL_TIME");
+  const [selectedArena, setSelectedArena] = useState<ArenaKey>("YEARLY");
   const [urlInput, setUrlInput] = useState("");
   const [selectedPlatform, setSelectedPlatform] = useState("YouTube");
   const [destError, setDestError] = useState<string | null>(null);
@@ -113,8 +129,15 @@ export function CrestLeaderboardHome() {
   );
 
   const peoplesChoiceEntries = useMemo(() => {
+    const nowMs = Date.now();
+    // STRICT RULE: Actively sponsored channels NEVER appear in People's Choice — Free.
+    // Once sponsorship expires, listings automatically shift here.
     return [...state.listings]
-      .filter((l) => l.status === "ACTIVE" || l.status === "APPROVED")
+      .filter(
+        (l) =>
+          (l.status === "ACTIVE" || l.status === "APPROVED") &&
+          isListingInPeoplesChoice(l, nowMs)
+      )
       .sort((a, b) => (engagement.listingVotes[b.id] ?? 0) - (engagement.listingVotes[a.id] ?? 0));
   }, [state.listings, engagement.listingVotes]);
 
@@ -124,14 +147,15 @@ export function CrestLeaderboardHome() {
   const featuredBattle = engagement.battles[0];
 
   const activeArenaMeta = ARENA_TABS.find((a) => a.key === selectedArena) ?? ARENA_TABS[0];
+  const minPlanDollars = getMinEntryDollarsForArena(selectedArena);
   const topBidCents = sponsoredEntries[0]?.bids[selectedArena] ?? 0;
-  const minClaimDollars = Math.max(1, Math.floor(topBidCents / 100) + 1);
+  const minClaimDollars = Math.max(minPlanDollars, Math.floor(topBidCents / 100) + 1);
 
   const [bidOverrides, setBidOverrides] = useState<Partial<Record<ArenaKey, number>>>({});
-  const bidDollars = Math.max(1, bidOverrides[selectedArena] ?? minClaimDollars);
+  const bidDollars = Math.max(minPlanDollars, bidOverrides[selectedArena] ?? minClaimDollars);
 
   function setBid(next: number) {
-    const safe = Math.max(1, Math.trunc(Number.isFinite(next) ? next : minClaimDollars));
+    const safe = Math.max(minPlanDollars, Math.trunc(Number.isFinite(next) ? next : minClaimDollars));
     setBidOverrides((prev) => ({ ...prev, [selectedArena]: safe }));
   }
 
@@ -177,6 +201,7 @@ export function CrestLeaderboardHome() {
       params.set("platform", check.detectedPlatformName ?? selectedPlatform);
       params.set("bid", String(bidDollars));
       params.set("arena", activeArenaMeta.slug);
+      params.set("plan", selectedArena === "YEARLY" ? "YEARLY" : "HALF_YEARLY");
       router.push(`/checkout?${params.toString()}`);
       return;
     }
@@ -184,6 +209,7 @@ export function CrestLeaderboardHome() {
     params.set("platform", selectedPlatform);
     params.set("bid", String(bidDollars));
     params.set("arena", activeArenaMeta.slug);
+    params.set("plan", selectedArena === "YEARLY" ? "YEARLY" : "HALF_YEARLY");
     router.push(`/checkout?${params.toString()}`);
   }
 
@@ -410,8 +436,47 @@ export function CrestLeaderboardHome() {
                     </p>
                   )}
 
-                  <p className="text-[11px] sm:text-xs text-[var(--fg-muted)] max-w-lg">
-                    Minimum $1 entry &amp; $1 increment · Independent {activeArenaMeta.label} balance · Server-verified pricing before payment. Positions are never permanent.
+                  {/* Sponsorship Duration Quick-Picker */}
+                  <div className="grid w-full max-w-xl grid-cols-2 gap-2 text-left">
+                    {SPONSORSHIP_PLAN_LIST.map((plan) => {
+                      const isSelected =
+                        (plan.tier === "YEARLY" && selectedArena === "YEARLY") ||
+                        (plan.tier === "HALF_YEARLY" && selectedArena !== "YEARLY");
+                      return (
+                        <button
+                          key={plan.tier}
+                          type="button"
+                          onClick={() => setSelectedArena(plan.arena)}
+                          className={cn(
+                            "rounded-xl border px-3 py-2 transition-all cursor-pointer",
+                            isSelected
+                              ? "border-[var(--accent)] bg-[var(--accent-soft)]/70"
+                              : "border-[var(--border)] bg-[var(--surface)]/85 hover:border-[var(--accent)]/50"
+                          )}
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[11px] font-extrabold text-[var(--fg)]">
+                              {plan.durationMonths === 12 ? "1 Year (Yearly)" : "6 Months (Half-Yearly)"}
+                            </span>
+                            <span
+                              className="rounded-md px-1.5 py-0.5 text-[10px] font-extrabold text-white"
+                              style={{ backgroundColor: "var(--accent)" }}
+                            >
+                              ${plan.minPriceUsd}+
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-[10px] text-[var(--fg-muted)] leading-snug">
+                            {plan.durationMonths === 12
+                              ? "Full 12-mo sponsored layout · Auto-shifts to Free"
+                              : "Min 6-mo sponsored listing · Auto-shifts to Free"}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <p className="text-[11px] sm:text-xs text-[var(--fg-muted)] max-w-xl">
+                    6 Months min (${1}+) · 1 Year layout (${2}+) · Max #1 hold is <strong>1 day (24h)</strong> — outbiddable anytime. Sponsored channels are excluded from People&apos;s Choice — Free &amp; auto-shift to Free after expiry.
                   </p>
                 </>
               ) : (
@@ -421,7 +486,7 @@ export function CrestLeaderboardHome() {
                       Vote Free. Support Creators.
                     </h1>
                     <p className="text-xs sm:text-sm text-[var(--fg-muted)] max-w-lg mx-auto">
-                      100% free community rankings — 1 vote per category per day. Sponsored payments never affect People&apos;s Choice votes.
+                      100% free community rankings — 1 vote per category per day. Active sponsored channels are strictly excluded here; once their 6-month or 1-year sponsorship expires, they automatically shift here.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center justify-center gap-2.5">
@@ -628,7 +693,12 @@ export function CrestLeaderboardHome() {
                         </span>
                         {boardMode === "SPONSORED" && (
                           <span className="rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-[11px] font-semibold" style={{ color: "var(--accent)" }}>
-                            Sponsored
+                            Sponsored · {getRemainingSponsorshipDays(entry)}d left
+                          </span>
+                        )}
+                        {boardMode === "PEOPLES_CHOICE" && isListingSponsorshipExpired(entry) && (
+                          <span className="rounded-md bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                            Auto-shifted to Free
                           </span>
                         )}
                       </div>
@@ -821,6 +891,40 @@ export function CrestLeaderboardHome() {
                     </p>
                   </div>
                 ))}
+              </div>
+            </div>
+
+            {/* Creator Commerce Callout: Sell Digital Products & Courses */}
+            <div className="mt-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-[#EA580C]/30 bg-gradient-to-r from-[#EA580C]/10 via-[var(--surface)] to-[var(--surface)] p-5">
+              <div className="flex items-start gap-3 min-w-0">
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EA580C] text-white">
+                  <ShoppingBag className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#EA580C]">
+                    Creator Storefront · Digital Products &amp; Courses
+                  </p>
+                  <h3 className="text-sm sm:text-base font-extrabold text-[var(--fg)]">
+                    Sell eBooks, Templates, Courses &amp; 1:1 Calls Directly
+                  </h3>
+                  <p className="mt-0.5 text-xs text-[var(--fg-muted)] leading-relaxed">
+                    Start free with up to 3 offers (5% fee), or drop to 2% (Creator Pro) / 1% (Agency). Instant protected delivery with Razorpay, Cashfree, Stripe &amp; PayPal readiness.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+                <Link
+                  href="/sell"
+                  className="flex-1 sm:flex-none inline-flex h-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] whitespace-nowrap"
+                >
+                  Learn More
+                </Link>
+                <Link
+                  href="/studio"
+                  className="flex-1 sm:flex-none inline-flex h-10 items-center justify-center rounded-xl bg-[#EA580C] px-4 text-xs font-bold text-white hover:opacity-90 whitespace-nowrap"
+                >
+                  Start Selling →
+                </Link>
               </div>
             </div>
           </section>

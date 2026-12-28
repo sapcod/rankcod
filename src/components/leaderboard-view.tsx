@@ -23,7 +23,7 @@ export interface LeaderboardEntryRow {
 }
 
 interface LeaderboardViewProps {
-  competitionType: "DAILY" | "WEEKLY" | "MONTHLY" | "ALL_TIME";
+  competitionType: "DAILY" | "WEEKLY" | "MONTHLY" | "HALF_YEARLY" | "YEARLY";
   periodKey: string;
   endsAt: Date | null;
   entries: LeaderboardEntryRow[];
@@ -101,7 +101,7 @@ export function LeaderboardView({
       <div className="flex items-start gap-2.5 rounded-xl border border-blue-200/70 bg-blue-50/70 px-4 py-3 text-xs text-blue-950 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-200">
         <Info className="h-4 w-4 mt-0.5 shrink-0 text-[#2563EB]" />
         <p>
-          <strong>Sponsored Disclosure:</strong> Positions on this leaderboard are ordered strictly by confirmed paid promotional bid amount (DESC), then earliest confirmed payment (ASC). Rankings are not independent quality endorsements.
+          <strong>Sponsored Disclosure:</strong> Positions on this leaderboard are ordered strictly by confirmed paid promotional bid amount (DESC), then earliest confirmed payment (ASC). Every sponsored channel stays listed for a minimum of <strong>6 months ($1+ USD)</strong> or <strong>1 year ($2+ USD)</strong>, is excluded from People&apos;s Choice — Free while active, and automatically shifts to Free once expired. Maximum #1 hold per cycle is <strong>1 day (24 hours)</strong>; rankings are never permanent or independent quality endorsements.
         </p>
       </div>
 

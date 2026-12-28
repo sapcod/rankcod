@@ -4,12 +4,14 @@ export const BRAND = {
   url: process.env.NEXT_PUBLIC_APP_URL || "https://www.degepe.com",
   tagline: "Global Paid Promotional Discovery & Competitive Leaderboards",
   description:
-    "Promote your social media profiles, channels, startups, apps, and websites through transparent, bid-based competitive leaderboards across Daily, Weekly, Monthly, and All-Time arenas.",
+    "Promote your social media profiles, channels, startups, apps, and websites through transparent, bid-based competitive leaderboards across Daily, Weekly, Monthly, Half-Yearly, and Yearly arenas. Minimum 6-month sponsored listing ($1+) or 1-year layout ($2+), auto-shifting to People's Choice — Free upon expiry.",
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@degepe.com",
   operatorCountry: "India",
   baseCurrency: "USD",
-  minInitialBidUsdCents: 100, // $1.00
+  minInitialBidUsdCents: 100, // $1.00 (6 Months Half-Yearly)
+  minYearlyBidUsdCents: 200, // $2.00 (1 Year Sponsored Layout)
   minBidIncrementUsdCents: 100, // $1.00
+  maxNumberOneHoldDays: 1, // Maximum 1 day guaranteed cycle hold
   colors: {
     navy: "#0B1221",
     electricBlue: "#1818F5",
@@ -23,7 +25,8 @@ export const BRAND = {
     { label: "Daily", href: "/leaderboard/daily" },
     { label: "Weekly", href: "/leaderboard/weekly" },
     { label: "Monthly", href: "/leaderboard/monthly" },
-    { label: "All-Time", href: "/leaderboard/all-time" },
+    { label: "Half-Yearly", href: "/leaderboard/half-yearly" },
+    { label: "Yearly", href: "/leaderboard/yearly" },
     { label: "Categories", href: "/categories" },
     { label: "Trending", href: "/trending" },
   ],
