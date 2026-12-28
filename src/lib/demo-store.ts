@@ -19,24 +19,26 @@ const STORAGE_KEY = "crestrank_demo_state_v5";
 let lastInMemoryDemoState: DemoAppState | null = null;
 let localStorageQuotaFailed = false;
 
-function normalizeListing(raw: DemoListing & { bids: Partial<Record<ArenaKey | "ALL_TIME", number>> }): DemoListing {
-  const legacyAllTime = raw.bids?.ALL_TIME ?? 0;
-  const yearly = Math.max(raw.bids?.YEARLY ?? 0, legacyAllTime);
-  const halfYearly = raw.bids?.HALF_YEARLY ?? 0;
+function normalizeListing(raw: DemoListing & { bids: Partial<Record<ArenaKey | "YEARLY" | "HALF_YEARLY" | "ALL_TIME", number>> }): DemoListing {
+  const quarterly = Math.max(
+    raw.bids?.QUARTERLY ?? 0,
+    raw.bids?.HALF_YEARLY ?? 0,
+    raw.bids?.YEARLY ?? 0,
+    raw.bids?.ALL_TIME ?? 0
+  );
   const monthly = raw.bids?.MONTHLY ?? 0;
   const weekly = raw.bids?.WEEKLY ?? 0;
   const daily = raw.bids?.DAILY ?? 0;
   const now = Date.now();
-  const hasBid = yearly > 0 || halfYearly > 0 || monthly > 0 || weekly > 0 || daily > 0;
+  const hasBid = quarterly > 0 || monthly > 0 || weekly > 0 || daily > 0;
   let sponsoredExpiresAt = raw.sponsoredExpiresAt;
-  let sponsoredTier = raw.sponsoredTier;
+  let sponsoredTier: DemoListing["sponsoredTier"] = hasBid ? "QUARTERLY" : raw.sponsoredTier;
   let sponsoredStartedAt = raw.sponsoredStartedAt;
   if (hasBid && !sponsoredExpiresAt) {
     const startMs = Date.parse(raw.firstPaidAt || raw.createdAt) || now;
     sponsoredStartedAt = new Date(startMs).toISOString();
-    sponsoredTier = yearly >= 200 ? "YEARLY" : "HALF_YEARLY";
-    const days = sponsoredTier === "YEARLY" ? 365 : 180;
-    sponsoredExpiresAt = new Date(startMs + days * 24 * 60 * 60 * 1000).toISOString();
+    sponsoredTier = "QUARTERLY";
+    sponsoredExpiresAt = new Date(startMs + 90 * 24 * 60 * 60 * 1000).toISOString();
   }
   const expired = sponsoredExpiresAt ? Date.parse(sponsoredExpiresAt) <= now : false;
   const listingMode: DemoListing["listingMode"] =
@@ -51,8 +53,7 @@ function normalizeListing(raw: DemoListing & { bids: Partial<Record<ArenaKey | "
   return {
     ...raw,
     bids: {
-      YEARLY: yearly,
-      HALF_YEARLY: halfYearly,
+      QUARTERLY: quarterly,
       MONTHLY: monthly,
       WEEKLY: weekly,
       DAILY: daily,
@@ -65,12 +66,12 @@ function normalizeListing(raw: DemoListing & { bids: Partial<Record<ArenaKey | "
   };
 }
 
-function normalizeArenaKey(arena: ArenaKey | "ALL_TIME" | string): ArenaKey {
-  if (arena === "ALL_TIME") return "YEARLY";
-  if (arena === "DAILY" || arena === "WEEKLY" || arena === "MONTHLY" || arena === "HALF_YEARLY" || arena === "YEARLY") {
+function normalizeArenaKey(arena: ArenaKey | "YEARLY" | "HALF_YEARLY" | "ALL_TIME" | string): ArenaKey {
+  if (arena === "ALL_TIME" || arena === "YEARLY" || arena === "HALF_YEARLY") return "QUARTERLY";
+  if (arena === "DAILY" || arena === "WEEKLY" || arena === "MONTHLY" || arena === "QUARTERLY") {
     return arena;
   }
-  return "YEARLY";
+  return "QUARTERLY";
 }
 
 function loadState(): DemoAppState {
@@ -207,7 +208,7 @@ export function useDemoStore() {
         isVerified: false,
         status: input.autoApprove ? "APPROVED" : "PENDING_REVIEW",
         outboundClicks: 0,
-        bids: { YEARLY: 0, HALF_YEARLY: 0, MONTHLY: 0, WEEKLY: 0, DAILY: 0 },
+        bids: { QUARTERLY: 0, MONTHLY: 0, WEEKLY: 0, DAILY: 0 },
         listingMode: "FREE_ONLY",
         firstPaidAt: new Date().toISOString(),
         createdAt: new Date().toISOString(),
@@ -422,8 +423,8 @@ export function useDemoStore() {
         };
         approvedTx = updatedTx;
 
-        const txTier = tx.sponsorshipTier ?? (tx.arena === "YEARLY" || tx.newBidCents >= 200 ? "YEARLY" : "HALF_YEARLY");
-        const txDays = tx.durationDays ?? (txTier === "YEARLY" ? 365 : 180);
+        const txTier = "QUARTERLY" as const;
+        const txDays = tx.durationDays ?? 90;
         const expiresIso = new Date(Date.now() + txDays * 24 * 60 * 60 * 1000).toISOString();
 
         const updatedListings = prev.listings.map((l) =>
@@ -529,7 +530,7 @@ export function useDemoStore() {
       newBidUsdCents: number;
       gateway: PaymentGateway;
       currency: string;
-      sponsorshipTier?: "HALF_YEARLY" | "YEARLY";
+      sponsorshipTier?: "QUARTERLY";
       userEmail?: string;
       paymentRef?: string;
       payerName?: string;
@@ -539,10 +540,9 @@ export function useDemoStore() {
         const listing = prev.listings.find((l) => l.id === input.listingId);
         if (!listing) return prev;
         const requireApproval = prev.requirePaymentApproval !== false;
-        const tier: "HALF_YEARLY" | "YEARLY" =
-          input.sponsorshipTier ?? (input.arena === "YEARLY" ? "YEARLY" : "HALF_YEARLY");
-        const minEntryCents = tier === "YEARLY" ? 200 : 100;
-        const durationDays = tier === "YEARLY" ? 365 : 180;
+        const tier = "QUARTERLY" as const;
+        const minEntryCents = 100;
+        const durationDays = 90;
         const previousBidCents = listing.bids[input.arena] ?? 0;
         const deltaCents = Math.max(minEntryCents, input.newBidUsdCents - previousBidCents);
         const appliedNewBid = previousBidCents + deltaCents;
@@ -588,8 +588,8 @@ export function useDemoStore() {
           paymentRef: input.paymentRef?.trim() || undefined,
           payerName: input.payerName?.trim() || undefined,
           note: requireApproval
-            ? `${tier === "YEARLY" ? "1-Year ($2+)" : "6-Month ($1+)"} sponsored plan · Awaiting admin approval${input.paymentRef ? ` · Ref: ${input.paymentRef.trim()}` : ""}`
-            : `Instant confirmation via ${input.gateway} · ${tier === "YEARLY" ? "1-Year" : "6-Month"} sponsored`,
+            ? `3-Month ($1+) sponsored plan · Awaiting admin approval${input.paymentRef ? ` · Ref: ${input.paymentRef.trim()}` : ""}`
+            : `Instant confirmation via ${input.gateway} · 3-Month sponsored`,
           createdAt: nowIso,
         };
         createdTx = tx;
@@ -604,7 +604,7 @@ export function useDemoStore() {
                 actor: actorEmail,
                 action: `BID_PENDING_APPROVAL_${input.gateway}`,
                 target: invoiceNumber,
-                details: `${listing.displayName} submitted $${(appliedNewBid / 100).toFixed(2)} in ${input.arena} (${tier === "YEARLY" ? "1 Year" : "6 Months"}) — pending admin approval.`,
+                details: `${listing.displayName} submitted $${(appliedNewBid / 100).toFixed(2)} in ${input.arena} (3 Months) — pending admin approval.`,
                 createdAt: nowIso,
               },
               ...prev.auditLogs,
@@ -701,7 +701,7 @@ export function useDemoStore() {
         listingId: input.listingId,
         listingName: input.listingName,
         platform: input.platform,
-        arena: input.arena ?? "YEARLY",
+        arena: input.arena ?? "QUARTERLY",
         gateway: input.gateway,
         status: input.status ?? "SUCCEEDED",
         previousBidCents: 0,
@@ -723,7 +723,7 @@ export function useDemoStore() {
           {
             id: `act-${Date.now()}`,
             label: `${input.listingName} (${input.label})`,
-            arena: input.arena ?? "YEARLY",
+            arena: input.arena ?? "QUARTERLY",
             amountCents: input.amountUsdCents,
             gateway: input.gateway,
             rank: 1,
@@ -930,8 +930,8 @@ export function useDemoStore() {
   );
 
   const extendSponsorship = useCallback(
-    (listingId: string, tier: "HALF_YEARLY" | "YEARLY", actorEmail = "support@degepe.com") => {
-      const days = tier === "YEARLY" ? 365 : 180;
+    (listingId: string, tier: "QUARTERLY" = "QUARTERLY", actorEmail = "support@degepe.com") => {
+      const days = 90;
       const nowIso = new Date().toISOString();
       update((prev) => {
         const target = prev.listings.find((l) => l.id === listingId);
@@ -959,7 +959,7 @@ export function useDemoStore() {
               actor: actorEmail,
               action: "SPONSORSHIP_EXTENDED",
               target: target.displayName,
-              details: `Extended sponsorship by ${days} days (${tier === "YEARLY" ? "1 Year" : "6 Months"}) until ${nextExpIso.slice(0, 10)}.`,
+              details: `Extended sponsorship by ${days} days (3 Months) until ${nextExpIso.slice(0, 10)}.`,
               createdAt: nowIso,
             },
             ...prev.auditLogs,

@@ -43,9 +43,7 @@ function slugToArena(slug: string | null): ArenaKey {
   if (s === "daily") return "DAILY";
   if (s === "weekly") return "WEEKLY";
   if (s === "monthly") return "MONTHLY";
-  if (s === "half-yearly" || s === "half_yearly" || s === "6-months") return "HALF_YEARLY";
-  if (s === "yearly" || s === "all-time" || s === "1-year") return "YEARLY";
-  return "HALF_YEARLY";
+  return "QUARTERLY";
 }
 
 function calcGatewayFeeCents(baseCents: number, gw: PaymentGateway): number {
@@ -134,9 +132,7 @@ function CheckoutContent() {
 
   const [listingId, setListingId] = useState<string>(paramListingId ?? "");
   const [arena, setArena] = useState<ArenaKey>(slugToArena(paramArena));
-  const [sponsorshipTier, setSponsorshipTier] = useState<"HALF_YEARLY" | "YEARLY">(
-    paramPlan === "YEARLY" || slugToArena(paramArena) === "YEARLY" ? "YEARLY" : "HALF_YEARLY"
-  );
+  const [sponsorshipTier, setSponsorshipTier] = useState<"QUARTERLY">("QUARTERLY");
   const [currency, setCurrency] = useState("INR");
   const [gateway, setGateway] = useState<PaymentGateway>("RAZORPAY");
   const [processing, setProcessing] = useState(false);
@@ -245,16 +241,16 @@ function CheckoutContent() {
     eligibleListings.find((l) => l.id === listingId) ?? eligibleListings[0];
 
   const currentBidCents = selectedListing?.bids[arena] ?? 0;
-  const planMinDollars = sponsorshipTier === "YEARLY" || arena === "YEARLY" ? 2 : 1;
+  const planMinDollars = 1;
   const minNewBidDollars = Math.max(planMinDollars, Math.floor(currentBidCents / 100) + 1);
   const projectedExpiryLabel = useMemo(() => {
-    const days = sponsorshipTier === "YEARLY" ? 365 : 180;
+    const days = 90;
     return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toLocaleDateString("en-US", {
       year: "numeric",
       month: "short",
       day: "numeric",
     });
-  }, [sponsorshipTier]);
+  }, []);
 
   function flashNotice(text: string) {
     setPropNotice(text);
@@ -274,10 +270,8 @@ function CheckoutContent() {
   function handleArenaChange(nextArena: ArenaKey) {
     setArena(nextArena);
     setCheckoutError(null);
-    const nextTier = nextArena === "YEARLY" ? "YEARLY" : sponsorshipTier;
-    if (nextArena === "YEARLY") setSponsorshipTier("YEARLY");
-    const floor = nextTier === "YEARLY" || nextArena === "YEARLY" ? 2 : 1;
-    const nextMin = Math.max(floor, Math.floor((selectedListing?.bids[nextArena] ?? 0) / 100) + 1);
+    setSponsorshipTier("QUARTERLY");
+    const nextMin = Math.max(1, Math.floor((selectedListing?.bids[nextArena] ?? 0) / 100) + 1);
     setDesiredBidInput(String(nextMin));
   }
 
@@ -1012,8 +1006,7 @@ function CheckoutContent() {
                     onChange={(e) => handleArenaChange(e.target.value as ArenaKey)}
                     className="h-12 w-full appearance-none rounded-xl border border-[var(--border)] bg-[var(--bg)] pl-3.5 pr-9 text-sm font-medium text-[var(--fg)] cursor-pointer focus:border-[var(--accent)] focus:outline-none"
                   >
-                    <option value="HALF_YEARLY">Half-Yearly (6 Months · $1+ min)</option>
-                    <option value="YEARLY">Yearly (1 Year · $2+ min)</option>
+                    <option value="QUARTERLY">3 Months (90 Days · $1+ min)</option>
                     <option value="MONTHLY">Monthly (UTC Month)</option>
                     <option value="WEEKLY">Weekly (Mon–Sun UTC)</option>
                     <option value="DAILY">Daily (Max 1 Day #1 · UTC)</option>
@@ -1138,21 +1131,14 @@ function CheckoutContent() {
                   Auto-shifts to Free after {projectedExpiryLabel}
                 </span>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-1">
                 {[
                   {
-                    tier: "HALF_YEARLY" as const,
-                    title: "6 Months Sponsored (Minimum)",
+                    tier: "QUARTERLY" as const,
+                    title: "3 Months Sponsored",
                     price: "$1.00 min",
-                    duration: "180 Days",
-                    note: "Minimum sponsored duration. Excluded from People's Choice — Free while active; automatically moves to Free after 6 months.",
-                  },
-                  {
-                    tier: "YEARLY" as const,
-                    title: "1 Year Sponsored Layout",
-                    price: "$2.00 min",
-                    duration: "365 Days",
-                    note: "Full 1-year sponsored layout placement. Excluded from People's Choice — Free while active; automatically moves to Free after 1 year.",
+                    duration: "90 Days",
+                    note: "Standard 3-month (90-day) sponsored duration. Excluded from People's Choice — Free while active; automatically moves to Free after 3 months.",
                   },
                 ].map((plan) => {
                   const active = sponsorshipTier === plan.tier;
@@ -1162,10 +1148,7 @@ function CheckoutContent() {
                       type="button"
                       onClick={() => {
                         setSponsorshipTier(plan.tier);
-                        if (plan.tier === "YEARLY" && arena !== "YEARLY") setArena("YEARLY");
-                        if (plan.tier === "HALF_YEARLY" && arena === "YEARLY") setArena("HALF_YEARLY");
-                        const floor = plan.tier === "YEARLY" ? 2 : 1;
-                        if (liveBidDollars < floor) setDesiredBidInput(String(floor));
+                        if (liveBidDollars < 1) setDesiredBidInput("1");
                       }}
                       className={cn(
                         "rounded-xl border p-3.5 text-left transition-all cursor-pointer",
@@ -1395,21 +1378,19 @@ function CheckoutContent() {
               <div className="flex justify-between">
                 <span className="text-[var(--fg-muted)]">Competition</span>
                 <strong className="text-[var(--fg)]">
-                  {arena === "YEARLY"
-                    ? "Yearly (1 Year)"
-                    : arena === "HALF_YEARLY"
-                      ? "Half-Yearly (6 Months)"
-                      : arena === "MONTHLY"
-                        ? "Monthly"
-                        : arena === "WEEKLY"
-                          ? "Weekly"
-                          : "Daily (Max 1 Day #1)"}
+                  {arena === "QUARTERLY"
+                    ? "3 Months (90 Days)"
+                    : arena === "MONTHLY"
+                      ? "Monthly"
+                      : arena === "WEEKLY"
+                        ? "Weekly"
+                        : "Daily (Max 1 Day #1)"}
                 </strong>
               </div>
               <div className="flex justify-between">
                 <span className="text-[var(--fg-muted)]">Sponsored Term</span>
                 <strong className="text-[var(--fg)]">
-                  {sponsorshipTier === "YEARLY" ? "1 Year (365d · $2+)" : "6 Months (180d · $1+)"}
+                  3 Months (90d · $1+)
                 </strong>
               </div>
               <div className="flex justify-between">

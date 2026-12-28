@@ -32,8 +32,8 @@ function PromoteFormContent() {
   const initialUrl = searchParams.get("url") ?? "";
   const initialCategory = searchParams.get("category") ?? INITIAL_CATEGORIES[0].slug;
   const initialBid = searchParams.get("bid") ?? "1";
-  const initialArena = searchParams.get("arena") ?? "half-yearly";
-  const initialPlan = initialArena === "yearly" ? "YEARLY" : "HALF_YEARLY";
+  const initialArena = searchParams.get("arena") ?? "3-months";
+  const initialPlan = "QUARTERLY";
 
   const { state } = useDemoStore();
   const [submitted, setSubmitted] = useState(false);
@@ -47,9 +47,12 @@ function PromoteFormContent() {
     category: INITIAL_CATEGORIES.some((c) => c.slug === initialCategory)
       ? initialCategory
       : INITIAL_CATEGORIES[0].slug,
-    arena: initialArena === "all-time" ? "yearly" : initialArena,
-    plan: initialPlan as "HALF_YEARLY" | "YEARLY",
-    bidUsd: initialArena === "yearly" || initialArena === "all-time" ? String(Math.max(2, Number(initialBid) || 2)) : initialBid,
+    arena:
+      initialArena === "all-time" || initialArena === "yearly" || initialArena === "half-yearly"
+        ? "3-months"
+        : initialArena,
+    plan: initialPlan as "QUARTERLY",
+    bidUsd: initialBid,
     countryCode: "IN",
     privateContactEmail: "",
     ownershipConfirmed: false,
@@ -99,8 +102,7 @@ function PromoteFormContent() {
           </h1>
           <p className="mx-auto max-w-2xl text-sm text-[var(--fg-muted)] leading-relaxed">
             List your social media profile, public channel, or website across {ENABLED_PLATFORM_COUNT} enabled adapters. Choose{" "}
-            <strong className="text-[var(--fg)]">6 Months Sponsored ($1.00 min)</strong> or{" "}
-            <strong className="text-[var(--fg)]">1 Year Sponsored Layout ($2.00 min)</strong>. Active sponsored channels are excluded from People&apos;s Choice — Free and automatically shift to Free once expired. Maximum #1 hold per cycle is 1 day (24h).
+            <strong className="text-[var(--fg)]">3 Months Sponsored ($1.00 min)</strong>. Active sponsored channels are excluded from People&apos;s Choice — Free and automatically shift to Free once expired. Maximum #1 hold per cycle is 1 day (24h).
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
             <a
@@ -133,7 +135,7 @@ function PromoteFormContent() {
           {
             step: "Step 2",
             title: "Choose Arena & Sponsorship Term",
-            desc: "Pick Daily, Weekly, Monthly, Half-Yearly (6 mo · $1+), or Yearly (1 yr · $2+). Each arena has an independent balance; max #1 hold is 1 day (24h).",
+            desc: "Pick 3 Months (90 days · $1+), Monthly, Weekly, or Daily. Each arena has an independent balance; max #1 hold is 1 day (24h).",
           },
           {
             step: "Step 3",
@@ -240,21 +242,18 @@ function PromoteFormContent() {
                       value={form.arena}
                       onChange={(e) => {
                         const nextArena = e.target.value;
-                        const nextPlan = nextArena === "yearly" ? "YEARLY" : "HALF_YEARLY";
-                        const minBid = nextPlan === "YEARLY" ? 2 : 1;
                         setForm({
                           ...form,
                           arena: nextArena,
-                          plan: nextPlan,
-                          bidUsd: String(Math.max(minBid, Number(form.bidUsd) || minBid)),
+                          plan: "QUARTERLY",
+                          bidUsd: String(Math.max(1, Number(form.bidUsd) || 1)),
                         });
                       }}
                       className="h-11 w-full appearance-none rounded-xl border border-[var(--border)] bg-[var(--bg)] pl-3.5 pr-9 text-sm font-medium text-[var(--fg)] cursor-pointer"
                     >
-                      <option value="half-yearly">Half-Yearly (6 Months · $1+ min)</option>
-                      <option value="yearly">Yearly (1 Year · $2+ min)</option>
-                      <option value="monthly">Monthly (UTC · 6 mo listing)</option>
-                      <option value="weekly">Weekly (Mon–Sun UTC · 6 mo listing)</option>
+                      <option value="3-months">3 Months (90 Days · $1+ min)</option>
+                      <option value="monthly">Monthly (UTC · 3 mo listing)</option>
+                      <option value="weekly">Weekly (Mon–Sun UTC · 3 mo listing)</option>
                       <option value="daily">Daily (Max 1 Day #1 · 00:00 UTC)</option>
                     </select>
                     <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--fg-muted)]" />
@@ -262,13 +261,13 @@ function PromoteFormContent() {
                 </div>
                 <div>
                   <label htmlFor="promote-bid" className="block text-[11px] font-bold uppercase tracking-wider text-[var(--fg-muted)] mb-1.5">
-                    Initial Bid (USD · Min ${form.plan === "YEARLY" ? "2" : "1"})
+                    Initial Bid (USD · Min $1)
                   </label>
                   <input
                     id="promote-bid"
                     name="bidUsd"
                     type="number"
-                    min={form.plan === "YEARLY" ? 2 : 1}
+                    min={1}
                     step={1}
                     value={form.bidUsd}
                     onChange={(e) => setForm({ ...form, bidUsd: e.target.value })}
@@ -278,19 +277,13 @@ function PromoteFormContent() {
               </div>
 
               {/* Sponsorship Plan Disclosure Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div className="grid grid-cols-1 gap-3 pt-1">
                 {[
                   {
-                    tier: "HALF_YEARLY" as const,
-                    title: "6 Months Sponsored",
+                    tier: "QUARTERLY" as const,
+                    title: "3 Months Sponsored",
                     price: "$1.00 min",
-                    desc: "Minimum 6-month (180-day) sponsored listing. Excluded from Free People's Choice while active; auto-shifts to Free after 6 months.",
-                  },
-                  {
-                    tier: "YEARLY" as const,
-                    title: "1 Year Sponsored Layout",
-                    price: "$2.00 min",
-                    desc: "Full 12-month (365-day) sponsored layout visibility. Excluded from Free People's Choice while active; auto-shifts to Free after 1 year.",
+                    desc: "Standard 3-month (90-day) sponsored listing. Excluded from Free People's Choice while active; auto-shifts to Free after 3 months.",
                   },
                 ].map((plan) => {
                   const active = form.plan === plan.tier;
@@ -302,8 +295,7 @@ function PromoteFormContent() {
                         setForm({
                           ...form,
                           plan: plan.tier,
-                          arena: plan.tier === "YEARLY" ? "yearly" : form.arena === "yearly" ? "half-yearly" : form.arena,
-                          bidUsd: String(Math.max(plan.tier === "YEARLY" ? 2 : 1, Number(form.bidUsd) || 1)),
+                          bidUsd: String(Math.max(1, Number(form.bidUsd) || 1)),
                         })
                       }
                       className={`rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
@@ -462,7 +454,7 @@ function PromoteFormContent() {
               </div>
 
               <div className="space-y-2 pt-2 border-t border-[var(--border)] text-xs text-[var(--fg-muted)]">
-                <p className="flex items-center gap-2"><Trophy className="h-3.5 w-3.5 text-amber-500" /> 5 independent arenas (Daily to Yearly)</p>
+                <p className="flex items-center gap-2"><Trophy className="h-3.5 w-3.5 text-amber-500" /> 4 independent arenas (Daily to 3 Months)</p>
                 <p className="flex items-center gap-2"><ThumbsUp className="h-3.5 w-3.5 text-[#10B981]" /> Auto-shifts to Free when term expires</p>
                 <p className="flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" /> Max #1 hold: 1 day (24h, outbiddable)</p>
                 <p className="flex items-center gap-2"><Lock className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} /> Never requires social passwords</p>
@@ -472,11 +464,11 @@ function PromoteFormContent() {
         </div>
       )}
 
-      {/* 5 Independent Arenas Explained */}
+      {/* 4 Independent Arenas Explained */}
       <section className="space-y-4 pt-2">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 className="text-xl font-extrabold text-[var(--fg)]">Five Independent Competition Arenas</h2>
+            <h2 className="text-xl font-extrabold text-[var(--fg)]">Four Independent Competition Arenas</h2>
             <p className="text-xs text-[var(--fg-muted)]">
               A bid in one arena never copies or transfers to another. Maximum #1 hold is 1 day per cycle (outbiddable anytime).
             </p>
@@ -485,13 +477,12 @@ function PromoteFormContent() {
             Read Full Rules →
           </Link>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {[
             { name: "Daily", reset: "Max 1 Day (UTC)", desc: "Fast 24-hour spotlight ideal for launches, drops, and new videos." },
             { name: "Weekly", reset: "Mon–Sun UTC", desc: "7-day sustained visibility across creator feeds and category lists." },
             { name: "Monthly", reset: "1st–Last UTC", desc: "Month-long presence for established creators and active brands." },
-            { name: "Half-Yearly", reset: "6 Mo · $1+ min", desc: "Standard 180-day sponsored listing. Shifts to Free automatically at expiry." },
-            { name: "Yearly", reset: "1 Yr · $2+ min", desc: "Full 365-day sponsored layout. Shifts to Free automatically at expiry." },
+            { name: "3 Months", reset: "90 Days · $1+ min", desc: "Standard 90-day sponsored listing. Shifts to Free automatically at expiry." },
           ].map((a) => (
             <div key={a.name} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-1.5">
               <div className="flex items-center justify-between">

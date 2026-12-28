@@ -367,7 +367,7 @@ export interface BoundCheckoutQuote {
   actorId: string;
   listingId: string;
   listingVersion: string;
-  competition: "DAILY" | "WEEKLY" | "MONTHLY" | "HALF_YEARLY" | "YEARLY" | "ALL_TIME";
+  competition: "DAILY" | "WEEKLY" | "MONTHLY" | "QUARTERLY" | "HALF_YEARLY" | "YEARLY" | "ALL_TIME";
   periodKey: string;
   periodEndsAt: string | null;
   balanceVersion: number;
@@ -382,7 +382,7 @@ export interface LedgerRecord {
   id: string;
   orderId: string;
   listingId: string;
-  competition: "DAILY" | "WEEKLY" | "MONTHLY" | "HALF_YEARLY" | "YEARLY" | "ALL_TIME";
+  competition: "DAILY" | "WEEKLY" | "MONTHLY" | "QUARTERLY" | "HALF_YEARLY" | "YEARLY" | "ALL_TIME";
   periodKey: string;
   entryType: "BID_CREDIT" | "PARTIAL_REFUND_DEBIT" | "REFUND_DEBIT" | "CHARGEBACK_DEBIT";
   deltaCents: number;
@@ -394,7 +394,7 @@ export interface SimulatedOrder {
   quoteId: string;
   actorId: string;
   listingId: string;
-  competition: "DAILY" | "WEEKLY" | "MONTHLY" | "HALF_YEARLY" | "YEARLY" | "ALL_TIME";
+  competition: "DAILY" | "WEEKLY" | "MONTHLY" | "QUARTERLY" | "HALF_YEARLY" | "YEARLY" | "ALL_TIME";
   periodKey: string;
   amountDueCents: number;
   idempotencyKey: string;
@@ -433,7 +433,7 @@ export class CompetitionLedgerEngine {
     actorId: string;
     listingId: string;
     listingVersion: string;
-    competition: "DAILY" | "WEEKLY" | "MONTHLY" | "HALF_YEARLY" | "YEARLY" | "ALL_TIME";
+    competition: "DAILY" | "WEEKLY" | "MONTHLY" | "QUARTERLY" | "HALF_YEARLY" | "YEARLY" | "ALL_TIME";
     periodKey: string;
     periodEndsAt: Date | null;
     amountDueCents: number;

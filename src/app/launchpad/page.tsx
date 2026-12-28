@@ -17,7 +17,7 @@ export default function LaunchpadPage() {
   const spotlight = eligible[0];
   // Prioritize lower-spend / emerging creators for fair organic exposure
   const emerging = [...eligible]
-    .sort((a, b) => (a.bids.YEARLY ?? 0) - (b.bids.YEARLY ?? 0))
+    .sort((a, b) => (a.bids.QUARTERLY ?? 0) - (b.bids.QUARTERLY ?? 0))
     .slice(0, 6);
 
   return (
@@ -46,7 +46,7 @@ export default function LaunchpadPage() {
             profileCompletenessPct: spotlight.isVerified ? 95 : 70,
             organicPerformancePct: 82,
             achievementsPct: 76,
-            paidSpendCents: spotlight.bids.YEARLY ?? 0, // Strictly ignored inside calculateGrowthScore
+            paidSpendCents: spotlight.bids.QUARTERLY ?? 0, // Strictly ignored inside calculateGrowthScore
           },
           ecosystem.growthWeights
         );

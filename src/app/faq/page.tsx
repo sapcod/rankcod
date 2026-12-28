@@ -4,7 +4,7 @@ import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata = buildPageMetadata({
   title: "Frequently Asked Questions (FAQ)",
-  description: `Answers covering digital product & course selling, Yearly & Half-Yearly leaderboards, 6-month ($1+) & 1-year ($2+) sponsorships, refunds, and privacy on ${BRAND.name}.`,
+  description: `Answers covering digital product & course selling, 3 Months, Monthly, Weekly & Daily leaderboards, sponsorships, refunds, and privacy on ${BRAND.name}.`,
   path: "/faq",
   badge: "HELP CENTER · FAQ",
   variant: "legal",
@@ -16,11 +16,11 @@ const FAQ_GROUPS = [
     items: [
       {
         q: "What happened to the All-Time leaderboard?",
-        a: "All-Time has been replaced by the Yearly (12-month) leaderboard alongside a new Half-Yearly (6-month) leaderboard. No listing holds #1 permanently — the maximum spotlight hold per Daily cycle is 1 day (24 hours), and any paid rank can be outbid at any time.",
+        a: "We run four bounded leaderboard cycles: 3 Months (90 days), Monthly, Weekly, and Daily. No listing holds #1 permanently — the maximum spotlight hold per Daily cycle is 1 day (24 hours), and any paid rank can be outbid at any time.",
       },
       {
         q: "How long does a sponsored channel stay listed?",
-        a: "Every sponsored channel stays listed on the sponsored leaderboard for a minimum of 6 months (180 days) starting at $1.00 USD. If you want to remain on the sponsored layout for a full 1 year (365 days), the minimum is $2.00 USD.",
+        a: "Every sponsored channel stays listed on the sponsored leaderboard for 3 months (90 days) starting at $1.00 USD.",
       },
       {
         q: "Do sponsored channels appear in People's Choice — Free?",
@@ -28,11 +28,11 @@ const FAQ_GROUPS = [
       },
       {
         q: "What happens when my sponsorship expires?",
-        a: "As soon as your 6-month or 1-year sponsored term ends, your channel automatically shifts to the People's Choice — Free leaderboard with all of your profile details, verified badge, and votes preserved.",
+        a: "As soon as your 3-month sponsored term ends, your channel automatically shifts to the People's Choice — Free leaderboard with all of your profile details, verified badge, and votes preserved.",
       },
       {
         q: "Does a bid in one arena count for other arenas?",
-        a: "No. Daily, Weekly, Monthly, Half-Yearly, and Yearly are five strictly independent competitions with separate balances.",
+        a: "No. Daily, Weekly, Monthly, and 3 Months are four strictly independent competitions with separate balances.",
       },
     ],
   },
@@ -89,7 +89,7 @@ export default function FaqPage() {
   return (
     <LegalPageShell
       title="Frequently Asked Questions"
-      subtitle="Clear answers about Yearly & Half-Yearly arenas, 6-month ($1+) & 1-year ($2+) sponsorships, auto-shift to Free, Razorpay/Cashfree checkout, refunds, and privacy."
+      subtitle="Clear answers about 3 Months, Monthly, Weekly & Daily arenas, 3-month ($1+) sponsorships, auto-shift to Free, Razorpay/Cashfree checkout, refunds, and privacy."
       badge="Help Center"
     >
       {FAQ_GROUPS.map((group) => (

@@ -1021,11 +1021,10 @@ function DashboardContent() {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 border-y border-[var(--border)] py-3 text-center">
+                    <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 border-y border-[var(--border)] py-3 text-center">
                       {(
                         [
-                          { key: "YEARLY" as const, label: "Yearly" },
-                          { key: "HALF_YEARLY" as const, label: "Half-Yr" },
+                          { key: "QUARTERLY" as const, label: "3 Months" },
                           { key: "MONTHLY" as const, label: "Monthly" },
                           { key: "WEEKLY" as const, label: "Weekly" },
                           { key: "DAILY" as const, label: "Daily" },
@@ -1051,7 +1050,7 @@ function DashboardContent() {
                       {isListingActivelySponsored(acc) ? (
                         <>
                           <span className="font-bold text-amber-600 dark:text-amber-400">
-                            Active Sponsored ({acc.sponsoredTier === "YEARLY" ? "1 Year · $2+" : "6 Months · $1+"}) · {getRemainingSponsorshipDays(acc)}d left
+                            Active Sponsored (3 Months · $1+) · {getRemainingSponsorshipDays(acc)}d left
                           </span>
                           <span className="text-[var(--fg-muted)]">
                             Auto-shifts to Free on {formatShortDate(acc.sponsoredExpiresAt)}
@@ -1063,7 +1062,7 @@ function DashboardContent() {
                             People&apos;s Choice — Free Board{isListingSponsorshipExpired(acc) ? " (Auto-shifted after expiry)" : ""}
                           </span>
                           <span className="text-[var(--fg-muted)]">
-                            Sponsor: 6 mo ($1+) · 1 yr ($2+)
+                            Sponsor: 3 mo ($1+)
                           </span>
                         </>
                       )}
@@ -1124,18 +1123,11 @@ function DashboardContent() {
                       </div>
                       <div className="flex items-center gap-1.5">
                         <Link
-                          href={`/checkout?listing=${acc.id}&arena=half-yearly&plan=HALF_YEARLY&bid=${Math.max(1, Math.floor((acc.bids.HALF_YEARLY ?? 0) / 100) + 1)}`}
-                          className="inline-flex items-center gap-1 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-2.5 py-1.5 text-[11px] font-semibold hover:opacity-90"
-                          style={{ color: "var(--accent)" }}
-                        >
-                          6m ($1+)
-                        </Link>
-                        <Link
-                          href={`/checkout?listing=${acc.id}&arena=yearly&plan=YEARLY&bid=${Math.max(2, Math.floor((acc.bids.YEARLY ?? 0) / 100) + 1)}`}
+                          href={`/checkout?listing=${acc.id}&arena=3-months&plan=QUARTERLY&bid=${Math.max(1, Math.floor((acc.bids.QUARTERLY ?? 0) / 100) + 1)}`}
                           className="inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-semibold text-white hover:opacity-90"
                           style={{ backgroundColor: "var(--accent)" }}
                         >
-                          1y ($2+) <ArrowUpRight className="h-3.5 w-3.5" />
+                          3m ($1+) <ArrowUpRight className="h-3.5 w-3.5" />
                         </Link>
                       </div>
                     </div>
@@ -1267,7 +1259,7 @@ function DashboardContent() {
                       <p className="text-xs font-bold uppercase tracking-wider text-violet-600">Sponsored Leaderboard</p>
                       <h3 className="text-xl font-black text-[var(--fg)]">From $1.00 USD</h3>
                       <ul className="space-y-1.5 text-xs text-[var(--fg-muted)]">
-                        <li className="flex gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />Daily, Weekly, Monthly, Half-Yearly &amp; Yearly</li>
+                        <li className="flex gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />3 Months, Monthly, Weekly &amp; Daily</li>
                         <li className="flex gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />6 Mo ($1+ min) or 1 Yr ($2+ min) layout</li>
                         <li className="flex gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />Auto-shifts to Free board after expiry</li>
                       </ul>

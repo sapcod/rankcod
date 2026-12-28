@@ -172,8 +172,7 @@ export async function resolveCreatorOgData(rawUsername: string): Promise<Resolve
 
     const topBidCents = listing
       ? Math.max(
-          listing.bids?.HALF_YEARLY ?? 0,
-          listing.bids?.YEARLY ?? 0,
+          listing.bids?.QUARTERLY ?? 0,
           listing.bids?.MONTHLY ?? 0,
           listing.bids?.WEEKLY ?? 0,
           listing.bids?.DAILY ?? 0

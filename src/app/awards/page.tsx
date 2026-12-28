@@ -10,7 +10,7 @@ const ORGANIC_AWARDS = [
 ];
 
 const SPONSORED_RECORDS = [
-  { title: "Yearly #1 Sponsored Leader", winner: "NovaPulse AI", type: "Paid Promotional Spend (1 Yr · $2+)", badge: "Sponsored" },
+  { title: "3 Months #1 Sponsored Leader", winner: "NovaPulse AI", type: "Paid Promotional Spend (3 Mo · $1+)", badge: "Sponsored" },
   { title: "Monthly Summit #1 Sponsored", winner: "NovaPulse AI", type: "Paid Promotional Spend", badge: "Sponsored" },
 ];
 

@@ -22,8 +22,7 @@ const TERMS_SECTIONS = [
   {
     title: "3. Sponsorship Terms, Durations & Automatic Free Shift",
     items: [
-      "Half-Yearly (6 Months) Sponsored Plan: Minimum $1.00 USD. Keeps a listing on the sponsored leaderboard for 180 days.",
-      "Yearly (1 Year) Sponsored Layout Plan: Minimum $2.00 USD. Keeps a listing on the sponsored layout for 365 days.",
+      "3 Months Sponsored Plan: Minimum $1.00 USD. Keeps a listing on the sponsored leaderboard for 90 days.",
       "Maximum #1 Hold: No rank is permanent. Daily spotlight resets every 24 hours at 00:00 UTC, and any paid position can be outbid at any time.",
       "Exclusion & Auto-Shift: Active sponsored channels are excluded from People's Choice — Free. Immediately upon term expiry, the channel automatically shifts to the Free leaderboard.",
     ],
@@ -54,7 +53,7 @@ export default function TermsPage() {
   return (
     <LegalPageShell
       title="Terms of Service"
-      subtitle={`Clear, gateway-ready terms covering digital promotional services, 6-month ($1+) & 1-year ($2+) sponsorship durations, delivery, billing, and global legal compliance on ${BRAND.name}.`}
+      subtitle={`Clear, gateway-ready terms covering digital promotional services, 3-month ($1+) sponsorship durations, delivery, billing, and global legal compliance on ${BRAND.name}.`}
       badge="Legal Agreement"
       showLegalNotice
     >

@@ -13,14 +13,14 @@ export const metadata = buildPageMetadata({
 const REFUND_SECTIONS = [
   {
     title: "1. Digital Service Delivery Policy (No Physical Shipping)",
-    body: `${BRAND.name} provides 100% digital promotional listing services delivered electronically on ${BRAND.domain}. There is no physical shipping. Once payment is verified (via Razorpay, Cashfree, Stripe, or PayPal), sponsored listings activate electronically — immediately in auto-confirm mode or within 24 hours when manual verification is enabled — for the selected 6-month (180-day) or 1-year (365-day) term.`,
+    body: `${BRAND.name} provides 100% digital promotional listing services delivered electronically on ${BRAND.domain}. There is no physical shipping. Once payment is verified (via Razorpay, Cashfree, Stripe, or PayPal), sponsored listings activate electronically — immediately in auto-confirm mode or within 24 hours when manual verification is enabled — for the 3-month (90-day) term.`,
   },
   {
     title: "2. Cancellation Policy",
     items: [
       "Before Activation: You may request cancellation before your listing is published or activated by emailing support@degepe.com with your invoice number.",
       "Recurring Subscriptions (Bio Plans): Cancel or downgrade anytime inside your Creator Panel (/dashboard/plans). Access continues until the end of the current billing cycle, and excess bio links remain safely hidden rather than deleted.",
-      "After Sponsored Listing Expiry: No cancellation is needed — sponsored channels do NOT auto-charge or auto-renew; they automatically shift to People's Choice — Free when the 6-month or 1-year term ends.",
+      "After Sponsored Listing Expiry: No cancellation is needed — sponsored channels do NOT auto-charge or auto-renew; they automatically shift to People's Choice — Free when the 3-month term ends.",
     ],
   },
   {
@@ -40,7 +40,7 @@ const REFUND_SECTIONS = [
       "Being outbid by another advertiser after verified placement began (maximum #1 spotlight hold per Daily cycle is 1 day, and any rank can be outbid at any time).",
       "Subjective dissatisfaction with followers, likes, sales, or clicks (no traffic or revenue outcomes are guaranteed).",
       "Suspension or removal resulting from violating our Rules (phishing, impersonation, illegal content, or fake engagement).",
-      "Selecting the wrong independent arena (Daily / Weekly / Monthly / Half-Yearly / Yearly) after clearly reviewing and confirming checkout.",
+      "Selecting the wrong independent arena (Daily / Weekly / Monthly / 3 Months) after clearly reviewing and confirming checkout.",
     ],
   },
   {

@@ -58,8 +58,8 @@ const LEGAL_ITEMS = [
 
 const FEATURES = [
   { label: "Sell Online", desc: "Products & courses", icon: ShoppingBag, href: "/sell", color: "#EA580C", bg: "rgba(234,88,12,0.14)" },
-  { label: "6 Mo · $1+", desc: "Half-Yearly sponsored", icon: Trophy, href: "/promote?arena=half-yearly&plan=HALF_YEARLY", color: "var(--accent)", bg: "var(--accent-soft)" },
-  { label: "1 Yr · $2+", desc: "Yearly layout plan", icon: Rocket, href: "/promote?arena=yearly&plan=YEARLY", color: "#D97706", bg: "rgba(245,158,11,0.14)" },
+  { label: "3 Mo · $1+", desc: "3 Months sponsored", icon: Trophy, href: "/promote?arena=3-months&plan=QUARTERLY", color: "var(--accent)", bg: "var(--accent-soft)" },
+  { label: "Monthly", desc: "Monthly leaderboard", icon: Rocket, href: "/promote?arena=monthly&plan=QUARTERLY", color: "#D97706", bg: "rgba(245,158,11,0.14)" },
   { label: "Free Votes", desc: "Separate free board", icon: ThumbsUp, href: "/leaderboard", color: "#059669", bg: "rgba(16,185,129,0.12)" },
   { label: "Battles", desc: "1v1 crowns & votes", icon: Swords, href: "/battles", color: "#E11D48", bg: "rgba(225,29,72,0.12)" },
   { label: "Collabs", desc: "Brands & sponsors", icon: Handshake, href: "/collaborations", color: "#7C3AED", bg: "rgba(124,58,237,0.12)" },
@@ -189,7 +189,7 @@ export function SiteFooter() {
           </div>
 
           <p className="mx-auto max-w-4xl text-[11px] text-[var(--fg-muted)]/85 leading-relaxed">
-            Sponsored Disclosure: Leaderboard positions across Daily, Weekly, Monthly, Half-Yearly (6 mo · $1+ min), and Yearly (1 yr · $2+ min) arenas reflect confirmed paid promotional spend — never independent endorsements or guarantees of followers/earnings. Maximum #1 hold per cycle is 1 day (24h). Active sponsored channels are excluded from People&apos;s Choice — Free and automatically shift to Free once their term expires. Support: <a href="mailto:support@degepe.com" className="underline hover:text-[var(--fg)]">support@degepe.com</a>.
+            Sponsored Disclosure: Leaderboard positions across Daily, Weekly, Monthly, and 3 Months (90 days · $1+ min) arenas reflect confirmed paid promotional spend — never independent endorsements or guarantees of followers/earnings. Maximum #1 hold per cycle is 1 day (24h). Active sponsored channels are excluded from People&apos;s Choice — Free and automatically shift to Free once their term expires. Support: <a href="mailto:support@degepe.com" className="underline hover:text-[var(--fg)]">support@degepe.com</a>.
           </p>
           <p className="text-[11px] text-[var(--fg-muted)]/75">{b.copyrightText}</p>
         </div>
@@ -251,7 +251,7 @@ export function SiteFooter() {
                     How Degepe Works
                   </p>
                   <p className="text-[9.5px] md:text-[11px] text-[var(--fg-muted)] leading-none mt-0.5 truncate">
-                    Sell Digital Products &amp; Courses · Half-Yearly ($1+) · Yearly ($2+) · Free Board
+                    Sell Digital Products &amp; Courses · 3 Months ($1+) · Monthly · Weekly · Daily · Free Board
                   </p>
                 </div>
               </div>
@@ -283,29 +283,29 @@ export function SiteFooter() {
                   </p>
                 </Link>
                 <Link
-                  href="/promote?arena=half-yearly&plan=HALF_YEARLY"
+                  href="/promote?arena=3-months&plan=QUARTERLY"
                   onClick={() => closeGuide(false)}
                   className="rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)]/45 p-2 md:p-3 transition hover:border-[var(--accent)]"
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10.5px] md:text-xs font-extrabold text-[var(--fg)]">6 Months (Default)</span>
+                    <span className="text-[10.5px] md:text-xs font-extrabold text-[var(--fg)]">3 Months (Default)</span>
                     <span className="rounded px-1.5 py-0.5 text-[9px] md:text-[10px] font-extrabold text-white" style={{ backgroundColor: "var(--accent)" }}>$1+</span>
                   </div>
                   <p className="mt-0.5 text-[9px] md:text-[10.5px] text-[var(--fg-muted)] leading-tight">
-                    Min 6-mo sponsored listing. Excluded from Free board while active; <strong>auto-shifts to Free</strong> after 6 mo.
+                    3-month (90-day) sponsored listing. Excluded from Free board while active; <strong>auto-shifts to Free</strong> after 3 mo.
                   </p>
                 </Link>
                 <Link
-                  href="/promote?arena=yearly&plan=YEARLY"
+                  href="/promote?arena=monthly&plan=QUARTERLY"
                   onClick={() => closeGuide(false)}
                   className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-2 md:p-3 transition hover:border-amber-500"
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10.5px] md:text-xs font-extrabold text-[var(--fg)]">1 Year (Yearly Layout)</span>
-                    <span className="rounded bg-amber-600 px-1.5 py-0.5 text-[9px] md:text-[10px] font-extrabold text-white">$2+</span>
+                    <span className="text-[10.5px] md:text-xs font-extrabold text-[var(--fg)]">Monthly / Weekly / Daily</span>
+                    <span className="rounded bg-amber-600 px-1.5 py-0.5 text-[9px] md:text-[10px] font-extrabold text-white">$1+</span>
                   </div>
                   <p className="mt-0.5 text-[9px] md:text-[10.5px] text-[var(--fg-muted)] leading-tight">
-                    Full 12-mo layout. Max <strong>#1 hold is 1 day (24h)</strong> — outbiddable anytime; auto-shifts to Free after 1 yr.
+                    Fast cycles with max <strong>#1 hold of 1 day (24h)</strong> — outbiddable anytime; auto-shifts to Free at expiry.
                   </p>
                 </Link>
               </div>

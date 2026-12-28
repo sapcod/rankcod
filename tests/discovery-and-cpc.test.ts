@@ -259,7 +259,7 @@ describe("CPC Signed Click Tokens & Billing Protection", () => {
       listingId: "l-1",
       listingName: "NovaPulse AI — Growth Boost",
       platform: "YouTube",
-      arena: "YEARLY",
+      arena: "QUARTERLY",
       gateway: "STRIPE",
       status: "SUCCEEDED",
       previousBidCents: 0,

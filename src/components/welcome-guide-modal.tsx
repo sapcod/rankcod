@@ -46,8 +46,8 @@ const AUDIENCE_LIST = [
 
 const PLATFORM_FEATURES = [
   { label: "Sell Online", desc: "Products & courses", icon: ShoppingBag, href: "/sell", color: "#EA580C", bg: "rgba(234,88,12,0.14)" },
-  { label: "6 Mo · $1+", desc: "Half-Yearly sponsored", icon: Trophy, href: "/promote?arena=half-yearly&plan=HALF_YEARLY", color: "var(--accent)", bg: "var(--accent-soft)" },
-  { label: "1 Yr · $2+", desc: "Yearly layout plan", icon: Rocket, href: "/promote?arena=yearly&plan=YEARLY", color: "#D97706", bg: "rgba(245,158,11,0.14)" },
+  { label: "3 Mo · $1+", desc: "3 Months sponsored", icon: Trophy, href: "/promote?arena=3-months&plan=QUARTERLY", color: "var(--accent)", bg: "var(--accent-soft)" },
+  { label: "Monthly", desc: "Monthly leaderboard", icon: Rocket, href: "/promote?arena=monthly&plan=QUARTERLY", color: "#D97706", bg: "rgba(245,158,11,0.14)" },
   { label: "Free Voting", desc: "Separate free board", icon: ThumbsUp, href: "/leaderboard", color: "#059669", bg: "rgba(16,185,129,0.12)" },
   { label: "Battles", desc: "1v1 crowns & votes", icon: Swords, href: "/battles", color: "#E11D48", bg: "rgba(225,29,72,0.12)" },
   { label: "Brand Collabs", desc: "Deals & sponsorships", icon: Handshake, href: "/collaborations", color: "#7C3AED", bg: "rgba(124,58,237,0.12)" },
@@ -137,7 +137,7 @@ export function WelcomeGuideModal() {
               Global Creator &amp; Brand Growth Ecosystem
             </h2>
             <p className="text-xs text-[var(--fg-muted)] leading-snug max-w-[420px]">
-              Sell <strong className="text-[var(--fg)]">digital products &amp; courses</strong> from your bio store, or sponsor profiles for <strong className="text-[var(--fg)]">6 months ($1+)</strong> / <strong className="text-[var(--fg)]">1 year ($2+)</strong> across Daily to Yearly boards. Expired sponsorships auto-shift to People&apos;s Choice — Free.
+              Sell <strong className="text-[var(--fg)]">digital products &amp; courses</strong> from your bio store, or sponsor profiles for <strong className="text-[var(--fg)]">3 months ($1+)</strong> across 3 Months, Monthly, Weekly &amp; Daily boards. Expired sponsorships auto-shift to People&apos;s Choice — Free.
             </p>
           </div>
         </div>
@@ -156,21 +156,21 @@ export function WelcomeGuideModal() {
               <div className="text-[9px] text-[var(--fg-muted)] mt-0.5">5%–1% fee · Free start</div>
             </Link>
             <Link
-              href="/promote?arena=half-yearly&plan=HALF_YEARLY"
+              href="/promote?arena=3-months&plan=QUARTERLY"
               onClick={() => closeModal()}
               className="rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)]/50 p-2.5 transition hover:border-[var(--accent)]"
             >
-              <div className="text-[10px] font-extrabold" style={{ color: "var(--accent)" }}>6 MO DEFAULT</div>
+              <div className="text-[10px] font-extrabold" style={{ color: "var(--accent)" }}>3 MO DEFAULT</div>
               <div className="text-[11px] font-extrabold text-[var(--fg)] leading-tight mt-0.5">$1+ Sponsored</div>
               <div className="text-[9px] text-[var(--fg-muted)] mt-0.5">Auto-shifts to Free</div>
             </Link>
             <Link
-              href="/promote?arena=yearly&plan=YEARLY"
+              href="/promote?arena=monthly&plan=QUARTERLY"
               onClick={() => closeModal()}
               className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-2.5 transition hover:border-amber-500"
             >
-              <div className="text-[10px] font-extrabold text-amber-600">1 YR LAYOUT</div>
-              <div className="text-[11px] font-extrabold text-[var(--fg)] leading-tight mt-0.5">$2+ Yearly</div>
+              <div className="text-[10px] font-extrabold text-amber-600">4 ARENAS</div>
+              <div className="text-[11px] font-extrabold text-[var(--fg)] leading-tight mt-0.5">Daily → 3 Months</div>
               <div className="text-[9px] text-[var(--fg-muted)] mt-0.5">Max #1 hold: 1 day</div>
             </Link>
           </div>

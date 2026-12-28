@@ -5,7 +5,7 @@ import { Clock, ShieldCheck, Layers, ArrowRightLeft, CreditCard, Mail } from "lu
 
 export const metadata = buildPageMetadata({
   title: "How It Works — Sponsored, Free & Digital Selling",
-  description: `Learn how ${BRAND.name} operates transparent 6-month ($1+) & 1-year ($2+) sponsored leaderboards separated from People's Choice — Free, plus selling digital products & courses.`,
+  description: `Learn how ${BRAND.name} operates transparent 3-month ($1+) sponsored leaderboards separated from People's Choice — Free, plus selling digital products & courses.`,
   path: "/how-it-works",
   badge: "HOW DEGEPE WORKS",
   variant: "default",
@@ -27,17 +27,17 @@ export default function HowItWorksPage() {
     {
       step: "3",
       title: "Choose One of 5 Independent Arenas",
-      desc: "Select Daily (max 1 day #1 hold), Weekly, Monthly, Half-Yearly (6 months · $1+ min), or Yearly (1 year · $2+ min). There is no permanent All-Time leaderboard.",
+      desc: "Select 3 Months (90 days · $1+ min), Monthly, Weekly, or Daily (max 1 day #1 hold). There is no permanent All-Time leaderboard.",
     },
     {
       step: "4",
       title: "Sponsorship Duration & Pricing",
-      desc: "Every sponsored channel stays listed on the sponsored leaderboard for a minimum of 6 months ($1.00 USD min). To stay on the sponsored layout for a full 1 year (365 days), the minimum is $2.00 USD.",
+      desc: "Every sponsored channel stays listed on the sponsored leaderboard for 3 months (90 days) starting at $1.00 USD.",
     },
     {
       step: "5",
       title: "Strict Separation & Automatic Free Shift",
-      desc: "Active sponsored channels are strictly excluded from the People's Choice — Free leaderboard. Once your 6-month or 1-year sponsorship expires, your listing automatically moves to Free with zero loss of profile data or votes.",
+      desc: "Active sponsored channels are strictly excluded from the People's Choice — Free leaderboard. Once your 3-month sponsorship expires, your listing automatically moves to Free with zero loss of profile data or votes.",
     },
     {
       step: "6",
@@ -63,8 +63,8 @@ export default function HowItWorksPage() {
       {/* Pricing & Policy Summary Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { icon: Layers, title: "6 Months · $1+ Min", text: "Minimum sponsored duration on the Half-Yearly / standard sponsored leaderboard." },
-          { icon: CreditCard, title: "1 Year · $2+ Min", text: "Full 12-month (365-day) sponsored layout placement for $2.00 USD minimum." },
+          { icon: Layers, title: "3 Months · $1+ Min", text: "Standard 90-day sponsored duration across the sponsored leaderboard." },
+          { icon: CreditCard, title: "Monthly / Weekly / Daily", text: "Independent fast-moving cycles with max 1-day #1 spotlight hold." },
           { icon: Clock, title: "Max #1 Hold: 1 Day", text: "Daily spotlight resets at 00:00 UTC. Any paid rank can be outbid at any time." },
           { icon: ArrowRightLeft, title: "Auto-Shift to Free", text: "Excluded from Free while active; moves to People's Choice — Free after expiry." },
         ].map((item) => {

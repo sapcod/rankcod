@@ -51,7 +51,7 @@ export async function POST(
           userId: existing.ownerId,
           type: "LISTING_APPROVED",
           title: "Your listing was approved",
-          message: `"${existing.displayName}" is now eligible to enter Daily, Weekly, Monthly, Half-Yearly (6 mo · $1+), or Yearly (1 yr · $2+) competitions.`,
+          message: `"${existing.displayName}" is now eligible to enter Daily, Weekly, Monthly, or 3 Months (90 days · $1+) competitions.`,
           linkUrl: "/dashboard",
         },
       });

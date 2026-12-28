@@ -126,7 +126,7 @@ export async function GET(req: NextRequest) {
   let title = (searchParams.get("title") || "Rank, Vote, Sell & Grow Globally").slice(0, 88);
   let subtitle = (
     searchParams.get("subtitle") ||
-    "Sell digital products & courses, sponsor profiles for 6 months ($1+) or 1 year ($2+), and discover verified creators worldwide."
+    "Sell digital products & courses, sponsor profiles for 3 months ($1+) across 3 Months, Monthly, Weekly & Daily leaderboards, and discover verified creators worldwide."
   ).slice(0, 145);
   let badge = (searchParams.get("badge") || defaults.badge).slice(0, 38).toUpperCase();
   if (badge.includes("STOREFRONT")) {

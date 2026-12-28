@@ -18,21 +18,23 @@ export async function generateMetadata({
     .split("-")
     .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ""))
     .join(" ");
-  const isYearly = type.toLowerCase() === "yearly" || type.toLowerCase() === "all-time";
-  const isHalfYearly = type.toLowerCase() === "half-yearly";
+  const isQuarterly =
+    type.toLowerCase() === "3-months" ||
+    type.toLowerCase() === "quarterly" ||
+    type.toLowerCase() === "yearly" ||
+    type.toLowerCase() === "half-yearly" ||
+    type.toLowerCase() === "all-time";
   return buildPageMetadata({
     title: `${label} Creator Leaderboard`,
     description: `Explore the live ${label} competitive leaderboard on Degepe. ${
-      isYearly
-        ? "1-year sponsored layout starting at $2+ USD. Auto-shifts to Free upon expiry."
-        : isHalfYearly
-          ? "6-month default sponsored leaderboard starting at $1+ USD. Auto-shifts to Free upon expiry."
-          : "Transparent sponsored rankings separated from People's Choice — Free. Max #1 hold: 1 day."
+      isQuarterly
+        ? "3-month (90-day) sponsored leaderboard starting at $1+ USD. Auto-shifts to Free upon expiry."
+        : "Transparent sponsored rankings separated from People's Choice — Free. Max #1 hold: 1 day."
     }`,
     path: `/leaderboard/${type}`,
     badge: `${label.toUpperCase()} ARENA`,
     variant: "leaderboard",
-    price: isYearly ? "$2+ / 1 Yr" : isHalfYearly ? "$1+ / 6 Mo" : "$1+",
+    price: isQuarterly ? "$1+ / 3 Mo" : "$1+",
     meta: ["Sponsored Separate", "Max #1 Hold: 1 Day", "Auto-Shift to Free"],
     keywords: [`${label} leaderboard`, "creator rankings", "Degepe"],
   });

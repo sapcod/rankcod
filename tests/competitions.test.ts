@@ -34,27 +34,36 @@ describe("Independent UTC Competition Boundaries", () => {
     expect(b.endsAt?.toISOString()).toBe("2028-02-29T23:59:59.999Z");
   });
 
-  it("maps legacy ALL_TIME to YEARLY (12-month bounded cycle, never permanent)", () => {
+  it("maps legacy ALL_TIME, YEARLY, and HALF_YEARLY to QUARTERLY (3 Months bounded cycle)", () => {
     const b = getUtcPeriodBounds("ALL_TIME", new Date("2026-06-15T12:00:00.000Z"));
-    expect(b.type).toBe("YEARLY");
-    expect(b.periodKey).toBe("Y-2026");
+    expect(b.type).toBe("QUARTERLY");
+    expect(b.periodKey).toBe("2026-Q2");
     expect(b.endsAt).not.toBeNull();
+
+    const y = getUtcPeriodBounds("YEARLY", new Date("2026-10-15T12:00:00.000Z"));
+    expect(y.type).toBe("QUARTERLY");
+    expect(y.periodKey).toBe("2026-Q4");
   });
 
-  it("calculates Half-Yearly UTC bounds (H1 and H2)", () => {
-    const h1 = getUtcPeriodBounds("HALF_YEARLY", new Date("2026-03-10T00:00:00.000Z"));
-    expect(h1.periodKey).toBe("2026-H1");
-    expect(h1.startsAt.toISOString()).toBe("2026-01-01T00:00:00.000Z");
-    const h2 = getUtcPeriodBounds("HALF_YEARLY", new Date("2026-09-10T00:00:00.000Z"));
-    expect(h2.periodKey).toBe("2026-H2");
-    expect(h2.startsAt.toISOString()).toBe("2026-07-01T00:00:00.000Z");
+  it("calculates 3 Months (QUARTERLY) UTC bounds (Q1..Q4)", () => {
+    const q1 = getUtcPeriodBounds("QUARTERLY", new Date("2026-02-10T00:00:00.000Z"));
+    expect(q1.periodKey).toBe("2026-Q1");
+    expect(q1.startsAt.toISOString()).toBe("2026-01-01T00:00:00.000Z");
+    expect(q1.endsAtExclusive?.toISOString()).toBe("2026-04-01T00:00:00.000Z");
+
+    const q4 = getUtcPeriodBounds("QUARTERLY", new Date("2026-12-10T00:00:00.000Z"));
+    expect(q4.periodKey).toBe("2026-Q4");
+    expect(q4.startsAt.toISOString()).toBe("2026-10-01T00:00:00.000Z");
+    expect(q4.endsAtExclusive?.toISOString()).toBe("2027-01-01T00:00:00.000Z");
   });
 
   it("normalizes competition slugs safely", () => {
-    expect(normalizeCompetitionTypeSlug("all-time")).toBe("YEARLY");
-    expect(normalizeCompetitionTypeSlug("ALL_TIME")).toBe("YEARLY");
-    expect(normalizeCompetitionTypeSlug("yearly")).toBe("YEARLY");
-    expect(normalizeCompetitionTypeSlug("half-yearly")).toBe("HALF_YEARLY");
+    expect(normalizeCompetitionTypeSlug("3-months")).toBe("QUARTERLY");
+    expect(normalizeCompetitionTypeSlug("quarterly")).toBe("QUARTERLY");
+    expect(normalizeCompetitionTypeSlug("all-time")).toBe("QUARTERLY");
+    expect(normalizeCompetitionTypeSlug("ALL_TIME")).toBe("QUARTERLY");
+    expect(normalizeCompetitionTypeSlug("yearly")).toBe("QUARTERLY");
+    expect(normalizeCompetitionTypeSlug("half-yearly")).toBe("QUARTERLY");
     expect(normalizeCompetitionTypeSlug("daily")).toBe("DAILY");
     expect(normalizeCompetitionTypeSlug("invalid")).toBeNull();
   });

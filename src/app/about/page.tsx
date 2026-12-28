@@ -22,7 +22,7 @@ export default function AboutPage() {
       <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3">
         <h2 className="text-lg font-bold text-[var(--fg)]">What We Build &amp; Sell</h2>
         <p>
-          {BRAND.name} provides transparent digital advertising slots across five independent competitive leaderboards: <strong>Daily</strong> (max 1 day #1 hold), <strong>Weekly</strong>, <strong>Monthly</strong>, <strong>Half-Yearly (6 months · $1.00 USD min)</strong>, and <strong>Yearly (1 year · $2.00 USD min)</strong>. Alongside paid sponsorships, we operate a completely separate, 100% free <strong>People&apos;s Choice</strong> community voting board, creator battles, link-in-bio pages, collaborations, jobs, and discovery tools.
+          {BRAND.name} provides transparent digital advertising slots across four independent competitive leaderboards: <strong>Daily</strong> (max 1 day #1 hold), <strong>Weekly</strong>, <strong>Monthly</strong>, and <strong>3 Months (90 days · $1.00 USD min)</strong>. Alongside paid sponsorships, we operate a completely separate, 100% free <strong>People&apos;s Choice</strong> community voting board, creator battles, link-in-bio pages, collaborations, jobs, and discovery tools.
         </p>
         <p>
           Active sponsored channels are strictly excluded from People&apos;s Choice — Free. The moment a sponsorship term expires, the channel automatically shifts to the Free leaderboard so every creator retains ongoing community visibility.

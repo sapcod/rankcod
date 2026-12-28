@@ -49,8 +49,7 @@ import type { ArenaKey, DemoAdBanner, DemoListing } from "@/data/demo-data";
 import { formatUsdCents, cn } from "@/lib/utils";
 
 const ARENA_TABS: Array<{ key: ArenaKey; slug: string; label: string; icon: typeof Trophy }> = [
-  { key: "YEARLY", slug: "yearly", label: "Yearly", icon: Trophy },
-  { key: "HALF_YEARLY", slug: "half-yearly", label: "Half-Yearly", icon: Sparkles },
+  { key: "QUARTERLY", slug: "3-months", label: "3 Months", icon: Trophy },
   { key: "MONTHLY", slug: "monthly", label: "Monthly", icon: Calendar },
   { key: "WEEKLY", slug: "weekly", label: "Weekly", icon: CalendarDays },
   { key: "DAILY", slug: "daily", label: "Daily", icon: Clock },
@@ -91,7 +90,7 @@ export function CrestLeaderboardHome() {
   const { platform } = usePlatformStore();
 
   const [boardMode, setBoardMode] = useState<"SPONSORED" | "PEOPLES_CHOICE">("SPONSORED");
-  const [selectedArena, setSelectedArena] = useState<ArenaKey>("HALF_YEARLY");
+  const [selectedArena, setSelectedArena] = useState<ArenaKey>("QUARTERLY");
   const [urlInput, setUrlInput] = useState("");
   const [selectedPlatform, setSelectedPlatform] = useState("YouTube");
   const [destError, setDestError] = useState<string | null>(null);
@@ -200,7 +199,7 @@ export function CrestLeaderboardHome() {
       params.set("platform", check.detectedPlatformName ?? selectedPlatform);
       params.set("bid", String(bidDollars));
       params.set("arena", activeArenaMeta.slug);
-      params.set("plan", selectedArena === "YEARLY" ? "YEARLY" : "HALF_YEARLY");
+      params.set("plan", "QUARTERLY");
       router.push(`/checkout?${params.toString()}`);
       return;
     }
@@ -208,7 +207,7 @@ export function CrestLeaderboardHome() {
     params.set("platform", selectedPlatform);
     params.set("bid", String(bidDollars));
     params.set("arena", activeArenaMeta.slug);
-    params.set("plan", selectedArena === "YEARLY" ? "YEARLY" : "HALF_YEARLY");
+    params.set("plan", "QUARTERLY");
     router.push(`/checkout?${params.toString()}`);
   }
 
@@ -442,7 +441,7 @@ export function CrestLeaderboardHome() {
                       Vote Free. Support Creators.
                     </h1>
                     <p className="text-xs sm:text-sm text-[var(--fg-muted)] max-w-lg mx-auto">
-                      100% free community rankings — 1 vote per category per day. Active sponsored channels are strictly excluded here; once their 6-month or 1-year sponsorship expires, they automatically shift here.
+                      100% free community rankings — 1 vote per category per day. Active sponsored channels are strictly excluded here; once their 3-month sponsorship expires, they automatically shift here.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center justify-center gap-2.5">

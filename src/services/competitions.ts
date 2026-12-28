@@ -1,6 +1,6 @@
 import type { CompetitionType } from "@prisma/client";
 
-export type ArenaCompetitionType = "DAILY" | "WEEKLY" | "MONTHLY" | "HALF_YEARLY" | "YEARLY";
+export type ArenaCompetitionType = "DAILY" | "WEEKLY" | "MONTHLY" | "QUARTERLY";
 
 export interface CompetitionPeriodBounds {
   type: ArenaCompetitionType;
@@ -13,8 +13,8 @@ export interface CompetitionPeriodBounds {
 
 /**
  * Calculates authoritative half-open UTC boundaries [startsAt, endsAtExclusive)
- * for each of the five independent competitions.
- * Note: Legacy ALL_TIME maps cleanly to YEARLY (no permanent #1 leaderboard).
+ * for each of the four independent competitions.
+ * Note: Legacy ALL_TIME / YEARLY / HALF_YEARLY map cleanly to QUARTERLY (3 Months).
  */
 export function getUtcPeriodBounds(
   type: CompetitionType | ArenaCompetitionType,
@@ -23,7 +23,8 @@ export function getUtcPeriodBounds(
   const year = now.getUTCFullYear();
   const month = now.getUTCMonth();
   const day = now.getUTCDate();
-  const resolved: ArenaCompetitionType = type === "ALL_TIME" ? "YEARLY" : type;
+  const resolved: ArenaCompetitionType =
+    type === "ALL_TIME" || type === "YEARLY" || type === "HALF_YEARLY" ? "QUARTERLY" : type;
 
   switch (resolved) {
     case "DAILY": {
@@ -67,26 +68,18 @@ export function getUtcPeriodBounds(
         endsAtExclusive,
       };
     }
-    case "HALF_YEARLY": {
-      const isSecondHalf = month >= 6;
-      const startsAt = new Date(Date.UTC(year, isSecondHalf ? 6 : 0, 1, 0, 0, 0, 0));
-      const endsAtExclusive = new Date(Date.UTC(isSecondHalf ? year + 1 : year, isSecondHalf ? 0 : 6, 1, 0, 0, 0, 0));
+    case "QUARTERLY": {
+      const quarterIndex = Math.floor(month / 3); // 0..3
+      const startMonth = quarterIndex * 3;
+      const endMonth = startMonth + 3;
+      const startsAt = new Date(Date.UTC(year, startMonth, 1, 0, 0, 0, 0));
+      const endsAtExclusive = new Date(
+        Date.UTC(endMonth >= 12 ? year + 1 : year, endMonth % 12, 1, 0, 0, 0, 0)
+      );
       const endsAt = new Date(endsAtExclusive.getTime() - 1);
       return {
-        type: "HALF_YEARLY",
-        periodKey: `${year}-H${isSecondHalf ? 2 : 1}`,
-        startsAt,
-        endsAt,
-        endsAtExclusive,
-      };
-    }
-    case "YEARLY": {
-      const startsAt = new Date(Date.UTC(year, 0, 1, 0, 0, 0, 0));
-      const endsAtExclusive = new Date(Date.UTC(year + 1, 0, 1, 0, 0, 0, 0));
-      const endsAt = new Date(endsAtExclusive.getTime() - 1);
-      return {
-        type: "YEARLY",
-        periodKey: `Y-${year}`,
+        type: "QUARTERLY",
+        periodKey: `${year}-Q${quarterIndex + 1}`,
         startsAt,
         endsAt,
         endsAtExclusive,
@@ -108,15 +101,16 @@ export function normalizeCompetitionTypeSlug(slug: string): ArenaCompetitionType
   if (normalized === "weekly") return "WEEKLY";
   if (normalized === "monthly") return "MONTHLY";
   if (
+    normalized === "3-months" ||
+    normalized === "3_months" ||
+    normalized === "3months" ||
+    normalized === "quarterly" ||
+    normalized === "quarter" ||
     normalized === "half-yearly" ||
     normalized === "half_yearly" ||
     normalized === "halfyearly" ||
     normalized === "6-months" ||
-    normalized === "6months"
-  ) {
-    return "HALF_YEARLY";
-  }
-  if (
+    normalized === "6months" ||
     normalized === "yearly" ||
     normalized === "annual" ||
     normalized === "1-year" ||
@@ -124,7 +118,7 @@ export function normalizeCompetitionTypeSlug(slug: string): ArenaCompetitionType
     normalized === "all_time" ||
     normalized === "alltime"
   ) {
-    return "YEARLY";
+    return "QUARTERLY";
   }
   return null;
 }
@@ -137,10 +131,10 @@ export function competitionTypeToSlug(type: CompetitionType | ArenaCompetitionTy
       return "weekly";
     case "MONTHLY":
       return "monthly";
+    case "QUARTERLY":
     case "HALF_YEARLY":
-      return "half-yearly";
     case "YEARLY":
     case "ALL_TIME":
-      return "yearly";
+      return "3-months";
   }
 }

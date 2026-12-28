@@ -1,9 +1,9 @@
 
-export type ArenaKey = "YEARLY" | "HALF_YEARLY" | "MONTHLY" | "WEEKLY" | "DAILY";
+export type ArenaKey = "QUARTERLY" | "MONTHLY" | "WEEKLY" | "DAILY";
 export type PaymentGateway = "RAZORPAY" | "CASHFREE" | "STRIPE" | "PAYPAL" | "SKRILL";
 export type TxStatus = "SUCCEEDED" | "PENDING" | "FAILED" | "REFUNDED";
 export type AdPlacement = "BOTTOM_BANNER" | "SIDEBAR" | "INLINE_FEED";
-export type ListingSponsorshipTier = "HALF_YEARLY" | "YEARLY";
+export type ListingSponsorshipTier = "QUARTERLY";
 
 export interface DemoListing {
   id: string;
@@ -191,7 +191,7 @@ export const INITIAL_DEMO_STATE: DemoAppState = {
       placement: "SIDEBAR",
       slotIndex: 1,
       title: "Advertise Here — Slot #1",
-      subtitle: "High-visibility sidebar placement next to live Daily, Half-Yearly & Yearly rankings.",
+      subtitle: "High-visibility sidebar placement next to live Daily, Weekly, Monthly & 3 Months rankings.",
       ctaLabel: "Book Slot",
       targetUrl: "/advertise",
       badge: "Ad · 1/3",

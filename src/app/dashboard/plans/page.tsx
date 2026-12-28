@@ -214,7 +214,7 @@ function PlansCenterInner() {
           <Trophy className="h-5 w-5" style={{ color: "var(--accent)" }} />
           <h3 className="text-base font-bold text-[var(--fg)]">Sponsored Leaderboard</h3>
           <p className="text-xs text-[var(--fg-muted)] leading-relaxed">
-            Daily (max 1 day #1), Weekly, Monthly, Half-Yearly (6 mo · $1+ min), and Yearly (1 yr · $2+ min) independent arenas. Active sponsored listings are excluded from People&apos;s Choice — Free and auto-shift to Free after expiry.
+            Daily (max 1 day #1), Weekly, Monthly, and 3 Months (90 days · $1+ min) independent arenas. Active sponsored listings are excluded from People&apos;s Choice — Free and auto-shift to Free after expiry.
           </p>
           <Link href="/promote" className="inline-flex h-9 items-center rounded-xl px-4 text-xs font-bold text-white" style={{ backgroundColor: "var(--accent)" }}>
             Promote Profile →

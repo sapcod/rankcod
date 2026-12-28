@@ -1183,29 +1183,21 @@ function AdminPanelContent() {
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums">
                         <p className="font-extrabold" style={{ color: "var(--accent)" }}>
-                          6m: {formatUsdCents(l.bids.HALF_YEARLY ?? 0, { compact: true })}
+                          3m: {formatUsdCents(l.bids.QUARTERLY ?? 0, { compact: true })}
                         </p>
                         <p className="text-[10.5px] font-semibold text-amber-600 dark:text-amber-400">
-                          1y: {formatUsdCents(l.bids.YEARLY ?? 0, { compact: true })}
+                          1m: {formatUsdCents(l.bids.MONTHLY ?? 0, { compact: true })}
                         </p>
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap items-center justify-end gap-1">
                           <button
                             type="button"
-                            onClick={() => extendSponsorship(l.id, "HALF_YEARLY", "support@degepe.com")}
-                            title="Extend Sponsorship +6 Months"
+                            onClick={() => extendSponsorship(l.id, "QUARTERLY", "support@degepe.com")}
+                            title="Extend Sponsorship +3 Months"
                             className="rounded-lg border border-blue-500/30 bg-blue-500/10 px-1.5 py-1 text-[10px] font-bold text-blue-600 cursor-pointer"
                           >
-                            +6m
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => extendSponsorship(l.id, "YEARLY", "support@degepe.com")}
-                            title="Extend Sponsorship +1 Year"
-                            className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-1.5 py-1 text-[10px] font-bold text-amber-600 cursor-pointer"
-                          >
-                            +1y
+                            +3m
                           </button>
                           {activeSponsored && (
                             <button

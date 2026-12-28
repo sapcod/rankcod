@@ -1056,7 +1056,7 @@ function AdvertiserPanelInner() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
             {[
               { title: "Public Advertise Page", desc: "Live ad inventory, banner specs & CPC simulator.", href: "/advertise" },
-              { title: "Sponsored Leaderboards", desc: "Claim Daily, Weekly, Monthly or Yearly rankings.", href: "/promote" },
+              { title: "Sponsored Leaderboards", desc: "Claim Daily, Weekly, Monthly or 3 Months rankings.", href: "/promote" },
               { title: "Brand Campaigns", desc: "Launch creator-led sponsorship briefs with escrow.", href: "/brands" },
               { title: "Agencies Network", desc: "Partner with verified multi-creator talent rosters.", href: "/agencies" },
               { title: "Creator Directory", desc: "See where Featured CPC ads appear live.", href: "/creators" },

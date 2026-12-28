@@ -86,7 +86,7 @@ export default function CategoriesPage() {
             );
           });
           const catListings = [...allCatListings]
-            .sort((a, b) => (b.bids.YEARLY ?? 0) - (a.bids.YEARLY ?? 0))
+            .sort((a, b) => (b.bids.QUARTERLY ?? 0) - (a.bids.QUARTERLY ?? 0))
             .slice(0, 3);
           const iconName = platform.categoryIconOverrides[cat.slug] ?? cat.icon;
 
@@ -167,7 +167,7 @@ export default function CategoriesPage() {
                             className="font-bold tabular-nums text-[11px]"
                             style={{ color: "var(--accent)" }}
                           >
-                            {formatUsdCents(item.bids.YEARLY ?? 0, { compact: true })}
+                            {formatUsdCents(item.bids.QUARTERLY ?? 0, { compact: true })}
                           </span>
                           {hasBio && (
                             <Link

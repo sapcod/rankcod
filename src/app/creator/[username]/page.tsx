@@ -77,7 +77,7 @@ export default function CreatorProfilePage({
         const aLive = a.status === "ACTIVE" || a.status === "APPROVED" ? 1 : 0;
         const bLive = b.status === "ACTIVE" || b.status === "APPROVED" ? 1 : 0;
         if (bLive !== aLive) return bLive - aLive;
-        return (b.bids.YEARLY ?? 0) - (a.bids.YEARLY ?? 0);
+        return (b.bids.QUARTERLY ?? 0) - (a.bids.QUARTERLY ?? 0);
       });
   }, [state.listings, bioPage?.ownerEmail]);
 
@@ -117,7 +117,7 @@ export default function CreatorProfilePage({
           | "REJECTED"
           | "SUSPENDED",
         outboundClicks: ownerListings.reduce((sum, l) => sum + (l.outboundClicks ?? 0), 0),
-        bids: primary?.bids ?? { YEARLY: 0, HALF_YEARLY: 0, MONTHLY: 0, WEEKLY: 0, DAILY: 0 },
+        bids: primary?.bids ?? { QUARTERLY: 0, MONTHLY: 0, WEEKLY: 0, DAILY: 0 },
         firstPaidAt: primary?.firstPaidAt ?? bioPage.updatedAt ?? new Date().toISOString(),
         createdAt: primary?.createdAt ?? bioPage.updatedAt ?? new Date().toISOString(),
       };
@@ -136,7 +136,7 @@ export default function CreatorProfilePage({
     if (!creator) return null;
     const sorted = state.listings
       .filter((l) => l.status === "ACTIVE" || l.status === "APPROVED")
-      .sort((a, b) => (b.bids.YEARLY ?? 0) - (a.bids.YEARLY ?? 0));
+      .sort((a, b) => (b.bids.QUARTERLY ?? 0) - (a.bids.QUARTERLY ?? 0));
     const idx = sorted.findIndex((l) => l.id === creator.id);
     return idx >= 0 ? idx + 1 : null;
   }, [state.listings, creator]);
@@ -254,7 +254,7 @@ export default function CreatorProfilePage({
       profileCompletenessPct: creator.isVerified ? 95 : 72,
       organicPerformancePct: battles.length > 0 ? 86 : 74,
       achievementsPct: creator.isVerified ? 88 : 62,
-      paidSpendCents: creator.bids.YEARLY ?? 0, // Strictly ignored in Growth Score calculation
+      paidSpendCents: creator.bids.QUARTERLY ?? 0, // Strictly ignored in Growth Score calculation
     },
     ecosystem.growthWeights
   );
@@ -270,7 +270,7 @@ export default function CreatorProfilePage({
     setTimeout(() => setToast(null), 2600);
   }
 
-  const nextBidUsd = Math.max(2, Math.floor((creator.bids.YEARLY ?? 0) / 100) + 1);
+  const nextBidUsd = Math.max(1, Math.floor((creator.bids.QUARTERLY ?? 0) / 100) + 1);
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6 space-y-6">
@@ -335,7 +335,7 @@ export default function CreatorProfilePage({
             {allTimeRank && (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-black/50 backdrop-blur-md px-3.5 py-1.5 text-xs font-extrabold text-white border border-white/20">
                 <Trophy className="h-3.5 w-3.5 text-amber-400" />
-                Rank #{allTimeRank} Yearly
+                Rank #{allTimeRank} (3 Months)
               </span>
             )}
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600/90 backdrop-blur-md px-3.5 py-1.5 text-xs font-extrabold text-white border border-white/20">
@@ -496,8 +496,7 @@ export default function CreatorProfilePage({
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {[
-                { label: "Yearly", val: formatUsdCents(creator.bids.YEARLY ?? 0), sub: "1 Year · $2+ min" },
-                { label: "Half-Yearly", val: formatUsdCents(creator.bids.HALF_YEARLY ?? 0), sub: "6 Months · $1+ min" },
+                { label: "3 Months", val: formatUsdCents(creator.bids.QUARTERLY ?? 0), sub: "3 Months · $1+ min" },
                 { label: "Monthly", val: formatUsdCents(creator.bids.MONTHLY), sub: "UTC calendar month" },
                 { label: "Weekly", val: formatUsdCents(creator.bids.WEEKLY), sub: "Mon–Sun UTC" },
                 { label: "Daily", val: formatUsdCents(creator.bids.DAILY), sub: "00:00–23:59 UTC" },
@@ -691,13 +690,13 @@ export default function CreatorProfilePage({
               Sponsored Promotion
             </p>
             <p className="text-xl font-extrabold tabular-nums text-[var(--fg)]">
-              {formatUsdCents(creator.bids.YEARLY ?? 0)}
+              {formatUsdCents(creator.bids.QUARTERLY ?? 0)}
             </p>
             <p className="text-xs text-[var(--fg-muted)]">
               Boost this profile higher or outbid starting from <strong>${nextBidUsd}</strong> USD (1 Yr · $2+ / 6 Mo · $1+; max #1 hold 1 day).
             </p>
             <Link
-              href={`/checkout?listing=${creator.id}&arena=yearly&plan=YEARLY&bid=${nextBidUsd}`}
+              href={`/checkout?listing=${creator.id}&arena=3-months&plan=QUARTERLY&bid=${nextBidUsd}`}
               className="flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold text-white hover:opacity-90"
               style={{ backgroundColor: "var(--accent)" }}
             >

@@ -4,7 +4,7 @@ import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata = buildPageMetadata({
   title: "Platform & Competition Rules",
-  description: `Clear rules governing paid promotional discovery, 6-month ($1+) & 1-year ($2+) sponsorship durations, People's Choice separation, and fair ranking on ${BRAND.name}.`,
+  description: `Clear rules governing paid promotional discovery, 3-month ($1+) sponsorship durations, People's Choice separation, and fair ranking on ${BRAND.name}.`,
   path: "/rules",
   badge: "PLATFORM RULES",
   variant: "legal",
@@ -18,8 +18,7 @@ const SECTIONS = [
   {
     title: "2. Sponsorship Duration, Pricing & Minimums",
     items: [
-      "6 Months Sponsored (Half-Yearly — Minimum Plan): $1.00 USD minimum (100 integer cents). Every sponsored channel stays listed on the sponsored leaderboard for a minimum of 6 full months (180 days).",
-      "1 Year Sponsored Layout (Yearly Plan): $2.00 USD minimum (200 integer cents). Keeps your channel featured on the sponsored layout for a full 12 months (365 days).",
+      "3 Months Sponsored (Standard Plan): $1.00 USD minimum (100 integer cents). Every sponsored channel stays listed on the sponsored leaderboard for 3 full months (90 days).",
       "Minimum bid increment above your own existing balance: $1.00 USD (100 cents).",
       "Incremental billing: You only pay the difference needed to raise your confirmed bid (plus clearly disclosed gateway fees and applicable GST/taxes before payment).",
       "Maximum #1 spotlight hold: 1 day (24 hours) per Daily cycle. Daily rankings reset at 00:00 UTC, and any paid position on any arena can be outbid at any time — there is NO permanent #1 spot.",
@@ -32,8 +31,7 @@ const SECTIONS = [
       "Daily: 00:00:00 UTC to 23:59:59 UTC (maximum #1 hold is 1 day).",
       "Weekly: Monday 00:00:00 UTC to Sunday 23:59:59 UTC.",
       "Monthly: First day 00:00:00 UTC through the final second of that UTC calendar month.",
-      "Half-Yearly: 6-month (180-day) sponsored board — minimum $1.00 USD.",
-      "Yearly: 12-month (365-day) sponsored board — minimum $2.00 USD (replaces the former All-Time leaderboard).",
+      "3 Months: 90-day sponsored board — minimum $1.00 USD (replaces the former Half-Yearly, Yearly & All-Time leaderboards).",
       "No cross-counting: A bid placed in one arena never copies or transfers to another.",
     ],
   },
@@ -41,7 +39,7 @@ const SECTIONS = [
     title: "4. Strict Separation & Automatic Shift to People's Choice — Free",
     items: [
       "Active sponsored channels are strictly EXCLUDED from the People's Choice — Free leaderboard.",
-      "When a channel's 6-month or 1-year sponsorship duration expires, the listing AUTOMATICALLY transitions into the People's Choice — Free leaderboard with zero loss of profile info, verified badge, or community vote history.",
+      "When a channel's 3-month sponsorship duration expires, the listing AUTOMATICALLY transitions into the People's Choice — Free leaderboard with zero loss of profile info, verified badge, or community vote history.",
       "Paid bids never influence People's Choice votes, Creator Battles, Growth Scores, or Organic Discovery (/creators).",
     ],
   },
@@ -80,7 +78,7 @@ export default function RulesPage() {
   return (
     <LegalPageShell
       title="Platform & Competition Rules"
-      subtitle={`Plain-English rules covering 6-month ($1+) & 1-year ($2+) sponsorships, max 1-day #1 hold, auto-shift to People's Choice — Free, and global compliance on ${BRAND.name}.`}
+      subtitle={`Plain-English rules covering 3-month ($1+) sponsorships, max 1-day #1 hold, auto-shift to People's Choice — Free, and global compliance on ${BRAND.name}.`}
       badge="Rules & Fair Play"
       showLegalNotice
     >
