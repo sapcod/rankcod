@@ -88,15 +88,44 @@ export function PackageCheckoutModal({
   } = usePlatformStore();
 
   const ownerEmail = user?.email ?? state.currentUserEmail ?? "creator@degepe.com";
+  const isPrivilegedUser =
+    user?.role === "SUPER_ADMIN" ||
+    user?.role === "ADMIN" ||
+    user?.role === "STAFF";
 
-  // 4-step proper payment gateway flow: REVIEW -> GATEWAY -> VERIFYING -> DONE
+  // Strictly scope selectable listings to the logged-in creator/user (admins see all)
+  const ownedListings = useMemo(() => {
+    if (isPrivilegedUser) return state.listings;
+    const email = (user?.email ?? ownerEmail).trim().toLowerCase();
+    return state.listings.filter(
+      (l) => (l.ownerEmail || "").trim().toLowerCase() === email
+    );
+  }, [state.listings, isPrivilegedUser, user?.email, ownerEmail]);
+
+  // Live FX rates so Razorpay INR amount matches real exchange rate
+  const [liveRates, setLiveRates] = useState<Record<string, number>>(FX_RATES);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/v1/fx/rates")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { rates?: Record<string, number> } | null) => {
+        if (active && data?.rates?.USD === 1) {
+          setLiveRates((prev) => ({ ...prev, ...data.rates }));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Multi-step payment gateway flow: REVIEW -> GATEWAY -> VERIFYING -> DONE
   const [step, setStep] = useState<"REVIEW" | "GATEWAY" | "VERIFYING" | "DONE">("REVIEW");
   const [gateway, setGateway] = useState<PaymentGateway>("RAZORPAY");
-  const [currency, setCurrency] = useState("USD");
+  const [currency, setCurrency] = useState("INR");
   const [selectedListingId, setSelectedListingId] = useState<string>(
     (item.kind === "CPC_CAMPAIGN" ? item.initialListingId : undefined) ||
-      state.listings.find((l) => l.ownerEmail.toLowerCase() === ownerEmail.toLowerCase())?.id ||
-      state.listings[0]?.id ||
+      ownedListings[0]?.id ||
       ""
   );
   const [note, setNote] = useState(user?.displayName || "");
@@ -130,8 +159,10 @@ export function PackageCheckoutModal({
   const [notifiedAdmin, setNotifiedAdmin] = useState(false);
 
   const selectedListing = useMemo(
-    () => state.listings.find((l) => l.id === selectedListingId) ?? state.listings[0],
-    [state.listings, selectedListingId]
+    () =>
+      ownedListings.find((l) => l.id === selectedListingId) ??
+      ownedListings[0],
+    [ownedListings, selectedListingId]
   );
 
   const approvalCheck = useMemo(() => {
@@ -160,7 +191,7 @@ export function PackageCheckoutModal({
     }
   }, [enabledGateways, gateway]);
 
-  const rate = FX_RATES[currency] ?? 1;
+  const rate = liveRates[currency] ?? FX_RATES[currency] ?? 1;
   const discountedSubtotalUsdCents = Math.max(
     0,
     item.priceUsdCents - (appliedCoupon?.discountMinor ?? 0)
@@ -178,6 +209,18 @@ export function PackageCheckoutModal({
   const totalUsdCents = discountedSubtotalUsdCents + feeUsdCents;
   const localTotalMinor = currency === "USD" ? totalUsdCents : Math.ceil(totalUsdCents * rate);
 
+  const rzpUsesInr = currency === "INR" || currency === "USD";
+  const rzpCurrency = rzpUsesInr ? "INR" : currency;
+  const rzpRate = rzpUsesInr ? (liveRates.INR ?? FX_RATES.INR) : rate;
+  const rzpMinor =
+    totalUsdCents <= 0
+      ? 0
+      : rzpUsesInr
+        ? Math.round((totalUsdCents / 100) * rzpRate * 100)
+        : localTotalMinor;
+  const isBelowRazorpayMin =
+    gateway === "RAZORPAY" && rzpMinor > 0 && rzpMinor < 100;
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && step !== "VERIFYING") onClose();
@@ -193,39 +236,52 @@ export function PackageCheckoutModal({
       return;
     }
     if (gateway === "RAZORPAY") {
-      const useInr = currency === "INR" || currency === "USD";
-      const rzpCurrency = useInr ? "INR" : currency;
-      const rzpMinor = useInr
-        ? Math.max(100, Math.round((totalUsdCents / 100) * (FX_RATES.INR ?? 84.5) * 100))
-        : Math.max(100, localTotalMinor);
-
-      setVerifyStage(1);
-      setStep("VERIFYING");
-
-      const rzpRes = await openRazorpayCheckout({
-        amountMinor: rzpMinor,
-        currency: rzpCurrency,
-        purpose: item.kind === "BIO_PLAN" ? "BIO_PLAN" : "CPC_CAMPAIGN",
-        itemTitle: `${item.name} (${item.billingLabel})`,
-        itemRefId: item.kind === "BIO_PLAN" ? item.tier : item.id,
-        usdAmountCents: totalUsdCents,
-        subtotalMinor: Math.round((discountedSubtotalUsdCents / 100) * (useInr ? (FX_RATES.INR ?? 84.5) : rate) * 100),
-        payerName: note.trim() || cardName.trim() || user?.displayName || "",
-        payerEmail: ownerEmail,
-        description: item.description,
-        metadata: {
-          couponCode: appliedCoupon?.code,
-          gstin: gstin.trim() || undefined,
-        },
-      });
-
-      if (!rzpRes.ok) {
-        setStep("REVIEW");
-        setError(rzpRes.error || "Razorpay payment was cancelled or failed.");
+      if (isBelowRazorpayMin) {
+        setError(
+          `Razorpay minimum charge is ${formatCurrencyMinor(100, rzpCurrency)}. Current payable after coupon is ${formatCurrencyMinor(rzpMinor, rzpCurrency)}. Remove the coupon or choose another plan.`
+        );
         return;
       }
 
-      const refLabel = rzpRes.paymentId || rzpRes.orderId || "RAZORPAY";
+      let refLabel = appliedCoupon ? `COUPON-${appliedCoupon.code}` : "FREE-ORDER";
+      let invNumber: string | undefined;
+      let rzpMode = "FREE";
+      let finalCurrency = rzpCurrency;
+
+      if (rzpMinor > 0) {
+        setVerifyStage(1);
+        setStep("VERIFYING");
+
+        const rzpRes = await openRazorpayCheckout({
+          amountMinor: rzpMinor,
+          currency: rzpCurrency,
+          purpose: item.kind === "BIO_PLAN" ? "BIO_PLAN" : "CPC_CAMPAIGN",
+          itemTitle: `${item.name} (${item.billingLabel})`,
+          itemRefId: item.kind === "BIO_PLAN" ? item.tier : item.id,
+          usdAmountCents: totalUsdCents,
+          subtotalMinor: Math.round((discountedSubtotalUsdCents / 100) * rzpRate * 100),
+          feeMinor: Math.round((feeUsdCents / 100) * rzpRate * 100),
+          payerName: note.trim() || cardName.trim() || user?.displayName || "",
+          payerEmail: ownerEmail,
+          description: item.description,
+          metadata: {
+            couponCode: appliedCoupon?.code,
+            gstin: gstin.trim() || undefined,
+          },
+        });
+
+        if (!rzpRes.ok) {
+          setStep("REVIEW");
+          setError(rzpRes.error || "Razorpay payment was cancelled or failed.");
+          return;
+        }
+
+        refLabel = rzpRes.paymentId || rzpRes.orderId || "RAZORPAY";
+        invNumber = rzpRes.invoiceNumber;
+        rzpMode = rzpRes.mode || "TEST";
+        finalCurrency = rzpRes.currency || rzpCurrency;
+      }
+
       setGatewayRef(refLabel);
       setVerifyStage(4);
 
@@ -235,12 +291,14 @@ export function PackageCheckoutModal({
           listingId: `plan-${item.tier.toLowerCase()}`,
           listingName: `${item.name} (${item.billingLabel})`,
           platform: "Bio Plan",
-          amountUsdCents: item.priceUsdCents,
+          amountUsdCents: discountedSubtotalUsdCents,
           gateway: "RAZORPAY",
-          currency: rzpRes.currency || rzpCurrency,
+          currency: finalCurrency,
           label: `Bio Subscription: ${item.name}`,
-          note: `Razorpay Verified (${rzpRes.mode || "TEST"}) · Invoice: ${rzpRes.invoiceNumber || ""} · Ref: ${refLabel}`,
+          note: `Razorpay Verified (${rzpMode}) · Invoice: ${invNumber || ""} · Ref: ${refLabel}`,
           status: "SUCCEEDED",
+          invoiceNumber: invNumber,
+          exchangeRateOverride: rzpRate,
         });
         changeSubscriptionPlan(ownerEmail, item.tier);
         const result = { tx, pendingApproval: false, reasons: [] as string[], gatewayRef: refLabel };
@@ -257,12 +315,14 @@ export function PackageCheckoutModal({
           listingId: selectedListing.id,
           listingName: `${selectedListing.displayName} — ${item.name}`,
           platform: selectedListing.platform,
-          amountUsdCents: item.priceUsdCents,
+          amountUsdCents: discountedSubtotalUsdCents,
           gateway: "RAZORPAY",
-          currency: rzpRes.currency || rzpCurrency,
+          currency: finalCurrency,
           label: `CPC Package: ${item.name} (${item.clickCredits.toLocaleString()} credits)`,
-          note: `Razorpay Verified (${rzpRes.mode || "TEST"}) · Invoice: ${rzpRes.invoiceNumber || ""} · Ref: ${refLabel}`,
+          note: `Razorpay Verified (${rzpMode}) · Invoice: ${invNumber || ""} · Ref: ${refLabel}`,
           status: "SUCCEEDED",
+          invoiceNumber: invNumber,
+          exchangeRateOverride: rzpRate,
         });
         const created = createCpcCampaign({
           ownerEmail,
@@ -277,7 +337,7 @@ export function PackageCheckoutModal({
           accentColor: selectedListing.accentColor,
           packageId: item.id,
           status: "ACTIVE",
-          invoiceNumber: rzpRes.invoiceNumber || tx.invoiceNumber,
+          invoiceNumber: invNumber || tx.invoiceNumber,
           approvalNote: `Razorpay verified payment (${refLabel})`,
         });
         const result = {
@@ -499,22 +559,29 @@ export function PackageCheckoutModal({
           </button>
         )}
 
-        {/* 4-Step Progress Bar */}
+        {/* Progress Bar */}
         <div className="flex items-center gap-1.5 pr-8 text-[10px] font-bold">
-          {[
-            { idx: 1, label: "Order" },
-            { idx: 2, label: gatewayLabel.split(" ")[0] },
-            { idx: 3, label: "Verify" },
-            { idx: 4, label: "Invoice" },
-          ].map((s) => (
+          {(gateway === "RAZORPAY"
+            ? [
+                { idx: 1, label: "Order", active: stepIndex >= 1 },
+                { idx: 2, label: "Razorpay & Verify", active: stepIndex >= 3 },
+                { idx: 3, label: "Invoice", active: stepIndex >= 4 },
+              ]
+            : [
+                { idx: 1, label: "Order", active: stepIndex >= 1 },
+                { idx: 2, label: gatewayLabel.split(" ")[0], active: stepIndex >= 2 },
+                { idx: 3, label: "Verify", active: stepIndex >= 3 },
+                { idx: 4, label: "Invoice", active: stepIndex >= 4 },
+              ]
+          ).map((s) => (
             <div key={s.idx} className="flex-1 space-y-1">
               <div
                 className="h-1.5 rounded-full transition-colors"
                 style={{
-                  backgroundColor: s.idx <= stepIndex ? gatewayColor : "var(--surface-muted)",
+                  backgroundColor: s.active ? gatewayColor : "var(--surface-muted)",
                 }}
               />
-              <p className={cn("text-center", s.idx <= stepIndex ? "text-[var(--fg)]" : "text-[var(--fg-muted)]")}>
+              <p className={cn("text-center", s.active ? "text-[var(--fg)]" : "text-[var(--fg-muted)]")}>
                 {s.idx}. {s.label}
               </p>
             </div>
@@ -541,20 +608,26 @@ export function PackageCheckoutModal({
             {item.kind === "CPC_CAMPAIGN" && (
               <div className="space-y-1.5">
                 <label htmlFor="chk-listing" className="text-xs font-bold text-[var(--fg-muted)]">
-                  Channel / Website to Promote
+                  Your Channel / Website to Promote
                 </label>
-                <select
-                  id="chk-listing"
-                  value={selectedListingId}
-                  onChange={(e) => setSelectedListingId(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-semibold text-[var(--fg)]"
-                >
-                  {state.listings.slice(0, 30).map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.displayName} ({l.platform}) {l.isVerified ? "✓ Verified" : "• Unverified"}
-                    </option>
-                  ))}
-                </select>
+                {ownedListings.length === 0 ? (
+                  <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                    No channels or websites are linked to your account yet. Please add one first.
+                  </p>
+                ) : (
+                  <select
+                    id="chk-listing"
+                    value={selectedListing?.id || ""}
+                    onChange={(e) => setSelectedListingId(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-semibold text-[var(--fg)]"
+                  >
+                    {ownedListings.slice(0, 50).map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.displayName} ({l.platform}) {l.isVerified ? "✓ Verified" : "• Unverified"}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
             )}
 
@@ -685,6 +758,12 @@ export function PackageCheckoutModal({
               )}
             </div>
 
+            {isBelowRazorpayMin && (
+              <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-500">
+                Razorpay minimum charge is {formatCurrencyMinor(100, rzpCurrency)}. Current payable after coupon is {formatCurrencyMinor(rzpMinor, rzpCurrency)}.
+              </p>
+            )}
+
             {error && (
               <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-500">
                 {error}
@@ -693,11 +772,19 @@ export function PackageCheckoutModal({
 
             <button
               type="button"
+              disabled={isBelowRazorpayMin || (item.kind === "CPC_CAMPAIGN" && !selectedListing)}
               onClick={handleContinueToGateway}
-              className="h-11 w-full rounded-xl text-sm font-bold text-white cursor-pointer hover:opacity-90 flex items-center justify-center gap-2"
+              className="h-11 w-full rounded-xl text-sm font-bold text-white cursor-pointer hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               style={{ backgroundColor: gatewayColor }}
             >
-              Continue to {gatewayLabel} <ArrowRight className="h-4 w-4" />
+              {gateway === "RAZORPAY"
+                ? isBelowRazorpayMin
+                  ? `Minimum Razorpay Charge: ${formatCurrencyMinor(100, rzpCurrency)}`
+                  : rzpMinor === 0
+                    ? "Activate Free Plan"
+                    : `Pay ${formatCurrencyMinor(rzpMinor, rzpCurrency)} with Razorpay`
+                : `Continue to ${gatewayLabel}`}{" "}
+              <ArrowRight className="h-4 w-4" />
             </button>
           </>
         )}
@@ -865,6 +952,12 @@ export function PackageCheckoutModal({
                   Your Skrill PIN/2FA code is used solely to authorize this checkout and is discarded immediately.
                 </p>
               </div>
+            )}
+
+            {isBelowRazorpayMin && (
+              <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-500">
+                Razorpay minimum charge is {formatCurrencyMinor(100, rzpCurrency)}. Current payable after coupon is {formatCurrencyMinor(rzpMinor, rzpCurrency)}.
+              </p>
             )}
 
             {error && (

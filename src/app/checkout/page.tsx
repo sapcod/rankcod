@@ -104,10 +104,26 @@ function CheckoutContent() {
   const [addingProp, setAddingProp] = useState(false);
   const [propNotice, setPropNotice] = useState<string | null>(null);
 
-  const allApprovedListings = useMemo(
+  const isPrivilegedUser =
+    user?.role === "SUPER_ADMIN" ||
+    user?.role === "ADMIN" ||
+    user?.role === "STAFF";
+
+  // Global approved listings — used ONLY for public leaderboard comparison (Live Top 3 & Beat #1)
+  const publicApprovedListings = useMemo(
     () => state.listings.filter((l) => l.status === "ACTIVE" || l.status === "APPROVED"),
     [state.listings]
   );
+
+  // Owned listings — strictly scoped to the currently logged-in creator/user (admins see all)
+  const allApprovedListings = useMemo(() => {
+    if (!user?.email) return [];
+    const email = user.email.trim().toLowerCase();
+    if (isPrivilegedUser) return publicApprovedListings;
+    return publicApprovedListings.filter(
+      (l) => (l.ownerEmail || "").trim().toLowerCase() === email
+    );
+  }, [publicApprovedListings, user?.email, isPrivilegedUser]);
 
   const eligibleListings = useMemo(
     () =>
@@ -146,7 +162,62 @@ function CheckoutContent() {
   const [walletEmail, setWalletEmail] = useState("");
   const [paymentRef, setPaymentRef] = useState("");
 
-  const requireApproval = state.requirePaymentApproval !== false;
+  // Live Razorpay gateway config (mode, taxPercent, enabled state)
+  const [rzpMeta, setRzpMeta] = useState<{
+    loaded: boolean;
+    enabled: boolean;
+    configured: boolean;
+    mode: "TEST" | "LIVE";
+    taxPercent: number;
+  }>({
+    loaded: false,
+    enabled: true,
+    configured: false,
+    mode: "TEST",
+    taxPercent: 0,
+  });
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/razorpay/config")
+      .then((r) => (r.ok ? r.json() : null))
+      .then(
+        (
+          data: {
+            config?: {
+              enabled?: boolean;
+              configured?: boolean;
+              mode?: "TEST" | "LIVE";
+              taxPercent?: number;
+            };
+          } | null
+        ) => {
+          if (!active || !data?.config) return;
+          setRzpMeta({
+            loaded: true,
+            enabled: data.config.enabled !== false,
+            configured: Boolean(data.config.configured),
+            mode: data.config.mode === "LIVE" ? "LIVE" : "TEST",
+            taxPercent: Math.max(0, Math.min(50, Number(data.config.taxPercent ?? 0))),
+          });
+        }
+      )
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Auto-prefill payer/billing name from authenticated user profile
+  useEffect(() => {
+    if (user?.displayName && !cardName) {
+      setCardName(user.displayName);
+    }
+  }, [user?.displayName, cardName]);
+
+  // Razorpay verifies payments automatically via HMAC-SHA256 signature — no manual admin approval needed!
+  const requireApproval =
+    gateway !== "RAZORPAY" && state.requirePaymentApproval !== false;
 
   // Live FX feed state (fetched from /api/v1/fx/rates)
   const [fx, setFx] = useState<FxState>({
@@ -383,23 +454,42 @@ function CheckoutContent() {
   const netUsdCents = Math.max(0, additionalUsdCents - (appliedCoupon?.discountMinor ?? 0));
 
   const feeUsdCents = calcGatewayFeeCents(netUsdCents, gateway);
-  const totalUsdCents = netUsdCents + feeUsdCents;
+  const taxUsdCents =
+    gateway === "RAZORPAY" && rzpMeta.taxPercent > 0 && netUsdCents > 0
+      ? Math.round((netUsdCents * rzpMeta.taxPercent) / 100)
+      : 0;
+  const totalUsdCents = netUsdCents + feeUsdCents + taxUsdCents;
   const fxRate = fx.rates[currency] ?? 1;
   const totalLocalMinor =
     currency === "USD" ? totalUsdCents : Math.ceil(totalUsdCents * fxRate);
 
+  // Exact Razorpay charge units (INR paise or supported international minor units)
+  const rzpUsesInr =
+    currency === "INR" ||
+    !["USD", "EUR", "GBP", "SGD", "AUD", "CAD"].includes(currency);
+  const rzpChargeCurrency = rzpUsesInr ? "INR" : currency;
+  const rzpChargeRate = rzpUsesInr ? (fx.rates.INR ?? 84.5) : fxRate;
+  const rzpAmountMinor =
+    totalUsdCents <= 0
+      ? 0
+      : rzpUsesInr
+        ? Math.round((totalUsdCents / 100) * rzpChargeRate * 100)
+        : totalLocalMinor;
+  const isBelowRazorpayMin =
+    gateway === "RAZORPAY" && rzpAmountMinor > 0 && rzpAmountMinor < 100;
+
   const periodBounds = useMemo(() => getUtcPeriodBounds(arena), [arena]);
 
-  // Top 3 standings in selected Arena for live jump preview
+  // Top 3 standings in selected Arena for live jump preview (uses PUBLIC leaderboard, not just owned listings)
   const arenaTopListings = useMemo(
     () =>
-      [...allApprovedListings]
+      [...publicApprovedListings]
         .filter((l) => l.bids[arena] > 0)
         .sort((a, b) => {
           if (b.bids[arena] !== a.bids[arena]) return b.bids[arena] - a.bids[arena];
           return Date.parse(a.firstPaidAt) - Date.parse(b.firstPaidAt);
         }),
-    [allApprovedListings, arena]
+    [publicApprovedListings, arena]
   );
 
   const leaderBidDollars = arenaTopListings[0]
@@ -440,6 +530,12 @@ function CheckoutContent() {
       setCheckoutError(`Minimum new total bid is $${minNewBidDollars} USD.`);
       return;
     }
+    if (isBelowRazorpayMin) {
+      setCheckoutError(
+        `Razorpay minimum charge is ${formatCurrencyMinor(100, rzpChargeCurrency)}. Current payable after coupon is ${formatCurrencyMinor(rzpAmountMinor, rzpChargeCurrency)}. Remove the coupon or increase your bid.`
+      );
+      return;
+    }
     if ((gateway === "STRIPE" || gateway === "RAZORPAY" || gateway === "CASHFREE") && !cardName.trim()) {
       setCheckoutError("Please enter the payer / billing name.");
       return;
@@ -462,28 +558,28 @@ function CheckoutContent() {
     let rzpPaymentId: string | undefined;
     let rzpMode: string | undefined;
 
-    if (gateway === "RAZORPAY") {
-      // Razorpay supports INR (paise) natively; convert if user picked another display currency
-      const useInr = currency === "INR" || !["USD", "EUR", "GBP", "SGD", "AUD", "CAD"].includes(currency);
-      const rzpCurrency = useInr ? "INR" : currency;
-      const rzpRate = fx.rates.INR ?? 84.5;
-      const rzpAmountMinor = useInr
-        ? Math.max(100, Math.round((totalUsdCents / 100) * rzpRate * 100))
-        : Math.max(100, totalLocalMinor);
-
+    if (gateway === "RAZORPAY" && rzpAmountMinor > 0) {
       const rzpResult = await openRazorpayCheckout({
         amountMinor: rzpAmountMinor,
-        currency: rzpCurrency,
+        currency: rzpChargeCurrency,
         purpose: "LEADERBOARD_SPONSORSHIP",
         itemTitle: `${selectedListing.displayName} — ${arena.replace("_", " ")} Sponsorship`,
         itemRefId: selectedListing.id,
         usdAmountCents: totalUsdCents,
-        subtotalMinor: useInr ? Math.round((additionalUsdCents / 100) * rzpRate * 100) : Math.round(totalLocalMinor * 0.976),
-        feeMinor: useInr ? Math.round((feeUsdCents / 100) * rzpRate * 100) : 0,
+        subtotalMinor: Math.round((netUsdCents / 100) * rzpChargeRate * 100),
+        taxMinor: Math.round((taxUsdCents / 100) * rzpChargeRate * 100),
+        feeMinor: Math.round((feeUsdCents / 100) * rzpChargeRate * 100),
         payerName: cardName.trim() || user?.displayName || "",
         payerEmail,
         description: `${selectedListing.platform} · ${arena.replace("_", " ")} Leaderboard`,
-        metadata: { listingSlug: selectedListing.slug, arena, sponsorshipTier, newBidUsdCents: liveBidCents },
+        metadata: {
+          listingSlug: selectedListing.slug,
+          arena,
+          sponsorshipTier,
+          newBidUsdCents: liveBidCents,
+          couponCode: appliedCoupon?.code,
+          discountUsdCents: appliedCoupon?.discountMinor ?? 0,
+        },
       });
 
       if (!rzpResult.ok) {
@@ -496,9 +592,12 @@ function CheckoutContent() {
       rzpOrderId = rzpResult.orderId;
       rzpPaymentId = rzpResult.paymentId;
       rzpMode = rzpResult.mode;
-    } else {
+    } else if (gateway !== "RAZORPAY") {
       await new Promise((r) => setTimeout(r, 450));
     }
+
+    const isRazorpayConfirmed =
+      gateway === "RAZORPAY" && (Boolean(rzpPaymentId) || rzpAmountMinor === 0);
 
     const tx = completeBidCheckout({
       listingId: selectedListing.id,
@@ -506,13 +605,25 @@ function CheckoutContent() {
       sponsorshipTier,
       newBidUsdCents: liveBidCents,
       gateway,
-      currency,
+      currency: gateway === "RAZORPAY" ? rzpChargeCurrency : currency,
       userEmail: payerEmail,
-      paymentRef: rzpPaymentId || paymentRef.trim() || (gateway === "STRIPE" && cardNumber ? `Card •••• ${cardNumber.replace(/\D/g, "").slice(-4)}` : undefined),
+      paymentRef:
+        rzpPaymentId ||
+        paymentRef.trim() ||
+        (gateway === "STRIPE" && cardNumber
+          ? `Card •••• ${cardNumber.replace(/\D/g, "").slice(-4)}`
+          : rzpAmountMinor === 0 && appliedCoupon
+            ? `COUPON-${appliedCoupon.code}`
+            : undefined),
       payerName: isWallet ? walletEmail.trim() : cardName.trim(),
+      discountUsdCents: appliedCoupon?.discountMinor ?? 0,
+      taxUsdCents,
+      exchangeRateOverride: gateway === "RAZORPAY" ? rzpChargeRate : fxRate,
+      invoiceNumberOverride: rzpInvoice,
+      forceConfirmed: isRazorpayConfirmed,
     });
     const invoiceNum = rzpInvoice ?? tx?.invoiceNumber ?? fallbackInvoice;
-    const isPending = rzpPaymentId ? false : (tx?.status === "PENDING" || requireApproval);
+    const isPending = isRazorpayConfirmed ? false : (tx?.status === "PENDING" || requireApproval);
 
     if (isPending && payerEmail.includes("@")) {
       void fetch("/api/v1/payments/notify", {
@@ -537,8 +648,11 @@ function CheckoutContent() {
       arena,
       bid: String(liveBidDollars),
       paidUsd: (totalUsdCents / 100).toFixed(2),
-      currency,
-      local: formatCurrencyMinor(totalLocalMinor, currency),
+      currency: gateway === "RAZORPAY" ? rzpChargeCurrency : currency,
+      local: formatCurrencyMinor(
+        gateway === "RAZORPAY" ? rzpAmountMinor : totalLocalMinor,
+        gateway === "RAZORPAY" ? rzpChargeCurrency : currency
+      ),
       gateway,
       ...(rzpOrderId ? { rzpOrder: rzpOrderId } : {}),
       ...(rzpPaymentId ? { rzpPayment: rzpPaymentId } : {}),
@@ -568,8 +682,20 @@ function CheckoutContent() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
-            <Lock className="h-3.5 w-3.5" /> Sandbox Mode
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold",
+              rzpMeta.loaded && rzpMeta.mode === "LIVE"
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                : "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+            )}
+          >
+            <Lock className="h-3.5 w-3.5" />
+            {rzpMeta.loaded
+              ? rzpMeta.mode === "LIVE"
+                ? "Razorpay Live"
+                : "Razorpay Test Mode"
+              : "Secured by Razorpay"}
           </span>
           <span
             className={cn(
@@ -793,28 +919,46 @@ function CheckoutContent() {
                 <div className="flex items-start gap-2.5">
                   <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                   <div className="space-y-1">
-                    <p className="font-bold text-[var(--fg)]">No active Accounts / Properties found yet</p>
+                    <p className="font-bold text-[var(--fg)]">
+                      {user
+                        ? "No channels or websites linked to your account yet"
+                        : "Sign in to view your own channels & websites"}
+                    </p>
                     <p className="text-[var(--fg-muted)]">
-                      Add your first Social Channel or Website using the buttons below to start promoting on the leaderboard.
+                      {user
+                        ? "For security and privacy, only channels associated with your account appear here. Add your Social Channel or Website below to promote it."
+                        : "To protect creator privacy, checkout only shows channels belonging to the signed-in account."}
                     </p>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowAddDrawer("SOCIAL")}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-white cursor-pointer"
-                    style={{ backgroundColor: "var(--accent)" }}
-                  >
-                    <Plus className="h-3.5 w-3.5" /> Add Social Channel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowAddDrawer("WEBSITE")}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 text-xs font-bold text-[var(--fg)] cursor-pointer hover:border-[var(--accent)]"
-                  >
-                    <Globe className="h-3.5 w-3.5" /> Add Website
-                  </button>
+                  {!user ? (
+                    <Link
+                      href="/login?next=/checkout"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-white"
+                      style={{ backgroundColor: "var(--accent)" }}
+                    >
+                      <LogIn className="h-3.5 w-3.5" /> Sign In to Continue
+                    </Link>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setShowAddDrawer("SOCIAL")}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-white cursor-pointer"
+                        style={{ backgroundColor: "var(--accent)" }}
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Add Social Channel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowAddDrawer("WEBSITE")}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 text-xs font-bold text-[var(--fg)] cursor-pointer hover:border-[var(--accent)]"
+                      >
+                        <Globe className="h-3.5 w-3.5" /> Add Website
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             )}
@@ -1043,12 +1187,12 @@ function CheckoutContent() {
                     )}
                   />
                 </div>
-                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <div className="mt-2 flex flex-wrap items-center gap-1">
                   {selectedListing && !liveRankQuote?.alreadyFirst && leaderBidDollars > minNewBidDollars && (
                     <button
                       type="button"
                       onClick={() => setDesiredBidInput(String(leaderBidDollars))}
-                      className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] font-bold text-amber-600 cursor-pointer tabular-nums hover:bg-amber-500/20"
+                      className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-[10.5px] font-bold text-amber-600 cursor-pointer tabular-nums hover:bg-amber-500/20 whitespace-nowrap"
                     >
                       Beat #1 (${leaderBidDollars})
                     </button>
@@ -1065,7 +1209,7 @@ function CheckoutContent() {
                           )
                         )
                       }
-                      className="rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] px-2.5 py-1 text-[11px] font-semibold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer tabular-nums"
+                      className="rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] px-2 py-1 text-[10.5px] font-semibold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer tabular-nums whitespace-nowrap"
                     >
                       +${inc}
                     </button>
@@ -1174,27 +1318,45 @@ function CheckoutContent() {
             </div>
           </div>
 
-          {/* Step 2: Payment Gateway */}
+          {/* Step 2: Payment Method */}
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-4">
-            <h2 className="text-sm font-bold flex items-center gap-2.5 text-[var(--fg)]">
-              <span
-                className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold text-white"
-                style={{ backgroundColor: "var(--accent)" }}
-              >
-                2
-              </span>
-              Choose Payment Method (Fee Comparison)
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold flex items-center gap-2.5 text-[var(--fg)]">
+                <span
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold text-white"
+                  style={{ backgroundColor: "var(--accent)" }}
+                >
+                  2
+                </span>
+                {enabledGateways.length === 1
+                  ? "Payment Method (Razorpay Secure Checkout)"
+                  : "Choose Payment Method (Fee Comparison)"}
+              </h2>
+              {gateway === "RAZORPAY" && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
+                  <ShieldCheck className="h-3 w-3" /> Instant Verification
+                </span>
+              )}
+            </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div
+              className={cn(
+                "grid gap-3",
+                enabledGateways.length <= 1
+                  ? "grid-cols-1"
+                  : enabledGateways.length === 2
+                    ? "sm:grid-cols-2"
+                    : "sm:grid-cols-2 lg:grid-cols-3"
+              )}
+            >
               {enabledGateways.map((gwId) => {
                 const active = gateway === gwId;
-                const gwFee = calcGatewayFeeCents(additionalUsdCents, gwId);
+                const gwFee = calcGatewayFeeCents(netUsdCents, gwId);
                 const meta =
                   gwId === "RAZORPAY"
                     ? {
                         label: "Razorpay",
-                        desc: "UPI, Cards, NetBanking & Global · 2% + GST",
+                        desc: "UPI, RuPay, Credit/Debit Cards, NetBanking & Wallets · 2% + GST",
                         color: "#0C63E7",
                         Icon: CreditCard,
                       }
@@ -1226,6 +1388,7 @@ function CheckoutContent() {
                               Icon: Wallet,
                             };
                 const Icon = meta.Icon;
+                const singleRazorpay = enabledGateways.length === 1 && gwId === "RAZORPAY";
                 return (
                   <button
                     key={gwId}
@@ -1233,24 +1396,53 @@ function CheckoutContent() {
                     onClick={() => setGateway(gwId)}
                     className={cn(
                       "rounded-2xl border p-4 text-left transition-all cursor-pointer",
+                      singleRazorpay ? "flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4" : "",
                       active
-                        ? "bg-[var(--accent-soft)]/25 ring-1"
+                        ? "bg-[#0C63E7]/[0.04] ring-1"
                         : "border-[var(--border)] bg-[var(--bg)] hover:border-[var(--accent)]/40"
                     )}
                     style={active ? { borderColor: meta.color } : undefined}
                   >
-                    <div className="flex items-center justify-between mb-2">
-                      <span
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-white"
-                        style={{ backgroundColor: meta.color }}
-                      >
-                        <Icon className="h-4 w-4" />
-                      </span>
-                      {active && <CheckCircle2 className="h-4 w-4" style={{ color: meta.color }} />}
+                    <div className={cn(singleRazorpay ? "flex items-center gap-3.5" : "")}>
+                      <div className={cn("flex items-center justify-between", singleRazorpay ? "" : "mb-2")}>
+                        <span
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-white shrink-0"
+                          style={{ backgroundColor: meta.color }}
+                        >
+                          <Icon className="h-5 w-5" />
+                        </span>
+                        {!singleRazorpay && active && (
+                          <CheckCircle2 className="h-4 w-4" style={{ color: meta.color }} />
+                        )}
+                      </div>
+                      <div>
+                        <p className="text-sm font-bold text-[var(--fg)] flex items-center gap-1.5">
+                          {meta.label}
+                          {singleRazorpay && active && (
+                            <CheckCircle2 className="h-4 w-4" style={{ color: meta.color }} />
+                          )}
+                        </p>
+                        <p className="text-[11px] text-[var(--fg-muted)]">{meta.desc}</p>
+                        {singleRazorpay && (
+                          <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-bold text-[var(--fg-muted)]">
+                            {["UPI", "GPay", "PhonePe", "Visa/Mastercard", "RuPay", "NetBanking"].map((m) => (
+                              <span
+                                key={m}
+                                className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5"
+                              >
+                                {m}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <p className="text-sm font-bold text-[var(--fg)]">{meta.label}</p>
-                    <p className="text-[11px] text-[var(--fg-muted)]">{meta.desc}</p>
-                    <p className="mt-2 pt-2 border-t border-[var(--border)]/60 text-[10.5px] font-bold text-[var(--fg)] tabular-nums">
+                    <p
+                      className={cn(
+                        "text-[11px] font-bold text-[var(--fg)] tabular-nums shrink-0",
+                        singleRazorpay ? "sm:text-right" : "mt-2 pt-2 border-t border-[var(--border)]/60"
+                      )}
+                    >
                       Est. fee: {formatUsdCents(gwFee)}
                     </p>
                   </button>
@@ -1258,7 +1450,41 @@ function CheckoutContent() {
               })}
             </div>
 
-            {gateway === "STRIPE" || gateway === "RAZORPAY" || gateway === "CASHFREE" ? (
+            {gateway === "RAZORPAY" ? (
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="st-name" className="block text-[11px] font-semibold text-[var(--fg-muted)] mb-1">
+                      Billing / Payer Name *
+                    </label>
+                    <input
+                      id="st-name"
+                      required
+                      placeholder="Full name for invoice"
+                      value={cardName}
+                      onChange={(e) => setCardName(e.target.value)}
+                      className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--fg)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[var(--fg-muted)] mb-1">
+                      Receipt Email
+                    </label>
+                    <input
+                      type="email"
+                      readOnly
+                      value={user?.email || state.currentUserEmail || ""}
+                      placeholder="Sign in to set email"
+                      className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/60 px-3 text-sm text-[var(--fg-muted)]"
+                    />
+                  </div>
+                </div>
+                <p className="text-[11px] text-[var(--fg-muted)] flex items-center gap-1.5">
+                  <Lock className="h-3.5 w-3.5 text-[#10B981] shrink-0" />
+                  Clicking <strong>Pay with Razorpay</strong> opens the official Razorpay popup (UPI QR, Cards, NetBanking &amp; Wallets). Your bid goes live immediately after server-side signature verification.
+                </p>
+              </div>
+            ) : gateway === "STRIPE" || gateway === "CASHFREE" ? (
               <div className="grid gap-3 sm:grid-cols-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4">
                 <div>
                   <label htmlFor="st-name" className="block text-[11px] font-semibold text-[var(--fg-muted)] mb-1">
@@ -1300,6 +1526,17 @@ function CheckoutContent() {
                   onChange={(e) => setWalletEmail(e.target.value)}
                   className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--fg)]"
                 />
+              </div>
+            )}
+
+            {isBelowRazorpayMin && (
+              <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 p-3.5 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                <p>
+                  <strong>Below Razorpay Minimum:</strong> Razorpay requires at least{" "}
+                  <strong>{formatCurrencyMinor(100, rzpChargeCurrency)}</strong> per payment. Your total after coupon is{" "}
+                  <strong>{formatCurrencyMinor(rzpAmountMinor, rzpChargeCurrency)}</strong>. Please remove the coupon or increase your bid.
+                </p>
               </div>
             )}
 
@@ -1411,15 +1648,30 @@ function CheckoutContent() {
                 <span className="text-[var(--fg-muted)]">Bid Increment (Base)</span>
                 <strong className="tabular-nums text-[var(--fg)]">{formatUsdCents(additionalUsdCents)}</strong>
               </div>
+              {appliedCoupon && (
+                <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-semibold">
+                  <span>Coupon ({appliedCoupon.code})</span>
+                  <span className="tabular-nums">-{formatUsdCents(appliedCoupon.discountMinor)}</span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span className="text-[var(--fg-muted)]">
                   {gateway} Processing Fee
                 </span>
                 <span className="tabular-nums text-[var(--fg)]">{formatUsdCents(feeUsdCents)}</span>
               </div>
+              {taxUsdCents > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-[var(--fg-muted)]">GST / Tax ({rzpMeta.taxPercent}%)</span>
+                  <span className="tabular-nums text-[var(--fg)]">{formatUsdCents(taxUsdCents)}</span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span className="text-[var(--fg-muted)]">FX Rate Snapshot</span>
-                <span className="tabular-nums text-[var(--fg)]">1 USD = {fxRate} {currency}</span>
+                <span className="tabular-nums text-[var(--fg)]">
+                  1 USD = {gateway === "RAZORPAY" ? rzpChargeRate : fxRate}{" "}
+                  {gateway === "RAZORPAY" ? rzpChargeCurrency : currency}
+                </span>
               </div>
             </div>
 
@@ -1428,22 +1680,25 @@ function CheckoutContent() {
                 Total Payable
               </p>
               <p className="text-3xl font-extrabold tabular-nums text-[var(--fg)]">
-                {formatCurrencyMinor(totalLocalMinor, currency)}
+                {formatCurrencyMinor(
+                  gateway === "RAZORPAY" ? rzpAmountMinor : totalLocalMinor,
+                  gateway === "RAZORPAY" ? rzpChargeCurrency : currency
+                )}
               </p>
               <p className="text-xs text-[var(--fg-muted)] tabular-nums">
-                ≈ {formatUsdCents(totalUsdCents)} USD (base + fee)
+                ≈ {formatUsdCents(totalUsdCents)} USD (base + fee{taxUsdCents > 0 ? " + tax" : ""})
               </p>
             </div>
 
             <button
               type="submit"
-              disabled={!selectedListing || !isBidValid || processing}
+              disabled={!selectedListing || !isBidValid || isBelowRazorpayMin || processing}
               className={cn(
                 "h-12 w-full rounded-xl text-sm font-bold text-white transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-95",
                 requireApproval
                   ? "bg-amber-600 hover:bg-amber-700"
                   : gateway === "RAZORPAY"
-                    ? "bg-[#0C63E7]"
+                    ? "bg-[#0C63E7] hover:bg-[#0A55C6]"
                     : gateway === "CASHFREE"
                       ? "bg-[#6938EF]"
                       : gateway === "STRIPE"
@@ -1454,14 +1709,25 @@ function CheckoutContent() {
               )}
             >
               {!selectedListing
-                ? "Select or Add a Property First"
+                ? user
+                  ? "Select or Add a Property First"
+                  : "Sign In to Continue"
                 : processing
                   ? requireApproval
                     ? "Submitting for Approval..."
-                    : "Processing Payment..."
-                  : requireApproval
-                    ? `Submit for Admin Approval (${formatCurrencyMinor(totalLocalMinor, currency)})`
-                    : `Pay ${formatCurrencyMinor(totalLocalMinor, currency)} with ${gateway}`}
+                    : gateway === "RAZORPAY"
+                      ? "Opening Razorpay..."
+                      : "Processing Payment..."
+                  : isBelowRazorpayMin
+                    ? `Minimum Razorpay Charge: ${formatCurrencyMinor(100, rzpChargeCurrency)}`
+                    : gateway === "RAZORPAY" && rzpAmountMinor === 0
+                      ? "Confirm Free Sponsored Bid"
+                      : requireApproval
+                        ? `Submit for Admin Approval (${formatCurrencyMinor(totalLocalMinor, currency)})`
+                        : `Pay ${formatCurrencyMinor(
+                            gateway === "RAZORPAY" ? rzpAmountMinor : totalLocalMinor,
+                            gateway === "RAZORPAY" ? rzpChargeCurrency : currency
+                          )} with ${gateway === "RAZORPAY" ? "Razorpay" : gateway}`}
             </button>
 
             <div className="flex items-start gap-2 text-[11px] text-[var(--fg-muted)]">
@@ -1469,7 +1735,9 @@ function CheckoutContent() {
               <p>
                 {requireApproval
                   ? "Your payment stays PENDING until our admin team verifies your transaction reference and approves it. You will be notified by email."
-                  : "Auto-confirm mode is active. Production uses signed HMAC-SHA256 webhooks & integer USD cents."}
+                  : gateway === "RAZORPAY"
+                    ? "Secured by Razorpay with server-side HMAC-SHA256 verification. Your bid & invoice activate instantly after payment."
+                    : "Auto-confirm mode is active. Production uses signed HMAC-SHA256 webhooks & integer USD cents."}
               </p>
             </div>
           </div>

@@ -263,14 +263,20 @@ export function StudioPublicBioView({
 
     let rzpInvoiceNumber: string | undefined;
     if (finalOfferMinor > 0 && !safeDirectPay) {
+      if (finalOfferMinor < 100) {
+        setCheckoutErr(
+          `Minimum payable amount for Razorpay is ${formatStudioMoney(100, activeOffer.currency)}. Please remove or change the coupon.`
+        );
+        return;
+      }
       setPayingRzp(true);
       const rzpRes = await openRazorpayCheckout({
-        amountMinor: Math.max(100, finalOfferMinor),
+        amountMinor: finalOfferMinor,
         currency: activeOffer.currency || "INR",
         purpose: activeOffer.type === "COURSE" ? "BIO_COURSE" : "BIO_PRODUCT",
         itemTitle: activeOffer.title,
         itemRefId: activeOffer.id,
-        subtotalMinor: activeOffer.priceMinor,
+        subtotalMinor: finalOfferMinor,
         payerName: buyerName.trim() || buyerEmail.split("@")[0],
         payerEmail: buyerEmail.trim(),
         description: `${snapshot.displayName} · ${activeOffer.type === "COURSE" ? "Online Course" : "Digital Product"}`,

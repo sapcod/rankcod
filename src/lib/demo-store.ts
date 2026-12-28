@@ -534,33 +534,47 @@ export function useDemoStore() {
       userEmail?: string;
       paymentRef?: string;
       payerName?: string;
+      discountUsdCents?: number;
+      taxUsdCents?: number;
+      exchangeRateOverride?: number;
+      invoiceNumberOverride?: string;
+      forceConfirmed?: boolean;
     }): DemoTransaction | null => {
       let createdTx: DemoTransaction | null = null;
       update((prev) => {
         const listing = prev.listings.find((l) => l.id === input.listingId);
         if (!listing) return prev;
-        const requireApproval = prev.requirePaymentApproval !== false;
+        const requireApproval = input.forceConfirmed
+          ? false
+          : prev.requirePaymentApproval !== false;
         const tier = "QUARTERLY" as const;
         const minEntryCents = 100;
         const durationDays = 90;
         const previousBidCents = listing.bids[input.arena] ?? 0;
         const deltaCents = Math.max(minEntryCents, input.newBidUsdCents - previousBidCents);
         const appliedNewBid = previousBidCents + deltaCents;
-        const rate = EXCHANGE_RATES[input.currency] ?? 1;
+        const netDeltaCents = Math.max(0, deltaCents - (input.discountUsdCents ?? 0));
+        const rate = input.exchangeRateOverride && input.exchangeRateOverride > 0
+          ? input.exchangeRateOverride
+          : EXCHANGE_RATES[input.currency] ?? 1;
         const feeUsdCents =
-          input.gateway === "RAZORPAY"
-            ? Math.round(deltaCents * 0.0236)
-            : input.gateway === "CASHFREE"
-              ? Math.round(deltaCents * 0.023)
-              : input.gateway === "STRIPE"
-                ? Math.round(deltaCents * 0.029 + 30)
-                : input.gateway === "SKRILL"
-                  ? Math.round(deltaCents * 0.0299 + 25)
-                  : Math.round(deltaCents * 0.0349 + 49);
-        const totalUsd = deltaCents + feeUsdCents;
+          netDeltaCents <= 0
+            ? 0
+            : input.gateway === "RAZORPAY"
+              ? Math.round(netDeltaCents * 0.0236)
+              : input.gateway === "CASHFREE"
+                ? Math.round(netDeltaCents * 0.023)
+                : input.gateway === "STRIPE"
+                  ? Math.round(netDeltaCents * 0.029 + 30)
+                  : input.gateway === "SKRILL"
+                    ? Math.round(netDeltaCents * 0.0299 + 25)
+                    : Math.round(netDeltaCents * 0.0349 + 49);
+        const taxUsdCents = Math.max(0, input.taxUsdCents ?? 0);
+        const totalUsd = netDeltaCents + feeUsdCents + taxUsdCents;
         const checkoutAmountMinor =
           input.currency === "USD" ? totalUsd : Math.ceil(totalUsd * rate);
-        const invoiceNumber = `DG-2026-${1006 + prev.transactions.length}`;
+        const invoiceNumber =
+          input.invoiceNumberOverride?.trim() || `DG-2026-${1006 + prev.transactions.length}`;
         const actorEmail = input.userEmail?.trim() || prev.currentUserEmail || "support@degepe.com";
         const nowIso = new Date().toISOString();
         const expiresIso = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
@@ -579,17 +593,17 @@ export function useDemoStore() {
           durationDays,
           previousBidCents,
           newBidCents: appliedNewBid,
-          amountUsdCents: deltaCents,
+          amountUsdCents: netDeltaCents,
           checkoutCurrency: input.currency,
           checkoutAmountMinor,
           exchangeRate: rate.toFixed(4),
           feeUsdCents,
-          taxUsdCents: 0,
+          taxUsdCents,
           paymentRef: input.paymentRef?.trim() || undefined,
           payerName: input.payerName?.trim() || undefined,
           note: requireApproval
             ? `3-Month ($1+) sponsored plan · Awaiting admin approval${input.paymentRef ? ` · Ref: ${input.paymentRef.trim()}` : ""}`
-            : `Instant confirmation via ${input.gateway} · 3-Month sponsored`,
+            : `Confirmed via ${input.gateway} · 3-Month sponsored${input.paymentRef ? ` · Ref: ${input.paymentRef.trim()}` : ""}`,
           createdAt: nowIso,
         };
         createdTx = tx;
@@ -679,20 +693,30 @@ export function useDemoStore() {
       note?: string;
       status?: TxStatus;
       arena?: ArenaKey;
+      invoiceNumber?: string;
+      exchangeRateOverride?: number;
     }): DemoTransaction => {
-      const rate = EXCHANGE_RATES[input.currency] ?? 1;
+      const rate =
+        input.exchangeRateOverride && input.exchangeRateOverride > 0
+          ? input.exchangeRateOverride
+          : EXCHANGE_RATES[input.currency] ?? 1;
       const feeUsdCents =
-        input.amountUsdCents === 0
+        input.amountUsdCents <= 0
           ? 0
-          : input.gateway === "STRIPE"
-            ? Math.round(input.amountUsdCents * 0.029 + 30)
-            : input.gateway === "PAYPAL"
-              ? Math.round(input.amountUsdCents * 0.0349 + 49)
-              : Math.round(input.amountUsdCents * 0.025 + 25);
+          : input.gateway === "RAZORPAY"
+            ? Math.round(input.amountUsdCents * 0.0236)
+            : input.gateway === "CASHFREE"
+              ? Math.round(input.amountUsdCents * 0.023)
+              : input.gateway === "STRIPE"
+                ? Math.round(input.amountUsdCents * 0.029 + 30)
+                : input.gateway === "PAYPAL"
+                  ? Math.round(input.amountUsdCents * 0.0349 + 49)
+                  : Math.round(input.amountUsdCents * 0.025 + 25);
       const totalUsd = input.amountUsdCents + feeUsdCents;
       const checkoutAmountMinor =
         input.currency === "USD" ? totalUsd : Math.ceil(totalUsd * rate);
-      const invoiceNumber = `DG-2026-${1100 + Math.floor(Math.random() * 8900)}`;
+      const invoiceNumber =
+        input.invoiceNumber?.trim() || `DG-2026-${1100 + Math.floor(Math.random() * 8900)}`;
 
       const tx: DemoTransaction = {
         id: `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
