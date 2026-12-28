@@ -1,10 +1,14 @@
 import { LegalPageShell } from "@/components/legal-page-shell";
 import { BRAND } from "@/config/brand";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = buildPageMetadata({
   title: "Frequently Asked Questions (FAQ)",
-  description: `Answers covering Yearly & Half-Yearly leaderboards, 6-month ($1+) & 1-year ($2+) sponsorships, auto-shift to Free, Razorpay/Cashfree payments, refunds, and privacy on ${BRAND.name}.`,
-};
+  description: `Answers covering digital product & course selling, Yearly & Half-Yearly leaderboards, 6-month ($1+) & 1-year ($2+) sponsorships, refunds, and privacy on ${BRAND.name}.`,
+  path: "/faq",
+  badge: "HELP CENTER · FAQ",
+  variant: "legal",
+});
 
 const FAQ_GROUPS = [
   {

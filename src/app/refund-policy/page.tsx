@@ -1,10 +1,14 @@
 import { LegalPageShell } from "@/components/legal-page-shell";
 import { BRAND } from "@/config/brand";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = buildPageMetadata({
   title: "Refund, Cancellation & Delivery Policy",
-  description: `Clear billing, cancellation, refund eligibility, digital service delivery, and chargeback policy for ${BRAND.name} (Razorpay, Cashfree, Stripe & PayPal compliant).`,
-};
+  description: `Clear billing, cancellation, refund eligibility, digital service delivery, and chargeback policy for ${BRAND.name}.`,
+  path: "/refund-policy",
+  badge: "REFUND & DELIVERY",
+  variant: "legal",
+});
 
 const REFUND_SECTIONS = [
   {

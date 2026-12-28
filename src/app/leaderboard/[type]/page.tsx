@@ -18,11 +18,22 @@ export async function generateMetadata({
     .split("-")
     .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ""))
     .join(" ");
+  const isYearly = type.toLowerCase() === "yearly" || type.toLowerCase() === "all-time";
+  const isHalfYearly = type.toLowerCase() === "half-yearly";
   return buildPageMetadata({
     title: `${label} Creator Leaderboard`,
-    description: `Explore the live ${label} competitive leaderboard on Degepe. Transparent sponsored rankings starting at $1+ and fair free community discovery.`,
+    description: `Explore the live ${label} competitive leaderboard on Degepe. ${
+      isYearly
+        ? "1-year sponsored layout starting at $2+ USD. Auto-shifts to Free upon expiry."
+        : isHalfYearly
+          ? "6-month default sponsored leaderboard starting at $1+ USD. Auto-shifts to Free upon expiry."
+          : "Transparent sponsored rankings separated from People's Choice — Free. Max #1 hold: 1 day."
+    }`,
     path: `/leaderboard/${type}`,
-    badge: `${label} ARENA`,
+    badge: `${label.toUpperCase()} ARENA`,
+    variant: "leaderboard",
+    price: isYearly ? "$2+ / 1 Yr" : isHalfYearly ? "$1+ / 6 Mo" : "$1+",
+    meta: ["Sponsored Separate", "Max #1 Hold: 1 Day", "Auto-Shift to Free"],
     keywords: [`${label} leaderboard`, "creator rankings", "Degepe"],
   });
 }

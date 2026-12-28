@@ -1,10 +1,14 @@
 import { LegalPageShell } from "@/components/legal-page-shell";
 import { BRAND } from "@/config/brand";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = buildPageMetadata({
   title: "Terms of Service",
-  description: `Terms governing your use of ${BRAND.name}, paid digital promotional listings, sponsorship durations, Razorpay/Cashfree/global payments, and dispute resolution.`,
-};
+  description: `Terms governing your use of ${BRAND.name}, digital product & course sales, sponsorship durations, Razorpay/Cashfree/global payments, and dispute resolution.`,
+  path: "/terms",
+  badge: "TERMS OF SERVICE",
+  variant: "legal",
+});
 
 const TERMS_SECTIONS = [
   {

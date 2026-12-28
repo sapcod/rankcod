@@ -19,14 +19,20 @@ import {
   Zap,
 } from "lucide-react";
 import { BRAND } from "@/config/brand";
+import { buildPageMetadata } from "@/lib/seo";
 import { DEFAULT_STUDIO_PLANS, formatStudioMoney } from "@/services/creator-studio/pricing";
 import { HeroFloatingIcons } from "@/components/hero-floating-icons";
 
-export const metadata: Metadata = {
-  title: `Sell Digital Products & Online Courses — ${BRAND.name}`,
+export const metadata: Metadata = buildPageMetadata({
+  title: "Sell Digital Products & Online Courses",
   description:
-    "Launch your own digital storefront on Degepe. Sell eBooks, PDFs, templates, presets, online courses, 1:1 coaching calls, and paid events globally with Razorpay, Cashfree, Stripe & PayPal readiness.",
-};
+    "Launch your digital storefront on Degepe. Sell eBooks, PDFs, templates, presets, online courses, and 1:1 coaching calls globally. Keep 95%–99% of every eligible sale.",
+  path: "/sell",
+  badge: "CREATOR COMMERCE",
+  variant: "sell",
+  price: "5%–1%",
+  meta: ["PDFs & Templates", "Online Courses", "Instant Protected Delivery"],
+});
 
 const PRODUCT_TYPES = [
   {

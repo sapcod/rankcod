@@ -1,23 +1,49 @@
 "use client";
 
 import { useState } from "react";
-import { Share2, Copy, Check, X } from "lucide-react";
+import { Share2, Copy, Check, X, Download } from "lucide-react";
 
 interface ShareModalProps {
   title: string;
   url: string;
   label?: string;
+  subtitle?: string;
+  badge?: string;
+  variant?: "default" | "sell" | "product" | "creator" | "leaderboard" | "battle" | "legal";
+  handle?: string;
+  price?: string;
   className?: string;
 }
 
-export function ShareButton({ title, url, label, className = "" }: ShareModalProps) {
+export function ShareButton({
+  title,
+  url,
+  label,
+  subtitle,
+  badge,
+  variant = "creator",
+  handle,
+  price,
+  className = "",
+}: ShareModalProps) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  const relativePath = url.startsWith("/") ? url : "/";
   const fullUrl =
     typeof window !== "undefined" && url.startsWith("/")
       ? `${window.location.origin}${url}`
       : url;
+
+  const previewParams = new URLSearchParams();
+  previewParams.set("title", title.slice(0, 80));
+  if (subtitle) previewParams.set("subtitle", subtitle.slice(0, 140));
+  if (badge) previewParams.set("badge", badge.slice(0, 36));
+  previewParams.set("variant", variant);
+  if (handle) previewParams.set("handle", handle);
+  if (price) previewParams.set("price", price);
+  previewParams.set("path", relativePath);
+  const previewImgUrl = `/api/og?${previewParams.toString()}`;
 
   const encodedUrl = encodeURIComponent(fullUrl);
   const encodedText = encodeURIComponent(`Check out ${title} on Degepe!`);
@@ -71,14 +97,14 @@ export function ShareButton({ title, url, label, className = "" }: ShareModalPro
           role="dialog"
           aria-modal="true"
           aria-label={`Share ${title}`}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
           onClick={(e) => {
             e.stopPropagation();
             setOpen(false);
           }}
         >
           <div
-            className="w-full max-w-sm rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4 shadow-xl text-left"
+            className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4 shadow-2xl text-left"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -91,6 +117,29 @@ export function ShareButton({ title, url, label, className = "" }: ShareModalPro
               >
                 <X className="h-4 w-4" />
               </button>
+            </div>
+
+            {/* Live Branded OG Image Preview with real Degepe Logo */}
+            <div className="space-y-2">
+              <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[#0B1221] aspect-[1200/630]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={previewImgUrl}
+                  alt={`Share preview for ${title}`}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-[var(--fg-muted)]">
+                <span>Auto-generated branded preview</span>
+                <a
+                  href={previewImgUrl}
+                  download={`degepe-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`}
+                  className="inline-flex items-center gap-1 font-semibold hover:underline"
+                  style={{ color: "var(--accent)" }}
+                >
+                  <Download className="h-3 w-3" /> Save Image
+                </a>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2">

@@ -2,11 +2,15 @@ import Link from "next/link";
 import { ShieldCheck, Globe2, Layers, Scale, Mail } from "lucide-react";
 import { LegalPageShell } from "@/components/legal-page-shell";
 import { BRAND } from "@/config/brand";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = buildPageMetadata({
   title: `About ${BRAND.name}`,
-  description: `Learn about ${BRAND.name}, our transparent digital promotional discovery platform, 6-month ($1+) & 1-year ($2+) sponsorships, and global operations from ${BRAND.operatorCountry}.`,
-};
+  description: `Learn about ${BRAND.name}, our transparent digital promotional discovery platform, creator digital product & course storefronts, and global operations.`,
+  path: "/about",
+  badge: "ABOUT DEGEPE",
+  variant: "legal",
+});
 
 export default function AboutPage() {
   return (

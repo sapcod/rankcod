@@ -1,24 +1,80 @@
 import type { Metadata } from "next";
 import { BRAND } from "@/config/brand";
 
+export type OgVariant =
+  | "default"
+  | "sell"
+  | "product"
+  | "creator"
+  | "leaderboard"
+  | "battle"
+  | "legal";
+
 export interface OgImageParams {
   title: string;
   subtitle?: string;
   badge?: string;
   accent?: string;
+  variant?: OgVariant;
+  handle?: string;
+  price?: string;
+  initials?: string;
+  meta?: string[];
+  path?: string;
+}
+
+function inferVariantFromPath(path: string): OgVariant {
+  const p = path.toLowerCase();
+  if (p.startsWith("/sell") || p.startsWith("/studio")) return "sell";
+  if (p.includes("/bio/") && p.includes("/p/")) return "product";
+  if (p.startsWith("/bio/") || p.startsWith("/creator/") || p.startsWith("/media-kit/")) return "creator";
+  if (p.startsWith("/leaderboard") || p.startsWith("/categories") || p.startsWith("/platform") || p.startsWith("/promote") || p.startsWith("/winners") || p.startsWith("/hall-of-fame")) return "leaderboard";
+  if (p.startsWith("/battles")) return "battle";
+  if (
+    p.startsWith("/terms") ||
+    p.startsWith("/privacy") ||
+    p.startsWith("/refund") ||
+    p.startsWith("/rules") ||
+    p.startsWith("/cookies") ||
+    p.startsWith("/disclosure") ||
+    p.startsWith("/about") ||
+    p.startsWith("/faq") ||
+    p.startsWith("/contact") ||
+    p.startsWith("/how-it-works") ||
+    p.startsWith("/acceptable-use") ||
+    p.startsWith("/grievance") ||
+    p.startsWith("/imprint") ||
+    p.startsWith("/security")
+  ) {
+    return "legal";
+  }
+  return "default";
 }
 
 export function buildOgImageUrl({
   title,
   subtitle = BRAND.tagline,
-  badge = "GLOBAL CREATOR ECOSYSTEM",
-  accent = "#1818F5",
+  badge,
+  accent,
+  variant,
+  handle,
+  price,
+  initials,
+  meta,
+  path,
 }: OgImageParams): string {
   const params = new URLSearchParams();
-  params.set("title", title.slice(0, 90));
-  if (subtitle) params.set("subtitle", subtitle.slice(0, 140));
-  if (badge) params.set("badge", badge.slice(0, 40));
+  params.set("title", title.slice(0, 88));
+  if (subtitle) params.set("subtitle", subtitle.slice(0, 145));
+  if (badge) params.set("badge", badge.slice(0, 38));
   if (accent) params.set("accent", accent);
+  const resolvedVariant = variant ?? (path ? inferVariantFromPath(path) : "default");
+  params.set("variant", resolvedVariant);
+  if (handle) params.set("handle", handle.slice(0, 34));
+  if (price) params.set("price", price.slice(0, 24));
+  if (initials) params.set("initials", initials.slice(0, 3));
+  if (meta && meta.length > 0) params.set("meta", meta.slice(0, 3).join("|"));
+  if (path) params.set("path", path);
   return `${BRAND.url}/api/og?${params.toString()}`;
 }
 
@@ -26,7 +82,13 @@ export function buildPageMetadata({
   title,
   description = BRAND.description,
   path = "/",
-  badge = "DEGEPE",
+  badge,
+  accent,
+  variant,
+  handle,
+  price,
+  initials,
+  meta,
   keywords,
   noIndex = false,
   type = "website",
@@ -35,12 +97,31 @@ export function buildPageMetadata({
   description?: string;
   path?: string;
   badge?: string;
+  accent?: string;
+  variant?: OgVariant;
+  handle?: string;
+  price?: string;
+  initials?: string;
+  meta?: string[];
   keywords?: string[];
   noIndex?: boolean;
   type?: "website" | "article" | "profile";
 }): Metadata {
-  const canonicalUrl = path.startsWith("http") ? path : `${BRAND.url}${path.startsWith("/") ? path : `/${path}`}`;
-  const ogImageUrl = buildOgImageUrl({ title, subtitle: description, badge });
+  const canonicalUrl = path.startsWith("http")
+    ? path
+    : `${BRAND.url}${path.startsWith("/") ? path : `/${path}`}`;
+  const ogImageUrl = buildOgImageUrl({
+    title,
+    subtitle: description,
+    badge,
+    accent,
+    variant,
+    handle,
+    price,
+    initials,
+    meta,
+    path,
+  });
 
   return {
     title,

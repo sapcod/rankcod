@@ -1,11 +1,16 @@
 import Link from "next/link";
 import { BRAND } from "@/config/brand";
+import { buildPageMetadata } from "@/lib/seo";
 import { Clock, ShieldCheck, Layers, ArrowRightLeft, CreditCard, Mail } from "lucide-react";
 
-export const metadata = {
-  title: "How It Works — Sponsored & Free Leaderboards",
-  description: `Learn how ${BRAND.name} operates transparent Daily, Weekly, Monthly, Half-Yearly ($1+/6 mo), and Yearly ($2+/1 yr) sponsored leaderboards separated from People's Choice — Free.`,
-};
+export const metadata = buildPageMetadata({
+  title: "How It Works — Sponsored, Free & Digital Selling",
+  description: `Learn how ${BRAND.name} operates transparent 6-month ($1+) & 1-year ($2+) sponsored leaderboards separated from People's Choice — Free, plus selling digital products & courses.`,
+  path: "/how-it-works",
+  badge: "HOW DEGEPE WORKS",
+  variant: "default",
+  meta: ["Sell Products & Courses", "6 Mo $1+ · 1 Yr $2+", "Auto-Shift to Free"],
+});
 
 export default function HowItWorksPage() {
   const steps = [

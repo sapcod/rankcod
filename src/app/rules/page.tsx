@@ -1,10 +1,14 @@
 import { LegalPageShell } from "@/components/legal-page-shell";
 import { BRAND } from "@/config/brand";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = buildPageMetadata({
   title: "Platform & Competition Rules",
-  description: `Clear rules governing paid promotional discovery, 6-month ($1+) & 1-year ($2+) sponsorship durations, People's Choice separation, prohibited content, and fair ranking on ${BRAND.name}.`,
-};
+  description: `Clear rules governing paid promotional discovery, 6-month ($1+) & 1-year ($2+) sponsorship durations, People's Choice separation, and fair ranking on ${BRAND.name}.`,
+  path: "/rules",
+  badge: "PLATFORM RULES",
+  variant: "legal",
+});
 
 const SECTIONS = [
   {

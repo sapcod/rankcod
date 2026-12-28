@@ -1,10 +1,14 @@
 import { LegalPageShell } from "@/components/legal-page-shell";
 import { BRAND } from "@/config/brand";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = buildPageMetadata({
   title: "Privacy Policy",
   description: `How ${BRAND.name} collects, protects, retains, and processes personal data globally under India DPDP Act, EU/UK GDPR, and US CCPA/CPRA.`,
-};
+  path: "/privacy",
+  badge: "PRIVACY POLICY",
+  variant: "legal",
+});
 
 const PRIVACY_SECTIONS = [
   {

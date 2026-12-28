@@ -15,16 +15,21 @@ export async function generateMetadata({
   params: Promise<{ username: string }>;
 }): Promise<Metadata> {
   const { username } = await params;
-  const cleanName = decodeURIComponent(username)
-    .split("-")
-    .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ""))
+  const decoded = decodeURIComponent(username);
+  const cleanName = decoded
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map((w) => w[0].toUpperCase() + w.slice(1))
     .join(" ");
 
   return buildPageMetadata({
-    title: `${cleanName} — Link in Bio`,
-    description: `All official links, social profiles, and verified badges for ${cleanName} on Degepe.`,
+    title: `${cleanName} — Store & Link in Bio`,
+    description: `Shop digital products & courses, explore official links, and verify ownership for @${decoded} on Degepe.`,
     path: `/bio/${encodeURIComponent(username)}`,
-    badge: "LINK IN BIO",
+    badge: "BIO STOREFRONT",
+    variant: "creator",
+    handle: `@${decoded}`,
+    meta: ["Digital Products & Courses", "Official Links", "Verified Store"],
     type: "profile",
   });
 }
