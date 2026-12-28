@@ -7,9 +7,7 @@ import { cn } from "@/lib/utils";
 
 export function AdminCouponsPanel() {
   const { studio, upsertCoupon, toggleCouponActive, deleteCoupon } = useCreatorStudioStore();
-  const stores = useMemo(() => Object.values(studio.stores), [studio.stores]);
 
-  const [storeId, setStoreId] = useState<string>(() => stores[0]?.id ?? "");
   const [code, setCode] = useState("");
   const [discountType, setDiscountType] = useState<"PERCENT" | "FIXED_MINOR">("PERCENT");
   const [value, setValue] = useState("20");
@@ -18,8 +16,6 @@ export function AdminCouponsPanel() {
   const [q, setQ] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  const activeStoreId = storeId || stores[0]?.id || "";
 
   const filteredCoupons = useMemo(() => {
     const query = q.trim().toLowerCase();
@@ -46,10 +42,6 @@ export function AdminCouponsPanel() {
     setError(null);
     setNotice(null);
 
-    if (!activeStoreId) {
-      setError("No creator store found. Create a store in Studio first.");
-      return;
-    }
     const cleanCode = code.trim().toUpperCase();
     if (cleanCode.length < 3) {
       setError("Coupon code must be at least 3 characters.");
@@ -67,7 +59,7 @@ export function AdminCouponsPanel() {
 
     upsertCoupon({
       id: `cpn-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
-      storeId: activeStoreId,
+      storeId: "GLOBAL",
       code: cleanCode,
       discountType,
       discountValue: discountType === "PERCENT" ? Math.round(numVal) : Math.round(numVal * 100),
@@ -78,7 +70,7 @@ export function AdminCouponsPanel() {
       isActive: true,
     });
 
-    setNotice(`Coupon ${cleanCode} created and active!`);
+    setNotice(`Global coupon ${cleanCode} created and active for all stores!`);
     setCode("");
     setMaxRedemptions("");
     setExpiresAt("");
@@ -134,25 +126,6 @@ export function AdminCouponsPanel() {
         )}
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 text-xs">
-          <div>
-            <label className="block font-semibold text-[var(--fg-muted)]">Creator Store</label>
-            <select
-              value={activeStoreId}
-              onChange={(e) => setStoreId(e.target.value)}
-              className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 font-semibold"
-            >
-              {stores.length === 0 ? (
-                <option value="">No stores available</option>
-              ) : (
-                stores.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.displayName} (@{s.handle})
-                  </option>
-                ))
-              )}
-            </select>
-          </div>
-
           <div>
             <label className="block font-semibold text-[var(--fg-muted)]">Coupon Code</label>
             <div className="mt-1 flex gap-1.5">
@@ -251,7 +224,7 @@ export function AdminCouponsPanel() {
               <thead className="bg-[var(--surface-muted)]/70 text-left uppercase tracking-wider text-[var(--fg-muted)]">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Code</th>
-                  <th className="px-4 py-3 font-semibold">Store</th>
+                  <th className="px-4 py-3 font-semibold">Applies To</th>
                   <th className="px-4 py-3 font-semibold">Discount</th>
                   <th className="px-4 py-3 font-semibold">Uses</th>
                   <th className="px-4 py-3 font-semibold">Status</th>
@@ -272,7 +245,11 @@ export function AdminCouponsPanel() {
                       <tr key={c.id}>
                         <td className="px-4 py-3 font-mono font-extrabold text-[var(--fg)]">{c.code}</td>
                         <td className="px-4 py-3 text-[var(--fg-muted)]">
-                          {st ? `${st.displayName} (@${st.handle})` : c.storeId}
+                          {c.storeId === "GLOBAL" || c.storeId === "ALL"
+                            ? "All Stores (Global)"
+                            : st
+                              ? `${st.displayName} (@${st.handle})`
+                              : c.storeId}
                         </td>
                         <td className="px-4 py-3 font-bold text-[#EB5000]">
                           {c.discountType === "PERCENT"

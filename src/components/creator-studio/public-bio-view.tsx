@@ -240,7 +240,9 @@ export function StudioPublicBioView({
     const code = couponInput.trim().toUpperCase();
     if (!code) return;
     const match = studio.coupons.find(
-      (c) => c.storeId === store.id && c.code.toUpperCase() === code
+      (c) =>
+        (c.storeId === store.id || c.storeId === "GLOBAL" || c.storeId === "ALL") &&
+        c.code.toUpperCase() === code
     );
     const res = applyCouponDiscount(activeOffer.priceMinor, match);
     if (!res.valid) {
