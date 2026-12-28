@@ -1,6 +1,10 @@
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
-import { getOgAssets, resolveOgImageToDataUrl } from "@/lib/og-logo";
+import {
+  getOgAssets,
+  resolveOgBannerToDataUrl,
+  resolveOgImageToDataUrl,
+} from "@/lib/og-logo";
 import { resolveCreatorOgData, resolveProductOgData } from "@/lib/og-data";
 
 export const runtime = "nodejs";
@@ -16,7 +20,7 @@ type OgVariant =
 
 const ORANGE = "#EB5000";
 const ORANGE_BRIGHT = "#FF6B1A";
-const ORANGE_SOFT = "rgba(235,80,0,0.22)";
+const ORANGE_SOFT = "rgba(235,80,0,0.28)";
 
 function getInitials(text: string): string {
   return (
@@ -68,13 +72,13 @@ function getDefaultContent(variant: OgVariant) {
         pills: ["Instant Access", "Protected Download", "Razorpay · Cashfree Ready"],
         cardLabel: "FEATURED OFFER",
         cardValue: "BUY",
-        cardSub: "Verified Creator Store",
+        cardSub: "Verified Creator",
       };
     case "creator":
       return {
-        badge: "BIO STOREFRONT",
-        pills: ["Official Links", "Digital Store", "Verified Presence"],
-        cardLabel: "CREATOR",
+        badge: "CREATOR BIO & LINKS",
+        pills: ["Official Links", "Verified Profile", "Degepe"],
+        cardLabel: "OFFICIAL PROFILE",
         cardValue: "DG",
         cardSub: "Verified on Degepe",
       };
@@ -125,10 +129,14 @@ export async function GET(req: NextRequest) {
     "Sell digital products & courses, sponsor profiles for 6 months ($1+) or 1 year ($2+), and discover verified creators worldwide."
   ).slice(0, 145);
   let badge = (searchParams.get("badge") || defaults.badge).slice(0, 38).toUpperCase();
+  if (badge.includes("STOREFRONT")) {
+    badge = "CREATOR BIO & LINKS";
+  }
   let handle = (searchParams.get("handle") || "").trim().replace(/^@/, "");
   let price = (searchParams.get("price") || "").trim();
   let pills: string[] = defaults.pills;
   let avatarDataUrl: string | null = null;
+  let bannerDataUrl: string | null = null;
   let isVerified = false;
   let cardLabel = defaults.cardLabel;
   let cardValue = defaults.cardValue;
@@ -144,10 +152,10 @@ export async function GET(req: NextRequest) {
     if (parsed.length > 0) pills = parsed;
   }
 
-  // Auto-fetch REAL data from MySQL when sharing a creator, bio store, or product/course URL
+  // Auto-fetch REAL data from MySQL when sharing a bio link, social channel, or product/course URL
   const productMatch = rawPath.match(/^\/bio\/([^/]+)\/p\/([^/]+)/i);
-  const creatorMatch =
-    rawPath.match(/^\/bio\/([^/]+)/i) || rawPath.match(/^\/creator\/([^/]+)/i);
+  const creatorChannelMatch = rawPath.match(/^\/creator\/([^/]+)/i);
+  const bioMatch = rawPath.match(/^\/bio\/([^/]+)/i);
 
   if (productMatch) {
     const prod = await resolveProductOgData(productMatch[1], productMatch[2]);
@@ -164,27 +172,54 @@ export async function GET(req: NextRequest) {
       prod.isCourse ? "Course Modules" : "Protected Download",
       `by @${prod.handle}`,
     ];
-    avatarDataUrl = await resolveOgImageToDataUrl(prod.coverUrl || prod.avatarUrl, 220);
-  } else if (creatorMatch || (variant === "creator" && handle)) {
-    const targetHandle = creatorMatch?.[1] || handle;
+    [avatarDataUrl, bannerDataUrl] = await Promise.all([
+      resolveOgImageToDataUrl(prod.avatarUrl, 220),
+      resolveOgBannerToDataUrl(prod.coverUrl, 1200, 220),
+    ]);
+  } else if (creatorChannelMatch || bioMatch || (variant === "creator" && handle)) {
+    const isSocialChannel = Boolean(creatorChannelMatch);
+    const targetHandle = creatorChannelMatch?.[1] || bioMatch?.[1] || handle;
     const creator = await resolveCreatorOgData(targetHandle);
     if (creator.displayName) title = creator.displayName.slice(0, 72);
     if (creator.bio) subtitle = creator.bio.slice(0, 145);
     handle = creator.handle;
     isVerified = creator.isVerified;
-    cardLabel = creator.isVerified ? "VERIFIED CREATOR" : "BIO STOREFRONT";
+
+    if (isSocialChannel) {
+      const plat = creator.platformPrimary?.trim();
+      badge = plat
+        ? `${plat.toUpperCase()} PROFILE`
+        : creator.isVerified
+          ? "VERIFIED CHANNEL"
+          : "SOCIAL CHANNEL";
+      cardLabel = creator.isVerified ? "VERIFIED" : plat ? plat.toUpperCase() : "CHANNEL";
+    } else {
+      badge = creator.offersCount > 0 ? "CREATOR BIO & STORE" : "CREATOR BIO & LINKS";
+      cardLabel = creator.isVerified ? "VERIFIED" : "OFFICIAL LINKS";
+    }
+
     cardValue = getInitials(creator.displayName || creator.handle);
     cardSub = `@${creator.handle}`;
-    badge = creator.offersCount > 0 ? "BIO STORE & LINKS" : "CREATOR BIO & LINKS";
 
     const dynamicPills: string[] = [];
-    if (creator.linksCount > 0) dynamicPills.push(`${creator.linksCount} Official Link${creator.linksCount === 1 ? "" : "s"}`);
-    if (creator.offersCount > 0) dynamicPills.push(`${creator.offersCount} Product${creator.offersCount === 1 ? "" : "s"} / Course${creator.offersCount === 1 ? "" : "s"}`);
-    if (creator.platforms.length > 0) dynamicPills.push(creator.platforms.slice(0, 3).join(" · "));
-    if (creator.topBidUsd) dynamicPills.push(`Top Bid ${creator.topBidUsd}`);
+    if (creator.linksCount > 0) {
+      dynamicPills.push(`${creator.linksCount} Official Link${creator.linksCount === 1 ? "" : "s"}`);
+    }
+    if (creator.offersCount > 0) {
+      dynamicPills.push(`${creator.offersCount} Product${creator.offersCount === 1 ? "" : "s"} / Course${creator.offersCount === 1 ? "" : "s"}`);
+    }
+    if (creator.platforms.length > 0) {
+      dynamicPills.push(creator.platforms.slice(0, 3).join(" · "));
+    }
+    if (creator.topBidUsd && isSocialChannel) {
+      dynamicPills.push(`Top Bid ${creator.topBidUsd}`);
+    }
     if (dynamicPills.length > 0) pills = dynamicPills.slice(0, 3);
 
-    avatarDataUrl = await resolveOgImageToDataUrl(creator.avatarUrl, 220);
+    [avatarDataUrl, bannerDataUrl] = await Promise.all([
+      resolveOgImageToDataUrl(creator.avatarUrl, 220),
+      resolveOgBannerToDataUrl(creator.coverUrl, 1200, 220),
+    ]);
   } else {
     if (price) {
       cardLabel = "PRICE / PLAN";
@@ -197,6 +232,7 @@ export async function GET(req: NextRequest) {
 
   const displayPath = safeDisplayPath(rawPath);
   const { wordmarkOrange, wordmarkWhite, iconDataUrl, fonts } = await getOgAssets();
+  const hasBanner = Boolean(bannerDataUrl);
 
   return new ImageResponse(
     (
@@ -207,292 +243,413 @@ export async function GET(req: NextRequest) {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: "44px 54px",
           backgroundColor: "#140A05",
           backgroundImage: `radial-gradient(circle at 92% 8%, rgba(255,107,26,0.48) 0%, transparent 46%), radial-gradient(circle at 8% 95%, rgba(235,80,0,0.34) 0%, transparent 44%), linear-gradient(135deg, #160B05 0%, #261006 55%, #120804 100%)`,
           color: "#FFFFFF",
           fontFamily: "Inter, system-ui, sans-serif",
           position: "relative",
+          overflow: "hidden",
         }}
       >
+        {/* Full-Width Real Banner Background Strip (when creator/bio/product has a banner!) */}
+        {hasBanner && bannerDataUrl && (
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "1200px",
+              height: "220px",
+              display: "flex",
+              overflow: "hidden",
+              borderBottom: "1.5px solid rgba(255,107,26,0.42)",
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={bannerDataUrl}
+              alt=""
+              width={1200}
+              height={220}
+              style={{
+                width: 1200,
+                height: 220,
+                objectFit: "cover",
+              }}
+            />
+            <div
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                width: "1200px",
+                height: "220px",
+                display: "flex",
+                backgroundImage:
+                  "linear-gradient(180deg, rgba(20,10,5,0.42) 0%, rgba(20,10,5,0.08) 45%, rgba(20,10,5,0.72) 100%)",
+              }}
+            />
+          </div>
+        )}
+
         {/* Top Orange Accent Strip */}
         <div
           style={{
             position: "absolute",
             top: 0,
             left: 0,
-            right: 0,
+            width: "1200px",
             height: "6px",
             backgroundImage: `linear-gradient(90deg, ${ORANGE} 0%, ${ORANGE_BRIGHT} 50%, #F59E0B 100%)`,
             display: "flex",
           }}
         />
 
-        {/* Header Row: FULL Real Degepe Logo (explicit numeric width & height!) + Orange Pill Badge */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "12px",
-              backgroundColor: "#FFFFFF",
-              borderRadius: "16px",
-              padding: "9px 20px",
-              boxShadow: "0 12px 30px rgba(235,80,0,0.28)",
-            }}
-          >
-            {wordmarkOrange ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={wordmarkOrange.dataUrl}
-                alt="degepe"
-                width={wordmarkOrange.width}
-                height={wordmarkOrange.height}
-                style={{ width: wordmarkOrange.width, height: wordmarkOrange.height }}
-              />
-            ) : (
-              <>
-                {iconDataUrl && (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img src={iconDataUrl} alt="" width={38} height={38} style={{ width: 38, height: 38 }} />
-                )}
-                <div style={{ fontSize: "34px", fontWeight: 800, color: ORANGE, letterSpacing: "-0.04em" }}>
-                  degepe
-                </div>
-              </>
-            )}
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              padding: "10px 22px",
-              borderRadius: "999px",
-              border: `1.5px solid ${ORANGE_BRIGHT}`,
-              backgroundColor: ORANGE_SOFT,
-              fontSize: "16px",
-              fontWeight: 800,
-              letterSpacing: "0.08em",
-              color: "#FFEDD5",
-            }}
-          >
-            {badge}
-          </div>
-        </div>
-
-        {/* Center Row: Real Bold Info Left + Premium Creator / Highlight Card Right */}
+        {/* Foreground Content Wrapper */}
         <div
           style={{
             display: "flex",
-            alignItems: "center",
+            flexDirection: "column",
             justifyContent: "space-between",
-            gap: "38px",
             width: "100%",
+            height: "100%",
+            padding: hasBanner ? "34px 54px 38px 54px" : "44px 54px",
+            position: "relative",
           }}
         >
-          <div style={{ display: "flex", flexDirection: "column", gap: "16px", flex: 1, maxWidth: "770px" }}>
-            {handle && (
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "10px",
-                  fontSize: "22px",
-                  fontWeight: 800,
-                  color: ORANGE_BRIGHT,
-                }}
-              >
-                <span>@{handle}</span>
-                {isVerified && (
-                  <div
-                    style={{
-                      display: "flex",
-                      padding: "3px 12px",
-                      borderRadius: "999px",
-                      backgroundColor: "rgba(16,185,129,0.22)",
-                      border: "1px solid rgba(52,211,153,0.6)",
-                      fontSize: "13px",
-                      fontWeight: 800,
-                      color: "#6EE7B7",
-                    }}
-                  >
-                    VERIFIED
+          {/* Header Row: Real Degepe Logo (explicit width & height) + Clean Badge Pill */}
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              width: "100%",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "row",
+                alignItems: "center",
+                gap: "12px",
+                backgroundColor: "#FFFFFF",
+                borderRadius: "16px",
+                padding: "9px 20px",
+                boxShadow: "0 12px 30px rgba(0,0,0,0.45)",
+              }}
+            >
+              {wordmarkOrange ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={wordmarkOrange.dataUrl}
+                  alt="degepe"
+                  width={wordmarkOrange.width}
+                  height={wordmarkOrange.height}
+                  style={{ width: wordmarkOrange.width, height: wordmarkOrange.height }}
+                />
+              ) : (
+                <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: "10px" }}>
+                  {iconDataUrl && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img src={iconDataUrl} alt="" width={38} height={38} style={{ width: 38, height: 38 }} />
+                  )}
+                  <div style={{ fontSize: "34px", fontWeight: 800, color: ORANGE, letterSpacing: "-0.04em" }}>
+                    degepe
                   </div>
-                )}
-              </div>
-            )}
-            <div
-              style={{
-                fontSize: title.length > 54 ? "44px" : title.length > 32 ? "54px" : "64px",
-                fontWeight: 800,
-                lineHeight: 1.06,
-                letterSpacing: "-0.035em",
-                color: "#FFFFFF",
-              }}
-            >
-              {title}
+                </div>
+              )}
             </div>
+
             <div
               style={{
-                fontSize: "23px",
-                fontWeight: 500,
-                lineHeight: 1.38,
-                color: "#FED7AA",
+                display: "flex",
+                alignItems: "center",
+                padding: "10px 22px",
+                borderRadius: "999px",
+                border: `1.5px solid ${ORANGE_BRIGHT}`,
+                backgroundColor: hasBanner ? "rgba(20,10,5,0.78)" : ORANGE_SOFT,
+                fontSize: "15px",
+                fontWeight: 800,
+                letterSpacing: "0.08em",
+                color: "#FFEDD5",
               }}
             >
-              {subtitle}
+              {badge}
             </div>
           </div>
 
-          {/* Right Showcase Card (Real Avatar Photo OR Bold Orange Stat) */}
+          {/* Center Row: Real Bold Info Left + Clean Stacked Avatar Showcase Card Right */}
           <div
             style={{
               display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              width: "268px",
-              height: "268px",
-              borderRadius: "30px",
-              border: `2px solid ${ORANGE_BRIGHT}`,
-              backgroundImage: "linear-gradient(160deg, rgba(235,80,0,0.24) 0%, rgba(255,255,255,0.06) 100%)",
-              boxShadow: "0 24px 64px rgba(0,0,0,0.55)",
-              padding: "22px",
-              gap: "12px",
-              textAlign: "center",
-              flexShrink: 0,
+              flexDirection: "row",
+              alignItems: "flex-end",
+              justifyContent: "space-between",
+              gap: "38px",
+              width: "100%",
+              marginTop: hasBanner ? "54px" : "0px",
             }}
           >
-            {avatarDataUrl ? (
-              <>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "14px",
+                flex: 1,
+                maxWidth: "760px",
+                paddingBottom: "8px",
+              }}
+            >
+              {handle && (
                 <div
                   style={{
                     display: "flex",
-                    width: variant === "product" ? "216px" : "152px",
-                    height: variant === "product" ? "138px" : "152px",
-                    borderRadius: variant === "product" ? "18px" : "999px",
-                    overflow: "hidden",
-                    border: "4px solid #FFFFFF",
-                    boxShadow: "0 12px 32px rgba(235,80,0,0.38)",
-                  }}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={avatarDataUrl}
-                    alt=""
-                    width={variant === "product" ? 216 : 152}
-                    height={variant === "product" ? 138 : 152}
-                    style={{
-                      width: variant === "product" ? 216 : 152,
-                      height: variant === "product" ? 138 : 152,
-                      objectFit: "cover",
-                    }}
-                  />
-                </div>
-                <div style={{ fontSize: "20px", fontWeight: 800, color: "#FFFFFF" }}>
-                  {price || cardSub}
-                </div>
-                <div style={{ fontSize: "13px", fontWeight: 800, letterSpacing: "0.08em", color: "#FDBA74" }}>
-                  {cardLabel}
-                </div>
-              </>
-            ) : (
-              <>
-                <div
-                  style={{
-                    fontSize: "13px",
-                    fontWeight: 800,
-                    letterSpacing: "0.1em",
-                    color: "#FDBA74",
-                  }}
-                >
-                  {cardLabel}
-                </div>
-                <div
-                  style={{
-                    display: "flex",
+                    flexDirection: "row",
                     alignItems: "center",
-                    justifyContent: "center",
-                    borderRadius: variant === "creator" && !price ? "999px" : "22px",
-                    width: variant === "creator" && !price ? "112px" : "100%",
-                    height: variant === "creator" && !price ? "112px" : "92px",
-                    backgroundImage: `linear-gradient(135deg, ${ORANGE} 0%, ${ORANGE_BRIGHT} 100%)`,
-                    fontSize: cardValue.length > 6 ? "34px" : "46px",
+                    gap: "10px",
+                    fontSize: "24px",
                     fontWeight: 800,
-                    color: "#FFFFFF",
-                    letterSpacing: "-0.03em",
-                    boxShadow: "0 14px 30px rgba(235,80,0,0.45)",
+                    color: ORANGE_BRIGHT,
                   }}
                 >
-                  {cardValue}
+                  <span>@{handle}</span>
+                  {isVerified && (
+                    <div
+                      style={{
+                        display: "flex",
+                        padding: "3px 12px",
+                        borderRadius: "999px",
+                        backgroundColor: "rgba(16,185,129,0.22)",
+                        border: "1px solid rgba(52,211,153,0.65)",
+                        fontSize: "13px",
+                        fontWeight: 800,
+                        color: "#6EE7B7",
+                      }}
+                    >
+                      VERIFIED
+                    </div>
+                  )}
                 </div>
-                <div style={{ fontSize: "17px", fontWeight: 700, color: "#FFF7ED" }}>
-                  {cardSub}
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Footer Row: Dynamic Meta Pills + Exact Domain Path + Small White Wordmark Fallback */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            width: "100%",
-            paddingTop: "20px",
-            borderTop: "1.5px solid rgba(255,237,213,0.18)",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            {pills.map((pill, i) => (
+              )}
               <div
-                key={i}
                 style={{
-                  display: "flex",
-                  padding: "9px 18px",
-                  borderRadius: "12px",
-                  backgroundColor:
-                    i === 0
-                      ? ORANGE
-                      : i === 1
-                        ? "rgba(255,255,255,0.12)"
-                        : "rgba(235,80,0,0.22)",
-                  border:
-                    i === 0
-                      ? `1.5px solid ${ORANGE_BRIGHT}`
-                      : "1.5px solid rgba(255,237,213,0.22)",
-                  fontSize: "16px",
+                  fontSize: title.length > 54 ? "44px" : title.length > 32 ? "54px" : "64px",
                   fontWeight: 800,
+                  lineHeight: 1.06,
+                  letterSpacing: "-0.035em",
                   color: "#FFFFFF",
                 }}
               >
-                {pill}
+                {title}
               </div>
-            ))}
+              <div
+                style={{
+                  fontSize: "23px",
+                  fontWeight: 500,
+                  lineHeight: 1.35,
+                  color: "#FED7AA",
+                }}
+              >
+                {subtitle}
+              </div>
+            </div>
+
+            {/* Right Showcase Card — NO React Fragment so Satori stacks cleanly vertically! */}
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                width: "268px",
+                height: "268px",
+                borderRadius: "30px",
+                border: `2px solid ${ORANGE_BRIGHT}`,
+                backgroundColor: "#241108",
+                backgroundImage:
+                  "linear-gradient(160deg, rgba(235,80,0,0.28) 0%, rgba(28,14,7,0.92) 100%)",
+                boxShadow: "0 24px 64px rgba(0,0,0,0.6)",
+                padding: "22px",
+                gap: "12px",
+                flexShrink: 0,
+              }}
+            >
+              {avatarDataUrl ? (
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "12px",
+                    width: "100%",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      width: "152px",
+                      height: "152px",
+                      borderRadius: "999px",
+                      overflow: "hidden",
+                      border: "4px solid #FFFFFF",
+                      boxShadow: "0 12px 32px rgba(235,80,0,0.38)",
+                    }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={avatarDataUrl}
+                      alt=""
+                      width={152}
+                      height={152}
+                      style={{
+                        width: 152,
+                        height: 152,
+                        objectFit: "cover",
+                      }}
+                    />
+                  </div>
+                  <div
+                    style={{
+                      display: "flex",
+                      fontSize: "21px",
+                      fontWeight: 800,
+                      color: "#FFFFFF",
+                      textAlign: "center",
+                    }}
+                  >
+                    {price || cardSub}
+                  </div>
+                  <div
+                    style={{
+                      display: "flex",
+                      fontSize: "12px",
+                      fontWeight: 800,
+                      letterSpacing: "0.1em",
+                      color: "#FDBA74",
+                      textAlign: "center",
+                    }}
+                  >
+                    {cardLabel}
+                  </div>
+                </div>
+              ) : (
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "14px",
+                    width: "100%",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      fontSize: "12px",
+                      fontWeight: 800,
+                      letterSpacing: "0.1em",
+                      color: "#FDBA74",
+                      textAlign: "center",
+                    }}
+                  >
+                    {cardLabel}
+                  </div>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      borderRadius: variant === "creator" && !price ? "999px" : "22px",
+                      width: variant === "creator" && !price ? "116px" : "100%",
+                      height: variant === "creator" && !price ? "116px" : "92px",
+                      backgroundImage: `linear-gradient(135deg, ${ORANGE} 0%, ${ORANGE_BRIGHT} 100%)`,
+                      fontSize: cardValue.length > 6 ? "34px" : "46px",
+                      fontWeight: 800,
+                      color: "#FFFFFF",
+                      letterSpacing: "-0.03em",
+                      boxShadow: "0 14px 30px rgba(235,80,0,0.45)",
+                    }}
+                  >
+                    {cardValue}
+                  </div>
+                  <div
+                    style={{
+                      display: "flex",
+                      fontSize: "17px",
+                      fontWeight: 700,
+                      color: "#FFF7ED",
+                      textAlign: "center",
+                    }}
+                  >
+                    {cardSub}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            {wordmarkWhite && (
-              <div style={{ display: "flex", opacity: 0.7 }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={wordmarkWhite.dataUrl}
-                  alt=""
-                  width={Math.round(wordmarkWhite.width * 0.55)}
-                  height={Math.round(wordmarkWhite.height * 0.55)}
+          {/* Footer Row: Dynamic Meta Pills + Exact Domain Path + Small White Wordmark */}
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              width: "100%",
+              paddingTop: "18px",
+              borderTop: "1.5px solid rgba(255,237,213,0.18)",
+            }}
+          >
+            <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: "12px" }}>
+              {pills.map((pill, i) => (
+                <div
+                  key={i}
                   style={{
-                    width: Math.round(wordmarkWhite.width * 0.55),
-                    height: Math.round(wordmarkWhite.height * 0.55),
+                    display: "flex",
+                    padding: "9px 18px",
+                    borderRadius: "12px",
+                    backgroundColor:
+                      i === 0
+                        ? ORANGE
+                        : i === 1
+                          ? "rgba(255,255,255,0.12)"
+                          : "rgba(235,80,0,0.22)",
+                    border:
+                      i === 0
+                        ? `1.5px solid ${ORANGE_BRIGHT}`
+                        : "1.5px solid rgba(255,237,213,0.22)",
+                    fontSize: "15px",
+                    fontWeight: 800,
+                    color: "#FFFFFF",
                   }}
-                />
+                >
+                  {pill}
+                </div>
+              ))}
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: "12px" }}>
+              {wordmarkWhite && (
+                <div style={{ display: "flex", opacity: 0.72 }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={wordmarkWhite.dataUrl}
+                    alt=""
+                    width={Math.round(wordmarkWhite.width * 0.52)}
+                    height={Math.round(wordmarkWhite.height * 0.52)}
+                    style={{
+                      width: Math.round(wordmarkWhite.width * 0.52),
+                      height: Math.round(wordmarkWhite.height * 0.52),
+                    }}
+                  />
+                </div>
+              )}
+              <div style={{ display: "flex", fontSize: "19px", fontWeight: 800, color: "#FDBA74" }}>
+                {displayPath}
               </div>
-            )}
-            <div style={{ fontSize: "20px", fontWeight: 800, color: "#FDBA74" }}>
-              {displayPath}
             </div>
           </div>
         </div>

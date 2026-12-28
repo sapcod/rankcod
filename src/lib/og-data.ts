@@ -154,10 +154,21 @@ export async function resolveCreatorOgData(rawUsername: string): Promise<Resolve
       bioPage?.avatarUrl ||
       mediaSrc;
 
-    const coverUrl =
+    let coverUrl =
       store?.publishedSnapshot?.coverUrl ||
       store?.coverUrl ||
-      bioPage?.bannerUrl;
+      (bioPage?.bannerUrl === "" ? undefined : bioPage?.bannerUrl);
+
+    if (!coverUrl && bioPage?.bannerUrl !== "" && bioPage?.ownerEmail && platform?.bioPages) {
+      const ownerKey = bioPage.ownerEmail.toLowerCase();
+      const sibling = Object.values(platform.bioPages).find(
+        (other) =>
+          other.ownerEmail?.toLowerCase() === ownerKey &&
+          other.bannerUrl &&
+          !other.bannerUrl.startsWith("/banners/")
+      );
+      if (sibling?.bannerUrl) coverUrl = sibling.bannerUrl;
+    }
 
     const topBidCents = listing
       ? Math.max(

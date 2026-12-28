@@ -26,7 +26,7 @@ export async function generateMetadata({
     title: data.displayName,
     description: data.bio,
     path: `/bio/${encodeURIComponent(username)}`,
-    badge: data.offersCount > 0 ? "BIO STORE & LINKS" : "CREATOR BIO & LINKS",
+    badge: data.offersCount > 0 ? "CREATOR BIO & STORE" : "CREATOR BIO & LINKS",
     variant: "creator",
     handle: `@${data.handle}`,
     meta: metaPills.length > 0 ? metaPills : ["Official Links", "Digital Store", "Verified"],

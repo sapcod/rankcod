@@ -118,14 +118,7 @@ export async function getOgAssets(): Promise<CachedOgAssets> {
   return cachedAssets;
 }
 
-/**
- * Safely resolves an avatar/image URL (data URL, local /public path, or https:// remote URL)
- * and normalizes it with sharp into a Satori-safe PNG data URL.
- */
-export async function resolveOgImageToDataUrl(
-  rawUrl?: string | null,
-  sizePx = 196
-): Promise<string | null> {
+async function loadSafeImageBuffer(rawUrl?: string | null): Promise<Buffer | null> {
   if (!rawUrl || typeof rawUrl !== "string") return null;
   const trimmed = rawUrl.trim();
   if (!trimmed) return null;
@@ -138,7 +131,6 @@ export async function resolveOgImageToDataUrl(
       if (!base64) return null;
       buf = Buffer.from(base64, "base64");
     } else if (trimmed.startsWith("/")) {
-      // Only allow safe local assets inside /public
       const safeRel = path.normalize(trimmed).replace(/^(\.\.(\/|\\|$))+/, "");
       const localPath = path.join(process.cwd(), "public", safeRel);
       if (fs.existsSync(localPath)) {
@@ -164,12 +156,48 @@ export async function resolveOgImageToDataUrl(
     }
 
     if (!buf || buf.length === 0 || buf.length > 8 * 1024 * 1024) return null;
+    return buf;
+  } catch {
+    return null;
+  }
+}
 
+/**
+ * Safely resolves an avatar/image URL (data URL, local /public path, or https:// remote URL)
+ * and normalizes it with sharp into a Satori-safe square PNG data URL.
+ */
+export async function resolveOgImageToDataUrl(
+  rawUrl?: string | null,
+  sizePx = 196
+): Promise<string | null> {
+  const buf = await loadSafeImageBuffer(rawUrl);
+  if (!buf) return null;
+  try {
     const png = await sharp(buf)
       .resize(sizePx, sizePx, { fit: "cover", position: "center" })
       .png({ compressionLevel: 8 })
       .toBuffer();
+    return `data:image/png;base64,${png.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
 
+/**
+ * Safely resolves a rectangular banner/cover image into a Satori-safe PNG data URL.
+ */
+export async function resolveOgBannerToDataUrl(
+  rawUrl?: string | null,
+  width = 1200,
+  height = 240
+): Promise<string | null> {
+  const buf = await loadSafeImageBuffer(rawUrl);
+  if (!buf) return null;
+  try {
+    const png = await sharp(buf)
+      .resize(width, height, { fit: "cover", position: "center" })
+      .png({ compressionLevel: 8 })
+      .toBuffer();
     return `data:image/png;base64,${png.toString("base64")}`;
   } catch {
     return null;
