@@ -16,6 +16,7 @@ import {
   FileDown,
   CalendarClock,
   Lock,
+  Maximize2,
 } from "lucide-react";
 import { DEFAULT_STUDIO_PLANS } from "@/services/creator-studio/pricing";
 import { useEcosystemStore, formatCampaignMoney, type BrandCurrency } from "@/lib/ecosystem-store";
@@ -46,7 +47,7 @@ const SHOWCASE_PRODUCTS: ShowcaseProduct[] = [
     priceCents: 4900,
     sales: 412,
     rating: 4.9,
-    banner: "/campaigns/audio-upgrade.jpg",
+    banner: "/products/saas-starter-kit.jpg",
     desc: "Production-ready Next.js App Router boilerplate with auth, billing, SEO, and AI prompt templates.",
     deliverables: "Instant ZIP download + GitHub repo invite + lifetime updates",
   },
@@ -60,7 +61,7 @@ const SHOWCASE_PRODUCTS: ShowcaseProduct[] = [
     priceCents: 149900,
     sales: 890,
     rating: 4.8,
-    banner: "/campaigns/filmmaker-reels.jpg",
+    banner: "/products/reels-course.jpg",
     desc: "Step-by-step video course covering hooks, lighting, pacing, and brand deal pitching for Instagram & Shorts.",
     deliverables: "18 HD video lessons + LUT pack + Notion content calendar",
   },
@@ -74,7 +75,7 @@ const SHOWCASE_PRODUCTS: ShowcaseProduct[] = [
     priceCents: 49900,
     sales: 628,
     rating: 4.9,
-    banner: "/banners/novapulse-ai.webp",
+    banner: "/products/media-kit-bundle.jpg",
     desc: "Convert more brand sponsorships with editable Canva & Figma media kits plus proven outreach email scripts.",
     deliverables: "Figma + Canva source links + 12 cold-email pitch templates",
   },
@@ -88,7 +89,7 @@ const SHOWCASE_PRODUCTS: ShowcaseProduct[] = [
     priceCents: 7500,
     sales: 184,
     rating: 5.0,
-    banner: "/campaigns/nike-air-run.jpg",
+    banner: "/products/coaching-call.jpg",
     desc: "Personalized strategy session reviewing your channel metrics, pricing tiers, and direct brand pitch angle.",
     deliverables: "45-min video call + custom rate card PDF + recording",
   },
@@ -116,6 +117,7 @@ export function SellShowcaseClient() {
   const [calcPlanCode, setCalcPlanCode] = useState<"FREE" | "PRO" | "AGENCY">("PRO");
 
   const [detailItem, setDetailItem] = useState<ShowcaseProduct | null>(null);
+  const [lightboxItem, setLightboxItem] = useState<ShowcaseProduct | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const visibleProducts = useMemo(() => {
@@ -233,6 +235,32 @@ export function SellShowcaseClient() {
           </select>
         </div>
 
+        {/* Quick Category Pills */}
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              { id: "ALL", label: "All Formats" },
+              { id: "TEMPLATE", label: "Templates & Kits" },
+              { id: "COURSE", label: "Online Courses" },
+              { id: "EBOOK", label: "eBooks & PDFs" },
+              { id: "COACHING", label: "1:1 Coaching" },
+            ] as const
+          ).map((pill) => (
+            <button
+              key={pill.id}
+              type="button"
+              onClick={() => setTypeFilter(pill.id)}
+              className={`rounded-full px-3.5 py-1.5 text-[11px] font-extrabold cursor-pointer transition-all ${
+                typeFilter === pill.id
+                  ? "bg-[var(--accent)] text-white shadow-xs"
+                  : "border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:border-[var(--accent)] hover:text-[var(--fg)]"
+              }`}
+            >
+              {pill.label}
+            </button>
+          ))}
+        </div>
+
         {/* Product Cards Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {visibleProducts.map((item) => {
@@ -240,16 +268,24 @@ export function SellShowcaseClient() {
             return (
               <article
                 key={item.id}
-                className="group overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] flex flex-col shadow-xs transition-all hover:-translate-y-0.5 hover:border-[var(--accent)]/60 hover:shadow-md"
+                className="group overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] flex flex-col shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-[var(--accent)]/70 hover:shadow-xl"
               >
-                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--border)] bg-[#0B1221]">
+                <button
+                  type="button"
+                  onClick={() => setLightboxItem(item)}
+                  aria-label={`Zoom preview for ${item.title}`}
+                  className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--border)] bg-[#0B1221] cursor-zoom-in text-left"
+                >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={item.banner}
                     alt={item.title}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]"
                   />
-                </div>
+                  <span className="pointer-events-none absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-bold text-white opacity-0 backdrop-blur-xs transition-opacity duration-200 group-hover:opacity-100">
+                    <Maximize2 className="h-3 w-3" /> Preview
+                  </span>
+                </button>
                 <div className="p-4 space-y-3 flex-1 flex flex-col">
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1 rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-bold" style={{ color: "var(--accent)" }}>
@@ -381,7 +417,25 @@ export function SellShowcaseClient() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {/* Visual Revenue Split Bar */}
+          <div className="space-y-1.5">
+            <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
+              <div
+                className="h-full bg-[#10B981] transition-all duration-300"
+                style={{ width: `${100 - feePct}%` }}
+              />
+              <div
+                className="h-full transition-all duration-300"
+                style={{ width: `${feePct}%`, backgroundColor: "var(--accent)" }}
+              />
+            </div>
+            <div className="flex items-center justify-between text-[10.5px] font-bold">
+              <span className="text-[#10B981]">Creator Share ({100 - feePct}%)</span>
+              <span style={{ color: "var(--accent)" }}>Platform Fee ({feePct}%)</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4">
               <p className="text-[11px] font-bold text-[var(--fg-muted)]">Monthly Gross Sales</p>
               <p className="text-2xl font-extrabold tabular-nums text-[var(--fg)]">
@@ -397,9 +451,15 @@ export function SellShowcaseClient() {
               </p>
             </div>
             <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4">
-              <p className="text-[11px] font-bold text-[#10B981]">You Keep ({100 - feePct}%)</p>
+              <p className="text-[11px] font-bold text-[#10B981]">You Keep / Month</p>
               <p className="text-2xl font-extrabold tabular-nums text-emerald-600">
                 {sym}{netProfit.toLocaleString(loc)}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-violet-500/30 bg-violet-500/5 p-4">
+              <p className="text-[11px] font-bold text-violet-600 dark:text-violet-300">Annual Net Estimate</p>
+              <p className="text-2xl font-extrabold tabular-nums text-[var(--fg)]">
+                {sym}{(netProfit * 12).toLocaleString(loc)}
               </p>
             </div>
           </div>
@@ -467,6 +527,54 @@ export function SellShowcaseClient() {
         <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-2xl border border-emerald-500/40 bg-emerald-600 px-4 py-3 text-xs font-bold text-white shadow-lg">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>{toast}</span>
+        </div>
+      )}
+
+      {/* Full-Screen Image Preview Lightbox */}
+      {lightboxItem && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
+          onClick={() => setLightboxItem(null)}
+        >
+          <div
+            className="relative w-full max-w-4xl overflow-hidden rounded-3xl border border-white/15 bg-[#0B1221] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={lightboxItem.banner}
+              alt={lightboxItem.title}
+              className="w-full max-h-[75vh] object-contain bg-[#0B1221]"
+            />
+            <button
+              type="button"
+              onClick={() => setLightboxItem(null)}
+              aria-label="Close preview"
+              className="absolute right-3.5 top-3.5 rounded-full bg-black/65 p-2 text-white hover:bg-black/90 cursor-pointer"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-5 py-3.5 text-white">
+              <div>
+                <p className="text-sm font-extrabold">{lightboxItem.title}</p>
+                <p className="text-xs text-white/70">
+                  {lightboxItem.seller} · {TYPE_META[lightboxItem.type].label} · {formatCampaignMoney(lightboxItem.priceCents, lightboxItem.currency)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const chosen = lightboxItem;
+                  setLightboxItem(null);
+                  setDetailItem(chosen);
+                }}
+                className="rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer hover:opacity-90"
+                style={{ backgroundColor: "var(--accent)" }}
+              >
+                View Product Details
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
