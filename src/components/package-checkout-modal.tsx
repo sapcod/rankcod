@@ -21,6 +21,7 @@ import {
 import { useDemoStore } from "@/lib/demo-store";
 import { usePlatformStore } from "@/lib/platform-store";
 import { useLocalAuth } from "@/lib/client-auth";
+import { openRazorpayCheckout } from "@/lib/razorpay-client";
 import { evaluateCampaignAutoApproval } from "@/services/cpc";
 import type { DemoTransaction, PaymentGateway } from "@/data/demo-data";
 import { downloadInvoiceFile, printInvoiceDocument } from "@/lib/invoice";
@@ -89,7 +90,7 @@ export function PackageCheckoutModal({
 
   // 4-step proper payment gateway flow: REVIEW -> GATEWAY -> VERIFYING -> DONE
   const [step, setStep] = useState<"REVIEW" | "GATEWAY" | "VERIFYING" | "DONE">("REVIEW");
-  const [gateway, setGateway] = useState<PaymentGateway>("STRIPE");
+  const [gateway, setGateway] = useState<PaymentGateway>("RAZORPAY");
   const [currency, setCurrency] = useState("USD");
   const [selectedListingId, setSelectedListingId] = useState<string>(
     (item.kind === "CPC_CAMPAIGN" ? item.initialListingId : undefined) ||
@@ -162,10 +163,108 @@ export function PackageCheckoutModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, step]);
 
-  function handleContinueToGateway() {
+  async function handleContinueToGateway() {
     setError(null);
     if (item.kind === "CPC_CAMPAIGN" && !selectedListing) {
       setError("Please select a social channel or website to promote.");
+      return;
+    }
+    if (gateway === "RAZORPAY") {
+      const useInr = currency === "INR" || currency === "USD";
+      const rzpCurrency = useInr ? "INR" : currency;
+      const rzpMinor = useInr
+        ? Math.max(100, Math.round((totalUsdCents / 100) * (FX_RATES.INR ?? 84.5) * 100))
+        : Math.max(100, localTotalMinor);
+
+      setVerifyStage(1);
+      setStep("VERIFYING");
+
+      const rzpRes = await openRazorpayCheckout({
+        amountMinor: rzpMinor,
+        currency: rzpCurrency,
+        purpose: item.kind === "BIO_PLAN" ? "BIO_PLAN" : "CPC_CAMPAIGN",
+        itemTitle: `${item.name} (${item.billingLabel})`,
+        itemRefId: item.kind === "BIO_PLAN" ? item.tier : item.id,
+        usdAmountCents: totalUsdCents,
+        subtotalMinor: Math.round((item.priceUsdCents / 100) * (useInr ? (FX_RATES.INR ?? 84.5) : rate) * 100),
+        payerName: cardName.trim() || user?.displayName || "",
+        payerEmail: ownerEmail,
+        description: item.description,
+      });
+
+      if (!rzpRes.ok) {
+        setStep("REVIEW");
+        setError(rzpRes.error || "Razorpay payment was cancelled or failed.");
+        return;
+      }
+
+      const refLabel = rzpRes.paymentId || rzpRes.orderId || "RAZORPAY";
+      setGatewayRef(refLabel);
+      setVerifyStage(4);
+
+      if (item.kind === "BIO_PLAN") {
+        const tx = recordOrderTransaction({
+          userEmail: ownerEmail,
+          listingId: `plan-${item.tier.toLowerCase()}`,
+          listingName: `${item.name} (${item.billingLabel})`,
+          platform: "Bio Plan",
+          amountUsdCents: item.priceUsdCents,
+          gateway: "RAZORPAY",
+          currency: rzpRes.currency || rzpCurrency,
+          label: `Bio Subscription: ${item.name}`,
+          note: `Razorpay Verified (${rzpRes.mode || "TEST"}) · Invoice: ${rzpRes.invoiceNumber || ""} · Ref: ${refLabel}`,
+          status: "SUCCEEDED",
+        });
+        changeSubscriptionPlan(ownerEmail, item.tier);
+        const result = { tx, pendingApproval: false, reasons: [] as string[], gatewayRef: refLabel };
+        setDoneData(result);
+        setNotifiedAdmin(false);
+        setStep("DONE");
+        onCompleted?.(result);
+        return;
+      }
+
+      if (selectedListing) {
+        const tx = recordOrderTransaction({
+          userEmail: ownerEmail,
+          listingId: selectedListing.id,
+          listingName: `${selectedListing.displayName} — ${item.name}`,
+          platform: selectedListing.platform,
+          amountUsdCents: item.priceUsdCents,
+          gateway: "RAZORPAY",
+          currency: rzpRes.currency || rzpCurrency,
+          label: `CPC Package: ${item.name} (${item.clickCredits.toLocaleString()} credits)`,
+          note: `Razorpay Verified (${rzpRes.mode || "TEST"}) · Invoice: ${rzpRes.invoiceNumber || ""} · Ref: ${refLabel}`,
+          status: "SUCCEEDED",
+        });
+        const created = createCpcCampaign({
+          ownerEmail,
+          listingId: selectedListing.id,
+          listingSlug: selectedListing.slug,
+          displayName: selectedListing.displayName,
+          title: selectedListing.title,
+          platform: selectedListing.platform,
+          category: selectedListing.category,
+          categorySlug: selectedListing.categorySlug,
+          initials: selectedListing.initials,
+          accentColor: selectedListing.accentColor,
+          packageId: item.id,
+          status: "ACTIVE",
+          invoiceNumber: rzpRes.invoiceNumber || tx.invoiceNumber,
+          approvalNote: `Razorpay verified payment (${refLabel})`,
+        });
+        const result = {
+          tx,
+          pendingApproval: false,
+          reasons: [] as string[],
+          campaignId: created.campaign?.id,
+          gatewayRef: refLabel,
+        };
+        setDoneData(result);
+        setNotifiedAdmin(false);
+        setStep("DONE");
+        onCompleted?.(result);
+      }
       return;
     }
     setStep("GATEWAY");
@@ -450,8 +549,8 @@ export function PackageCheckoutModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <p className="text-xs font-bold text-[var(--fg-muted)]">Select Payment Gateway</p>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {(["STRIPE", "PAYPAL", "SKRILL"] as PaymentGateway[]).map((g) => (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                  {(["RAZORPAY", "STRIPE", "PAYPAL", "SKRILL"] as PaymentGateway[]).map((g) => (
                     <button
                       key={g}
                       type="button"
@@ -464,11 +563,20 @@ export function PackageCheckoutModal({
                       )}
                       style={
                         gateway === g
-                          ? { backgroundColor: g === "STRIPE" ? "#635BFF" : g === "PAYPAL" ? "#0070BA" : "#862165" }
+                          ? {
+                              backgroundColor:
+                                g === "RAZORPAY"
+                                  ? "#EB5000"
+                                  : g === "STRIPE"
+                                    ? "#635BFF"
+                                    : g === "PAYPAL"
+                                      ? "#0070BA"
+                                      : "#862165",
+                            }
                           : undefined
                       }
                     >
-                      {g === "STRIPE" ? "Stripe" : g === "PAYPAL" ? "PayPal" : "Skrill"}
+                      {g === "RAZORPAY" ? "Razorpay" : g === "STRIPE" ? "Stripe" : g === "PAYPAL" ? "PayPal" : "Skrill"}
                     </button>
                   ))}
                 </div>

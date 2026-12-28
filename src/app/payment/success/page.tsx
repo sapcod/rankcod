@@ -132,13 +132,21 @@ function PaymentSuccessContent() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs text-[var(--fg-muted)]">
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 font-semibold text-[var(--fg)] hover:underline cursor-pointer"
-            >
-              <Download className="h-3.5 w-3.5" /> Print / Save Receipt PDF
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 font-semibold text-[var(--fg)] hover:underline cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5" /> Print / Save Receipt PDF
+              </button>
+              <Link
+                href={`/invoice/${encodeURIComponent(invoice)}`}
+                className="inline-flex items-center gap-1.5 font-semibold text-[#EB5000] hover:underline"
+              >
+                <Receipt className="h-3.5 w-3.5" /> Open Tax Invoice →
+              </Link>
+            </div>
             <Link href="/dashboard/plans" className="inline-flex items-center gap-1 font-semibold hover:underline" style={{ color: "var(--accent)" }}>
               <Sparkles className="h-3.5 w-3.5" /> Explore Bio &amp; CPC Plans →
             </Link>

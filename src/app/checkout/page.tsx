@@ -26,6 +26,7 @@ import {
 import { useDemoStore } from "@/lib/demo-store";
 import { usePlatformStore } from "@/lib/platform-store";
 import { useLocalAuth } from "@/lib/client-auth";
+import { openRazorpayCheckout } from "@/lib/razorpay-client";
 import { CreatorAvatar, CreatorAvatarWithBadge } from "@/components/creator-media";
 import { EXCHANGE_RATES, type ArenaKey, type PaymentGateway } from "@/data/demo-data";
 import { buildRankQuote } from "@/services/bidding";
@@ -455,10 +456,53 @@ function CheckoutContent() {
       return;
     }
     setProcessing(true);
-    await new Promise((r) => setTimeout(r, 450));
     const fallbackInvoice = `DG-2026-${1006 + state.transactions.length}`;
     const isWallet = gateway === "PAYPAL" || gateway === "SKRILL";
     const payerEmail = user?.email || (isWallet ? walletEmail.trim() : "") || state.currentUserEmail;
+
+    let rzpInvoice: string | undefined;
+    let rzpOrderId: string | undefined;
+    let rzpPaymentId: string | undefined;
+    let rzpMode: string | undefined;
+
+    if (gateway === "RAZORPAY") {
+      // Razorpay supports INR (paise) natively; convert if user picked another display currency
+      const useInr = currency === "INR" || !["USD", "EUR", "GBP", "SGD", "AUD", "CAD"].includes(currency);
+      const rzpCurrency = useInr ? "INR" : currency;
+      const rzpRate = fx.rates.INR ?? 84.5;
+      const rzpAmountMinor = useInr
+        ? Math.max(100, Math.round((totalUsdCents / 100) * rzpRate * 100))
+        : Math.max(100, totalLocalMinor);
+
+      const rzpResult = await openRazorpayCheckout({
+        amountMinor: rzpAmountMinor,
+        currency: rzpCurrency,
+        purpose: "LEADERBOARD_SPONSORSHIP",
+        itemTitle: `${selectedListing.displayName} — ${arena.replace("_", " ")} Sponsorship`,
+        itemRefId: selectedListing.id,
+        usdAmountCents: totalUsdCents,
+        subtotalMinor: useInr ? Math.round((additionalUsdCents / 100) * rzpRate * 100) : Math.round(totalLocalMinor * 0.976),
+        feeMinor: useInr ? Math.round((feeUsdCents / 100) * rzpRate * 100) : 0,
+        payerName: cardName.trim() || user?.displayName || "",
+        payerEmail,
+        description: `${selectedListing.platform} · ${arena.replace("_", " ")} Leaderboard`,
+        metadata: { listingSlug: selectedListing.slug, arena, sponsorshipTier, newBidUsdCents: liveBidCents },
+      });
+
+      if (!rzpResult.ok) {
+        setProcessing(false);
+        setCheckoutError(rzpResult.error || "Razorpay payment was not completed.");
+        return;
+      }
+
+      rzpInvoice = rzpResult.invoiceNumber;
+      rzpOrderId = rzpResult.orderId;
+      rzpPaymentId = rzpResult.paymentId;
+      rzpMode = rzpResult.mode;
+    } else {
+      await new Promise((r) => setTimeout(r, 450));
+    }
+
     const tx = completeBidCheckout({
       listingId: selectedListing.id,
       arena,
@@ -467,11 +511,11 @@ function CheckoutContent() {
       gateway,
       currency,
       userEmail: payerEmail,
-      paymentRef: paymentRef.trim() || (gateway === "STRIPE" && cardNumber ? `Card •••• ${cardNumber.replace(/\D/g, "").slice(-4)}` : undefined),
+      paymentRef: rzpPaymentId || paymentRef.trim() || (gateway === "STRIPE" && cardNumber ? `Card •••• ${cardNumber.replace(/\D/g, "").slice(-4)}` : undefined),
       payerName: isWallet ? walletEmail.trim() : cardName.trim(),
     });
-    const invoiceNum = tx?.invoiceNumber ?? fallbackInvoice;
-    const isPending = tx?.status === "PENDING" || requireApproval;
+    const invoiceNum = rzpInvoice ?? tx?.invoiceNumber ?? fallbackInvoice;
+    const isPending = rzpPaymentId ? false : (tx?.status === "PENDING" || requireApproval);
 
     if (isPending && payerEmail.includes("@")) {
       void fetch("/api/v1/payments/notify", {
@@ -499,6 +543,9 @@ function CheckoutContent() {
       currency,
       local: formatCurrencyMinor(totalLocalMinor, currency),
       gateway,
+      ...(rzpOrderId ? { rzpOrder: rzpOrderId } : {}),
+      ...(rzpPaymentId ? { rzpPayment: rzpPaymentId } : {}),
+      ...(rzpMode ? { mode: rzpMode } : {}),
       ...(isPending ? { pending: "1" } : {}),
     });
     router.push(`/payment/success?${qs.toString()}`);

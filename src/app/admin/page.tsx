@@ -52,6 +52,7 @@ import { AuthGuard } from "@/components/auth-guard";
 import { AdminCpcTab, AdminPlatformSettingsTab, AdminBioPagesTab } from "@/components/admin-platform-tabs";
 import { AdminTrustSafetyTab, AdminMediaManagerTab } from "@/components/admin-trust-media-tabs";
 import { AdminEmailSettingsTab } from "@/components/admin-email-tab";
+import { AdminRazorpayConfigPanel, AdminRazorpayTransactionsPanel } from "@/components/admin-razorpay-panel";
 import { AdminNativeStudioTab, type AdminStudioSection } from "@/components/creator-studio/native-admin-studio";
 import { AdminReferralsPanel } from "@/components/creator-studio/admin-referrals-panel";
 import { AdminEcosystemPanel, type EcosystemSection } from "@/components/creator-studio/admin-ecosystem-panel";
@@ -1712,6 +1713,9 @@ function AdminPanelContent() {
             </button>
           </div>
 
+          {/* Real DB-backed Razorpay Transactions & Invoices */}
+          <AdminRazorpayTransactionsPanel />
+
           {/* Pending Payment Approvals Queue */}
           {state.transactions.some((t) => t.status === "PENDING") && (
             <div className="rounded-2xl border border-amber-500/35 bg-amber-500/5 p-5 space-y-3">
@@ -1868,6 +1872,7 @@ function AdminPanelContent() {
       {/* GATEWAYS (All 5 Gateways rendered directly inside Admin Panel) */}
       {tab === "gateways" && (
         <div className="space-y-6">
+          <AdminRazorpayConfigPanel />
           <AdminPaymentsGatewayManager />
           <div className="grid gap-4 lg:grid-cols-3">
             {state.gateways.map((gw) => {

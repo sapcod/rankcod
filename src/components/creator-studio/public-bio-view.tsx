@@ -29,6 +29,7 @@ import {
   applyCouponDiscount,
   formatStudioMoney,
 } from "@/services/creator-studio/pricing";
+import { openRazorpayCheckout } from "@/lib/razorpay-client";
 import {
   formatBytesLabel,
   getFileBadgeLabel,
@@ -221,6 +222,8 @@ export function StudioPublicBioView({
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountMinor: number } | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
+  const [payingRzp, setPayingRzp] = useState(false);
+  const [checkoutErr, setCheckoutErr] = useState<string | null>(null);
 
   const safeDirectPay =
     activeOffer && activeOffer.priceMinor > 0 && activeOffer.paymentLinkUrl && activeOffer.paymentMode !== "DEGEPE_CHECKOUT"
@@ -248,18 +251,56 @@ export function StudioPublicBioView({
     setAppliedCoupon({ code, discountMinor: res.discountMinor });
   }
 
-  function handleCheckoutSubmit(e: React.FormEvent) {
+  async function handleCheckoutSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!activeOffer || !buyerEmail.trim()) return;
+    setCheckoutErr(null);
+
+    let rzpInvoiceNumber: string | undefined;
+    if (finalOfferMinor > 0 && !safeDirectPay) {
+      setPayingRzp(true);
+      const rzpRes = await openRazorpayCheckout({
+        amountMinor: Math.max(100, finalOfferMinor),
+        currency: activeOffer.currency || "INR",
+        purpose: activeOffer.type === "COURSE" ? "BIO_COURSE" : "BIO_PRODUCT",
+        itemTitle: activeOffer.title,
+        itemRefId: activeOffer.id,
+        subtotalMinor: activeOffer.priceMinor,
+        payerName: buyerName.trim() || buyerEmail.split("@")[0],
+        payerEmail: buyerEmail.trim(),
+        description: `${snapshot.displayName} · ${activeOffer.type === "COURSE" ? "Online Course" : "Digital Product"}`,
+        metadata: {
+          storeId: store.id,
+          sellerHandle: store.handle,
+          offerSlug: activeOffer.slug,
+          couponCode: appliedCoupon?.code,
+        },
+      });
+      setPayingRzp(false);
+      if (!rzpRes.ok) {
+        setCheckoutErr(rzpRes.error || "Payment was not completed.");
+        return;
+      }
+      rzpInvoiceNumber = rzpRes.invoiceNumber;
+    }
+
     if (onQuickCheckout) {
       const res = onQuickCheckout({
         offer: activeOffer,
         buyerName: buyerName.trim() || buyerEmail.split("@")[0],
         buyerEmail: buyerEmail.trim(),
       });
-      setReceipt({ orderNumber: res.orderNumber, totalMinor: appliedCoupon ? finalOfferMinor : res.totalMinor, offer: activeOffer });
+      setReceipt({
+        orderNumber: rzpInvoiceNumber || res.orderNumber,
+        totalMinor: appliedCoupon ? finalOfferMinor : res.totalMinor,
+        offer: activeOffer,
+      });
     } else {
-      setReceipt({ orderNumber: `DGP-${Math.floor(100000 + Math.random() * 899999)}`, totalMinor: finalOfferMinor, offer: activeOffer });
+      setReceipt({
+        orderNumber: rzpInvoiceNumber || `DGP-${Math.floor(100000 + Math.random() * 899999)}`,
+        totalMinor: finalOfferMinor,
+        offer: activeOffer,
+      });
     }
     setAppliedCoupon(null);
     setCouponInput("");
@@ -712,8 +753,17 @@ export function StudioPublicBioView({
                     </p>
                     <input id="bio-buyer-name" name="buyerName" required value={buyerName} onChange={(e) => setBuyerName(e.target.value)} placeholder="Your name" className="h-10 w-full rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] px-3 text-sm" />
                     <input id="bio-buyer-email" name="buyerEmail" required type="email" value={buyerEmail} onChange={(e) => setBuyerEmail(e.target.value)} placeholder="Email for instant access" className="h-10 w-full rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] px-3 text-sm" />
-                    <button type="submit" className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--studio-accent)] text-sm font-bold text-white cursor-pointer hover:bg-[var(--studio-accent-hover)]">
-                      {finalOfferMinor === 0 ? "Get free download" : <><Lock className="h-4 w-4" /> Order now · {formatStudioMoney(finalOfferMinor, activeOffer.currency, { compact: true })}</>}
+                    {checkoutErr && (
+                      <p className="rounded-lg bg-rose-500/10 border border-rose-500/30 px-3 py-2 text-[11px] font-semibold text-rose-600">
+                        {checkoutErr}
+                      </p>
+                    )}
+                    <button type="submit" disabled={payingRzp} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--studio-accent)] text-sm font-bold text-white cursor-pointer hover:bg-[var(--studio-accent-hover)] disabled:opacity-60">
+                      {payingRzp
+                        ? "Opening Razorpay..."
+                        : finalOfferMinor === 0
+                          ? "Get free download"
+                          : <><Lock className="h-4 w-4" /> Pay securely · {formatStudioMoney(finalOfferMinor, activeOffer.currency, { compact: true })}</>}
                     </button>
                   </form>
 

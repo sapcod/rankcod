@@ -2055,3 +2055,101 @@ model StudioAuditEvent {
   @@index([action, createdAt])
   @@map("studio_audit_events")
 }
+
+// ============================================================
+// RAZORPAY GATEWAY CONFIG, TRANSACTIONS & TAX INVOICES
+// ============================================================
+
+model RazorpayGatewayConfig {
+  id                String   @id @default("default")
+  enabled           Boolean  @default(true)
+  mode              String   @default("TEST") // TEST | LIVE
+  testKeyId         String?  @map("test_key_id")
+  testKeySecretEnc  String?  @map("test_key_secret_enc") @db.Text
+  liveKeyId         String?  @map("live_key_id")
+  liveKeySecretEnc  String?  @map("live_key_secret_enc") @db.Text
+  webhookSecretEnc  String?  @map("webhook_secret_enc") @db.Text
+  enableLeaderboard Boolean  @default(true) @map("enable_leaderboard")
+  enableBioStore    Boolean  @default(true) @map("enable_bio_store")
+  enablePlans       Boolean  @default(true) @map("enable_plans")
+  enableCpc         Boolean  @default(true) @map("enable_cpc")
+  defaultCurrency   String   @default("INR") @map("default_currency")
+  taxPercent        Int      @default(0) @map("tax_percent")
+  invoicePrefix     String   @default("DGP") @map("invoice_prefix")
+  businessName      String   @default("Degepe") @map("business_name")
+  businessEmail     String   @default("support@degepe.com") @map("business_email")
+  businessGstin     String?  @map("business_gstin")
+  businessAddress   String?  @map("business_address") @db.Text
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@map("razorpay_gateway_config")
+}
+
+model RazorpayTransaction {
+  id                String           @id @default(uuid())
+  invoiceNumber     String           @unique @map("invoice_number")
+  purpose           String           @default("GENERAL") // LEADERBOARD_SPONSORSHIP | BIO_PRODUCT | BIO_COURSE | BIO_PLAN | CPC_CAMPAIGN | GENERAL
+  mode              String           @default("TEST") // TEST | LIVE
+  status            String           @default("CREATED") // CREATED | AUTHORIZED | CAPTURED | FAILED | REFUNDED | PARTIALLY_REFUNDED
+  razorpayOrderId   String           @unique @map("razorpay_order_id")
+  razorpayPaymentId String?          @unique @map("razorpay_payment_id")
+  razorpaySignature String?          @map("razorpay_signature") @db.VarChar(256)
+  amountMinor       Int              @map("amount_minor")
+  subtotalMinor     Int              @map("subtotal_minor")
+  taxMinor          Int              @default(0) @map("tax_minor")
+  feeMinor          Int              @default(0) @map("fee_minor")
+  currency          String           @default("INR")
+  usdAmountCents    Int              @default(0) @map("usd_amount_cents")
+  refundedMinor     Int              @default(0) @map("refunded_minor")
+  refundId          String?          @map("refund_id")
+  refundReason      String?          @map("refund_reason")
+  receipt           String
+  itemTitle         String           @map("item_title")
+  itemRefId         String?          @map("item_ref_id")
+  payerName         String?          @map("payer_name")
+  payerEmail        String           @map("payer_email")
+  payerContact      String?          @map("payer_contact")
+  metadataJson      String?          @map("metadata_json") @db.LongText
+  webhookEventId    String?          @map("webhook_event_id")
+  paidAt            DateTime?        @map("paid_at")
+  refundedAt        DateTime?        @map("refunded_at")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+
+  invoice           RazorpayInvoice?
+
+  @@index([status, mode, createdAt])
+  @@index([payerEmail])
+  @@index([purpose])
+  @@map("razorpay_transactions")
+}
+
+model RazorpayInvoice {
+  id               String              @id @default(uuid())
+  transactionId    String              @unique @map("transaction_id")
+  invoiceNumber    String              @unique @map("invoice_number")
+  issuedAt         DateTime            @default(now()) @map("issued_at")
+  sellerName       String              @map("seller_name")
+  sellerEmail      String              @map("seller_email")
+  sellerGstin      String?             @map("seller_gstin")
+  sellerAddress    String?             @map("seller_address") @db.Text
+  buyerName        String              @map("buyer_name")
+  buyerEmail       String              @map("buyer_email")
+  lineItemTitle    String              @map("line_item_title")
+  lineItemCategory String              @map("line_item_category")
+  currency         String              @default("INR")
+  subtotalMinor    Int                 @map("subtotal_minor")
+  taxPercent       Int                 @default(0) @map("tax_percent")
+  taxMinor         Int                 @default(0) @map("tax_minor")
+  feeMinor         Int                 @default(0) @map("fee_minor")
+  totalMinor       Int                 @map("total_minor")
+  paymentRef       String?             @map("payment_ref")
+  orderRef         String              @map("order_ref")
+  status           String              @default("PAID") // PAID | REFUNDED | PARTIALLY_REFUNDED
+
+  transaction      RazorpayTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([buyerEmail])
+  @@index([issuedAt])
+  @@map("razorpay_invoices")
+}
