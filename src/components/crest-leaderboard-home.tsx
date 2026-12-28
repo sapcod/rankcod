@@ -475,70 +475,6 @@ export function CrestLeaderboardHome() {
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
           <div className="min-w-0 flex-1 space-y-6">
 
-          {/* Mobile-only compact Top 6 below hero */}
-          {hs.showTop6Sidebar && (
-            <section className="lg:hidden" aria-label="Top 6 Mobile Showcase">
-              <div className="mb-2.5 flex items-center justify-between px-0.5">
-                <div className="flex items-center gap-1.5">
-                  <Crown className="h-4 w-4 text-amber-500" />
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--fg)]">
-                    Top 6 · {boardMode === "SPONSORED" ? `Sponsored (${activeArenaMeta.label})` : "People's Choice"}
-                  </h2>
-                </div>
-                <Link
-                  href={boardMode === "SPONSORED" ? `/leaderboard/${activeArenaMeta.slug}` : "/hall-of-fame"}
-                  className="text-xs font-medium hover:underline"
-                  style={{ color: "var(--accent)" }}
-                >
-                  View all →
-                </Link>
-              </div>
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                {top6Entries.map((entry, idx) => (
-                  <Link
-                    key={entry.id}
-                    href={`/creator/${entry.slug}`}
-                    className={cn(
-                      "flex items-center gap-2.5 rounded-xl border p-2.5 transition-colors hover:border-[var(--accent)]",
-                      idx === 0
-                        ? "border-amber-400/50 bg-[var(--surface-tint-1)]"
-                        : "border-[var(--border)] bg-[var(--surface)]"
-                    )}
-                  >
-                    <div className="relative shrink-0">
-                      <div
-                        className={cn(
-                          "flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br text-[11px] font-bold text-white",
-                          entry.accentColor
-                        )}
-                      >
-                        {entry.initials}
-                      </div>
-                      <span
-                        className={cn(
-                          "absolute -left-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold",
-                          idx === 0
-                            ? "bg-amber-500 text-white"
-                            : "bg-[#0B1221] text-white dark:bg-white dark:text-[#0B1221]"
-                        )}
-                      >
-                        {idx + 1}
-                      </span>
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-bold text-[var(--fg)]">{entry.displayName}</p>
-                      <p className="truncate text-[11px] font-semibold tabular-nums" style={{ color: "var(--accent)" }}>
-                        {boardMode === "SPONSORED"
-                          ? formatUsdCents(entry.bids[selectedArena], { compact: true })
-                          : `${engagement.listingVotes[entry.id] ?? 0} votes`}
-                      </p>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
-
           {/* ============================================================
               TOP 50 LEADERBOARD LIST
              ============================================================ */}
@@ -820,35 +756,6 @@ export function CrestLeaderboardHome() {
                 </div>
               );
             })}
-
-            {/* Compact Latest Activity Strip */}
-            <div className="pt-5">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--fg)]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-                  <span>Latest verified activity</span>
-                </div>
-                <Link href="/activity" className="text-xs hover:underline" style={{ color: "var(--accent)" }}>
-                  View all →
-                </Link>
-              </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
-                {state.activities.slice(0, 5).map((act) => (
-                  <div
-                    key={act.id}
-                    className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-[11px]"
-                  >
-                    <p className="truncate font-semibold text-[var(--fg)]">{act.label}</p>
-                    <p className="text-[var(--fg-muted)] tabular-nums">
-                      #{act.rank} · {formatUsdCents(act.amountCents, { compact: true })}
-                    </p>
-                    <p className="mt-0.5 text-[10px] text-[var(--fg-muted)]">
-                      {act.gateway} · {act.timeAgo}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
 
             {/* Creator Commerce Showcase: Rich points from /sell */}
             <div className="mt-5 rounded-3xl border border-[#EA580C]/30 bg-gradient-to-br from-[#EA580C]/10 via-[var(--surface)] to-[var(--surface)] p-5 sm:p-6 space-y-5">
