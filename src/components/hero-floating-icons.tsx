@@ -98,9 +98,9 @@ const TH_SVG = (
 const AMBIENT_ICONS: AmbientIcon[] = [
   // Left band
   { id: "i1", name: "YouTube", color: "#FF0000", pos: "top-[10%] left-[3%]", sizeClass: "w-14 h-14", opacityFactor: 1.15, rotate: "-10deg", baseDurationSec: 16, delay: "0s", drift: "cr-drift-a", tier: "LOW", mobileVisible: true, svg: YT_SVG },
-  { id: "i2", name: "Instagram", color: "#E1306C", pos: "top-[48%] left-[5%]", sizeClass: "w-12 h-12", opacityFactor: 1.1, rotate: "12deg", baseDurationSec: 19, delay: "-4s", drift: "cr-drift-b", tier: "LOW", mobileVisible: true, svg: IG_SVG },
-  { id: "i3", name: "Facebook", color: "#1877F2", pos: "bottom-[14%] left-[4%]", sizeClass: "w-11 h-11", opacityFactor: 1.05, rotate: "-8deg", baseDurationSec: 22, delay: "-7s", drift: "cr-drift-c", tier: "LOW", mobileVisible: true, svg: FB_SVG },
-  { id: "i4", name: "Twitch", color: "#9146FF", pos: "top-[18%] left-[13%]", sizeClass: "w-10 h-10", opacityFactor: 0.95, rotate: "14deg", baseDurationSec: 24, delay: "-2s", drift: "cr-drift-b", tier: "MEDIUM", mobileVisible: true, svg: TW_SVG },
+  { id: "i2", name: "Instagram", color: "#E1306C", pos: "top-[48%] left-[5%]", sizeClass: "w-12 h-12", opacityFactor: 1.1, rotate: "12deg", baseDurationSec: 19, delay: "-4s", drift: "cr-drift-b", tier: "LOW", svg: IG_SVG },
+  { id: "i3", name: "Facebook", color: "#1877F2", pos: "bottom-[14%] left-[4%]", sizeClass: "w-11 h-11", opacityFactor: 1.05, rotate: "-8deg", baseDurationSec: 22, delay: "-7s", drift: "cr-drift-c", tier: "LOW", svg: FB_SVG },
+  { id: "i4", name: "Twitch", color: "#9146FF", pos: "top-[18%] left-[13%]", sizeClass: "w-10 h-10", opacityFactor: 0.95, rotate: "14deg", baseDurationSec: 24, delay: "-2s", drift: "cr-drift-b", tier: "MEDIUM", svg: TW_SVG },
   { id: "i5", name: "Reddit", color: "#FF4500", pos: "bottom-[22%] left-[14%]", sizeClass: "w-11 h-11", opacityFactor: 1.0, rotate: "-12deg", baseDurationSec: 18, delay: "-10s", drift: "cr-drift-a", tier: "MEDIUM", svg: RD_SVG },
   { id: "i6", name: "TikTok", color: "#111827", pos: "top-[64%] left-[18%]", sizeClass: "w-8 h-8", opacityFactor: 0.72, rotate: "10deg", baseDurationSec: 26, delay: "-5s", drift: "cr-drift-c", tier: "HIGH", svg: TT_SVG },
   { id: "i7", name: "X", color: "#0F172A", pos: "top-[6%] left-[22%]", sizeClass: "w-8 h-8", opacityFactor: 0.68, rotate: "-14deg", baseDurationSec: 21, delay: "-9s", drift: "cr-drift-a", tier: "MEDIUM", svg: X_SVG },
@@ -116,10 +116,10 @@ const AMBIENT_ICONS: AmbientIcon[] = [
 
   // Right band
   { id: "i15", name: "LinkedIn", color: "#0A66C2", pos: "top-[10%] right-[3%]", sizeClass: "w-13 h-13", opacityFactor: 1.12, rotate: "10deg", baseDurationSec: 17, delay: "-3s", drift: "cr-drift-b", tier: "LOW", mobileVisible: true, svg: LI_SVG },
-  { id: "i16", name: "Spotify2", color: "#1DB954", pos: "top-[44%] right-[4%]", sizeClass: "w-12 h-12", opacityFactor: 1.1, rotate: "-11deg", baseDurationSec: 20, delay: "-8s", drift: "cr-drift-a", tier: "LOW", mobileVisible: true, svg: SP_SVG },
-  { id: "i17", name: "Telegram2", color: "#229ED9", pos: "bottom-[14%] right-[5%]", sizeClass: "w-12 h-12", opacityFactor: 1.1, rotate: "8deg", baseDurationSec: 23, delay: "-12s", drift: "cr-drift-c", tier: "LOW", mobileVisible: true, svg: TG_SVG },
-  { id: "i18", name: "Discord", color: "#5865F2", pos: "top-[20%] right-[13%]", sizeClass: "w-11 h-11", opacityFactor: 0.98, rotate: "-9deg", baseDurationSec: 18, delay: "-5s", drift: "cr-drift-c", tier: "MEDIUM", mobileVisible: true, svg: DC_SVG },
-  { id: "i19", name: "Pinterest2", color: "#E60023", pos: "bottom-[24%] right-[14%]", sizeClass: "w-10 h-10", opacityFactor: 0.95, rotate: "14deg", baseDurationSec: 24, delay: "-9s", drift: "cr-drift-a", tier: "MEDIUM", mobileVisible: true, svg: PI_SVG },
+  { id: "i16", name: "Spotify2", color: "#1DB954", pos: "top-[44%] right-[4%]", sizeClass: "w-12 h-12", opacityFactor: 1.1, rotate: "-11deg", baseDurationSec: 20, delay: "-8s", drift: "cr-drift-a", tier: "LOW", svg: SP_SVG },
+  { id: "i17", name: "Telegram2", color: "#229ED9", pos: "bottom-[14%] right-[5%]", sizeClass: "w-12 h-12", opacityFactor: 1.1, rotate: "8deg", baseDurationSec: 23, delay: "-12s", drift: "cr-drift-c", tier: "LOW", svg: TG_SVG },
+  { id: "i18", name: "Discord", color: "#5865F2", pos: "top-[20%] right-[13%]", sizeClass: "w-11 h-11", opacityFactor: 0.98, rotate: "-9deg", baseDurationSec: 18, delay: "-5s", drift: "cr-drift-c", tier: "MEDIUM", svg: DC_SVG },
+  { id: "i19", name: "Pinterest2", color: "#E60023", pos: "bottom-[24%] right-[14%]", sizeClass: "w-10 h-10", opacityFactor: 0.95, rotate: "14deg", baseDurationSec: 24, delay: "-9s", drift: "cr-drift-a", tier: "MEDIUM", svg: PI_SVG },
   { id: "i20", name: "GitHub", color: "#181717", pos: "top-[60%] right-[19%]", sizeClass: "w-9 h-9", opacityFactor: 0.78, rotate: "-12deg", baseDurationSec: 21, delay: "-4s", drift: "cr-drift-b", tier: "HIGH", svg: GH_SVG },
   { id: "i21", name: "Facebook2", color: "#1877F2", pos: "top-[8%] right-[23%]", sizeClass: "w-8 h-8", opacityFactor: 0.74, rotate: "-7deg", baseDurationSec: 28, delay: "-11s", drift: "cr-drift-a", tier: "MEDIUM", svg: FB_SVG },
   { id: "i22", name: "Twitch2", color: "#9146FF", pos: "top-[32%] right-[22%]", sizeClass: "w-8 h-8", opacityFactor: 0.76, rotate: "15deg", baseDurationSec: 19, delay: "-15s", drift: "cr-drift-b", tier: "HIGH", svg: TW_SVG },

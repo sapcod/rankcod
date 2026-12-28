@@ -168,11 +168,40 @@ export function SiteHeader() {
     }
   }
 
+  function renderUserAvatar(sizePx: number) {
+    if (!user) return null;
+    const accountSlug = user.email
+      ? `acct-${normalizeUsername(user.email.replace("@", "-"))}`
+      : "";
+    const fallbackSlug =
+      user.role === "ADMIN" || user.role === "SUPER_ADMIN"
+        ? "admin-profile"
+        : user.role === "CREATOR"
+          ? "creator-demo"
+          : "user-profile";
+    const media =
+      (accountSlug ? platform.creatorMedia[accountSlug] : undefined) ??
+      platform.creatorMedia[fallbackSlug];
+    return (
+      <CreatorAvatar
+        name={user.displayName}
+        src={media?.src}
+        imageType={media?.imageType ?? "INITIALS"}
+        cropZoom={media?.cropZoom}
+        cropX={media?.cropX}
+        cropY={media?.cropY}
+        rotation={media?.rotation}
+        sizePx={sizePx}
+        roundedClass="rounded-full"
+      />
+    );
+  }
+
   return (
     <>
       <header className="relative z-50 w-full bg-[var(--bg)] border-b border-[var(--border)]/60">
         {/* Top Tier — Centered Bold Menu with Responsive Mobile Drawer */}
-        <div className="mx-auto flex h-[74px] w-full max-w-[1200px] items-center justify-between gap-2 px-4 sm:px-6 md:grid md:grid-cols-[auto_1fr_auto] md:gap-4">
+        <div className="mx-auto flex h-[62px] md:h-[74px] w-full max-w-[1200px] items-center justify-between gap-2 px-3.5 sm:px-6 md:grid md:grid-cols-[auto_1fr_auto] md:gap-4">
           {/* Left: Brand Logo */}
           <div className="flex items-center min-w-0">
             <BrandLogo />
@@ -212,7 +241,7 @@ export function SiteHeader() {
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Open live search"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] hover:bg-[var(--surface-muted)] transition-colors cursor-pointer"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] shadow-2xs hover:bg-[var(--surface-muted)] transition-colors cursor-pointer"
             >
               <Search className="h-4 w-4" />
             </button>
@@ -222,35 +251,9 @@ export function SiteHeader() {
               <div className="flex items-center gap-1.5">
                 <Link
                   href={ROLE_META[user.role]?.dashboardHref ?? "/dashboard"}
-                  className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] p-1 sm:pl-1.5 sm:pr-3.5 sm:py-1 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] p-0.5 sm:pl-1.5 sm:pr-3.5 sm:py-1 text-xs font-bold text-[var(--fg)] shadow-2xs hover:bg-[var(--surface-muted)] transition-colors whitespace-nowrap"
                 >
-                  {(() => {
-                    const accountSlug = user.email
-                      ? `acct-${normalizeUsername(user.email.replace("@", "-"))}`
-                      : "";
-                    const fallbackSlug =
-                      user.role === "ADMIN" || user.role === "SUPER_ADMIN"
-                        ? "admin-profile"
-                        : user.role === "CREATOR"
-                          ? "creator-demo"
-                          : "user-profile";
-                    const media =
-                      (accountSlug ? platform.creatorMedia[accountSlug] : undefined) ??
-                      platform.creatorMedia[fallbackSlug];
-                    return (
-                      <CreatorAvatar
-                        name={user.displayName}
-                        src={media?.src}
-                        imageType={media?.imageType ?? "INITIALS"}
-                        cropZoom={media?.cropZoom}
-                        cropX={media?.cropX}
-                        cropY={media?.cropY}
-                        rotation={media?.rotation}
-                        sizePx={28}
-                        roundedClass="rounded-full"
-                      />
-                    );
-                  })()}
+                  {renderUserAvatar(30)}
                   <span className="hidden lg:flex flex-col leading-tight text-left">
                     <span className="truncate max-w-[100px] font-bold text-[var(--fg)]">
                       {user.displayName}
@@ -302,7 +305,7 @@ export function SiteHeader() {
                 "relative inline-flex md:hidden h-9 w-9 items-center justify-center rounded-xl border transition-all duration-300 active:scale-90 cursor-pointer",
                 mobileMenuOpen
                   ? "border-[var(--accent)]/50 bg-[var(--accent-soft)] text-[var(--accent)] shadow-xs"
-                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] hover:bg-[var(--surface-muted)]"
+                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] shadow-2xs hover:bg-[var(--surface-muted)]"
               )}
             >
               <span className="sr-only">{mobileMenuOpen ? "Close menu" : "Open menu"}</span>
@@ -335,30 +338,54 @@ export function SiteHeader() {
           aria-hidden="true"
           onClick={() => setMobileMenuOpen(false)}
           className={cn(
-            "fixed inset-x-0 top-[74px] bottom-0 z-40 md:hidden bg-[#0B1221]/45 dark:bg-black/60 backdrop-blur-[3px] transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            "fixed inset-x-0 top-[62px] bottom-0 z-40 md:hidden bg-[#0B1221]/45 dark:bg-black/65 backdrop-blur-[4px] transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
             mobileMenuOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
           )}
         />
 
-        {/* Premium Animated Slide-Down Glass Drawer */}
+        {/* Redesigned Mobile Navigation Drawer — App-style Profile + 2-Col Grid + Clean Actions */}
         <div
           id="mobile-nav-drawer"
           aria-hidden={!mobileMenuOpen}
           className={cn(
-            "fixed inset-x-0 top-[74px] z-50 md:hidden origin-top max-h-[calc(100dvh-74px-64px)] overflow-y-auto overscroll-contain rounded-b-3xl border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-xl shadow-[0_24px_60px_-15px_rgba(11,18,33,0.28)] dark:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.65)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            "fixed inset-x-0 top-[62px] z-50 md:hidden origin-top max-h-[calc(100dvh-62px)] overflow-y-auto overscroll-contain rounded-b-[28px] border-b border-[var(--border)] bg-[var(--surface)]/97 backdrop-blur-2xl shadow-[0_28px_64px_-16px_rgba(11,18,33,0.3)] dark:shadow-[0_28px_64px_-16px_rgba(0,0,0,0.72)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
             mobileMenuOpen
               ? "opacity-100 translate-y-0 scale-y-100 pointer-events-auto"
               : "opacity-0 -translate-y-4 scale-y-[0.96] pointer-events-none"
           )}
         >
-          <div className="mx-auto w-full max-w-[1200px] px-4 pt-3 pb-5 space-y-3">
-            {/* Subtle Grab Handle Indicator */}
-            <div className="flex justify-center pb-0.5">
-              <span className="h-1 w-10 rounded-full bg-[var(--border)]" />
-            </div>
+          <div className="mx-auto w-full max-w-[1200px] px-4 pt-3.5 pb-5 space-y-4">
+            {/* Compact User Profile Card inside drawer when signed in */}
+            {user && (
+              <Link
+                href={ROLE_META[user.role]?.dashboardHref ?? "/dashboard"}
+                tabIndex={mobileMenuOpen ? 0 : -1}
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-3 rounded-2xl border border-[var(--accent)]/20 bg-gradient-to-r from-[var(--accent-soft)] via-[var(--surface)] to-[var(--surface)] p-3 transition-all active:scale-[0.99]"
+              >
+                <span className="shrink-0 ring-2 ring-[var(--surface)] rounded-full shadow-xs">
+                  {renderUserAvatar(42)}
+                </span>
+                <span className="min-w-0 flex-1 leading-tight">
+                  <span className="block truncate text-[14.5px] font-extrabold text-[var(--fg)]">
+                    {user.displayName}
+                  </span>
+                  <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold" style={{ color: "var(--accent)" }}>
+                    {ROLE_META[user.role]?.shortLabel ?? "My Panel"}
+                    <span className="text-[var(--fg-muted)] font-medium">· Open Dashboard</span>
+                  </span>
+                </span>
+                <span
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
+                  style={{ backgroundColor: "var(--accent)" }}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </span>
+              </Link>
+            )}
 
-            {/* Staggered Nav Rows */}
-            <nav aria-label="Mobile Navigation" className="space-y-1">
+            {/* Explore & Grow 2-Column Compact Grid */}
+            <nav aria-label="Mobile Navigation" className="grid grid-cols-2 gap-2">
               {NAV_ITEMS.map((item, idx) => {
                 const Icon = item.icon;
                 const active = item.match(pathname);
@@ -369,14 +396,14 @@ export function SiteHeader() {
                     tabIndex={mobileMenuOpen ? 0 : -1}
                     onClick={() => setMobileMenuOpen(false)}
                     style={{
-                      transitionDelay: mobileMenuOpen ? `${idx * 35}ms` : "0ms",
+                      transitionDelay: mobileMenuOpen ? `${idx * 25}ms` : "0ms",
                     }}
                     className={cn(
-                      "group flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.985] motion-reduce:transition-none",
+                      "group flex items-center gap-2.5 rounded-2xl border p-2.5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] motion-reduce:transition-none",
                       mobileMenuOpen ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2",
                       active
-                        ? "bg-[var(--accent-soft)] text-[var(--accent)] ring-1 ring-[var(--accent)]/20"
-                        : "text-[var(--fg)] hover:bg-[var(--surface-muted)]"
+                        ? "border-[var(--accent)]/35 bg-[var(--accent-soft)] text-[var(--accent)] shadow-2xs"
+                        : "border-[var(--border)]/80 bg-[var(--bg)]/55 text-[var(--fg)] hover:bg-[var(--surface-muted)]"
                     )}
                   >
                     <span
@@ -384,64 +411,58 @@ export function SiteHeader() {
                         "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105",
                         active
                           ? "text-white shadow-xs"
-                          : "bg-[var(--surface-muted)] text-[var(--fg-muted)] group-hover:text-[var(--fg)]"
+                          : "bg-[var(--surface)] text-[var(--fg-muted)] border border-[var(--border)]/70 group-hover:text-[var(--fg)]"
                       )}
                       style={active ? { backgroundColor: "var(--accent)" } : undefined}
                     >
-                      <Icon className="h-4 w-4" />
+                      <Icon className="h-[17px] w-[17px]" />
                     </span>
                     <span className="min-w-0 flex-1 leading-tight">
-                      <span className="block text-[14px] font-bold">{item.label}</span>
+                      <span className="block truncate text-[13px] font-bold">{item.label}</span>
                       <span
                         className={cn(
-                          "block text-[11px] font-medium truncate",
+                          "block truncate text-[10px] font-medium mt-0.5",
                           active ? "text-[var(--accent)]/80" : "text-[var(--fg-muted)]"
                         )}
                       >
                         {item.subtitle}
                       </span>
                     </span>
-                    <ChevronRight
-                      className={cn(
-                        "h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5",
-                        active ? "text-[var(--accent)]" : "text-[var(--fg-muted)]/60"
-                      )}
-                    />
                   </Link>
                 );
               })}
             </nav>
 
-            {/* Staggered Primary Actions Footer */}
+            {/* Primary Actions Footer */}
             <div
               style={{
-                transitionDelay: mobileMenuOpen ? `${NAV_ITEMS.length * 35 + 20}ms` : "0ms",
+                transitionDelay: mobileMenuOpen ? `${NAV_ITEMS.length * 25 + 20}ms` : "0ms",
               }}
               className={cn(
-                "pt-3 border-t border-[var(--border)]/80 flex flex-col gap-2 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                "pt-3 border-t border-[var(--border)]/80 flex flex-col gap-2.5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
                 mobileMenuOpen ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
               )}
             >
-              <AppDownloadButtons variant="drawer" onAction={() => setMobileMenuOpen(false)} />
               <Link
                 href="/promote"
                 tabIndex={mobileMenuOpen ? 0 : -1}
                 onClick={() => setMobileMenuOpen(false)}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold text-white shadow-sm transition-all active:scale-[0.985] hover:opacity-95"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold text-white shadow-[0_8px_20px_-8px_var(--accent)] transition-all active:scale-[0.985] hover:opacity-95"
                 style={{ backgroundColor: "var(--accent)" }}
               >
                 <Sparkles className="h-4 w-4" />
                 <span>Promote Your Profile</span>
               </Link>
+              <AppDownloadButtons variant="drawer" onAction={() => setMobileMenuOpen(false)} />
               {user ? (
                 <button
                   type="button"
                   tabIndex={mobileMenuOpen ? 0 : -1}
                   onClick={handleLogout}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-rose-500/25 bg-rose-500/10 px-4 text-sm font-bold text-rose-600 dark:text-rose-400 transition-all active:scale-[0.985] cursor-pointer"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-2xl border border-rose-500/25 bg-rose-500/8 px-4 text-[13px] font-bold text-rose-600 dark:text-rose-400 transition-all active:scale-[0.985] cursor-pointer"
                 >
                   <LogOut className="h-4 w-4" />
-                  <span>Logout ({user.displayName})</span>
+                  <span>Sign Out</span>
                 </button>
               ) : (
                 <button
@@ -451,7 +472,7 @@ export function SiteHeader() {
                     setMobileMenuOpen(false);
                     openAuthModal("login");
                   }}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-4 text-sm font-bold text-[var(--fg)] transition-all hover:bg-[var(--surface-muted)] active:scale-[0.985] cursor-pointer"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-4 text-[13px] font-bold text-[var(--fg)] transition-all hover:bg-[var(--surface-muted)] active:scale-[0.985] cursor-pointer"
                 >
                   <LogIn className="h-4 w-4" />
                   <span>Login / Sign Up</span>
@@ -465,10 +486,10 @@ export function SiteHeader() {
 
       {/* Second Tier: Sticky Full-Width Scrollable Category Strip (stays fixed on scroll) */}
       {showCategoryStrip && (
-        <div className="sticky top-0 z-40 w-full border-b border-[var(--border)]/70 bg-[var(--bg)]/90 backdrop-blur-md">
-          <div className="mx-auto w-full max-w-[1200px] px-4 py-2 sm:px-6">
-            <div className="flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/85 p-1">
-              <div className="flex flex-1 items-center gap-1 overflow-x-auto no-scrollbar">
+        <div className="sticky top-0 z-40 w-full border-b border-[var(--border)]/70 bg-[var(--bg)]/92 backdrop-blur-lg">
+          <div className="mx-auto w-full max-w-[1200px] px-3.5 py-2 sm:px-6">
+            <div className="relative flex items-center gap-1 rounded-2xl border border-[var(--border)]/90 bg-[var(--surface)]/80 p-1 shadow-2xs">
+              <div className="flex flex-1 items-center gap-1 overflow-x-auto no-scrollbar pr-6 sm:pr-0">
                 {QUICK_CATEGORIES.map((cat) => {
                   const isAll = cat.slug === "";
                   const active = isAll
@@ -479,10 +500,10 @@ export function SiteHeader() {
                       key={cat.label}
                       href={isAll ? "/" : `/categories/${cat.slug}`}
                       className={cn(
-                        "inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11.5px] font-bold transition-colors whitespace-nowrap",
+                        "inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold transition-all whitespace-nowrap active:scale-95",
                         active
                           ? "text-white shadow-xs"
-                          : "text-[var(--fg-muted)] hover:bg-[var(--surface)] hover:text-[var(--fg)]"
+                          : "text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
                       )}
                       style={
                         active ? { backgroundColor: "var(--accent)" } : undefined
@@ -500,6 +521,11 @@ export function SiteHeader() {
                   );
                 })}
               </div>
+              {/* Subtle scroll fade cue on mobile right edge */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute right-1 top-1 bottom-1 w-10 rounded-r-xl bg-gradient-to-l from-[var(--surface)] via-[var(--surface)]/80 to-transparent sm:hidden"
+              />
               <Link
                 href="/categories"
                 className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] transition-colors"

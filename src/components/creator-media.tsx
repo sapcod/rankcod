@@ -424,20 +424,19 @@ export function CreatorAvatarWithBadge({
 }) {
   const sizePx = avatarProps.sizePx ?? 44;
   const resolvedBadgePx =
-    badgeSizePx ?? Math.max(12, Math.min(22, Math.round(sizePx * 0.34)));
-  const overlapPx = Math.max(4, Math.round(resolvedBadgePx * 0.38));
+    badgeSizePx ?? Math.max(12, Math.min(20, Math.round(sizePx * 0.34)));
 
   return (
     <span
       className={cn(
-        "relative inline-flex shrink-0 flex-col items-center justify-center overflow-visible",
+        "relative inline-flex shrink-0 items-center justify-center overflow-visible",
         wrapperClassName
       )}
     >
+      <CreatorAvatar {...avatarProps} />
       <span
-        style={{ marginBottom: -overlapPx }}
         className={cn(
-          "relative z-10 inline-flex shrink-0 items-center justify-center rounded-full p-[2px] shadow-xs ring-1 ring-[var(--border)]",
+          "absolute -bottom-0.5 -right-0.5 z-10 inline-flex shrink-0 items-center justify-center rounded-full p-[1.5px] shadow-xs ring-2 ring-[var(--surface)]",
           surfaceClassName
         )}
       >
@@ -447,7 +446,6 @@ export function CreatorAvatarWithBadge({
           className="rounded-full"
         />
       </span>
-      <CreatorAvatar {...avatarProps} />
     </span>
   );
 }
