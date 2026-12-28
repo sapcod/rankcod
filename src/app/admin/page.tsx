@@ -53,6 +53,7 @@ import { AdminCpcTab, AdminPlatformSettingsTab, AdminBioPagesTab } from "@/compo
 import { AdminTrustSafetyTab, AdminMediaManagerTab } from "@/components/admin-trust-media-tabs";
 import { AdminEmailSettingsTab } from "@/components/admin-email-tab";
 import { AdminRazorpayConfigPanel, AdminRazorpayTransactionsPanel } from "@/components/admin-razorpay-panel";
+import { AdminCouponsPanel } from "@/components/admin-coupons-panel";
 import { AdminNativeStudioTab, type AdminStudioSection } from "@/components/creator-studio/native-admin-studio";
 import { AdminReferralsPanel } from "@/components/creator-studio/admin-referrals-panel";
 import { AdminEcosystemPanel, type EcosystemSection } from "@/components/creator-studio/admin-ecosystem-panel";
@@ -97,6 +98,7 @@ type AdminTab =
   | "media"
   | "transactions"
   | "gateways"
+  | "coupons"
   | "email"
   | "theme"
   | "audit";
@@ -544,6 +546,7 @@ function AdminPanelContent() {
       items: [
         { id: "transactions", label: "Payments", icon: CreditCard, badge: pendingTxCount > 0 ? `${pendingTxCount}!` : String(state.transactions.length) },
         { id: "gateways", label: "Gateways", icon: Settings },
+        { id: "coupons", label: "Coupons", icon: Gift },
         { id: "safety", label: "Trust & Safety", icon: ShieldCheck },
         { id: "audit", label: "Audit Logs", icon: FileText, badge: String(state.auditLogs.length) },
       ],
@@ -1865,6 +1868,9 @@ function AdminPanelContent() {
           </div>
         </div>
       )}
+
+      {/* COUPONS */}
+      {tab === "coupons" && <AdminCouponsPanel />}
 
       {/* EMAIL / SMTP SETTINGS */}
       {tab === "email" && <AdminEmailSettingsTab />}
