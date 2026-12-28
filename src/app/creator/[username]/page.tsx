@@ -348,7 +348,10 @@ export default function CreatorProfilePage({
         <div className="px-5 pb-7 sm:px-8">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-              <div className="relative -mt-14 sm:-mt-16 w-fit shrink-0 rounded-full ring-4 ring-[var(--surface)] shadow-md">
+              <div className="relative -mt-16 sm:-mt-20 flex w-fit shrink-0 flex-col items-center overflow-visible">
+                <span className="relative z-10 -mb-3.5 inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--surface)] p-1 shadow-md ring-1 ring-[var(--border)]">
+                  <PlatformIcon platform={creator.platform} sizePx={24} className="rounded-full" />
+                </span>
                 <CreatorAvatar
                   name={creator.displayName}
                   initials={creator.initials}
@@ -357,14 +360,12 @@ export default function CreatorProfilePage({
                   accentGradient={creator.accentColor}
                   sizePx={112}
                   roundedClass="rounded-full"
+                  className="ring-4 ring-[var(--surface)] shadow-md"
                   cropZoom={media?.src ? media.cropZoom : resolvedBioAvatar?.cropZoom}
                   cropX={media?.src ? media.cropX : resolvedBioAvatar?.cropX}
                   cropY={media?.src ? media.cropY : resolvedBioAvatar?.cropY}
                   rotation={media?.src ? media.rotation : resolvedBioAvatar?.rotation}
                 />
-                <span className="absolute bottom-1 right-1 rounded-full bg-[var(--surface)] p-1 shadow-md">
-                  <PlatformIcon platform={creator.platform} sizePx={24} className="rounded-full" />
-                </span>
               </div>
 
               <div className="pb-1 space-y-1">

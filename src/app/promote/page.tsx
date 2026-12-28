@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { INITIAL_CATEGORIES } from "@/data/catalog";
 import { getEnabledAdapters, getEnabledPlatformCount, detectAndValidateDestination } from "@/services/destination-registry";
-import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
+import { CreatorAvatarWithBadge } from "@/components/creator-media";
 import { HeroFloatingIcons } from "@/components/hero-floating-icons";
 import { VisualInfoGuide, PANEL_GUIDE_CONFIGS } from "@/components/visual-info-guide";
 import { validateExternalLinkSafety } from "@/services/trust-safety";
@@ -435,12 +435,13 @@ function PromoteFormContent() {
               </div>
 
               <div className="flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
-                <div className="relative shrink-0">
-                  <CreatorAvatar name={form.displayName || form.platform} sizePx={48} />
-                  <span className="absolute -bottom-1 -right-1 ring-2 ring-[var(--bg)] rounded-md">
-                    <PlatformIcon platform={form.platform} sizePx={16} />
-                  </span>
-                </div>
+                <CreatorAvatarWithBadge
+                  name={form.displayName || form.platform}
+                  platform={form.platform}
+                  sizePx={48}
+                  badgeSizePx={16}
+                  surfaceClassName="bg-[var(--bg)]"
+                />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold text-[var(--fg)]">
                     {form.displayName || "Your Brand Name"}

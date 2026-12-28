@@ -406,9 +406,57 @@ export function PlatformIcon({
 }
 
 /**
+ * Renders a creator/channel avatar underneath with its social category/platform
+ * icon badge cleanly stacked above it in normal flow so the badge never clips
+ * inside cards, tables, dropdowns, or overflow-hidden containers.
+ */
+export function CreatorAvatarWithBadge({
+  platform,
+  badgeSizePx,
+  surfaceClassName = "bg-[var(--surface)]",
+  wrapperClassName,
+  ...avatarProps
+}: CreatorAvatarProps & {
+  platform: string;
+  badgeSizePx?: number;
+  surfaceClassName?: string;
+  wrapperClassName?: string;
+}) {
+  const sizePx = avatarProps.sizePx ?? 44;
+  const resolvedBadgePx =
+    badgeSizePx ?? Math.max(12, Math.min(22, Math.round(sizePx * 0.34)));
+  const overlapPx = Math.max(4, Math.round(resolvedBadgePx * 0.38));
+
+  return (
+    <span
+      className={cn(
+        "relative inline-flex shrink-0 flex-col items-center justify-center overflow-visible",
+        wrapperClassName
+      )}
+    >
+      <span
+        style={{ marginBottom: -overlapPx }}
+        className={cn(
+          "relative z-10 inline-flex shrink-0 items-center justify-center rounded-full p-[2px] shadow-xs ring-1 ring-[var(--border)]",
+          surfaceClassName
+        )}
+      >
+        <PlatformIcon
+          platform={platform}
+          sizePx={resolvedBadgePx}
+          className="rounded-full"
+        />
+      </span>
+      <CreatorAvatar {...avatarProps} />
+    </span>
+  );
+}
+
+/**
  * Social link / account avatar that renders the auto-fetched profile picture
- * with a small corner platform badge, and cleanly falls back to the official
- * PlatformIcon when no image is available or loading fails.
+ * underneath with the social category/platform icon badge cleanly stacked on top
+ * (in normal flow so it never clips), and falls back to the official PlatformIcon
+ * when no image is available or loading fails.
  */
 export function SocialLinkAvatar({
   platform,
@@ -439,24 +487,31 @@ export function SocialLinkAvatar({
     );
   }
 
-  const badgePx = Math.max(13, Math.round(sizePx * 0.42));
+  const badgePx = Math.max(12, Math.min(20, Math.round(sizePx * 0.36)));
+  const overlapPx = Math.max(4, Math.round(badgePx * 0.38));
 
   return (
     <span
-      className={cn("relative inline-flex shrink-0", className)}
-      style={{ width: sizePx, height: sizePx }}
+      className={cn(
+        "relative inline-flex shrink-0 flex-col items-center justify-center overflow-visible",
+        className
+      )}
     >
+      <span
+        style={{ marginBottom: -overlapPx }}
+        className="relative z-10 inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--surface)] p-[2px] shadow-xs ring-1 ring-[var(--border)]"
+      >
+        <PlatformIcon platform={platform} sizePx={badgePx} className="rounded-full" />
+      </span>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
         alt={label}
         loading="lazy"
         onError={() => setFailed(true)}
-        className="h-full w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] object-cover"
+        style={{ width: sizePx, height: sizePx }}
+        className="shrink-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] object-cover"
       />
-      <span className="absolute -bottom-1 -right-1 rounded-md ring-2 ring-[var(--surface)]">
-        <PlatformIcon platform={platform} sizePx={badgePx} className="rounded-[5px]" />
-      </span>
     </span>
   );
 }

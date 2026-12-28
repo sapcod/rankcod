@@ -11,7 +11,7 @@ import {
   Layers,
   Sparkles,
 } from "lucide-react";
-import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
+import { CreatorAvatarWithBadge, PlatformIcon } from "@/components/creator-media";
 import { useDemoStore } from "@/lib/demo-store";
 import { usePlatformStore } from "@/lib/platform-store";
 import { useEngagementStore } from "@/lib/engagement-store";
@@ -199,28 +199,22 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
                             className="group flex items-center justify-between gap-3 rounded-xl px-2.5 py-2 hover:bg-[var(--surface-muted)] transition-colors"
                           >
                             <div className="flex min-w-0 items-center gap-3">
-                              <div className="relative shrink-0">
-                                <CreatorAvatar
-                                  name={item.displayName}
-                                  initials={item.initials}
-                                  src={media?.src}
-                                  imageType={media?.imageType ?? "INITIALS"}
-                                  accentGradient={item.accentColor}
-                                  sizePx={40}
-                                  roundedClass="rounded-full"
-                                  cropZoom={media?.cropZoom}
-                                  cropX={media?.cropX}
-                                  cropY={media?.cropY}
-                                  rotation={media?.rotation}
-                                />
-                                <span className="absolute -bottom-0.5 -right-0.5 rounded-full bg-[var(--surface)] p-[1px]">
-                                  <PlatformIcon
-                                    platform={item.platform}
-                                    sizePx={14}
-                                    className="rounded-full"
-                                  />
-                                </span>
-                              </div>
+                              <CreatorAvatarWithBadge
+                                name={item.displayName}
+                                initials={item.initials}
+                                src={media?.src}
+                                imageType={media?.imageType ?? "INITIALS"}
+                                accentGradient={item.accentColor}
+                                sizePx={40}
+                                roundedClass="rounded-full"
+                                cropZoom={media?.cropZoom}
+                                cropX={media?.cropX}
+                                cropY={media?.cropY}
+                                rotation={media?.rotation}
+                                platform={item.platform}
+                                badgeSizePx={14}
+                                surfaceClassName="bg-[var(--surface)]"
+                              />
                               <div className="min-w-0">
                                 <p className="flex items-center gap-1 truncate text-sm font-bold text-[var(--fg)]">
                                   <span className="truncate">{item.displayName}</span>

@@ -35,7 +35,7 @@ import { usePlatformStore } from "@/lib/platform-store";
 import { useLocalAuth } from "@/lib/client-auth";
 import { useAuthModal } from "@/components/auth-modal";
 import { HeroFloatingIcons } from "@/components/hero-floating-icons";
-import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
+import { CreatorAvatar, CreatorAvatarWithBadge } from "@/components/creator-media";
 import { ShareButton } from "@/components/share-modal";
 import { AVATAR_DISPLAY_SIZES } from "@/services/media";
 import {
@@ -614,9 +614,9 @@ export function CrestLeaderboardHome() {
                     <Link
                       href={`/creator/${entry.slug}`}
                       aria-label={`View ${entry.displayName} profile`}
-                      className="relative shrink-0 transition-transform hover:scale-[1.03]"
+                      className="shrink-0 overflow-visible transition-transform hover:scale-[1.03]"
                     >
-                      <CreatorAvatar
+                      <CreatorAvatarWithBadge
                         name={entry.displayName}
                         initials={entry.initials}
                         src={platform.creatorMedia[entry.slug]?.src}
@@ -627,10 +627,10 @@ export function CrestLeaderboardHome() {
                         cropX={platform.creatorMedia[entry.slug]?.cropX}
                         cropY={platform.creatorMedia[entry.slug]?.cropY}
                         rotation={platform.creatorMedia[entry.slug]?.rotation}
+                        platform={entry.platform}
+                        badgeSizePx={19}
+                        surfaceClassName="bg-[var(--surface)]"
                       />
-                      <span className="absolute -bottom-1 -right-1 ring-2 ring-[var(--surface)] rounded-full">
-                        <PlatformIcon platform={entry.platform} sizePx={20} className="rounded-full" />
-                      </span>
                     </Link>
 
                     <div className="min-w-0 flex-1">

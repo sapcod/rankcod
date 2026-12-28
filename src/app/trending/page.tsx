@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Flame, TrendingUp, Swords, ThumbsUp, ArrowUpRight, ShieldCheck } from "lucide-react";
 import { BattleArenaNav } from "@/components/battle-arena-nav";
 import { BattleMatchCard } from "@/components/battle-match-card";
-import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
+import { CreatorAvatarWithBadge } from "@/components/creator-media";
 import { useDemoStore } from "@/lib/demo-store";
 import { useEngagementStore } from "@/lib/engagement-store";
 import { usePlatformStore } from "@/lib/platform-store";
@@ -76,17 +76,15 @@ export default function TrendingPage() {
                 <span className="text-xs font-extrabold tabular-nums w-5" style={{ color: "var(--accent)" }}>
                   #{idx + 1}
                 </span>
-                <div className="relative shrink-0">
-                  <CreatorAvatar
-                    name={c.displayName}
-                    initials={c.initials}
-                    accentGradient={c.accentColor}
-                    sizePx={42}
-                  />
-                  <span className="absolute -bottom-1 -right-1 ring-2 ring-[var(--surface)] rounded-sm">
-                    <PlatformIcon platform={c.platform} sizePx={15} />
-                  </span>
-                </div>
+                <CreatorAvatarWithBadge
+                  name={c.displayName}
+                  initials={c.initials}
+                  accentGradient={c.accentColor}
+                  sizePx={42}
+                  platform={c.platform}
+                  badgeSizePx={15}
+                  surfaceClassName="bg-[var(--surface)]"
+                />
                 <div className="min-w-0">
                   <div className="flex items-center gap-1">
                     <p className="truncate text-sm font-bold text-[var(--fg)]">{c.displayName}</p>

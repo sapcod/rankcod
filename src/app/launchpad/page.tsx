@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Rocket, Sparkles, TrendingUp, BadgeCheck, ArrowUpRight } from "lucide-react";
-import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
+import { CreatorAvatar, CreatorAvatarWithBadge, PlatformIcon } from "@/components/creator-media";
 import { useDemoStore } from "@/lib/demo-store";
 import { usePlatformStore } from "@/lib/platform-store";
 import { useEcosystemStore } from "@/lib/ecosystem-store";
@@ -53,20 +53,18 @@ export default function LaunchpadPage() {
         return (
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="flex items-center gap-4">
-              <div className="relative">
-                <CreatorAvatar
-                  name={spotlight.displayName}
-                  initials={spotlight.initials}
-                  src={media?.src}
-                  imageType={media?.imageType ?? "INITIALS"}
-                  accentGradient={spotlight.accentColor}
-                  sizePx={76}
-                  roundedClass="rounded-full"
-                />
-                <span className="absolute -bottom-0.5 -right-0.5 rounded-full bg-[var(--surface)] p-[2px]">
-                  <PlatformIcon platform={spotlight.platform} sizePx={20} className="rounded-full" />
-                </span>
-              </div>
+              <CreatorAvatarWithBadge
+                name={spotlight.displayName}
+                initials={spotlight.initials}
+                src={media?.src}
+                imageType={media?.imageType ?? "INITIALS"}
+                accentGradient={spotlight.accentColor}
+                sizePx={76}
+                roundedClass="rounded-full"
+                platform={spotlight.platform}
+                badgeSizePx={20}
+                surfaceClassName="bg-[var(--surface)]"
+              />
               <div className="space-y-1">
                 <p className="inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">
                   <Sparkles className="h-3.5 w-3.5" /> Creator of the Day

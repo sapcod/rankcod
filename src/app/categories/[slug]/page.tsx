@@ -23,7 +23,7 @@ import { usePlatformStore } from "@/lib/platform-store";
 import { useLocalAuth } from "@/lib/client-auth";
 import { useAuthModal } from "@/components/auth-modal";
 import { CategoryIcon } from "@/components/category-icon";
-import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
+import { CreatorAvatarWithBadge } from "@/components/creator-media";
 import { ShareButton } from "@/components/share-modal";
 import type { ArenaKey } from "@/data/demo-data";
 import { formatUsdCents, cn } from "@/lib/utils";
@@ -224,18 +224,18 @@ export default function CategoryDetailPage({
                   #{idx + 1}
                 </span>
 
-                <Link href={`/creator/${entry.slug}`} className="relative shrink-0">
-                  <CreatorAvatar
+                <Link href={`/creator/${entry.slug}`} className="shrink-0 overflow-visible">
+                  <CreatorAvatarWithBadge
                     name={entry.displayName}
                     initials={entry.initials}
                     src={media?.src}
                     imageType={media?.imageType ?? "INITIALS"}
                     accentGradient={entry.accentColor}
                     sizePx={46}
+                    platform={entry.platform}
+                    badgeSizePx={17}
+                    surfaceClassName="bg-[var(--surface)]"
                   />
-                  <span className="absolute -bottom-1 -right-1 ring-2 ring-[var(--surface)] rounded-md">
-                    <PlatformIcon platform={entry.platform} sizePx={17} />
-                  </span>
                 </Link>
 
                 <div className="min-w-0 flex-1">

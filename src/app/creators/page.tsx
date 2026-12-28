@@ -26,7 +26,7 @@ import { useEngagementStore } from "@/lib/engagement-store";
 import { usePlatformStore } from "@/lib/platform-store";
 import { useLocalAuth } from "@/lib/client-auth";
 import { useAuthModal } from "@/components/auth-modal";
-import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
+import { CreatorAvatar, CreatorAvatarWithBadge, PlatformIcon } from "@/components/creator-media";
 import { HeroFloatingIcons } from "@/components/hero-floating-icons";
 import { ShareButton } from "@/components/share-modal";
 import { AVATAR_DISPLAY_SIZES } from "@/services/media";
@@ -578,8 +578,8 @@ function CreatorsDiscoveryInner() {
               >
                 <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
-                    <Link href={`/creator/${creator.slug}`} className="relative shrink-0">
-                      <CreatorAvatar
+                    <Link href={`/creator/${creator.slug}`} className="shrink-0 overflow-visible">
+                      <CreatorAvatarWithBadge
                         name={creator.displayName}
                         initials={creator.initials}
                         src={platform.creatorMedia[creator.slug]?.src}
@@ -590,10 +590,10 @@ function CreatorsDiscoveryInner() {
                         cropX={platform.creatorMedia[creator.slug]?.cropX}
                         cropY={platform.creatorMedia[creator.slug]?.cropY}
                         rotation={platform.creatorMedia[creator.slug]?.rotation}
+                        platform={creator.platform}
+                        badgeSizePx={20}
+                        surfaceClassName="bg-[var(--surface)]"
                       />
-                      <span className="absolute -bottom-1 -right-1 ring-2 ring-[var(--surface)] rounded-md">
-                        <PlatformIcon platform={creator.platform} sizePx={18} />
-                      </span>
                     </Link>
                     <button
                       type="button"

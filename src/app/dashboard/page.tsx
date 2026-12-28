@@ -73,7 +73,7 @@ import {
   saveAccountProfilePrefs,
 } from "@/lib/client-auth";
 import { AuthGuard } from "@/components/auth-guard";
-import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
+import { CreatorAvatar, CreatorAvatarWithBadge, PlatformIcon } from "@/components/creator-media";
 import { CategoryIcon } from "@/components/category-icon";
 import {
   CreatorBioBuilderTab,
@@ -980,19 +980,17 @@ function DashboardContent() {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="relative shrink-0">
-                          <CreatorAvatar
-                            name={acc.displayName}
-                            initials={acc.initials}
-                            src={platform.creatorMedia[acc.slug]?.src}
-                            imageType={platform.creatorMedia[acc.slug]?.imageType ?? "INITIALS"}
-                            accentGradient={acc.accentColor}
-                            sizePx={44}
-                          />
-                          <span className="absolute -bottom-1 -right-1 ring-2 ring-[var(--surface)] rounded-md">
-                            <PlatformIcon platform={acc.platform} sizePx={16} />
-                          </span>
-                        </div>
+                        <CreatorAvatarWithBadge
+                          name={acc.displayName}
+                          initials={acc.initials}
+                          src={platform.creatorMedia[acc.slug]?.src}
+                          imageType={platform.creatorMedia[acc.slug]?.imageType ?? "INITIALS"}
+                          accentGradient={acc.accentColor}
+                          sizePx={44}
+                          platform={acc.platform}
+                          badgeSizePx={16}
+                          surfaceClassName="bg-[var(--surface)]"
+                        />
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <h2 className="truncate text-sm font-bold text-[var(--fg)]">{acc.displayName}</h2>
@@ -2034,17 +2032,15 @@ function DashboardContent() {
 
             <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="relative shrink-0">
-                  <CreatorAvatar
-                    name={newAcc.displayName || newAcc.platform}
-                    src={newAccIconPreview?.url}
-                    imageType={newAccIconPreview ? (newAccIconPreview.kind === "logo" ? "LOGO" : "SOCIAL_IMAGE") : "INITIALS"}
-                    sizePx={42}
-                  />
-                  <span className="absolute -bottom-1 -right-1 ring-2 ring-[var(--bg)] rounded-md">
-                    <PlatformIcon platform={newAcc.platform} sizePx={16} />
-                  </span>
-                </div>
+                <CreatorAvatarWithBadge
+                  name={newAcc.displayName || newAcc.platform}
+                  src={newAccIconPreview?.url}
+                  imageType={newAccIconPreview ? (newAccIconPreview.kind === "logo" ? "LOGO" : "SOCIAL_IMAGE") : "INITIALS"}
+                  sizePx={42}
+                  platform={newAcc.platform}
+                  badgeSizePx={16}
+                  surfaceClassName="bg-[var(--bg)]"
+                />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-bold text-[var(--fg)]">
                     {newAcc.displayName || (newAcc.platform === "Website" ? (newAcc.handle || "Your Website") : `Your ${newAcc.platform} Channel`)}

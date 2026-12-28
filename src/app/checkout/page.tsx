@@ -26,7 +26,7 @@ import {
 import { useDemoStore } from "@/lib/demo-store";
 import { usePlatformStore } from "@/lib/platform-store";
 import { useLocalAuth } from "@/lib/client-auth";
-import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
+import { CreatorAvatar, CreatorAvatarWithBadge } from "@/components/creator-media";
 import { EXCHANGE_RATES, type ArenaKey, type PaymentGateway } from "@/data/demo-data";
 import { buildRankQuote } from "@/services/bidding";
 import { getUtcPeriodBounds } from "@/services/competitions";
@@ -799,20 +799,18 @@ function CheckoutContent() {
                 >
                   {selectedListing ? (
                     <span className="flex items-center gap-2.5 min-w-0">
-                      <span className="relative shrink-0">
-                        <CreatorAvatar
-                          name={selectedListing.displayName}
-                          initials={selectedListing.initials}
-                          src={platform.creatorMedia[selectedListing.slug]?.src}
-                          imageType={platform.creatorMedia[selectedListing.slug]?.imageType ?? "INITIALS"}
-                          accentGradient={selectedListing.accentColor}
-                          sizePx={28}
-                          roundedClass="rounded-lg"
-                        />
-                        <span className="absolute -bottom-1 -right-1 rounded-sm ring-1 ring-[var(--bg)]">
-                          <PlatformIcon platform={selectedListing.platform} sizePx={12} />
-                        </span>
-                      </span>
+                      <CreatorAvatarWithBadge
+                        name={selectedListing.displayName}
+                        initials={selectedListing.initials}
+                        src={platform.creatorMedia[selectedListing.slug]?.src}
+                        imageType={platform.creatorMedia[selectedListing.slug]?.imageType ?? "INITIALS"}
+                        accentGradient={selectedListing.accentColor}
+                        sizePx={28}
+                        roundedClass="rounded-lg"
+                        platform={selectedListing.platform}
+                        badgeSizePx={12}
+                        surfaceClassName="bg-[var(--bg)]"
+                      />
                       <span className="min-w-0">
                         <span className="flex items-center gap-1 text-xs font-bold text-[var(--fg)] truncate">
                           {selectedListing.displayName}
@@ -907,20 +905,18 @@ function CheckoutContent() {
                               )}
                             >
                               <span className="flex items-center gap-2.5 min-w-0">
-                                <span className="relative shrink-0">
-                                  <CreatorAvatar
-                                    name={l.displayName}
-                                    initials={l.initials}
-                                    src={platform.creatorMedia[l.slug]?.src}
-                                    imageType={platform.creatorMedia[l.slug]?.imageType ?? "INITIALS"}
-                                    accentGradient={l.accentColor}
-                                    sizePx={30}
-                                    roundedClass="rounded-lg"
-                                  />
-                                  <span className="absolute -bottom-1 -right-1 rounded-sm ring-1 ring-[var(--surface)]">
-                                    <PlatformIcon platform={l.platform} sizePx={12} />
-                                  </span>
-                                </span>
+                                <CreatorAvatarWithBadge
+                                  name={l.displayName}
+                                  initials={l.initials}
+                                  src={platform.creatorMedia[l.slug]?.src}
+                                  imageType={platform.creatorMedia[l.slug]?.imageType ?? "INITIALS"}
+                                  accentGradient={l.accentColor}
+                                  sizePx={30}
+                                  roundedClass="rounded-lg"
+                                  platform={l.platform}
+                                  badgeSizePx={12}
+                                  surfaceClassName="bg-[var(--surface)]"
+                                />
                                 <span className="min-w-0">
                                   <span className="flex items-center gap-1 text-xs font-bold text-[var(--fg)] truncate">
                                     {l.displayName}

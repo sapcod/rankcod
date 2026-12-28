@@ -403,7 +403,7 @@ export function StudioPublicBioView({
                 }}
                 className="group flex items-center gap-3 rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-2.5 pr-3.5 transition-all hover:border-[var(--studio-accent)] hover:shadow-xs"
               >
-                <div className="shrink-0 overflow-hidden rounded-xl">
+                <div className="shrink-0 overflow-visible">
                   <SocialLinkAvatar
                     platform={link.platform}
                     label={link.label}

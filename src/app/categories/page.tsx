@@ -7,7 +7,7 @@ import { INITIAL_CATEGORIES } from "@/data/catalog";
 import { useDemoStore } from "@/lib/demo-store";
 import { usePlatformStore } from "@/lib/platform-store";
 import { CategoryIcon } from "@/components/category-icon";
-import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
+import { CreatorAvatarWithBadge } from "@/components/creator-media";
 import { HeroFloatingIcons } from "@/components/hero-floating-icons";
 import { AVATAR_DISPLAY_SIZES } from "@/services/media";
 import { formatUsdCents } from "@/lib/utils";
@@ -138,24 +138,22 @@ export default function CategoriesPage() {
                           >
                             #{idx + 1}
                           </span>
-                          <div className="relative shrink-0">
-                            <CreatorAvatar
-                              name={item.displayName}
-                              initials={item.initials}
-                              src={media?.src}
-                              imageType={media?.imageType ?? "INITIALS"}
-                              accentGradient={item.accentColor}
-                              sizePx={AVATAR_DISPLAY_SIZES.category - 10}
-                              roundedClass="rounded-full"
-                              cropZoom={media?.cropZoom}
-                              cropX={media?.cropX}
-                              cropY={media?.cropY}
-                              rotation={media?.rotation}
-                            />
-                            <span className="absolute -bottom-0.5 -right-0.5 ring-1 ring-[var(--surface)] rounded-sm">
-                              <PlatformIcon platform={item.platform} sizePx={11} />
-                            </span>
-                          </div>
+                          <CreatorAvatarWithBadge
+                            name={item.displayName}
+                            initials={item.initials}
+                            src={media?.src}
+                            imageType={media?.imageType ?? "INITIALS"}
+                            accentGradient={item.accentColor}
+                            sizePx={AVATAR_DISPLAY_SIZES.category - 10}
+                            roundedClass="rounded-full"
+                            cropZoom={media?.cropZoom}
+                            cropX={media?.cropX}
+                            cropY={media?.cropY}
+                            rotation={media?.rotation}
+                            platform={item.platform}
+                            badgeSizePx={12}
+                            surfaceClassName="bg-[var(--surface)]"
+                          />
                           <span className="truncate font-semibold text-[var(--fg)] hover:underline">
                             {item.displayName}
                           </span>
