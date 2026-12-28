@@ -44,7 +44,6 @@ import {
   isListingSponsorshipExpired,
   getRemainingSponsorshipDays,
   getMinEntryDollarsForArena,
-  SPONSORSHIP_PLAN_LIST,
 } from "@/config/sponsorship";
 import type { ArenaKey, DemoAdBanner, DemoListing } from "@/data/demo-data";
 import { formatUsdCents, cn } from "@/lib/utils";
@@ -92,7 +91,7 @@ export function CrestLeaderboardHome() {
   const { platform } = usePlatformStore();
 
   const [boardMode, setBoardMode] = useState<"SPONSORED" | "PEOPLES_CHOICE">("SPONSORED");
-  const [selectedArena, setSelectedArena] = useState<ArenaKey>("YEARLY");
+  const [selectedArena, setSelectedArena] = useState<ArenaKey>("HALF_YEARLY");
   const [urlInput, setUrlInput] = useState("");
   const [selectedPlatform, setSelectedPlatform] = useState("YouTube");
   const [destError, setDestError] = useState<string | null>(null);
@@ -435,49 +434,6 @@ export function CrestLeaderboardHome() {
                       {destError}
                     </p>
                   )}
-
-                  {/* Sponsorship Duration Quick-Picker */}
-                  <div className="grid w-full max-w-xl grid-cols-2 gap-2 text-left">
-                    {SPONSORSHIP_PLAN_LIST.map((plan) => {
-                      const isSelected =
-                        (plan.tier === "YEARLY" && selectedArena === "YEARLY") ||
-                        (plan.tier === "HALF_YEARLY" && selectedArena !== "YEARLY");
-                      return (
-                        <button
-                          key={plan.tier}
-                          type="button"
-                          onClick={() => setSelectedArena(plan.arena)}
-                          className={cn(
-                            "rounded-xl border px-3 py-2 transition-all cursor-pointer",
-                            isSelected
-                              ? "border-[var(--accent)] bg-[var(--accent-soft)]/70"
-                              : "border-[var(--border)] bg-[var(--surface)]/85 hover:border-[var(--accent)]/50"
-                          )}
-                        >
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="text-[11px] font-extrabold text-[var(--fg)]">
-                              {plan.durationMonths === 12 ? "1 Year (Yearly)" : "6 Months (Half-Yearly)"}
-                            </span>
-                            <span
-                              className="rounded-md px-1.5 py-0.5 text-[10px] font-extrabold text-white"
-                              style={{ backgroundColor: "var(--accent)" }}
-                            >
-                              ${plan.minPriceUsd}+
-                            </span>
-                          </div>
-                          <p className="mt-0.5 text-[10px] text-[var(--fg-muted)] leading-snug">
-                            {plan.durationMonths === 12
-                              ? "Full 12-mo sponsored layout · Auto-shifts to Free"
-                              : "Min 6-mo sponsored listing · Auto-shifts to Free"}
-                          </p>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <p className="text-[11px] sm:text-xs text-[var(--fg-muted)] max-w-xl">
-                    6 Months min (${1}+) · 1 Year layout (${2}+) · Max #1 hold is <strong>1 day (24h)</strong> — outbiddable anytime. Sponsored channels are excluded from People&apos;s Choice — Free &amp; auto-shift to Free after expiry.
-                  </p>
                 </>
               ) : (
                 <div className="space-y-4 py-2">
@@ -894,37 +850,58 @@ export function CrestLeaderboardHome() {
               </div>
             </div>
 
-            {/* Creator Commerce Callout: Sell Digital Products & Courses */}
-            <div className="mt-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-[#EA580C]/30 bg-gradient-to-r from-[#EA580C]/10 via-[var(--surface)] to-[var(--surface)] p-5">
-              <div className="flex items-start gap-3 min-w-0">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EA580C] text-white">
-                  <ShoppingBag className="h-5 w-5" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#EA580C]">
-                    Creator Storefront · Digital Products &amp; Courses
-                  </p>
-                  <h3 className="text-sm sm:text-base font-extrabold text-[var(--fg)]">
-                    Sell eBooks, Templates, Courses &amp; 1:1 Calls Directly
-                  </h3>
-                  <p className="mt-0.5 text-xs text-[var(--fg-muted)] leading-relaxed">
-                    Start free with up to 3 offers (5% fee), or drop to 2% (Creator Pro) / 1% (Agency). Instant protected delivery with Razorpay, Cashfree, Stripe &amp; PayPal readiness.
-                  </p>
+            {/* Creator Commerce Showcase: Rich points from /sell */}
+            <div className="mt-5 rounded-3xl border border-[#EA580C]/30 bg-gradient-to-br from-[#EA580C]/10 via-[var(--surface)] to-[var(--surface)] p-5 sm:p-6 space-y-5">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-3 min-w-0">
+                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EA580C] text-white shadow-sm">
+                    <ShoppingBag className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#EA580C]">
+                      Creator Commerce · Digital Products &amp; Courses
+                    </p>
+                    <h3 className="text-base sm:text-lg font-extrabold text-[var(--fg)]">
+                      Sell eBooks, PDFs, Templates, Online Courses &amp; 1:1 Calls
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[var(--fg-muted)] leading-relaxed">
+                      Upload images &amp; PDFs manually, edit anytime, create coupons, and accept payments via Razorpay, Cashfree, UPI, Stripe &amp; PayPal.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+                  <Link
+                    href="/sell"
+                    className="flex-1 sm:flex-none inline-flex h-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] whitespace-nowrap"
+                  >
+                    Explore /sell
+                  </Link>
+                  <Link
+                    href="/studio"
+                    className="flex-1 sm:flex-none inline-flex h-10 items-center justify-center rounded-xl bg-[#EA580C] px-4 text-xs font-bold text-white hover:opacity-90 whitespace-nowrap"
+                  >
+                    Start Selling →
+                  </Link>
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
-                <Link
-                  href="/sell"
-                  className="flex-1 sm:flex-none inline-flex h-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] whitespace-nowrap"
-                >
-                  Learn More
-                </Link>
-                <Link
-                  href="/studio"
-                  className="flex-1 sm:flex-none inline-flex h-10 items-center justify-center rounded-xl bg-[#EA580C] px-4 text-xs font-bold text-white hover:opacity-90 whitespace-nowrap"
-                >
-                  Start Selling →
-                </Link>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+                {[
+                  { title: "Digital Downloads", desc: "PDFs, eBooks, ZIPs & presets" },
+                  { title: "Online Courses", desc: "Modules, lessons & free previews" },
+                  { title: "1:1 Paid Bookings", desc: "Coaching, audits & mentoring" },
+                  { title: "Bio Storefront", desc: "Branded /bio/handle store page" },
+                  { title: "Coupons & Analytics", desc: "% / flat codes & CSV receipts" },
+                  { title: "95%–99% Net Share", desc: "5% Free · 2% Pro · 1% Agency" },
+                ].map((pt) => (
+                  <div
+                    key={pt.title}
+                    className="rounded-xl border border-[var(--border)] bg-[var(--surface)]/90 px-3 py-2.5"
+                  >
+                    <p className="font-bold text-[var(--fg)]">{pt.title}</p>
+                    <p className="text-[11px] text-[var(--fg-muted)] mt-0.5">{pt.desc}</p>
+                  </div>
+                ))}
               </div>
             </div>
           </section>

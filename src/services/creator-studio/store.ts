@@ -817,6 +817,28 @@ export function useCreatorStudioStore() {
     [commit]
   );
 
+  const deleteCoupon = useCallback(
+    (couponId: string) => {
+      commit((prev) => ({
+        ...prev,
+        coupons: prev.coupons.filter((c) => c.id !== couponId),
+      }));
+    },
+    [commit]
+  );
+
+  const toggleCouponActive = useCallback(
+    (couponId: string) => {
+      commit((prev) => ({
+        ...prev,
+        coupons: prev.coupons.map((c) =>
+          c.id === couponId ? { ...c, isActive: !c.isActive } : c
+        ),
+      }));
+    },
+    [commit]
+  );
+
   const switchStudioPlan = useCallback(
     (ownerEmail: string, planCode: StudioPlanCode, interval: StudioBillingInterval = "MONTHLY") => {
       const now = new Date();
@@ -1372,6 +1394,8 @@ export function useCreatorStudioStore() {
     toggleLessonComplete,
     upsertAutomation,
     upsertCoupon,
+    deleteCoupon,
+    toggleCouponActive,
     switchStudioPlan,
     addPlanVersion,
     toggleFlag,

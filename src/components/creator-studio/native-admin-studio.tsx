@@ -95,6 +95,7 @@ export function AdminNativeStudioTab({
               <th className="px-4 py-3">Item</th>
               <th className="px-3 py-3">Creator</th>
               <th className="px-3 py-3">Price</th>
+              <th className="px-3 py-3">Files</th>
               <th className="px-3 py-3">Payment Link</th>
               <th className="px-3 py-3">Status</th>
               <th className="px-4 py-3 text-right">Actions</th>
@@ -103,11 +104,41 @@ export function AdminNativeStudioTab({
           <tbody className="divide-y divide-[var(--border)]">
             {list.map((o) => {
               const st = studio.stores[o.storeId];
+              const fileCount = o.uploadedFiles?.length ?? 0;
               return (
                 <tr key={o.id}>
-                  <td className="px-4 py-3 font-bold text-[var(--fg)]">{o.title}</td>
+                  <td className="px-4 py-3 font-bold text-[var(--fg)]">
+                    <div className="flex items-center gap-2">
+                      {o.coverUrl && (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img src={o.coverUrl} alt="" className="h-8 w-10 rounded-md object-cover border border-[var(--border)] shrink-0" />
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate">{o.title}</p>
+                        {o.isFeatured && <span className="text-[10px] font-bold text-amber-600">★ Featured</span>}
+                      </div>
+                    </div>
+                  </td>
                   <td className="px-3 py-3 text-[var(--fg-muted)]">@{st?.handle ?? "store"}</td>
-                  <td className="px-3 py-3 font-bold tabular-nums">{o.priceMinor === 0 ? "Free" : formatStudioMoney(o.priceMinor, o.currency, { compact: true })}</td>
+                  <td className="px-3 py-3 font-bold tabular-nums">
+                    {o.priceMinor === 0 ? "Free" : formatStudioMoney(o.priceMinor, o.currency, { compact: true })}
+                    {o.compareAtPriceMinor && o.compareAtPriceMinor > o.priceMinor && (
+                      <p className="text-[10px] line-through font-normal text-[var(--fg-muted)]">
+                        {formatStudioMoney(o.compareAtPriceMinor, o.currency, { compact: true })}
+                      </p>
+                    )}
+                  </td>
+                  <td className="px-3 py-3 text-[11px]">
+                    {fileCount > 0 ? (
+                      <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 font-bold" style={{ color: "var(--accent)" }}>
+                        {fileCount} file{fileCount === 1 ? "" : "s"}
+                      </span>
+                    ) : o.deliveryUrl ? (
+                      <span className="text-sky-600 font-semibold">URL</span>
+                    ) : (
+                      <span className="text-[var(--fg-muted)]">—</span>
+                    )}
+                  </td>
                   <td className="px-3 py-3">{o.paymentLinkUrl ? <a href={o.paymentLinkUrl} target="_blank" rel="noopener noreferrer" className="text-emerald-600 font-semibold hover:underline">Link Active ↗</a> : <span className="text-[var(--fg-muted)]">Checkout</span>}</td>
                   <td className="px-3 py-3"><span className={cn("rounded-full px-2 py-0.5 font-bold", o.status === "LIVE" ? "bg-emerald-500/14 text-emerald-700" : "bg-amber-500/14 text-amber-700")}>{o.status}</span></td>
                   <td className="px-4 py-3 text-right">

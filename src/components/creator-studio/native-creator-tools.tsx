@@ -68,6 +68,8 @@ import {
   CourseBuilderModal,
   CourseStudentPreviewModal,
 } from "@/components/creator-studio/course-builder-modal";
+import { ProductEditorModal } from "@/components/creator-studio/product-editor-modal";
+import { StorePaymentsHub } from "@/components/creator-studio/store-payments-hub";
 import { cn } from "@/lib/utils";
 
 export type CreatorToolTab =
@@ -133,6 +135,9 @@ export function NativeCreatorToolkit({
     duplicateOffer,
     setOfferStatus,
     switchStudioPlan,
+    upsertCoupon,
+    deleteCoupon,
+    toggleCouponActive,
     updateAutomationConfig,
     requestReferralPayout,
     trackReferralEvent,
@@ -320,7 +325,7 @@ export function NativeCreatorToolkit({
       )}
 
       {currentTab === "payments" && (
-        <PaymentsPanel
+        <StorePaymentsHub
           store={store}
           studio={studio}
           onSwitchPlan={(code) => {
@@ -331,6 +336,10 @@ export function NativeCreatorToolkit({
             updateAutomationConfig({ defaultUpiId: upi, defaultPaymentLinkUrl: link }, ownerEmail);
             notify("Default payment link saved.");
           }}
+          onUpsertCoupon={upsertCoupon}
+          onDeleteCoupon={deleteCoupon}
+          onToggleCoupon={toggleCouponActive}
+          onNotify={notify}
         />
       )}
 
@@ -372,11 +381,17 @@ export function NativeCreatorToolkit({
       )}
 
       {modalOffer.open && modalOffer.defaultType !== "COURSE" && (
-        <ProductOrCourseModal
+        <ProductEditorModal
           store={store}
           editing={modalOffer.editing}
           defaultType={modalOffer.defaultType}
           defaultPaymentLink={studio.automationConfig?.defaultPaymentLinkUrl || ""}
+          platformFeeBps={
+            resolveActiveStudioPlan(
+              studio.subscriptions[store.ownerEmail.toLowerCase()]?.planCode ?? "FREE",
+              studio.planVersions
+            ).platformFeeBps
+          }
           autoApprove={studio.automationConfig?.autoApproveOffers ?? true}
           onClose={() => setModalOffer({ open: false, editing: null, defaultType: "DIGITAL_DOWNLOAD" })}
           onSave={(offer) => {

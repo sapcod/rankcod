@@ -97,14 +97,25 @@ export interface StudioBlock {
   focalPoint?: { x: number; y: number };
 }
 
+export interface StudioUploadedFile {
+  id: string;
+  name: string;
+  mimeType: string;
+  sizeBytes: number;
+  dataUrl: string;
+  uploadedAt: string;
+}
+
 export interface StudioCourseLesson {
   id: string;
   sectionTitle: string;
   title: string;
+  description?: string;
   isSample: boolean;
   displayOrder: number;
   durationLabel?: string;
   liveUrl?: string;
+  attachments?: StudioUploadedFile[];
   releaseAt?: string;
 }
 
@@ -171,10 +182,22 @@ export interface StudioOffer {
   subtitle: string;
   description: string;
   coverUrl?: string;
+  galleryUrls?: string[];
+  uploadedFiles?: StudioUploadedFile[];
   currency: StudioCurrency;
   priceMinor: number; // integer paise (INR) or cents (USD)
+  compareAtPriceMinor?: number; // optional MRP / strike-through price
   priceVersion: number;
   status: StudioOfferStatus;
+  sku?: string;
+  tags?: string[];
+  highlights?: string[];
+  maxSales?: number | null;
+  licenseType?: string;
+  allowCoupons?: boolean;
+  isFeatured?: boolean;
+  supportEmail?: string;
+  seoTitle?: string;
   paymentMode?: StudioPaymentMode;
   paymentLinkUrl?: string; // Razorpay/Stripe/PayPal.me/UPI payment link pasted by creator
   paymentLinkLabel?: string;

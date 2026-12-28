@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -8,19 +8,29 @@ import {
   GraduationCap,
   Link2,
   Lock,
+  Paperclip,
   PlayCircle,
   Plus,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
 import { sanitizePaymentLinkUrl } from "@/services/creator-studio/security";
 import { formatStudioMoney } from "@/services/creator-studio/pricing";
+import {
+  ACCEPTED_DELIVERABLE_TYPES,
+  ACCEPTED_IMAGE_TYPES,
+  formatBytesLabel,
+  processDeliverableUpload,
+  processImageUpload,
+} from "@/services/creator-studio/file-upload";
 import type {
   StudioCourseLesson,
   StudioOffer,
   StudioOfferStatus,
   StudioPaymentMode,
   StudioStore,
+  StudioUploadedFile,
 } from "@/services/creator-studio/types";
 import { cn } from "@/lib/utils";
 
@@ -71,11 +81,38 @@ export function CourseBuilderModal({
   );
 
   const [newMod, setNewMod] = useState("Module 1 · Getting Started");
+  const coverInputRef = useRef<HTMLInputElement>(null);
+  const lessonFileRef = useRef<HTMLInputElement>(null);
   const [newTitle, setNewTitle] = useState("");
   const [newDur, setNewDur] = useState("10:00");
   const [newUrl, setNewUrl] = useState("");
   const [newSample, setNewSample] = useState(false);
+  const [pendingAttachments, setPendingAttachments] = useState<StudioUploadedFile[]>([]);
   const [error, setError] = useState<string | null>(null);
+
+  async function handleCoverUpload(files: FileList | null) {
+    const file = files?.[0];
+    if (!file) return;
+    const res = await processImageUpload(file);
+    if (!res.ok) return setError(res.error);
+    setCoverUrl(res.dataUrl);
+    if (coverInputRef.current) coverInputRef.current.value = "";
+  }
+
+  async function handleLessonFileUpload(files: FileList | null) {
+    if (!files) return;
+    const added: StudioUploadedFile[] = [];
+    for (const file of Array.from(files).slice(0, 5)) {
+      const res = await processDeliverableUpload(file);
+      if (!res.ok) {
+        setError(res.error);
+        break;
+      }
+      added.push(res.asset);
+    }
+    if (added.length > 0) setPendingAttachments((prev) => [...prev, ...added]);
+    if (lessonFileRef.current) lessonFileRef.current.value = "";
+  }
 
   function addLesson() {
     if (!newTitle.trim()) return;
@@ -89,11 +126,13 @@ export function CourseBuilderModal({
         displayOrder: prev.length,
         durationLabel: newDur.trim() || "08:00",
         liveUrl: newUrl.trim() || undefined,
+        attachments: pendingAttachments.length > 0 ? pendingAttachments : undefined,
       },
     ]);
     setNewTitle("");
     setNewUrl("");
     setNewSample(false);
+    setPendingAttachments([]);
   }
 
   function moveLesson(idx: number, delta: -1 | 1) {
@@ -230,7 +269,18 @@ export function CourseBuilderModal({
               </div>
 
               <div className="space-y-2">
-                <span className="text-xs font-semibold text-[var(--fg-secondary)] block">Cover Image (1-click presets or paste URL)</span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[var(--fg-secondary)]">Cover Image (upload manually, pick preset, or paste URL)</span>
+                  <button
+                    type="button"
+                    onClick={() => coverInputRef.current?.click()}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg px-3 text-[11px] font-bold text-white cursor-pointer"
+                    style={{ backgroundColor: "var(--accent)" }}
+                  >
+                    <Upload className="h-3 w-3" /> Upload Image
+                  </button>
+                  <input ref={coverInputRef} type="file" accept={ACCEPTED_IMAGE_TYPES} onChange={(e) => void handleCoverUpload(e.target.files)} className="hidden" />
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {COVER_PRESETS.map((p) => (
                     <button
@@ -269,6 +319,22 @@ export function CourseBuilderModal({
                   <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Lesson title (e.g. Lighting basics)" className="h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs sm:col-span-2" />
                   <input value={newUrl} onChange={(e) => setNewUrl(e.target.value)} placeholder="Video / PDF / Notion link (optional)" className="h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs sm:col-span-2" />
                 </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => lessonFileRef.current?.click()}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[11px] font-semibold cursor-pointer hover:border-[var(--accent)]"
+                  >
+                    <Paperclip className="h-3 w-3" /> Attach PDF / Notes
+                  </button>
+                  <input ref={lessonFileRef} type="file" multiple accept={ACCEPTED_DELIVERABLE_TYPES} onChange={(e) => void handleLessonFileUpload(e.target.files)} className="hidden" />
+                  {pendingAttachments.map((f) => (
+                    <span key={f.id} className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-bold" style={{ color: "var(--accent)" }}>
+                      {f.name} ({formatBytesLabel(f.sizeBytes)})
+                      <button type="button" onClick={() => setPendingAttachments((prev) => prev.filter((x) => x.id !== f.id))} className="cursor-pointer">×</button>
+                    </span>
+                  ))}
+                </div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--fg-secondary)] cursor-pointer">
                     <input type="checkbox" checked={newSample} onChange={(e) => setNewSample(e.target.checked)} />
@@ -293,7 +359,10 @@ export function CourseBuilderModal({
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="font-bold text-[var(--fg)] truncate">{idx + 1}. {l.title}</p>
-                        <p className="text-[11px] text-[var(--fg-muted)]">{l.sectionTitle} · {l.durationLabel || "Video"}</p>
+                        <p className="text-[11px] text-[var(--fg-muted)]">
+                          {l.sectionTitle} · {l.durationLabel || "Video"}
+                          {l.attachments && l.attachments.length > 0 ? ` · ${l.attachments.length} file(s)` : ""}
+                        </p>
                       </div>
                       <button
                         type="button"

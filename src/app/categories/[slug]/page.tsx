@@ -48,7 +48,7 @@ export default function CategoryDetailPage({
   const { user } = useLocalAuth();
   const { openAuthModal } = useAuthModal();
 
-  const [arena, setArena] = useState<ArenaKey>("YEARLY");
+  const [arena, setArena] = useState<ArenaKey>("HALF_YEARLY");
   const [toast, setToast] = useState<string | null>(null);
 
   const category = INITIAL_CATEGORIES.find((c) => c.slug === slug);

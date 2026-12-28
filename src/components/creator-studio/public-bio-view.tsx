@@ -25,8 +25,15 @@ import {
 } from "lucide-react";
 import { SocialLinkAvatar } from "@/components/creator-media";
 import {
+  applyCouponDiscount,
   formatStudioMoney,
 } from "@/services/creator-studio/pricing";
+import {
+  formatBytesLabel,
+  getFileBadgeLabel,
+  triggerFileDownload,
+} from "@/services/creator-studio/file-upload";
+import { useCreatorStudioStore } from "@/services/creator-studio/store";
 import {
   sanitizePaymentLinkUrl,
   sanitizeSafeExternalUrl,
@@ -204,10 +211,36 @@ export function StudioPublicBioView({
   const webHref = safeHref(snapshot.socialLinks.website);
   const mailHref = snapshot.socialLinks.email ? safeHref(`mailto:${snapshot.socialLinks.email}`) : null;
 
+  const { studio } = useCreatorStudioStore();
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountMinor: number } | null>(null);
+  const [couponError, setCouponError] = useState<string | null>(null);
+
   const safeDirectPay =
     activeOffer && activeOffer.priceMinor > 0 && activeOffer.paymentLinkUrl && activeOffer.paymentMode !== "DEGEPE_CHECKOUT"
       ? sanitizePaymentLinkUrl(activeOffer.paymentLinkUrl)
       : null;
+
+  const finalOfferMinor = activeOffer
+    ? Math.max(0, activeOffer.priceMinor - (appliedCoupon?.discountMinor ?? 0))
+    : 0;
+
+  function handleApplyCoupon() {
+    if (!activeOffer) return;
+    setCouponError(null);
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+    const match = studio.coupons.find(
+      (c) => c.storeId === store.id && c.code.toUpperCase() === code
+    );
+    const res = applyCouponDiscount(activeOffer.priceMinor, match);
+    if (!res.valid) {
+      setAppliedCoupon(null);
+      setCouponError(res.reason ?? "Invalid coupon code.");
+      return;
+    }
+    setAppliedCoupon({ code, discountMinor: res.discountMinor });
+  }
 
   function handleCheckoutSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -218,10 +251,12 @@ export function StudioPublicBioView({
         buyerName: buyerName.trim() || buyerEmail.split("@")[0],
         buyerEmail: buyerEmail.trim(),
       });
-      setReceipt({ orderNumber: res.orderNumber, totalMinor: res.totalMinor, offer: activeOffer });
+      setReceipt({ orderNumber: res.orderNumber, totalMinor: appliedCoupon ? finalOfferMinor : res.totalMinor, offer: activeOffer });
     } else {
-      setReceipt({ orderNumber: `DGP-${Math.floor(100000 + Math.random() * 899999)}`, totalMinor: activeOffer.priceMinor, offer: activeOffer });
+      setReceipt({ orderNumber: `DGP-${Math.floor(100000 + Math.random() * 899999)}`, totalMinor: finalOfferMinor, offer: activeOffer });
     }
+    setAppliedCoupon(null);
+    setCouponInput("");
   }
 
   return (
@@ -571,6 +606,22 @@ export function StudioPublicBioView({
                     {receipt.totalMinor === 0 ? "Access unlocked!" : "Order confirmed (Sandbox)"}
                   </h3>
                   <p className="text-xs text-[var(--studio-fg-secondary)]">Receipt {receipt.orderNumber} · {receipt.offer.title}</p>
+                  {receipt.offer.uploadedFiles && receipt.offer.uploadedFiles.length > 0 && (
+                    <div className="rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] p-3 text-left space-y-1.5">
+                      <p className="text-[11px] font-bold text-[var(--studio-fg)]">Instant Downloads Ready:</p>
+                      {receipt.offer.uploadedFiles.map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => triggerFileDownload(f)}
+                          className="flex w-full items-center justify-between gap-2 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 py-2 text-xs font-bold hover:border-[var(--studio-accent)] cursor-pointer"
+                        >
+                          <span className="truncate">{getFileBadgeLabel(f.name, f.mimeType)} · {f.name}</span>
+                          <span className="text-[10px] text-[var(--studio-fg-muted)] shrink-0">{formatBytesLabel(f.sizeBytes)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <Link href={`/me/purchases?email=${encodeURIComponent(buyerEmail)}`} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--studio-accent)] text-sm font-bold text-white">
                     <Download className="h-4 w-4" /> Open in My Purchases
                   </Link>
@@ -607,14 +658,60 @@ export function StudioPublicBioView({
                     </a>
                   )}
 
+                  {activeOffer.highlights && activeOffer.highlights.length > 0 && (
+                    <div className="rounded-xl bg-[var(--studio-bg)] p-3 text-xs space-y-1">
+                      <p className="font-bold text-[var(--studio-fg)]">Highlights</p>
+                      {activeOffer.highlights.map((h, i) => (
+                        <p key={i} className="text-[var(--studio-fg-secondary)]">✓ {h}</p>
+                      ))}
+                    </div>
+                  )}
+
+                  {activeOffer.uploadedFiles && activeOffer.uploadedFiles.length > 0 && (
+                    <div className="rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] p-3 text-xs space-y-1">
+                      <p className="font-bold text-[var(--studio-fg)]">Included Files ({activeOffer.uploadedFiles.length})</p>
+                      {activeOffer.uploadedFiles.map((f) => (
+                        <p key={f.id} className="text-[var(--studio-fg-secondary)] truncate">
+                          📎 {getFileBadgeLabel(f.name, f.mimeType)} · {f.name} ({formatBytesLabel(f.sizeBytes)})
+                        </p>
+                      ))}
+                    </div>
+                  )}
+
+                  {activeOffer.priceMinor > 0 && activeOffer.allowCoupons !== false && (
+                    <div className="space-y-1.5">
+                      <div className="flex gap-2">
+                        <input
+                          value={couponInput}
+                          onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                          placeholder="Coupon code (optional)"
+                          className="h-9 flex-1 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] px-3 text-xs font-mono uppercase"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleApplyCoupon}
+                          className="h-9 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3.5 text-xs font-bold hover:border-[var(--studio-accent)] cursor-pointer"
+                        >
+                          Apply
+                        </button>
+                      </div>
+                      {couponError && <p className="text-[11px] font-semibold text-rose-500">{couponError}</p>}
+                      {appliedCoupon && (
+                        <p className="text-[11px] font-bold text-emerald-600">
+                          ✓ Coupon {appliedCoupon.code} applied (-{formatStudioMoney(appliedCoupon.discountMinor, activeOffer.currency)})
+                        </p>
+                      )}
+                    </div>
+                  )}
+
                   <form onSubmit={handleCheckoutSubmit} className="space-y-3 border-t border-[var(--studio-border)] pt-3">
                     <p className="text-xs font-bold text-[var(--studio-fg)]">
-                      {activeOffer.priceMinor === 0 ? "Get instant free download" : "Or complete sandbox order"}
+                      {finalOfferMinor === 0 ? "Get instant free download" : "Complete checkout"}
                     </p>
                     <input id="bio-buyer-name" name="buyerName" required value={buyerName} onChange={(e) => setBuyerName(e.target.value)} placeholder="Your name" className="h-10 w-full rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] px-3 text-sm" />
                     <input id="bio-buyer-email" name="buyerEmail" required type="email" value={buyerEmail} onChange={(e) => setBuyerEmail(e.target.value)} placeholder="Email for instant access" className="h-10 w-full rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] px-3 text-sm" />
                     <button type="submit" className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--studio-accent)] text-sm font-bold text-white cursor-pointer hover:bg-[var(--studio-accent-hover)]">
-                      {activeOffer.priceMinor === 0 ? "Get free download" : <><Lock className="h-4 w-4" /> Order now · {formatStudioMoney(activeOffer.priceMinor, activeOffer.currency, { compact: true })}</>}
+                      {finalOfferMinor === 0 ? "Get free download" : <><Lock className="h-4 w-4" /> Order now · {formatStudioMoney(finalOfferMinor, activeOffer.currency, { compact: true })}</>}
                     </button>
                   </form>
 
