@@ -109,26 +109,31 @@ export async function findRegisteredUserByEmail(email: string): Promise<StoredAu
   if (isDatabaseConfigured()) {
     const ok = await ensureAuthTables();
     if (ok) {
-      const rows = await prisma.$queryRawUnsafe<
-        Array<{
-          id: string;
-          email: string;
-          display_name: string;
-          role: string;
-          password_hash: string;
-          email_verified: number | boolean;
-          created_at: Date | string;
-          updated_at: Date | string;
-        }>
-      >(
-        `SELECT id, email, display_name, role, password_hash, email_verified, created_at, updated_at
-         FROM \`degepe_users\` WHERE email = ? LIMIT 1`,
-        normalized
-      );
-      if (rows && rows.length > 0) {
-        return mapDbRowToUser(rows[0]);
+      try {
+        const rows = await prisma.$queryRawUnsafe<
+          Array<{
+            id: string;
+            email: string;
+            display_name: string;
+            role: string;
+            password_hash: string;
+            email_verified: number | boolean;
+            created_at: Date | string;
+            updated_at: Date | string;
+          }>
+        >(
+          `SELECT id, email, display_name, role, password_hash, email_verified, created_at, updated_at
+           FROM \`degepe_users\` WHERE email = ? LIMIT 1`,
+          normalized
+        );
+        if (rows && rows.length > 0) {
+          return mapDbRowToUser(rows[0]);
+        }
+        return null;
+      } catch (err) {
+        console.error("[AuthStore] Failed to query degepe_users:", err);
+        authTablesEnsured = false;
       }
-      return null;
     }
   }
 

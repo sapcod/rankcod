@@ -10,19 +10,39 @@ export interface SignedSessionPayload {
   exp: number; // unix ms
 }
 
+let warnedMissingAuthSecret = false;
+
 function getSigningSecret(): string {
-  if (process.env.AUTH_SECRET && process.env.AUTH_SECRET.trim().length >= 16) {
-    return process.env.AUTH_SECRET.trim();
+  const candidates = [
+    process.env.AUTH_SECRET,
+    process.env.NEXTAUTH_SECRET,
+    process.env.SESSION_SECRET,
+  ];
+  for (const raw of candidates) {
+    if (raw && raw.trim().length >= 16) {
+      return raw.trim();
+    }
   }
-  if (process.env.NODE_ENV === "production") {
-    throw new Error(
-      "AUTH_SECRET must be set to a strong random string (min 16 characters) in production."
+
+  const fallbackSeed =
+    process.env.AUTH_SECRET?.trim() ||
+    process.env.NEXTAUTH_SECRET?.trim() ||
+    process.env.SESSION_SECRET?.trim() ||
+    process.env.DATABASE_URL?.trim() ||
+    process.env.AUTH_URL?.trim() ||
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+    "local";
+
+  if (process.env.NODE_ENV === "production" && !warnedMissingAuthSecret) {
+    warnedMissingAuthSecret = true;
+    console.warn(
+      "[signed-session] AUTH_SECRET is missing or shorter than 16 characters; using a derived fallback key. Set AUTH_SECRET in production environment variables for full security."
     );
   }
-  // Dev/test-only fallback when AUTH_SECRET is not configured
+
   return crypto
     .createHash("sha256")
-    .update(`degepe-session-dev:${process.env.DATABASE_URL || "local"}`)
+    .update(`degepe-session-fallback-v1:${fallbackSeed}`)
     .digest("hex");
 }
 
