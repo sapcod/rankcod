@@ -140,7 +140,8 @@ export function resolveThemeSnapshotFromConfig(cfg?: {
     ? getTodayRotatedThemeId()
     : cfg?.activeThemeId || "ocean-blue";
   const base = getThemePresetById(themeId);
-  const custom = cfg?.customColors;
+  // Ignore custom color overrides while Daily Auto-Rotation is active
+  const custom = cfg?.autoRotateDaily ? undefined : cfg?.customColors;
 
   return {
     themeId: base.id,

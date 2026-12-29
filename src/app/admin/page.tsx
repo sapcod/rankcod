@@ -48,8 +48,9 @@ import { useDemoStore } from "@/lib/demo-store";
 import { useEngagementStore } from "@/lib/engagement-store";
 import { usePlatformStore } from "@/lib/platform-store";
 import { fetchVerifiedAccountAvatar } from "@/lib/auto-avatar";
-import { THEME_PRESETS, getThemePresetById, getTodayRotatedThemeId } from "@/config/themes";
+import { THEME_PRESETS, DAILY_ROTATION_ORDER, getThemePresetById, getTodayRotatedThemeId } from "@/config/themes";
 import { loadGlobalThemeConfig, saveGlobalThemeConfig, type CustomThemeColors } from "@/components/global-theme-applier";
+import { showGlobalNotice } from "@/lib/global-notice";
 import { AuthGuard } from "@/components/auth-guard";
 import { AdminCpcTab, AdminPlatformSettingsTab, AdminBioPagesTab } from "@/components/admin-platform-tabs";
 import { AdminTrustSafetyTab, AdminMediaManagerTab } from "@/components/admin-trust-media-tabs";
@@ -378,15 +379,29 @@ function AdminPanelContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    const syncTheme = () => setThemeCfg(loadGlobalThemeConfig());
+    syncTheme();
+    window.addEventListener("crestrank-theme-updated", syncTheme);
+    window.addEventListener("storage", syncTheme);
+    return () => {
+      window.removeEventListener("crestrank-theme-updated", syncTheme);
+      window.removeEventListener("storage", syncTheme);
+    };
+  }, []);
+
   function selectThemePreset(id: string) {
+    const preset = getThemePresetById(id);
     const next = { activeThemeId: id, autoRotateDaily: false, customColors: undefined };
     setThemeCfg(next);
     saveGlobalThemeConfig(next);
+    showGlobalNotice("success", `Global theme switched to ${preset.name} (${preset.primary}).`, "Theme Updated");
   }
 
   function updateCustomThemeColor(field: keyof CustomThemeColors, value: string) {
+    const baseId = themeCfg.autoRotateDaily ? getTodayRotatedThemeId() : themeCfg.activeThemeId;
     const next = {
-      ...themeCfg,
+      activeThemeId: baseId,
       autoRotateDaily: false,
       customColors: {
         ...(themeCfg.customColors ?? {}),
@@ -395,9 +410,11 @@ function AdminPanelContent() {
     };
     setThemeCfg(next);
     saveGlobalThemeConfig(next);
+    showGlobalNotice("success", `Custom color "${field}" updated to ${value.toUpperCase()}.`, "Theme Color Updated", 2500);
   }
 
   function resetCustomThemeColors() {
+    const base = getThemePresetById(themeCfg.activeThemeId);
     const next = {
       activeThemeId: themeCfg.activeThemeId,
       autoRotateDaily: false,
@@ -405,16 +422,27 @@ function AdminPanelContent() {
     };
     setThemeCfg(next);
     saveGlobalThemeConfig(next);
+    showGlobalNotice("success", `Reset custom colors back to ${base.name}.`, "Theme Reset");
   }
 
   function toggleDailyRotation() {
+    const turningOn = !themeCfg.autoRotateDaily;
+    const todayPreset = getThemePresetById(getTodayRotatedThemeId());
     const next = {
-      activeThemeId: themeCfg.activeThemeId,
-      autoRotateDaily: !themeCfg.autoRotateDaily,
-      customColors: themeCfg.customColors,
+      activeThemeId: turningOn ? todayPreset.id : themeCfg.activeThemeId,
+      autoRotateDaily: turningOn,
+      // Clear stale custom color overrides when enabling Daily Rotation so every day rotates cleanly
+      customColors: turningOn ? undefined : themeCfg.customColors,
     };
     setThemeCfg(next);
     saveGlobalThemeConfig(next);
+    showGlobalNotice(
+      "success",
+      turningOn
+        ? `Daily Auto-Rotation ON! Today's active theme is ${todayPreset.name}.`
+        : `Daily Auto-Rotation OFF. Fixed theme is ${getThemePresetById(next.activeThemeId).name}.`,
+      "Daily Rotation Updated"
+    );
   }
 
   const grossCents = state.transactions
@@ -503,6 +531,7 @@ function AdminPanelContent() {
     }
 
     setAdminNotice(`Approved ${approved.invoiceNumber}! ${approved.listingName} is now active.`);
+    showGlobalNotice("success", `Approved ${approved.invoiceNumber}! ${approved.listingName} is now active.`, "Order Approved");
     setTimeout(() => setAdminNotice(null), 4000);
   }
 
@@ -538,6 +567,7 @@ function AdminPanelContent() {
     }
 
     setAdminNotice(`Rejected ${rejected.invoiceNumber}. No plan/bid/campaign credit was applied.`);
+    showGlobalNotice("error", `Rejected ${rejected.invoiceNumber}. No credit was applied.`, "Order Rejected");
     setTimeout(() => setAdminNotice(null), 4000);
   }
 
@@ -2324,6 +2354,42 @@ function AdminPanelContent() {
               Daily Auto-Rotation: {themeCfg.autoRotateDaily ? "ON" : "OFF"}
             </button>
           </div>
+          {themeCfg.autoRotateDaily && (
+            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                  Today&apos;s Rotated Theme: {getThemePresetById(getTodayRotatedThemeId()).name}
+                </span>
+                <span className="text-[11px] text-[var(--fg-muted)]">
+                  Cycles automatically every day (Mon–Sun UTC) across Web &amp; Android.
+                </span>
+              </div>
+              <div className="grid grid-cols-7 gap-1.5">
+                {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((dayLabel, idx) => {
+                  const id = DAILY_ROTATION_ORDER[idx];
+                  const p = getThemePresetById(id);
+                  const isToday = id === getTodayRotatedThemeId();
+                  return (
+                    <div
+                      key={dayLabel}
+                      className={cn(
+                        "flex flex-col items-center gap-1 rounded-xl border p-2 text-center",
+                        isToday
+                          ? "border-emerald-500 bg-emerald-500/10 ring-1 ring-emerald-500/30"
+                          : "border-[var(--border)] bg-[var(--surface)]"
+                      )}
+                    >
+                      <span className="text-[10px] font-bold text-[var(--fg-muted)]">{dayLabel}</span>
+                      <span className="h-4 w-4 rounded-full" style={{ backgroundColor: p.primary }} />
+                      <span className="truncate w-full text-[9px] font-semibold text-[var(--fg)]">
+                        {p.name.split(" ")[0]}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {THEME_PRESETS.map((preset) => {
               const resolvedId = themeCfg.autoRotateDaily ? getTodayRotatedThemeId() : themeCfg.activeThemeId;
@@ -2350,8 +2416,9 @@ function AdminPanelContent() {
 
           {/* Admin Custom Theme Layout Color Controls */}
           {(() => {
-            const base = getThemePresetById(themeCfg.activeThemeId);
-            const activeColors = { ...base, ...(themeCfg.customColors ?? {}) };
+            const effectiveId = themeCfg.autoRotateDaily ? getTodayRotatedThemeId() : themeCfg.activeThemeId;
+            const base = getThemePresetById(effectiveId);
+            const activeColors = themeCfg.autoRotateDaily ? base : { ...base, ...(themeCfg.customColors ?? {}) };
             const fields: Array<{ key: keyof CustomThemeColors; label: string; group: string }> = [
               { key: "primary", label: "Primary Accent", group: "Brand" },
               { key: "hover", label: "Accent Hover", group: "Brand" },
@@ -2518,6 +2585,7 @@ function AdminPanelContent() {
                   removeEngagementForListings([target.id]);
                   setListingToDelete(null);
                   setAdminNotice(`Deleted "${target.displayName}" (${target.platform}) and cascaded all linked data.`);
+                  showGlobalNotice("success", `Deleted "${target.displayName}" (${target.platform}).`, "Listing Deleted");
                   setTimeout(() => setAdminNotice(null), 3500);
                 }}
                 className="h-10 flex-1 rounded-xl bg-rose-600 text-xs font-bold text-white cursor-pointer hover:bg-rose-700"

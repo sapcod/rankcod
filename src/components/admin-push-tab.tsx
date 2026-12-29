@@ -29,6 +29,7 @@ import {
   Link2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { showGlobalNotice } from "@/lib/global-notice";
 
 type SubTab = "send" | "history" | "subscribers" | "settings";
 type PushCategory = "OFFER" | "ANNOUNCEMENT" | "BATTLE" | "UPDATE" | "CUSTOM";
@@ -205,7 +206,20 @@ export function AdminPushNotificationsTab() {
   const [campaigns, setCampaigns] = useState<PushCampaign[]>([]);
   const [subscribers, setSubscribers] = useState<PushSubscriber[]>([]);
   const [subSearch, setSubSearch] = useState("");
-  const [notice, setNotice] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [notice, setNoticeRaw] = useState<{ ok: boolean; msg: string } | null>(null);
+  const setNotice = useCallback(
+    (next: { ok: boolean; msg: string } | null, noticeTitle?: string) => {
+      setNoticeRaw(next);
+      if (next) {
+        showGlobalNotice(
+          next.ok ? "success" : "error",
+          next.msg,
+          noticeTitle || (next.ok ? "Push Update Successful" : "Push Action Failed")
+        );
+      }
+    },
+    []
+  );
 
   // Composer state
   const [title, setTitle] = useState("");
@@ -433,7 +447,23 @@ export function AdminPushNotificationsTab() {
         setNotice({ ok: false, msg: data.error || "Could not send notification." });
         return;
       }
-      setNotice({ ok: true, msg: data.message || "Notification sent!" });
+      setNotice(
+        { ok: true, msg: data.message || "Notification sent!" },
+        "Push Notification Sent!"
+      );
+      // Clear all composer fields so it's immediately obvious the notification was sent
+      setTitle("");
+      setBody("");
+      setCategory("OFFER");
+      setAudience("ALL");
+      setTargetEmail("");
+      setActionUrl("");
+      setImageUrl("");
+      setMediaUrl("");
+      setMediaType(null);
+      setMediaFileName("");
+      setExtraUrl("");
+      setExtraUrlLabel("");
       await loadAll();
     } catch {
       setNotice({ ok: false, msg: "Network error sending notification." });

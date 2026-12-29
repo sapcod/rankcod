@@ -156,7 +156,7 @@ if (typeof window !== "undefined") {
   loadPersistedVersions();
 }
 
-function emitStatus(status: DbSyncStatus, error?: string | null) {
+function emitStatus(status: DbSyncStatus, error?: string | null, key?: string | null) {
   currentStatus = status;
   if (status === "saved") {
     lastSavedAt = new Date().toISOString();
@@ -171,6 +171,7 @@ function emitStatus(status: DbSyncStatus, error?: string | null) {
           status: currentStatus,
           lastSavedAt,
           lastError,
+          key: key ?? null,
           pendingCount: pendingPayloads.size,
         },
       })
@@ -213,7 +214,7 @@ async function pushKeyToMySql(key: string, value: unknown): Promise<boolean> {
   // Keep payload queued until server confirms persistence (never silently lose edits!)
   pendingPayloads.set(key, value);
   persistQueue();
-  emitStatus("syncing");
+  emitStatus("syncing", undefined, key);
 
   try {
     const expectedVersion = remoteVersions.get(key);
@@ -230,7 +231,8 @@ async function pushKeyToMySql(key: string, value: unknown): Promise<boolean> {
         "auth_required",
         res.status === 401
           ? "Please sign in again to save changes permanently to the database."
-          : "Admin permission required to save this change."
+          : "Admin permission required to save this change.",
+        key
       );
       return false;
     }
@@ -247,14 +249,15 @@ async function pushKeyToMySql(key: string, value: unknown): Promise<boolean> {
       // Keep the user's latest edit queued instead of silently wiping it out!
       emitStatus(
         "offline",
-        "Another tab/device updated this record. Click Retry to save your latest changes."
+        "Another tab/device updated this record. Click Retry to save your latest changes.",
+        key
       );
       return false;
     }
 
     if (!res.ok) {
       const data = (await res.json().catch(() => ({}))) as { error?: string };
-      emitStatus("offline", data.error ?? `HTTP ${res.status} — change queued to retry`);
+      emitStatus("offline", data.error ?? `HTTP ${res.status} — change queued to retry`, key);
       return false;
     }
 
@@ -269,12 +272,13 @@ async function pushKeyToMySql(key: string, value: unknown): Promise<boolean> {
       pendingPayloads.delete(key);
       persistQueue();
     }
-    emitStatus("saved");
+    emitStatus("saved", null, key);
     return true;
   } catch (err) {
     emitStatus(
       "offline",
-      err instanceof Error ? `${err.message} — queued to retry` : "Offline — queued to retry"
+      err instanceof Error ? `${err.message} — queued to retry` : "Offline — queued to retry",
+      key
     );
     return false;
   }

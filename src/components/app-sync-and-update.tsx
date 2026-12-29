@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import { RefreshCw, Download, X, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { RefreshCw, Download, X, AlertTriangle, CheckCircle2, AlertCircle } from "lucide-react";
 import { APP_VERSION_CONFIG, type AppVersionPayload } from "@/config/app-version";
 import {
   flushPendingDbSyncs,
@@ -10,6 +10,12 @@ import {
   SYNC_STATUS_EVENT,
   type DbSyncStatus,
 } from "@/lib/db-sync";
+import {
+  GLOBAL_NOTICE_EVENT,
+  getStoreKeyLabel,
+  type GlobalNoticeDetail,
+  type GlobalNoticeType,
+} from "@/lib/global-notice";
 
 declare global {
   interface Window {
@@ -45,18 +51,23 @@ export function AppSyncAndUpdate() {
     pendingCount: number;
   } | null>(null);
   const [savedPopup, setSavedPopup] = useState<{
+    type: GlobalNoticeType;
     title: string;
     description: string;
   } | null>(null);
 
   const sawSyncingRef = useRef(false);
+  const lastSyncKeyRef = useRef<string | null>(null);
   const popupTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const showSuccessPopup = useCallback((title: string, description: string, ms = 3200) => {
-    setSavedPopup({ title, description });
-    if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
-    popupTimerRef.current = setTimeout(() => setSavedPopup(null), ms);
-  }, []);
+  const showNoticePopup = useCallback(
+    (type: GlobalNoticeType, title: string, description: string, ms = 3500) => {
+      setSavedPopup({ type, title, description });
+      if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
+      popupTimerRef.current = setTimeout(() => setSavedPopup(null), ms);
+    },
+    []
+  );
 
   const checkForUpdate = useCallback(async () => {
     try {
@@ -84,7 +95,8 @@ export function AppSyncAndUpdate() {
       const justUpdated = window.sessionStorage.getItem(JUST_UPDATED_KEY);
       if (justUpdated) {
         window.sessionStorage.removeItem(JUST_UPDATED_KEY);
-        showSuccessPopup(
+        showNoticePopup(
+          "success",
           `Updated to v${justUpdated}!`,
           "Latest features and live data sync are now active.",
           4500
@@ -104,8 +116,12 @@ export function AppSyncAndUpdate() {
         status: DbSyncStatus;
         lastError?: string | null;
         pendingCount?: number;
+        key?: string | null;
       }>).detail;
       if (!detail) return;
+      if (detail.key) lastSyncKeyRef.current = detail.key;
+      const label = getStoreKeyLabel(detail.key || lastSyncKeyRef.current);
+
       if (detail.status === "syncing") {
         sawSyncingRef.current = true;
       } else if (detail.status === "auth_required" && detail.lastError) {
@@ -115,6 +131,7 @@ export function AppSyncAndUpdate() {
           message: detail.lastError,
           pendingCount: detail.pendingCount ?? 0,
         });
+        showNoticePopup("error", `${label} Update Failed`, detail.lastError, 5500);
       } else if (detail.status === "offline" && (detail.pendingCount ?? 0) > 0 && detail.lastError) {
         sawSyncingRef.current = false;
         setSyncNotice({
@@ -122,19 +139,32 @@ export function AppSyncAndUpdate() {
           message: detail.lastError,
           pendingCount: detail.pendingCount ?? 0,
         });
+        showNoticePopup("error", `${label} Sync Error`, detail.lastError, 5500);
       } else if (detail.status === "saved") {
         setSyncNotice(null);
         // Only pop up when an actual user-triggered save finished (not initial silent hydration)
         if (sawSyncingRef.current) {
           sawSyncingRef.current = false;
-          showSuccessPopup(
-            "Update Saved!",
-            "Your changes are permanently saved & synced across Web and Android."
+          showNoticePopup(
+            "success",
+            `${label} Updated!`,
+            "Changes are saved permanently & synced across Web and Android."
           );
         }
       }
     };
+    const onGlobalNotice = (evt: Event) => {
+      const detail = (evt as CustomEvent<GlobalNoticeDetail>).detail;
+      if (!detail?.message) return;
+      showNoticePopup(
+        detail.type,
+        detail.title || (detail.type === "success" ? "Update Successful" : "Update Failed"),
+        detail.message,
+        detail.durationMs ?? (detail.type === "success" ? 3800 : 5500)
+      );
+    };
     window.addEventListener(SYNC_STATUS_EVENT, onSyncStatus);
+    window.addEventListener(GLOBAL_NOTICE_EVENT, onGlobalNotice);
 
     // 3. Register Service Worker for Web/PWA/Android Home Screen updates
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
@@ -191,12 +221,13 @@ export function AppSyncAndUpdate() {
       if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
       window.clearInterval(pollInterval);
       window.removeEventListener(SYNC_STATUS_EVENT, onSyncStatus);
+      window.removeEventListener(GLOBAL_NOTICE_EVENT, onGlobalNotice);
       window.removeEventListener("focus", onFocus);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("pagehide", onPageHide);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [checkForUpdate, showSuccessPopup]);
+  }, [checkForUpdate, showNoticePopup]);
 
   const handleUpdateNow = useCallback(async () => {
     if (
@@ -245,27 +276,47 @@ export function AppSyncAndUpdate() {
 
   return (
     <>
-      {/* Update / Save Confirmation Popup */}
+      {/* Global Green/Red Update Notification Toast */}
       {savedPopup && (
         <div
-          role="status"
+          role={savedPopup.type === "error" ? "alert" : "status"}
           aria-live="polite"
-          className="fixed bottom-20 left-3 right-3 z-[125] mx-auto max-w-sm rounded-2xl border border-emerald-500/40 bg-emerald-950/95 px-4 py-3 text-white shadow-2xl backdrop-blur md:bottom-5 md:left-5 md:right-auto flex items-start gap-3 cr-modal-pop"
+          className={`fixed bottom-20 left-3 right-3 z-[125] mx-auto max-w-sm rounded-2xl border px-4 py-3 text-white shadow-2xl backdrop-blur md:bottom-5 md:left-5 md:right-auto flex items-start gap-3 cr-modal-pop ${
+            savedPopup.type === "error"
+              ? "border-rose-500/40 bg-rose-950/95"
+              : "border-emerald-500/40 bg-emerald-950/95"
+          }`}
         >
-          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
-            <CheckCircle2 className="h-4 w-4" />
+          <span
+            className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+              savedPopup.type === "error"
+                ? "bg-rose-500/20 text-rose-400"
+                : "bg-emerald-500/20 text-emerald-400"
+            }`}
+          >
+            {savedPopup.type === "error" ? (
+              <AlertCircle className="h-4 w-4" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4" />
+            )}
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-extrabold">{savedPopup.title}</p>
-            <p className="mt-0.5 text-[11px] text-emerald-100/85 leading-snug">
+            <p
+              className={`mt-0.5 text-[11px] leading-snug ${
+                savedPopup.type === "error" ? "text-rose-100/85" : "text-emerald-100/85"
+              }`}
+            >
               {savedPopup.description}
             </p>
           </div>
           <button
             type="button"
             onClick={() => setSavedPopup(null)}
-            aria-label="Close confirmation"
-            className="rounded-lg p-1 text-emerald-200/80 hover:text-white cursor-pointer"
+            aria-label="Close notification"
+            className={`rounded-lg p-1 hover:text-white cursor-pointer ${
+              savedPopup.type === "error" ? "text-rose-200/80" : "text-emerald-200/80"
+            }`}
           >
             <X className="h-3.5 w-3.5" />
           </button>

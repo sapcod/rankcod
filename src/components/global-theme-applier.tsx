@@ -44,6 +44,25 @@ function updateDynamicFavicon(primaryColor: string) {
   document.head.appendChild(link);
 }
 
+function updateMetaThemeColor(primaryColor: string) {
+  if (typeof document === "undefined") return;
+  const metas = document.head.querySelectorAll('meta[name="theme-color"]');
+  if (metas.length === 0) {
+    const meta = document.createElement("meta");
+    meta.name = "theme-color";
+    meta.content = primaryColor;
+    document.head.appendChild(meta);
+    return;
+  }
+  const isDark = document.documentElement.classList.contains("dark");
+  metas.forEach((m) => {
+    const media = m.getAttribute("media") || "";
+    if (!media || (!isDark && media.includes("light"))) {
+      m.setAttribute("content", primaryColor);
+    }
+  });
+}
+
 /**
  * Applies centralized theme CSS variables across the entire project,
  * supporting both the 12 presets AND Admin-defined custom layout colors
@@ -69,6 +88,7 @@ export function applyThemeCssVars(themeId: string, customColors?: CustomThemeCol
     root.style.setProperty(k, v);
   }
   updateDynamicFavicon(preset.primary);
+  updateMetaThemeColor(preset.primary);
   try {
     window.localStorage.setItem(VARS_CACHE_KEY, JSON.stringify(vars));
   } catch {
@@ -89,18 +109,30 @@ export function GlobalThemeApplier() {
         const resolvedId = cfg.autoRotateDaily
           ? getTodayRotatedThemeId()
           : cfg.activeThemeId || "ocean-blue";
-        applyThemeCssVars(resolvedId, cfg.customColors);
+        // When Daily Auto-Rotation is ON, always apply the clean rotated preset
+        applyThemeCssVars(resolvedId, cfg.autoRotateDaily ? undefined : cfg.customColors);
       } catch {
         applyThemeCssVars("ocean-blue");
       }
     };
 
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") sync();
+    };
+
     sync();
+    // Periodically re-check daily rotation so themes switch automatically across midnight
+    const rotationTimer = window.setInterval(sync, 60_000);
     window.addEventListener("crestrank-theme-updated", sync);
     window.addEventListener("storage", sync);
+    window.addEventListener("focus", sync);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      window.clearInterval(rotationTimer);
       window.removeEventListener("crestrank-theme-updated", sync);
       window.removeEventListener("storage", sync);
+      window.removeEventListener("focus", sync);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
 
@@ -111,7 +143,7 @@ export function saveGlobalThemeConfig(cfg: StoredThemeConfig) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
     const resolvedId = cfg.autoRotateDaily ? getTodayRotatedThemeId() : cfg.activeThemeId;
-    applyThemeCssVars(resolvedId, cfg.customColors);
+    applyThemeCssVars(resolvedId, cfg.autoRotateDaily ? undefined : cfg.customColors);
     window.dispatchEvent(new CustomEvent("crestrank-theme-updated"));
     // Persist globally to Hostinger MySQL so Web & Android reflect Admin's theme colors
     scheduleDbSync(STORAGE_KEY, cfg);
