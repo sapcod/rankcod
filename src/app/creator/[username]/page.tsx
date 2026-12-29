@@ -156,23 +156,26 @@ export default function CreatorProfilePage({
   // Auto-fetch social profile pics for this creator & similar creators if missing
   useEffect(() => {
     if (typeof window === "undefined" || !creator) return;
+    let cancelled = false;
     const targets = [creator, ...similarCreators];
     for (const target of targets) {
       if (platform.creatorMedia[target.slug]?.src || autoAvatars[target.slug]) continue;
       if (!/^https?:\/\//i.test(target.publicUrl)) continue;
-      const guardKey = `cr_profile_avatar_${target.slug}`;
-      if (window.sessionStorage.getItem(guardKey)) continue;
-      window.sessionStorage.setItem(guardKey, "1");
 
-      void fetch(`/api/v1/social/avatar?url=${encodeURIComponent(target.publicUrl)}`)
+      void fetch(`/api/v1/social/avatar?url=${encodeURIComponent(target.publicUrl)}`, {
+        cache: "no-store",
+      })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
-          if (data?.ok && data.avatarUrl) {
+          if (!cancelled && data?.ok && data.avatarUrl) {
             setAutoAvatars((prev) => ({ ...prev, [target.slug]: data.avatarUrl }));
           }
         })
         .catch(() => {});
     }
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [creator?.slug, similarCreators.length]);
 

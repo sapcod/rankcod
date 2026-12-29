@@ -108,10 +108,32 @@ export default function BioPage({
 
   const rawBannerUrl = resolveBioBanner(bio, platform.bioPages);
   const [fetchedAvatars, setFetchedAvatars] = useState<Record<string, string>>({});
+  const [fetchedHeroAvatar, setFetchedHeroAvatar] = useState<string | undefined>(undefined);
+
+  // Match any verified listing owned by this creator for hero avatar fallback/backfill
+  const creatorOwnerEmail = (studioStore?.ownerEmail ?? bio?.ownerEmail ?? listing?.ownerEmail ?? "").toLowerCase();
+  const matchedVerifiedListing = useMemo(() => {
+    if (listing?.isVerified && listing.publicUrl) return listing;
+    if (!creatorOwnerEmail) return listing;
+    return (
+      state.listings.find(
+        (l) =>
+          l.ownerEmail.toLowerCase() === creatorOwnerEmail &&
+          l.isVerified &&
+          Boolean(l.publicUrl)
+      ) ??
+      state.listings.find(
+        (l) => l.ownerEmail.toLowerCase() === creatorOwnerEmail && Boolean(l.publicUrl)
+      ) ??
+      listing
+    );
+  }, [listing, creatorOwnerEmail, state.listings]);
 
   useEffect(() => {
-    if (typeof window === "undefined" || visibleLinks.length === 0) return;
+    if (typeof window === "undefined") return;
+    let cancelled = false;
 
+    // 1. Fetch missing social link avatars (no sticky sessionStorage so retries work after fixes)
     for (const link of visibleLinks.slice(0, 12)) {
       if (link.avatarUrl || fetchedAvatars[link.id]) continue;
       const norm = (link.url || "").trim().toLowerCase().replace(/\/+$/, "");
@@ -127,21 +149,44 @@ export default function BioPage({
       }
       if (!/^https?:\/\//i.test(link.url)) continue;
 
-      const guardKey = `cr_bio_pub_avatar_${link.id}`;
-      if (window.sessionStorage.getItem(guardKey)) continue;
-      window.sessionStorage.setItem(guardKey, "1");
-
-      void fetch(`/api/v1/social/avatar?url=${encodeURIComponent(link.url)}`)
+      void fetch(`/api/v1/social/avatar?url=${encodeURIComponent(link.url)}`, {
+        cache: "no-store",
+      })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
-          if (data?.ok && data.avatarUrl) {
+          if (!cancelled && data?.ok && data.avatarUrl) {
             setFetchedAvatars((prev) => ({ ...prev, [link.id]: data.avatarUrl }));
           }
         })
         .catch(() => {});
     }
+
+    // 2. Backfill missing hero avatar for already-verified profiles right on page load
+    const hasHeroAlready = Boolean(
+      studioStore?.publishedSnapshot?.avatarUrl ||
+        studioStore?.avatarUrl ||
+        resolveBioAvatar(bio, platform.creatorMedia, matchedVerifiedListing?.slug).src ||
+        fetchedHeroAvatar
+    );
+    if (!hasHeroAlready && matchedVerifiedListing?.publicUrl) {
+      void fetch(
+        `/api/v1/social/avatar?url=${encodeURIComponent(matchedVerifiedListing.publicUrl)}`,
+        { cache: "no-store" }
+      )
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!cancelled && data?.ok && data.avatarUrl) {
+            setFetchedHeroAvatar(data.avatarUrl);
+          }
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visibleLinks.length, state.listings.length]);
+  }, [visibleLinks.length, state.listings.length, matchedVerifiedListing?.publicUrl]);
 
   const publicLegacyLinks: PublicBioSocialLink[] = useMemo(
     () =>
@@ -179,9 +224,17 @@ export default function BioPage({
       ],
       studioStore.handle || username
     );
+    const resolvedStudioAvatar =
+      studioStore.publishedSnapshot.avatarUrl ||
+      studioStore.avatarUrl ||
+      resolveBioAvatar(bio, platform.creatorMedia, matchedVerifiedListing?.slug).src ||
+      fetchedHeroAvatar ||
+      publicLegacyLinks.find((l) => l.avatarUrl)?.avatarUrl ||
+      undefined;
     const mergedSnapshot: StudioPageRevision = {
       ...studioStore.publishedSnapshot,
       displayName: resolvedCreatorName,
+      avatarUrl: resolvedStudioAvatar,
       socialLinks: extractSocialLinks(
         publicLegacyLinks,
         studioStore.publishedSnapshot.socialLinks
@@ -219,7 +272,16 @@ export default function BioPage({
 
   // Case 2: Legacy-only Bio Page -> render in the EXACT SAME Store & Bio 2-tab style
   if (bio && bio.published) {
-    const resolvedAvatar = resolveBioAvatar(bio, platform.creatorMedia);
+    const resolvedAvatar = resolveBioAvatar(
+      bio,
+      platform.creatorMedia,
+      matchedVerifiedListing?.slug
+    );
+    const resolvedHeroAvatarSrc =
+      resolvedAvatar.src ||
+      fetchedHeroAvatar ||
+      publicLegacyLinks.find((l) => l.avatarUrl)?.avatarUrl ||
+      undefined;
     const bannerUrl =
       rawBannerUrl && rawBannerUrl.startsWith("/api/v1/media/banner")
         ? rawBannerUrl
@@ -247,7 +309,7 @@ export default function BioPage({
       status: "PUBLISHED",
       displayName: resolvedCreatorName,
       bio: bio.bio || bio.headline || "",
-      avatarUrl: resolvedAvatar.src || undefined,
+      avatarUrl: resolvedHeroAvatarSrc,
       coverUrl: bannerUrl || undefined,
       template: "STOREFRONT",
       themePalette: "ivory-orange",
@@ -265,7 +327,7 @@ export default function BioPage({
       aliases: [],
       displayName: resolvedCreatorName,
       bio: bio.bio || bio.headline || "",
-      avatarUrl: resolvedAvatar.src || undefined,
+      avatarUrl: resolvedHeroAvatarSrc,
       coverUrl: bannerUrl || undefined,
       template: "STOREFRONT",
       themePalette: "ivory-orange",

@@ -33,6 +33,8 @@ export interface VerificationResultMeta {
   verifiedAt: string;
   host: string;
   targetType: "SOCIAL" | "WEBSITE";
+  avatarUrl?: string;
+  avatarKind?: string;
 }
 
 interface VerifyOwnershipModalProps {
@@ -211,6 +213,8 @@ export function VerifyOwnershipModal({
           verifiedAt: data.verifiedAt ?? new Date().toISOString(),
           host: data.host ?? detected.domain,
           targetType: data.targetType ?? detected.targetType,
+          avatarUrl: typeof data.avatarUrl === "string" && data.avatarUrl ? data.avatarUrl : undefined,
+          avatarKind: typeof data.avatarKind === "string" && data.avatarKind ? data.avatarKind : undefined,
         };
         setResult({
           ok: true,

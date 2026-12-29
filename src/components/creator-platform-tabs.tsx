@@ -595,23 +595,49 @@ export function CreatorBioBuilderTab() {
       });
     }
 
-    // 2. Fetch missing avatars via /api/v1/social/avatar (deduped per session)
+    // 2. Fetch missing avatars via /api/v1/social/avatar and persist to bio page (batched safely)
     const missing = links.filter(
       (l) => !l.avatarUrl && !updatesFromStore[l.id] && !fetchedLinkAvatars[l.id] && /^https?:\/\//i.test(l.url)
     );
-    for (const link of missing.slice(0, 8)) {
-      const guardKey = `cr_bio_link_avatar_${link.id}`;
-      if (window.sessionStorage.getItem(guardKey)) continue;
-      window.sessionStorage.setItem(guardKey, "1");
-
-      void fetch(`/api/v1/social/avatar?url=${encodeURIComponent(link.url)}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          if (data?.ok && data.avatarUrl) {
-            setFetchedLinkAvatars((prev) => ({ ...prev, [link.id]: data.avatarUrl }));
+    if (missing.length > 0) {
+      let cancelled = false;
+      const batch = missing.slice(0, 12);
+      void Promise.all(
+        batch.map(async (link) => {
+          try {
+            const r = await fetch(
+              `/api/v1/social/avatar?url=${encodeURIComponent(link.url)}`,
+              { cache: "no-store" }
+            );
+            if (!r.ok) return null;
+            const data = (await r.json()) as { ok?: boolean; avatarUrl?: string };
+            if (data?.ok && data.avatarUrl) {
+              return { id: link.id, avatarUrl: data.avatarUrl };
+            }
+          } catch {
+            // ignore individual link errors
           }
+          return null;
         })
-        .catch(() => {});
+      ).then((results) => {
+        if (cancelled) return;
+        const resolvedMap: Record<string, string> = {};
+        for (const item of results) {
+          if (item) resolvedMap[item.id] = item.avatarUrl;
+        }
+        if (Object.keys(resolvedMap).length === 0) return;
+        setFetchedLinkAvatars((prev) => ({ ...prev, ...resolvedMap }));
+        saveBioPage({
+          ...activeBio,
+          links: activeBio.links.map((l) =>
+            resolvedMap[l.id] ? { ...l, avatarUrl: resolvedMap[l.id] } : l
+          ),
+          updatedAt: new Date().toISOString(),
+        });
+      });
+      return () => {
+        cancelled = true;
+      };
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeBio?.username, links.length, demoState.listings.length]);

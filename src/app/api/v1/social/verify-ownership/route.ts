@@ -11,6 +11,7 @@ import {
   destroyVerificationCode,
   isVerificationCodeDestroyed,
 } from "@/lib/verification-store";
+import { fetchSocialProfileAvatar } from "@/lib/social-avatar-fetcher";
 
 const VerifySchema = z.object({
   url: z.string().min(4),
@@ -265,6 +266,25 @@ export async function POST(req: NextRequest) {
     ) => {
       // Immediately destroy the code once verified so it can never be reused
       await destroyVerificationCode({ code, verifiedVia: `${method}:${checkedLocation}` }).catch(() => {});
+
+      // Best-effort: fetch & cache the verified account's profile image right away
+      let avatarUrl: string | undefined;
+      let avatarKind: string | undefined;
+      if (detected.targetType === "SOCIAL") {
+        try {
+          const av = await Promise.race([
+            fetchSocialProfileAvatar(finalUrl ?? urlCheck.normalizedUrl!),
+            new Promise<{ ok: false }>((resolve) => setTimeout(() => resolve({ ok: false }), 7000)),
+          ]);
+          if (av.ok && "avatarUrl" in av && av.avatarUrl) {
+            avatarUrl = av.avatarUrl;
+            avatarKind = av.kind ?? "avatar";
+          }
+        } catch {
+          // Non-fatal: client will retry via /api/v1/social/avatar
+        }
+      }
+
       return NextResponse.json({
         verified: true,
         codeDestroyed: true,
@@ -278,6 +298,8 @@ export async function POST(req: NextRequest) {
         checkedMethods,
         finalUrl: finalUrl ?? urlCheck.normalizedUrl,
         verifiedAt: new Date().toISOString(),
+        avatarUrl,
+        avatarKind,
         message: `Ownership verified via ${getVerificationMethodLabel(method)}! Your single-use code has been destroyed — you may safely remove it from your bio/site.`,
       });
     };

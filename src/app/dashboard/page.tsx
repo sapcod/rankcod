@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, Suspense } from "react";
+import { useState, useMemo, useEffect, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { VisualInfoGuide, PANEL_GUIDE_CONFIGS } from "@/components/visual-info-guide";
@@ -163,10 +163,11 @@ function DashboardContent() {
   const { state, addListing, updateListing, deleteListing, deleteListingsByIds, setListingStatus } = useDemoStore();
   const { engagement, toggleFollow, removeEngagementForListings } = useEngagementStore();
   const { ecosystem } = useEcosystemStore();
-  const { studio } = useCreatorStudioStore();
+  const { studio, createOrUpdateStore } = useCreatorStudioStore();
   const {
     platform,
     setCreatorMedia,
+    saveBioPage,
     getSubscription,
     renameBioPage,
     deleteBioPage,
@@ -275,16 +276,79 @@ function DashboardContent() {
     [state.listings, ownerEmail]
   );
 
-  // Auto-fetch social profile picture OR website favicon/logo for already-added accounts on refresh
+  const attemptedDashAvatarsRef = useRef<Set<string>>(new Set());
+
+  function syncAvatarToBioAndMedia(
+    listing: { slug: string; publicUrl: string; platform: string },
+    avatarSrc: string,
+    imageType: "SOCIAL_IMAGE" | "LOGO" = "SOCIAL_IMAGE"
+  ) {
+    const nowIso = new Date().toISOString();
+    setCreatorMedia(listing.slug, {
+      imageType,
+      src: avatarSrc,
+      updatedAt: nowIso,
+    });
+
+    const normUrl = (listing.publicUrl || "").trim().toLowerCase().replace(/\/+$/, "");
+    const ownerLower = ownerEmail.toLowerCase();
+    for (const bp of Object.values(platform.bioPages)) {
+      if (!bp) continue;
+      if (ownerLower && bp.ownerEmail.toLowerCase() !== ownerLower) continue;
+      let changed = false;
+      const nextLinks = bp.links.map((l) => {
+        const lNorm = (l.url || "").trim().toLowerCase().replace(/\/+$/, "");
+        if (normUrl && lNorm === normUrl && !l.avatarUrl) {
+          changed = true;
+          return { ...l, avatarUrl: avatarSrc };
+        }
+        return l;
+      });
+      const shouldSetBioHero =
+        (!bp.avatarUrl && bp.useProfileAvatar !== false) ||
+        (bp.linkedProfileSlug === listing.slug && !bp.avatarUrl);
+      if (changed || shouldSetBioHero) {
+        saveBioPage({
+          ...bp,
+          avatarUrl: shouldSetBioHero ? avatarSrc : bp.avatarUrl,
+          avatarType: shouldSetBioHero ? imageType : bp.avatarType,
+          linkedProfileSlug: bp.linkedProfileSlug ?? listing.slug,
+          links: nextLinks,
+          updatedAt: nowIso,
+        });
+      }
+    }
+
+    if (ownerLower) {
+      const myStore = Object.values(studio.stores).find(
+        (s) => s.ownerEmail.toLowerCase() === ownerLower
+      );
+      if (myStore && !myStore.avatarUrl) {
+        createOrUpdateStore({
+          storeId: myStore.id,
+          ownerEmail: myStore.ownerEmail,
+          handle: myStore.handle,
+          displayName: myStore.displayName,
+          avatarUrl: avatarSrc,
+        });
+      }
+    }
+  }
+
+  // Auto-fetch social profile picture OR website favicon/logo for already-added/verified accounts
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const missing = myListings.filter((l) => !platform.creatorMedia[l.slug]?.src);
+    const missing = myListings
+      .filter((l) => {
+        const media = platform.creatorMedia[l.slug];
+        return !media?.src || media.imageType === "INITIALS";
+      })
+      .sort((a, b) => Number(Boolean(b.isVerified)) - Number(Boolean(a.isVerified)));
     if (missing.length === 0) return;
 
-    for (const acc of missing.slice(0, 6)) {
-      const guardKey = `cr_avatar_checked_${acc.slug}`;
-      if (window.sessionStorage.getItem(guardKey)) continue;
-      window.sessionStorage.setItem(guardKey, "1");
+    for (const acc of missing.slice(0, 20)) {
+      if (attemptedDashAvatarsRef.current.has(acc.slug)) continue;
+      attemptedDashAvatarsRef.current.add(acc.slug);
 
       const isWebsite =
         acc.platform.toLowerCase() === "website" ||
@@ -295,20 +359,21 @@ function DashboardContent() {
         ? `/api/v1/website/icon?url=${encodeURIComponent(acc.publicUrl)}`
         : `/api/v1/social/avatar?url=${encodeURIComponent(acc.publicUrl)}`;
 
-      void fetch(endpoint)
+      void fetch(endpoint, { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
           const fetchedUrl = data?.iconUrl ?? data?.avatarUrl;
           if (data?.ok && fetchedUrl) {
-            setCreatorMedia(acc.slug, {
-              imageType: data.kind === "logo" ? "LOGO" : "SOCIAL_IMAGE",
-              src: fetchedUrl,
-              updatedAt: new Date().toISOString(),
-            });
+            syncAvatarToBioAndMedia(
+              acc,
+              fetchedUrl,
+              data.kind === "logo" ? "LOGO" : "SOCIAL_IMAGE"
+            );
           }
         })
         .catch(() => {});
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [myListings, platform.creatorMedia, setCreatorMedia]);
 
   const myTransactions = useMemo(
@@ -1993,15 +2058,30 @@ function DashboardContent() {
               existingMedia.imageType !== "INITIALS" &&
               existingMedia.imageType !== "SOCIAL_IMAGE";
             if (!hasCustomUpload && target.publicUrl) {
-              void fetchVerifiedAccountAvatar(target.publicUrl, target.platform).then((avatar) => {
-                if (avatar.ok && avatar.src) {
-                  setCreatorMedia(target.slug, {
-                    imageType: avatar.imageType ?? "SOCIAL_IMAGE",
-                    src: avatar.src,
-                    updatedAt: new Date().toISOString(),
-                  });
-                }
-              });
+              if (meta?.avatarUrl) {
+                const imgType = meta.avatarKind === "logo" ? "LOGO" : "SOCIAL_IMAGE";
+                syncAvatarToBioAndMedia(target, meta.avatarUrl, imgType);
+                setVerifyMsg((m) => ({
+                  ...m,
+                  [listingId]: {
+                    ok: true,
+                    text: `Ownership verified (${meta?.methodLabel ?? "Verified"}) & profile image synced to your bio!`,
+                  },
+                }));
+              } else {
+                void fetchVerifiedAccountAvatar(target.publicUrl, target.platform).then((avatar) => {
+                  if (avatar.ok && avatar.src) {
+                    syncAvatarToBioAndMedia(target, avatar.src, avatar.imageType ?? "SOCIAL_IMAGE");
+                    setVerifyMsg((m) => ({
+                      ...m,
+                      [listingId]: {
+                        ok: true,
+                        text: `Ownership verified (${meta?.methodLabel ?? "Verified"}) & profile image synced to your bio!`,
+                      },
+                    }));
+                  }
+                });
+              }
             }
           }}
         />

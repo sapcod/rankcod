@@ -149,6 +149,7 @@ function AdminPanelContent() {
   const {
     platform,
     setCreatorMedia,
+    saveBioPage,
     removeLinkedChannelData,
     changeSubscriptionPlan,
     approveCpcCampaign,
@@ -177,15 +178,45 @@ function AdminPanelContent() {
     }
     const avatar = await fetchVerifiedAccountAvatar(listing.publicUrl, listing.platform);
     if (avatar.ok && avatar.src) {
+      const nowIso = new Date().toISOString();
+      const imageType = avatar.imageType ?? "SOCIAL_IMAGE";
       setCreatorMedia(listing.slug, {
-        imageType: avatar.imageType ?? "SOCIAL_IMAGE",
+        imageType,
         src: avatar.src,
-        updatedAt: new Date().toISOString(),
+        updatedAt: nowIso,
       });
+
+      // Also sync the healed avatar into any Bio Page owned by this verified creator
+      const normUrl = (listing.publicUrl || "").trim().toLowerCase().replace(/\/+$/, "");
+      const ownerLower = (listing.ownerEmail || "").toLowerCase();
+      for (const bp of Object.values(platform.bioPages)) {
+        if (!bp) continue;
+        if (ownerLower && bp.ownerEmail.toLowerCase() !== ownerLower) continue;
+        let changed = false;
+        const nextLinks = bp.links.map((l) => {
+          const lNorm = (l.url || "").trim().toLowerCase().replace(/\/+$/, "");
+          if (normUrl && lNorm === normUrl && !l.avatarUrl) {
+            changed = true;
+            return { ...l, avatarUrl: avatar.src };
+          }
+          return l;
+        });
+        const shouldSetBioHero = !bp.avatarUrl && bp.useProfileAvatar !== false;
+        if (changed || shouldSetBioHero) {
+          saveBioPage({
+            ...bp,
+            avatarUrl: shouldSetBioHero ? avatar.src : bp.avatarUrl,
+            avatarType: shouldSetBioHero ? imageType : bp.avatarType,
+            linkedProfileSlug: bp.linkedProfileSlug ?? listing.slug,
+            links: nextLinks,
+            updatedAt: nowIso,
+          });
+        }
+      }
     }
   }
 
-  // Automatic backfill: fetch avatars/icons for already-verified listings missing an image
+  // Automatic backfill: fetch avatars/icons for ALL already-verified listings missing an image
   useEffect(() => {
     let cancelled = false;
     const candidates = state.listings.filter((l) => {
@@ -197,11 +228,11 @@ function AdminPanelContent() {
     if (candidates.length === 0) return;
 
     (async () => {
-      for (const item of candidates.slice(0, 12)) {
+      for (const item of candidates) {
         if (cancelled) break;
         attemptedAvatarBackfillRef.current.add(item.id);
         await autoFetchAvatarForListing(item, false);
-        await new Promise((r) => setTimeout(r, 350));
+        await new Promise((r) => setTimeout(r, 250));
       }
     })();
 
