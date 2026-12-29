@@ -11,8 +11,12 @@ const SendSchema = z.object({
     .enum(["ALL", "ANDROID", "WEB", "CREATORS", "BRANDS", "AGENCIES", "USERS", "EMAIL"])
     .default("ALL"),
   targetEmail: z.string().trim().email().max(191).optional().nullable(),
-  actionUrl: z.string().trim().max(300).optional(),
+  actionUrl: z.string().trim().max(500).optional(),
   imageUrl: z.string().trim().max(500).optional().nullable(),
+  mediaUrl: z.string().trim().max(500).optional().nullable(),
+  mediaType: z.enum(["IMAGE", "PDF"]).optional().nullable(),
+  extraUrl: z.string().trim().max(500).optional().nullable(),
+  extraUrlLabel: z.string().trim().max(40).optional().nullable(),
 });
 
 export async function POST(req: NextRequest) {
@@ -40,6 +44,10 @@ export async function POST(req: NextRequest) {
     const result = await sendPushCampaign({
       ...parsed.data,
       imageUrl: parsed.data.imageUrl || null,
+      mediaUrl: parsed.data.mediaUrl || null,
+      mediaType: parsed.data.mediaType || null,
+      extraUrl: parsed.data.extraUrl || null,
+      extraUrlLabel: parsed.data.extraUrlLabel || null,
       targetEmail: parsed.data.targetEmail || null,
       createdBy: auth.email,
     });

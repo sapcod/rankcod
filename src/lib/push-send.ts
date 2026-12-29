@@ -17,6 +17,10 @@ export interface PushMessagePayload {
   category?: string;
   actionUrl?: string;
   imageUrl?: string | null;
+  mediaUrl?: string | null;
+  mediaType?: "IMAGE" | "PDF" | null;
+  extraUrl?: string | null;
+  extraUrlLabel?: string | null;
   iconUrl?: string;
   tag?: string;
 }
@@ -106,6 +110,19 @@ function sanitizeActionUrl(url?: string): string {
   return "/";
 }
 
+function sanitizeOptionalUrl(url?: string | null): string | null {
+  const trimmed = (url || "").trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("/")) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") return trimmed;
+  } catch {
+    // ignore invalid URL
+  }
+  return null;
+}
+
 async function sendToWebSubscription(
   sub: PushSubscriptionRecord,
   payload: PushMessagePayload,
@@ -118,12 +135,24 @@ async function sendToWebSubscription(
     return { ok: false, error: "Incomplete Web Push subscription keys.", gone: true };
   }
 
+  const safeMediaUrl = sanitizeOptionalUrl(payload.mediaUrl);
+  const safeExtraUrl = sanitizeOptionalUrl(payload.extraUrl);
+  const resolvedImage =
+    sanitizeOptionalUrl(payload.imageUrl) ||
+    (payload.mediaType === "IMAGE" ? safeMediaUrl : null) ||
+    undefined;
+
   const notificationPayload = JSON.stringify({
     title: payload.title,
     body: payload.body,
     icon: payload.iconUrl || settings.defaultIconUrl || "/icon-192.png",
-    badge: "/favicon.png",
-    image: payload.imageUrl || undefined,
+    badge: "/notification-badge.png",
+    image: resolvedImage,
+    mediaUrl: safeMediaUrl || undefined,
+    mediaType: payload.mediaType || undefined,
+    extraUrl: safeExtraUrl || undefined,
+    extraUrlLabel: payload.extraUrlLabel?.trim() || undefined,
+    openInNewTab: true,
     tag: payload.tag || `degepe-${(payload.category || "offer").toLowerCase()}`,
     url: sanitizeActionUrl(payload.actionUrl || settings.defaultClickUrl),
     category: payload.category || "OFFER",
@@ -170,6 +199,11 @@ async function sendToFcmToken(
   accessToken: string
 ): Promise<{ ok: true } | { ok: false; error: string; gone: boolean }> {
   const actionUrl = sanitizeActionUrl(payload.actionUrl || settings.defaultClickUrl);
+  const safeMediaUrl = sanitizeOptionalUrl(payload.mediaUrl);
+  const safeExtraUrl = sanitizeOptionalUrl(payload.extraUrl);
+  const resolvedImage =
+    sanitizeOptionalUrl(payload.imageUrl) ||
+    (payload.mediaType === "IMAGE" ? safeMediaUrl : null);
   const fcmUrl = `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(
     settings.fcmProjectId
   )}/messages:send`;
@@ -179,7 +213,7 @@ async function sendToFcmToken(
     notification: {
       title: payload.title,
       body: payload.body,
-      ...(payload.imageUrl ? { image: payload.imageUrl } : {}),
+      ...(resolvedImage ? { image: resolvedImage } : {}),
     },
     data: {
       url: actionUrl,
@@ -187,13 +221,20 @@ async function sendToFcmToken(
       click_action: actionUrl,
       title: payload.title,
       body: payload.body,
+      ...(resolvedImage ? { image: resolvedImage } : {}),
+      ...(safeMediaUrl ? { media_url: safeMediaUrl } : {}),
+      ...(payload.mediaType ? { media_type: payload.mediaType } : {}),
+      ...(safeExtraUrl ? { extra_url: safeExtraUrl } : {}),
+      ...(payload.extraUrlLabel?.trim() ? { extra_url_label: payload.extraUrlLabel.trim() } : {}),
     },
     android: {
       priority: "HIGH",
       notification: {
         channel_id: "degepe_offers",
+        icon: "ic_stat_degepe",
+        color: "#1818F5",
         sound: "default",
-        ...(payload.imageUrl ? { image: payload.imageUrl } : {}),
+        ...(resolvedImage ? { image: resolvedImage } : {}),
       },
     },
   };
@@ -312,6 +353,10 @@ export async function sendPushCampaign(input: {
   targetEmail?: string | null;
   actionUrl?: string;
   imageUrl?: string | null;
+  mediaUrl?: string | null;
+  mediaType?: "IMAGE" | "PDF" | null;
+  extraUrl?: string | null;
+  extraUrlLabel?: string | null;
   createdBy: string;
 }): Promise<PushDeliveryResult> {
   const { settings } = await getPushSettings();
@@ -328,6 +373,10 @@ export async function sendPushCampaign(input: {
 
   const subs = await listActiveSubscriptionsForAudience(input.audience, input.targetEmail);
   const actionUrl = sanitizeActionUrl(input.actionUrl || settings.defaultClickUrl);
+  const mediaUrl = sanitizeOptionalUrl(input.mediaUrl);
+  const mediaType = input.mediaType || null;
+  const extraUrl = sanitizeOptionalUrl(input.extraUrl);
+  const extraUrlLabel = input.extraUrlLabel?.trim() || null;
 
   const delivery = await dispatchPushToSubscriptions(
     subs,
@@ -337,6 +386,10 @@ export async function sendPushCampaign(input: {
       category: input.category,
       actionUrl,
       imageUrl: input.imageUrl || null,
+      mediaUrl,
+      mediaType,
+      extraUrl,
+      extraUrlLabel,
       iconUrl: settings.defaultIconUrl || "/icon-192.png",
     },
     settings
@@ -350,6 +403,10 @@ export async function sendPushCampaign(input: {
     targetEmail: input.targetEmail || null,
     actionUrl,
     imageUrl: input.imageUrl || null,
+    mediaUrl,
+    mediaType,
+    extraUrl,
+    extraUrlLabel,
     totalTargeted: delivery.totalTargeted,
     sentCount: delivery.sentCount,
     failedCount: delivery.failedCount,

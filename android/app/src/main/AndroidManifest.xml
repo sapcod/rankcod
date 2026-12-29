@@ -16,6 +16,13 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="degepe_offers" />
+        <!-- Branded monochrome small icon & tint for Android status bar & notification badge -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_degepe" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/degepe_brand" />
 
         <activity
             android:name=".MainActivity"

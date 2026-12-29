@@ -34,6 +34,16 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
   return outputArray;
 }
 
+function isNativeAndroidApp(): boolean {
+  if (typeof window === "undefined") return false;
+  const ua = navigator.userAgent.toLowerCase();
+  return (
+    typeof (window as Window & { __DEGEPE_APP_BUILD__?: number }).__DEGEPE_APP_BUILD__ === "number" ||
+    ua.includes("degepeandroidapp") ||
+    (ua.includes("android") && ua.includes("wv"))
+  );
+}
+
 function detectClientPlatform(): "android-app" | "android-pwa" | "ios-pwa" | "desktop" | "web" {
   if (typeof window === "undefined") return "web";
   const ua = navigator.userAgent.toLowerCase();
@@ -41,7 +51,7 @@ function detectClientPlatform(): "android-app" | "android-pwa" | "ios-pwa" | "de
     window.matchMedia?.("(display-mode: standalone)").matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true;
   if (ua.includes("android")) {
-    if (typeof (window as Window & { __DEGEPE_APP_BUILD__?: number }).__DEGEPE_APP_BUILD__ === "number" || ua.includes("wv")) {
+    if (isNativeAndroidApp()) {
       return "android-app";
     }
     return isStandalone ? "android-pwa" : "android-pwa";
@@ -291,9 +301,10 @@ export function PushNotificationManager() {
     })();
   }, [config?.enabled, config?.vapidPublicKey, user?.email, user?.role]);
 
-  // Show opt-in banner after delay if eligible (public pages only; bridge stays active everywhere)
+  // Show opt-in banner after delay if eligible (web only — never nag inside downloaded Android app)
   useEffect(() => {
     if (isStandalone) return;
+    if (isNativeAndroidApp()) return;
     if (!config?.enabled || !config.promptEnabled || !config.vapidPublicKey) return;
     if (!canUseWebPush()) return;
     if (Notification.permission !== "default") return;

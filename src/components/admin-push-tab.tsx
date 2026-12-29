@@ -22,6 +22,11 @@ import {
   Search,
   Eye,
   EyeOff,
+  Upload,
+  FileText,
+  ExternalLink,
+  X,
+  Link2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -79,6 +84,10 @@ interface PushCampaign {
   targetEmail: string | null;
   actionUrl: string;
   imageUrl: string | null;
+  mediaUrl?: string | null;
+  mediaType?: "IMAGE" | "PDF" | null;
+  extraUrl?: string | null;
+  extraUrlLabel?: string | null;
   totalTargeted: number;
   sentCount: number;
   failedCount: number;
@@ -86,6 +95,15 @@ interface PushCampaign {
   fcmSent: number;
   createdBy: string;
   createdAt: string;
+}
+
+function normalizeDynamicHref(raw?: string | null): string {
+  const trimmed = (raw || "").trim();
+  if (!trimmed) return "/";
+  if (trimmed.startsWith("/")) return trimmed;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (trimmed.includes(".")) return `https://${trimmed}`;
+  return `/${trimmed}`;
 }
 
 interface PushSubscriber {
@@ -197,6 +215,12 @@ export function AdminPushNotificationsTab() {
   const [targetEmail, setTargetEmail] = useState("");
   const [actionUrl, setActionUrl] = useState("/pricing");
   const [imageUrl, setImageUrl] = useState("");
+  const [mediaUrl, setMediaUrl] = useState("");
+  const [mediaType, setMediaType] = useState<"IMAGE" | "PDF" | null>(null);
+  const [mediaFileName, setMediaFileName] = useState("");
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [extraUrl, setExtraUrl] = useState("");
+  const [extraUrlLabel, setExtraUrlLabel] = useState("");
   const [sending, setSending] = useState(false);
   const [testing, setTesting] = useState(false);
   const [subscribingSelf, setSubscribingSelf] = useState(false);
@@ -331,6 +355,48 @@ export function AdminPushNotificationsTab() {
     }
   }
 
+  async function handleUploadMedia(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploadingMedia(true);
+    setNotice(null);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await fetch("/api/v1/media/push", {
+        method: "POST",
+        credentials: "include",
+        body: form,
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        url?: string;
+        mediaType?: "IMAGE" | "PDF";
+        fileName?: string;
+      };
+      if (!res.ok || !data.ok || !data.url) {
+        setNotice({ ok: false, msg: data.error || "Could not upload media file." });
+        return;
+      }
+      setMediaUrl(data.url);
+      setMediaType(data.mediaType || "IMAGE");
+      setMediaFileName(data.fileName || file.name);
+      if (data.mediaType === "IMAGE") {
+        setImageUrl(data.url);
+      }
+      setNotice({
+        ok: true,
+        msg: `${data.mediaType === "PDF" ? "PDF" : "Image"} uploaded and attached to this notification!`,
+      });
+    } catch {
+      setNotice({ ok: false, msg: "Network error uploading media file." });
+    } finally {
+      setUploadingMedia(false);
+    }
+  }
+
   async function handleSendCampaign(e: React.FormEvent) {
     e.preventDefault();
     if (!title.trim() || !body.trim()) {
@@ -352,6 +418,10 @@ export function AdminPushNotificationsTab() {
           targetEmail: audience === "EMAIL" ? targetEmail.trim() : null,
           actionUrl: actionUrl.trim() || "/",
           imageUrl: imageUrl.trim() || null,
+          mediaUrl: mediaUrl.trim() || null,
+          mediaType: mediaUrl.trim() ? mediaType : null,
+          extraUrl: extraUrl.trim() || null,
+          extraUrlLabel: extraUrlLabel.trim() || null,
         }),
       });
       const data = (await res.json()) as {
@@ -746,6 +816,107 @@ export function AdminPushNotificationsTab() {
               </div>
             </div>
 
+            {/* Media Attachment (Image or PDF) */}
+            <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)] p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label className="text-xs font-semibold flex items-center gap-1.5">
+                    <Upload className="h-3.5 w-3.5 text-blue-500" />
+                    Attach Media (Image or PDF)
+                  </label>
+                  <p className="text-[10px] text-[var(--fg-muted)]">
+                    PNG, JPG, WebP, GIF, or PDF (max 10 MB). PDFs open directly in a new tab.
+                  </p>
+                </div>
+                <label className="inline-flex items-center gap-1.5 rounded-lg border border-blue-500/40 bg-blue-500/10 px-3 py-1.5 text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 cursor-pointer">
+                  {uploadingMedia ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="h-3.5 w-3.5" />
+                  )}
+                  {uploadingMedia ? "Uploading..." : "Upload Image / PDF"}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif,application/pdf"
+                    onChange={(e) => void handleUploadMedia(e)}
+                    disabled={uploadingMedia}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
+
+              {mediaUrl && (
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {mediaType === "PDF" ? (
+                      <FileText className="h-5 w-5 shrink-0 text-rose-500" />
+                    ) : (
+                      <img
+                        src={mediaUrl}
+                        alt="Attached media"
+                        className="h-8 w-8 shrink-0 rounded object-cover"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <p className="truncate text-[11px] font-semibold text-[var(--fg)]">
+                        {mediaFileName || (mediaType === "PDF" ? "Attached PDF" : "Attached Image")}
+                      </p>
+                      <a
+                        href={normalizeDynamicHref(mediaUrl)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[10px] text-blue-500 hover:underline truncate"
+                      >
+                        Open {mediaType === "PDF" ? "PDF" : "Image"} in new tab
+                        <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                      </a>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (imageUrl === mediaUrl) setImageUrl("");
+                      setMediaUrl("");
+                      setMediaType(null);
+                      setMediaFileName("");
+                    }}
+                    title="Remove media"
+                    className="rounded-lg p-1 text-[var(--fg-muted)] hover:bg-rose-500/10 hover:text-rose-500 cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Extra Dynamic URL */}
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="space-y-1 sm:col-span-2">
+                <label className="text-xs font-semibold flex items-center gap-1.5">
+                  <Link2 className="h-3.5 w-3.5 text-emerald-500" />
+                  Extra URL (optional — opens in new tab)
+                </label>
+                <input
+                  type="text"
+                  value={extraUrl}
+                  onChange={(e) => setExtraUrl(e.target.value)}
+                  placeholder="https://example.com/offer or /campaigns"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs outline-none focus:border-blue-500"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold">Button Label</label>
+                <input
+                  type="text"
+                  maxLength={32}
+                  value={extraUrlLabel}
+                  onChange={(e) => setExtraUrlLabel(e.target.value)}
+                  placeholder={mediaType === "PDF" ? "Open PDF" : "Learn More"}
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs outline-none focus:border-blue-500"
+                />
+              </div>
+            </div>
+
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <button
                 type="submit"
@@ -779,36 +950,87 @@ export function AdminPushNotificationsTab() {
           <div className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:col-span-2">
             <h3 className="text-sm font-bold">Live Preview</h3>
             <div className="rounded-2xl border border-slate-700/60 bg-slate-900 p-4 text-white shadow-lg">
-              <div className="flex items-center gap-2 text-[10px] text-slate-400">
+              <div className="flex items-start gap-3">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1818F5]">
+                  <img
+                    src="/notification-badge.png"
+                    alt="Degepe badge"
+                    className="h-4 w-4 object-contain"
+                  />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
+                    <span className="font-semibold text-slate-200">Degepe</span>
+                    <span>•</span>
+                    <span>{category}</span>
+                    <span className="ml-auto">now</span>
+                  </div>
+                  <p className="mt-1 text-sm font-bold leading-snug">
+                    {title.trim() || "Flash Offer: Boost Your Rank Today!"}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-300 leading-relaxed">
+                    {body.trim() ||
+                      "Your message preview appears here exactly as users see it on Android & Web."}
+                  </p>
+                </div>
                 <img
                   src="/icon-192.png"
                   alt="Degepe"
-                  className="h-4 w-4 rounded-sm object-cover"
+                  className="h-9 w-9 shrink-0 rounded-lg object-cover"
                 />
-                <span className="font-semibold text-slate-200">Degepe</span>
-                <span>•</span>
-                <span>{category}</span>
-                <span className="ml-auto">now</span>
               </div>
-              <p className="mt-2 text-sm font-bold leading-snug">
-                {title.trim() || "Flash Offer: Boost Your Rank Today!"}
-              </p>
-              <p className="mt-1 text-xs text-slate-300 leading-relaxed">
-                {body.trim() ||
-                  "Your message preview appears here exactly as users see it on Android & Web."}
-              </p>
-              {imageUrl.trim() && (
+              {(imageUrl.trim() || (mediaType === "IMAGE" && mediaUrl.trim())) && (
                 <div className="mt-3 overflow-hidden rounded-xl border border-white/10">
                   <img
-                    src={imageUrl.trim()}
+                    src={imageUrl.trim() || mediaUrl.trim()}
                     alt="Notification preview"
                     className="h-32 w-full object-cover"
                   />
                 </div>
               )}
-              <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2 text-[10px] text-slate-400">
-                <span>Tap opens: {actionUrl.trim() || "/"}</span>
-                <span className="font-semibold text-blue-400">OPEN</span>
+              {mediaType === "PDF" && mediaUrl.trim() && (
+                <a
+                  href={normalizeDynamicHref(mediaUrl)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-[11px] text-slate-200 hover:bg-white/10"
+                >
+                  <FileText className="h-4 w-4 shrink-0 text-rose-400" />
+                  <span className="truncate flex-1">{mediaFileName || "Attached PDF Document"}</span>
+                  <ExternalLink className="h-3 w-3 shrink-0 text-blue-400" />
+                </a>
+              )}
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2 text-[10px] text-slate-400">
+                <a
+                  href={normalizeDynamicHref(actionUrl)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 hover:text-blue-300 truncate max-w-[180px]"
+                >
+                  Tap opens: {actionUrl.trim() || "/"}
+                  <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                </a>
+                <div className="flex items-center gap-3">
+                  <a
+                    href={normalizeDynamicHref(actionUrl)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-blue-400 hover:underline"
+                  >
+                    OPEN
+                  </a>
+                  {(extraUrl.trim() || (mediaType === "PDF" && mediaUrl.trim())) && (
+                    <a
+                      href={normalizeDynamicHref(extraUrl.trim() || mediaUrl.trim())}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-0.5 font-semibold text-emerald-400 hover:underline"
+                    >
+                      {(extraUrlLabel.trim() || (mediaType === "PDF" && !extraUrl.trim() ? "OPEN PDF" : "OPEN LINK")).toUpperCase()}
+                      <ExternalLink className="h-2.5 w-2.5" />
+                    </a>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -849,7 +1071,39 @@ export function AdminPushNotificationsTab() {
                       <td className="px-4 py-3 max-w-xs">
                         <p className="font-bold text-[var(--fg)] truncate">{c.title}</p>
                         <p className="text-[11px] text-[var(--fg-muted)] line-clamp-1">{c.body}</p>
-                        <p className="text-[10px] text-blue-500 truncate">{c.actionUrl}</p>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                          <a
+                            href={normalizeDynamicHref(c.actionUrl)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-0.5 text-[10px] text-blue-500 hover:underline truncate max-w-[180px]"
+                          >
+                            {c.actionUrl}
+                            <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                          </a>
+                          {c.mediaUrl && (
+                            <a
+                              href={normalizeDynamicHref(c.mediaUrl)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-0.5 rounded bg-rose-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-rose-500 hover:underline"
+                            >
+                              {c.mediaType === "PDF" ? "PDF" : "Media"}
+                              <ExternalLink className="h-2 w-2" />
+                            </a>
+                          )}
+                          {c.extraUrl && (
+                            <a
+                              href={normalizeDynamicHref(c.extraUrl)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-0.5 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-500 hover:underline"
+                            >
+                              {c.extraUrlLabel || "Extra Link"}
+                              <ExternalLink className="h-2 w-2" />
+                            </a>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3">
                         <span className="rounded-full bg-blue-500/10 px-2 py-0.5 text-[10px] font-bold text-blue-600 dark:text-blue-400">

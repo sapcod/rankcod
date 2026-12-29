@@ -1,4 +1,4 @@
-const SW_CACHE_VERSION = "degepe-shell-v5";
+const SW_CACHE_VERSION = "degepe-shell-v6";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
@@ -53,10 +53,15 @@ self.addEventListener("push", (event) => {
     title: "Degepe",
     body: "You have a new update!",
     icon: "/icon-192.png",
-    badge: "/favicon.png",
+    badge: "/notification-badge.png",
     url: "/",
     tag: "degepe-notification",
     image: undefined,
+    mediaUrl: undefined,
+    mediaType: undefined,
+    extraUrl: undefined,
+    extraUrlLabel: undefined,
+    openInNewTab: true,
     category: "OFFER",
   };
 
@@ -75,19 +80,38 @@ self.addEventListener("push", (event) => {
     }
   }
 
+  const actions = [{ action: "open", title: "Open" }];
+  const secondaryUrl =
+    payload.extraUrl || (payload.mediaType === "PDF" ? payload.mediaUrl : undefined);
+  if (secondaryUrl) {
+    actions.push({
+      action: "extra",
+      title:
+        payload.extraUrlLabel ||
+        (payload.mediaType === "PDF" && !payload.extraUrl ? "Open PDF" : "Open Link"),
+    });
+  }
+
+  const bannerImage =
+    payload.image || (payload.mediaType === "IMAGE" ? payload.mediaUrl : undefined);
+
   const options = {
     body: payload.body,
     icon: payload.icon || "/icon-192.png",
-    badge: payload.badge || "/favicon.png",
+    badge: "/notification-badge.png",
     tag: payload.tag || "degepe-notification",
     renotify: true,
     vibrate: [160, 80, 160],
     data: {
       url: payload.url || "/",
+      mediaUrl: payload.mediaUrl || null,
+      mediaType: payload.mediaType || null,
+      extraUrl: payload.extraUrl || null,
+      openInNewTab: payload.openInNewTab !== false,
       category: payload.category || "OFFER",
     },
-    ...(payload.image ? { image: payload.image } : {}),
-    actions: [{ action: "open", title: "Open" }],
+    ...(bannerImage ? { image: bannerImage } : {}),
+    actions,
   };
 
   event.waitUntil(self.registration.showNotification(payload.title, options));
@@ -95,13 +119,43 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl =
-    (event.notification && event.notification.data && event.notification.data.url) || "/";
+  const data = (event.notification && event.notification.data) || {};
 
-  const resolvedUrl = new URL(targetUrl, self.location.origin).href;
+  // Clicking the secondary action button opens the extra URL or attached PDF in a new tab
+  let targetUrl = data.url || "/";
+  let forceNewTab = Boolean(data.openInNewTab);
+
+  if (event.action === "extra") {
+    targetUrl =
+      data.extraUrl || (data.mediaType === "PDF" && data.mediaUrl ? data.mediaUrl : targetUrl);
+    forceNewTab = true;
+  } else if (data.mediaType === "PDF" && data.mediaUrl && targetUrl === "/") {
+    targetUrl = data.mediaUrl;
+    forceNewTab = true;
+  }
+
+  let resolvedUrl;
+  try {
+    resolvedUrl = new URL(targetUrl, self.location.origin).href;
+  } catch {
+    resolvedUrl = self.location.origin;
+  }
+
+  const isExternal = !resolvedUrl.startsWith(self.location.origin);
+  const isPdf = data.mediaType === "PDF" || resolvedUrl.toLowerCase().includes(".pdf");
 
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {
+    (async () => {
+      // Dynamic URLs, external URLs, and PDFs open directly in a new tab
+      if ((forceNewTab || isExternal || isPdf) && self.clients.openWindow) {
+        const opened = await self.clients.openWindow(resolvedUrl);
+        if (opened) return opened;
+      }
+
+      const windowClients = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
       for (const client of windowClients) {
         if (client.url.startsWith(self.location.origin) && "focus" in client) {
           if ("navigate" in client) {
@@ -114,7 +168,7 @@ self.addEventListener("notificationclick", (event) => {
         return self.clients.openWindow(resolvedUrl);
       }
       return undefined;
-    })
+    })()
   );
 });
 

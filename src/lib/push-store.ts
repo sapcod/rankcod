@@ -40,6 +40,10 @@ export interface PushCampaignRecord {
   targetEmail: string | null;
   actionUrl: string;
   imageUrl: string | null;
+  mediaUrl?: string | null;
+  mediaType?: "IMAGE" | "PDF" | null;
+  extraUrl?: string | null;
+  extraUrlLabel?: string | null;
   totalTargeted: number;
   sentCount: number;
   failedCount: number;
@@ -107,8 +111,12 @@ export async function ensurePushTables(): Promise<boolean> {
         \`category\` VARCHAR(32) NOT NULL DEFAULT 'OFFER',
         \`audience\` VARCHAR(32) NOT NULL DEFAULT 'ALL',
         \`target_email\` VARCHAR(191) NULL,
-        \`action_url\` VARCHAR(300) NOT NULL DEFAULT '/',
+        \`action_url\` VARCHAR(500) NOT NULL DEFAULT '/',
         \`image_url\` VARCHAR(500) NULL,
+        \`media_url\` VARCHAR(500) NULL,
+        \`media_type\` VARCHAR(16) NULL,
+        \`extra_url\` VARCHAR(500) NULL,
+        \`extra_url_label\` VARCHAR(64) NULL,
         \`total_targeted\` INT NOT NULL DEFAULT 0,
         \`sent_count\` INT NOT NULL DEFAULT 0,
         \`failed_count\` INT NOT NULL DEFAULT 0,
@@ -120,6 +128,17 @@ export async function ensurePushTables(): Promise<boolean> {
         KEY \`idx_created_at\` (\`created_at\`)
       ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
     `);
+    // Safe idempotent column upgrades for existing deployments
+    const alters = [
+      "ALTER TABLE `degepe_push_campaigns` ADD COLUMN `media_url` VARCHAR(500) NULL",
+      "ALTER TABLE `degepe_push_campaigns` ADD COLUMN `media_type` VARCHAR(16) NULL",
+      "ALTER TABLE `degepe_push_campaigns` ADD COLUMN `extra_url` VARCHAR(500) NULL",
+      "ALTER TABLE `degepe_push_campaigns` ADD COLUMN `extra_url_label` VARCHAR(64) NULL",
+      "ALTER TABLE `degepe_push_campaigns` MODIFY COLUMN `action_url` VARCHAR(500) NOT NULL DEFAULT '/'",
+    ];
+    for (const sql of alters) {
+      await prisma.$executeRawUnsafe(sql).catch(() => {});
+    }
     pushTablesEnsured = true;
     return true;
   } catch (err) {
@@ -159,6 +178,13 @@ function rowToCampaign(r: Record<string, unknown>): PushCampaignRecord {
     targetEmail: r.target_email ? String(r.target_email) : null,
     actionUrl: String(r.action_url ?? "/"),
     imageUrl: r.image_url ? String(r.image_url) : null,
+    mediaUrl: r.media_url ? String(r.media_url) : null,
+    mediaType:
+      r.media_type === "IMAGE" || r.media_type === "PDF"
+        ? (r.media_type as "IMAGE" | "PDF")
+        : null,
+    extraUrl: r.extra_url ? String(r.extra_url) : null,
+    extraUrlLabel: r.extra_url_label ? String(r.extra_url_label) : null,
     totalTargeted: Number(r.total_targeted ?? 0),
     sentCount: Number(r.sent_count ?? 0),
     failedCount: Number(r.failed_count ?? 0),
@@ -418,16 +444,20 @@ export async function recordPushCampaign(
     if (ok) {
       await prisma.$executeRawUnsafe(
         `INSERT INTO \`degepe_push_campaigns\`
-          (\`id\`, \`title\`, \`body\`, \`category\`, \`audience\`, \`target_email\`, \`action_url\`, \`image_url\`, \`total_targeted\`, \`sent_count\`, \`failed_count\`, \`web_sent\`, \`fcm_sent\`, \`created_by\`, \`created_at\`)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP(3))`,
+          (\`id\`, \`title\`, \`body\`, \`category\`, \`audience\`, \`target_email\`, \`action_url\`, \`image_url\`, \`media_url\`, \`media_type\`, \`extra_url\`, \`extra_url_label\`, \`total_targeted\`, \`sent_count\`, \`failed_count\`, \`web_sent\`, \`fcm_sent\`, \`created_by\`, \`created_at\`)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP(3))`,
         id,
         input.title.slice(0, 160),
         input.body,
         input.category.slice(0, 32),
         input.audience,
         input.targetEmail || null,
-        input.actionUrl.slice(0, 300),
+        input.actionUrl.slice(0, 500),
         input.imageUrl || null,
+        input.mediaUrl ? input.mediaUrl.slice(0, 500) : null,
+        input.mediaType || null,
+        input.extraUrl ? input.extraUrl.slice(0, 500) : null,
+        input.extraUrlLabel ? input.extraUrlLabel.slice(0, 64) : null,
         input.totalTargeted,
         input.sentCount,
         input.failedCount,
@@ -438,7 +468,15 @@ export async function recordPushCampaign(
     }
   }
 
-  const record: PushCampaignRecord = { ...input, id, createdAt };
+  const record: PushCampaignRecord = {
+    ...input,
+    mediaUrl: input.mediaUrl ?? null,
+    mediaType: input.mediaType ?? null,
+    extraUrl: input.extraUrl ?? null,
+    extraUrlLabel: input.extraUrlLabel ?? null,
+    id,
+    createdAt,
+  };
   memCampaigns.unshift(record);
   if (memCampaigns.length > 200) memCampaigns.length = 200;
   return record;
