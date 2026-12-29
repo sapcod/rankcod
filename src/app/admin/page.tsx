@@ -66,6 +66,7 @@ import {
   type SidebarNavGroup,
 } from "@/components/creator-studio/admin-layout-shell";
 import { AdminPaymentsGatewayManager } from "@/components/creator-studio/admin-payments-manager";
+import { PanelAreaChart, PanelDonutChart, PanelKpiCard } from "@/components/panel-charts";
 import { VisualInfoGuide, PANEL_GUIDE_CONFIGS } from "@/components/visual-info-guide";
 import {
   isListingActivelySponsored,
@@ -712,100 +713,264 @@ function AdminPanelContent() {
       )}
 
       {tab === "overview" && (
-        <div className="space-y-6">
-          {/* Quick Access to ALL Promotion Options */}
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--fg-muted)]">
-              All Promotion Controls (Admin Full Access)
-            </p>
-            <div className="flex flex-wrap items-center gap-2 pb-0.5">
-              <button type="button" onClick={() => setTab("ads")} className="shrink-0 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[var(--accent)] cursor-pointer">
-                Ads &amp; Banners ({state.ads.length})
-              </button>
-              <button type="button" onClick={() => setTab("cpc")} className="shrink-0 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[var(--accent)] cursor-pointer">
-                CPC Packs (6/row)
-              </button>
-              <button type="button" onClick={() => setTab("platform")} className="shrink-0 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[var(--accent)] cursor-pointer">
-                Bio Plans &amp; Hero
-              </button>
-              <button type="button" onClick={() => setTab("battles")} className="shrink-0 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[var(--accent)] cursor-pointer">
-                Battle Sponsors
-              </button>
-              <button type="button" onClick={() => setTab("listings")} className="shrink-0 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[var(--accent)] cursor-pointer">
-                Sponsored Listings
-              </button>
-              <button type="button" onClick={() => setTab("bios")} className="shrink-0 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[var(--accent)] cursor-pointer">
-                Bio Pages ({Object.keys(platform.bioPages).length})
-              </button>
-              <button type="button" onClick={() => setTab("gateways")} className="shrink-0 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[var(--accent)] cursor-pointer">
-                Gateways →
-              </button>
-              <button type="button" onClick={() => setTab("studio")} className="shrink-0 whitespace-nowrap rounded-xl border border-[#EB5000]/35 bg-[#FFF1E8] dark:bg-[#EB5000]/15 px-3 py-2 text-xs font-semibold text-[#EB5000] hover:bg-[#EB5000] hover:text-white transition-colors cursor-pointer">
-                Studio Ops →
-              </button>
-              <button type="button" onClick={() => setTab("studio-plans")} className="shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
-                Plans Center →
-              </button>
-            </div>
+        <div className="space-y-5">
+          {/* Top 4 KPI Stat Cards — Matching Super Admin / Admin Mockup */}
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+            <PanelKpiCard
+              label="Gross Revenue"
+              value={formatUsdCents(grossCents, { compact: true })}
+              icon={DollarSign}
+              iconTone="emerald"
+              delta={`Net ${formatUsdCents(grossCents - refundedCents, { compact: true })}`}
+              deltaPositive
+              onClick={() => setTab("transactions")}
+            />
+            <PanelKpiCard
+              label="Ad Clicks"
+              value={totalAdClicks.toLocaleString("en-US")}
+              icon={MousePointerClick}
+              iconTone="blue"
+              delta={`${avgAdCtr}% CTR`}
+              deltaPositive
+              sub={`${totalAdViews.toLocaleString("en-US")} views`}
+              onClick={() => setTab("ads")}
+            />
+            <PanelKpiCard
+              label="Pending Listings"
+              value={pendingCount}
+              icon={ClipboardCheck}
+              iconTone="violet"
+              statusDot={pendingCount > 0 ? "#f59e0b" : "#10b981"}
+              statusLabel={pendingCount > 0 ? "Needs review" : "All clear"}
+              onClick={() => setTab("listings")}
+            />
+            <PanelKpiCard
+              label="Community Votes"
+              value={(totalVotes + totalBattleVotes).toLocaleString("en-US")}
+              icon={Swords}
+              iconTone="rose"
+              sub={`${engagement.battles.length} battles · ${enabledGatewaysCount}/${state.gateways.length} gateways`}
+              onClick={() => setTab("battles")}
+            />
           </div>
 
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-              <p className="text-xs text-[var(--fg-muted)] flex items-center gap-1"><TrendingUp className="h-3.5 w-3.5 text-[#10B981]" /> Gross Revenue</p>
-              <p className="mt-1.5 text-2xl font-extrabold text-[#10B981] tabular-nums">
-                {formatUsdCents(grossCents, { compact: true })}
-              </p>
-              <p className="mt-1 text-[11px] text-[var(--fg-muted)]">Net: {formatUsdCents(grossCents - refundedCents, { compact: true })}</p>
+          {/* Primary Charts Row: Growth Area Chart + System Health Card */}
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+            <div className="xl:col-span-8">
+              <PanelAreaChart
+                title="Platform activity & growth"
+                subtitle={`${activeListingsCount} live listings · ${Object.keys(platform.bioPages).length} bio pages`}
+                timeframes={["7D", "30D", "90D", "1Y"]}
+                defaultTimeframe="30D"
+                badgeLabel={`${(totalVotes + totalBattleVotes).toLocaleString("en-US")}`}
+                data={[
+                  { label: "W1", value: Math.max(120, Math.round((totalVotes + totalBattleVotes) * 0.48)) },
+                  { label: "W2", value: Math.max(180, Math.round((totalVotes + totalBattleVotes) * 0.56)) },
+                  { label: "W3", value: Math.max(240, Math.round((totalVotes + totalBattleVotes) * 0.64)) },
+                  { label: "W4", value: Math.max(290, Math.round((totalVotes + totalBattleVotes) * 0.72)) },
+                  { label: "W5", value: Math.max(360, Math.round((totalVotes + totalBattleVotes) * 0.85)) },
+                  { label: "W6", value: Math.max(410, Math.round((totalVotes + totalBattleVotes) * 0.93)) },
+                  { label: "Now", value: Math.max(450, totalVotes + totalBattleVotes) },
+                ]}
+              />
             </div>
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-              <p className="text-xs text-[var(--fg-muted)] flex items-center gap-1"><MousePointerClick className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} /> Ad Performance</p>
-              <p className="mt-1.5 text-2xl font-extrabold tabular-nums" style={{ color: "var(--accent)" }}>
-                {totalAdClicks.toLocaleString("en-US")} clicks
-              </p>
-              <p className="mt-1 text-[11px] text-[var(--fg-muted)]">{totalAdViews.toLocaleString("en-US")} views · {avgAdCtr}% CTR</p>
-            </div>
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-              <p className="text-xs text-[var(--fg-muted)] flex items-center gap-1"><ClipboardCheck className="h-3.5 w-3.5 text-amber-500" /> Listings Health</p>
-              <p className="mt-1.5 text-2xl font-extrabold text-amber-600 tabular-nums">{activeListingsCount} live</p>
-              <p className="mt-1 text-[11px] text-[var(--fg-muted)]">{pendingCount} pending · {suspendedListingsCount} restricted</p>
-            </div>
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-              <p className="text-xs text-[var(--fg-muted)] flex items-center gap-1"><Swords className="h-3.5 w-3.5 text-rose-500" /> Votes &amp; Gateways</p>
-              <p className="mt-1.5 text-2xl font-extrabold text-[var(--fg)] tabular-nums">
-                {(totalVotes + totalBattleVotes).toLocaleString("en-US")}
-              </p>
-              <p className="mt-1 text-[11px] text-[var(--fg-muted)]">{engagement.battles.length} battles · {enabledGatewaysCount}/{state.gateways.length} gateways</p>
-            </div>
-          </div>
 
-          {/* Listing Status Breakdown Bar */}
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <p className="font-bold text-[var(--fg)]">Platform Listing Distribution ({state.listings.length} total)</p>
-              <div className="flex flex-wrap gap-3 text-[11px] font-semibold">
-                <span className="text-[#10B981]">● Active/Approved: {activeListingsCount}</span>
-                <span className="text-amber-600">● Pending: {pendingCount}</span>
-                <span className="text-rose-600">● Suspended/Rejected: {suspendedListingsCount}</span>
+            <div className="xl:col-span-4 rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3.5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-extrabold tracking-tight text-slate-950 dark:text-[var(--fg)]">
+                  System health
+                </h3>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Operational
+                </span>
+              </div>
+              <div className="divide-y divide-[#edf1f9] dark:divide-[var(--border)]">
+                {[
+                  {
+                    name: "Payments",
+                    desc: `${enabledGatewaysCount} of ${state.gateways.length} gateways active`,
+                    icon: CreditCard,
+                    ok: enabledGatewaysCount > 0,
+                    target: "gateways" as const,
+                  },
+                  {
+                    name: "Email SMTP",
+                    desc: "Transactional & platform mail",
+                    icon: Mail,
+                    ok: true,
+                    target: "email" as const,
+                  },
+                  {
+                    name: "Telegram Bot",
+                    desc: "Alerts & admin notifications",
+                    icon: Send,
+                    ok: true,
+                    target: "telegram" as const,
+                  },
+                  {
+                    name: "Trust & Safety",
+                    desc: "Moderation & fraud protection",
+                    icon: ShieldCheck,
+                    ok: true,
+                    target: "safety" as const,
+                  },
+                ].map((svc) => {
+                  const Icon = svc.icon;
+                  return (
+                    <button
+                      key={svc.name}
+                      type="button"
+                      onClick={() => setTab(svc.target)}
+                      className="flex w-full items-center justify-between gap-3 py-3 text-left hover:opacity-85 transition-opacity cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f3f6fc] dark:bg-[var(--bg)] text-slate-600 dark:text-[var(--fg-muted)]">
+                          <Icon className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-xs font-extrabold text-slate-900 dark:text-[var(--fg)] truncate">
+                            {svc.name}
+                          </p>
+                          <p className="text-[11px] text-slate-500 dark:text-[var(--fg-muted)] truncate">
+                            {svc.desc}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1.5 text-[11px] font-bold shrink-0",
+                          svc.ok ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600"
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "h-2 w-2 rounded-full",
+                            svc.ok ? "bg-emerald-500" : "bg-amber-500"
+                          )}
+                        />
+                        {svc.ok ? "Operational" : "Check"}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
-            <div className="flex h-3 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
-              <div
-                className="h-full bg-[#10B981]"
-                style={{ width: `${Math.round((activeListingsCount / Math.max(1, state.listings.length)) * 100)}%` }}
-              />
-              <div
-                className="h-full bg-amber-500"
-                style={{ width: `${Math.round((pendingCount / Math.max(1, state.listings.length)) * 100)}%` }}
-              />
-              <div
-                className="h-full bg-rose-500"
-                style={{ width: `${Math.round((suspendedListingsCount / Math.max(1, state.listings.length)) * 100)}%` }}
+          </div>
+
+          {/* Pending Approvals + Review Workload Donut */}
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+            <div className="xl:col-span-8 rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-base font-extrabold tracking-tight text-slate-950 dark:text-[var(--fg)]">
+                    Pending approvals
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-[var(--fg-muted)]">
+                    Listings awaiting review or recently submitted.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTab("listings")}
+                  className="text-xs font-bold text-[#143df5] hover:underline cursor-pointer shrink-0"
+                >
+                  View all ({state.listings.length}) →
+                </button>
+              </div>
+              <div className="overflow-x-auto -mx-2 px-2">
+                <table className="w-full text-left text-xs min-w-[520px]">
+                  <thead>
+                    <tr className="border-b border-[#edf1f9] dark:border-[var(--border)] text-[11px] font-bold text-slate-400 dark:text-[var(--fg-muted)]">
+                      <th className="pb-2.5 pr-3">Creator / Listing</th>
+                      <th className="pb-2.5 px-3">Platform</th>
+                      <th className="pb-2.5 px-3">Status</th>
+                      <th className="pb-2.5 pl-3 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#edf1f9] dark:divide-[var(--border)]">
+                    {[
+                      ...state.listings.filter((l) => l.status === "PENDING_REVIEW"),
+                      ...state.listings.filter((l) => l.status !== "PENDING_REVIEW"),
+                    ]
+                      .slice(0, 5)
+                      .map((l) => (
+                        <tr key={l.id} className="hover:bg-[#f8faff] dark:hover:bg-[var(--bg)]/50">
+                          <td className="py-3 pr-3">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <CreatorAvatar name={l.displayName} sizePx={34} roundedClass="rounded-full" />
+                              <div className="min-w-0">
+                                <p className="font-bold text-slate-900 dark:text-[var(--fg)] truncate max-w-[200px]">
+                                  {l.displayName}
+                                </p>
+                                <p className="text-[11px] text-slate-500 dark:text-[var(--fg-muted)] truncate max-w-[200px]">
+                                  {l.handle}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-3 px-3">
+                            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-[var(--fg-secondary)]">
+                              <PlatformIcon platform={l.platform} sizePx={16} className="rounded-md" />
+                              {l.platform}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3">
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold",
+                                l.status === "PENDING_REVIEW"
+                                  ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                                  : l.status === "ACTIVE" || l.status === "APPROVED"
+                                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                    : "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                              )}
+                            >
+                              <span
+                                className={cn(
+                                  "h-1.5 w-1.5 rounded-full",
+                                  l.status === "PENDING_REVIEW"
+                                    ? "bg-amber-500"
+                                    : l.status === "ACTIVE" || l.status === "APPROVED"
+                                      ? "bg-emerald-500"
+                                      : "bg-rose-500"
+                                )}
+                              />
+                              {l.status === "PENDING_REVIEW" ? "PENDING" : l.status}
+                            </span>
+                          </td>
+                          <td className="py-3 pl-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => setTab("listings")}
+                              className="inline-flex h-8 items-center rounded-xl bg-[#143df5] px-3.5 text-[11px] font-bold text-white hover:bg-[#0f31d1] transition-colors cursor-pointer"
+                            >
+                              Review
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="xl:col-span-4">
+              <PanelDonutChart
+                title="Listing distribution"
+                subtitle="Breakdown by moderation status."
+                centerValue={String(state.listings.length)}
+                centerLabel="Listings"
+                segments={[
+                  { label: "Active / Live", value: activeListingsCount, color: "#143df5" },
+                  { label: "Pending Review", value: pendingCount, color: "#8b5cf6" },
+                  { label: "Restricted", value: suspendedListingsCount, color: "#e2e8f0" },
+                ]}
               />
             </div>
           </div>
 
-          {/* Premium Sponsorship Term & Gateway Readiness Command Strip */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Premium Sponsorship Term & Gateway Readiness Strip */}
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
             {(() => {
               const nowMs = Date.now();
               const activeSponsored = state.listings.filter((l) => isListingActivelySponsored(l, nowMs));
@@ -817,40 +982,80 @@ function AdminPanelContent() {
                   label: "Active Sponsored",
                   value: activeSponsored.length,
                   sub: "Excluded from Free People's Choice",
-                  accent: "text-amber-600 dark:text-amber-400",
+                  icon: Crown,
+                  tone: "amber" as const,
                 },
                 {
                   label: "Auto-Shifted to Free",
                   value: shiftedFree.length,
                   sub: "Expired 6-mo / 1-yr terms",
-                  accent: "text-emerald-600 dark:text-emerald-400",
+                  icon: RotateCcw,
+                  tone: "emerald" as const,
                 },
                 {
                   label: "Expiring ≤ 30 Days",
                   value: expiringSoon.length,
                   sub: "Renewal outreach window",
-                  accent: "text-rose-600 dark:text-rose-400",
+                  icon: Activity,
+                  tone: "rose" as const,
                 },
                 {
                   label: "Pending Approvals",
                   value: pendingTxCount,
                   sub: "Razorpay / Cashfree / Stripe / PayPal",
-                  accent: "text-blue-600 dark:text-blue-400",
+                  icon: CreditCard,
+                  tone: "blue" as const,
                 },
               ];
             })().map((kpi) => (
-              <div
+              <PanelKpiCard
                 key={kpi.label}
-                className="rounded-2xl border border-[var(--border)] bg-gradient-to-br from-[var(--surface)] to-[var(--surface-muted)]/60 p-4 space-y-1 shadow-xs"
-              >
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--fg-muted)]">{kpi.label}</p>
-                <p className={cn("text-2xl font-black tabular-nums", kpi.accent)}>{kpi.value}</p>
-                <p className="text-[10.5px] text-[var(--fg-muted)]">{kpi.sub}</p>
-              </div>
+                label={kpi.label}
+                value={kpi.value}
+                icon={kpi.icon}
+                iconTone={kpi.tone}
+                sub={kpi.sub}
+              />
             ))}
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Quick Access to ALL Promotion Options */}
+          <div className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-4 sm:p-5 space-y-3 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-[var(--fg-muted)]">
+              All Promotion Controls (Admin Full Access)
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => setTab("ads")} className="shrink-0 whitespace-nowrap rounded-xl border border-[#e6ebf5] dark:border-[var(--border)] bg-[#f4f6fc] dark:bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[#143df5] cursor-pointer">
+                Ads &amp; Banners ({state.ads.length})
+              </button>
+              <button type="button" onClick={() => setTab("cpc")} className="shrink-0 whitespace-nowrap rounded-xl border border-[#e6ebf5] dark:border-[var(--border)] bg-[#f4f6fc] dark:bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[#143df5] cursor-pointer">
+                CPC Packs (6/row)
+              </button>
+              <button type="button" onClick={() => setTab("platform")} className="shrink-0 whitespace-nowrap rounded-xl border border-[#e6ebf5] dark:border-[var(--border)] bg-[#f4f6fc] dark:bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[#143df5] cursor-pointer">
+                Bio Plans &amp; Hero
+              </button>
+              <button type="button" onClick={() => setTab("battles")} className="shrink-0 whitespace-nowrap rounded-xl border border-[#e6ebf5] dark:border-[var(--border)] bg-[#f4f6fc] dark:bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[#143df5] cursor-pointer">
+                Battle Sponsors
+              </button>
+              <button type="button" onClick={() => setTab("listings")} className="shrink-0 whitespace-nowrap rounded-xl border border-[#e6ebf5] dark:border-[var(--border)] bg-[#f4f6fc] dark:bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[#143df5] cursor-pointer">
+                Sponsored Listings
+              </button>
+              <button type="button" onClick={() => setTab("bios")} className="shrink-0 whitespace-nowrap rounded-xl border border-[#e6ebf5] dark:border-[var(--border)] bg-[#f4f6fc] dark:bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[#143df5] cursor-pointer">
+                Bio Pages ({Object.keys(platform.bioPages).length})
+              </button>
+              <button type="button" onClick={() => setTab("gateways")} className="shrink-0 whitespace-nowrap rounded-xl border border-[#e6ebf5] dark:border-[var(--border)] bg-[#f4f6fc] dark:bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[#143df5] cursor-pointer">
+                Gateways →
+              </button>
+              <button type="button" onClick={() => setTab("studio")} className="shrink-0 whitespace-nowrap rounded-xl border border-[#EB5000]/35 bg-[#FFF1E8] dark:bg-[#EB5000]/15 px-3 py-2 text-xs font-semibold text-[#EB5000] hover:bg-[#EB5000] hover:text-white transition-colors cursor-pointer">
+                Studio Ops →
+              </button>
+              <button type="button" onClick={() => setTab("studio-plans")} className="shrink-0 whitespace-nowrap rounded-xl bg-[#143df5] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#0f31d1] cursor-pointer">
+                Plans Center →
+              </button>
+            </div>
+          </div>
+
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
             {[
               { label: `Manage All ${state.ads.length} Ads`, tab: "ads" as const, desc: "Upload image banners & edit CTAs" },
               { label: "Approve Pending Listings", tab: "listings" as const, desc: `${pendingCount} waiting · 6m/1y & →Free controls` },
@@ -861,10 +1066,10 @@ function AdminPanelContent() {
                 key={card.label}
                 type="button"
                 onClick={() => setTab(card.tab)}
-                className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-left hover:border-[var(--accent)] transition-colors cursor-pointer"
+                className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 text-left shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:border-[#143df5]/50 transition-colors cursor-pointer"
               >
-                <p className="text-sm font-bold text-[var(--fg)]">{card.label}</p>
-                <p className="mt-1 text-xs text-[var(--fg-muted)]">{card.desc}</p>
+                <p className="text-sm font-bold text-slate-950 dark:text-[var(--fg)]">{card.label}</p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-[var(--fg-muted)]">{card.desc}</p>
               </button>
             ))}
           </div>

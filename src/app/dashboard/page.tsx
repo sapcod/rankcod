@@ -44,7 +44,13 @@ import {
   ShoppingBag,
   Gift,
   Wallet,
+  Trophy,
+  Eye,
+  Leaf,
+  ArrowRight,
 } from "lucide-react";
+import { PanelShell } from "@/components/panel-shell";
+import { PanelAreaChart, PanelKpiCard } from "@/components/panel-charts";
 import { CreatorCollabsTab, CreatorMarketplaceTab } from "@/components/creator-ecosystem-tabs";
 import { NativeCreatorToolkit } from "@/components/creator-studio/native-creator-tools";
 import { CreatorAffiliateTab } from "@/components/creator-studio/creator-affiliate-tab";
@@ -699,335 +705,324 @@ function DashboardContent() {
   const ringOffset = ringCirc - (readinessPct / 100) * ringCirc;
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6">
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-        {/* Dedicated Left Creator Sidebar — Aligned With Every Other Panel */}
-        <aside className="w-full lg:w-[252px] shrink-0 space-y-3 lg:sticky lg:top-20">
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <CreatorAvatar
-                name={profileDisplayName || user?.displayName || "Creator"}
-                src={myMedia?.src}
-                imageType={myMedia?.imageType ?? "INITIALS"}
-                cropZoom={myMedia?.cropZoom}
-                cropX={myMedia?.cropX}
-                cropY={myMedia?.cropY}
-                rotation={myMedia?.rotation}
-                sizePx={46}
-                roundedClass="rounded-full"
-              />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-extrabold text-[var(--fg)]">
-                  {profileDisplayName || user?.displayName || "Creator"}
-                </p>
-                {myBioPage?.username && (
-                  <p className="truncate text-[11px] font-mono text-[var(--fg-muted)]">
-                    @{myBioPage.username}
-                  </p>
-                )}
-                <p className="truncate text-[11px] font-bold" style={{ color: "var(--accent)" }}>
-                  {user?.role === "USER" ? "Fan Member" : `Creator · ${plan.name}`}
-                </p>
-              </div>
-            </div>
-
-            {myBioPage?.username && (
-              <button
-                type="button"
-                onClick={() => {
-                  const url = `${typeof window !== "undefined" ? window.location.origin : "https://www.degepe.com"}/bio/${myBioPage.username}`;
-                  void navigator.clipboard?.writeText(url);
-                  setCopiedBioUrl(true);
-                  setTimeout(() => setCopiedBioUrl(false), 1800);
-                }}
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] py-1.5 px-2.5 text-[11px] font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer truncate"
-              >
-                {copiedBioUrl ? "✓ Bio Link Copied!" : `Copy /bio/${myBioPage.username}`}
-              </button>
-            )}
-
+    <>
+    <PanelShell<DashTab>
+      roleLabel={user?.role === "USER" ? "Fan" : "Creator"}
+      title={
+        tab === "overview"
+          ? `Welcome back, ${profileDisplayName || user?.displayName || "Creator"}`
+          : navItems.find((n) => n.id === tab)?.label ?? "Creator Dashboard"
+      }
+      subtitle={`Plan: ${plan.name} · Manage social channels, Bio Page, CPC ads, collabs & earnings.`}
+      navItems={navItems}
+      activeTab={tab}
+      onTabChange={setTab}
+      avatarSrc={myMedia?.src}
+      primaryAction={
+        <div className="space-y-2">
+          {myBioPage?.username && (
+            <button
+              type="button"
+              onClick={() => {
+                const url = `${typeof window !== "undefined" ? window.location.origin : "https://www.degepe.com"}/bio/${myBioPage.username}`;
+                void navigator.clipboard?.writeText(url);
+                setCopiedBioUrl(true);
+                setTimeout(() => setCopiedBioUrl(false), 1800);
+              }}
+              className="w-full rounded-xl border border-[#e3e9f5] dark:border-[var(--border)] bg-[#f4f6fc] dark:bg-[var(--bg)] py-1.5 px-2.5 text-[11px] font-bold text-slate-700 dark:text-[var(--fg)] hover:border-[#143df5] cursor-pointer truncate"
+            >
+              {copiedBioUrl ? "✓ Bio Link Copied!" : `Copy /bio/${myBioPage.username}`}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowAddModal(true)}
+            className="inline-flex h-9.5 w-full items-center justify-center gap-1.5 rounded-xl bg-[#143df5] px-3 text-xs font-bold text-white shadow-sm hover:bg-[#0f31d1] cursor-pointer transition-colors"
+          >
+            <Plus className="h-4 w-4" /> Connect Channel
+          </button>
+        </div>
+      }
+      headerActions={
+        <div className="flex flex-wrap items-center gap-2">
+          {tab === "transactions" && (
+            <button
+              type="button"
+              onClick={exportCsv}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#e3e9f5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] px-3.5 text-xs font-bold hover:border-[#143df5] cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5" /> Export CSV
+            </button>
+          )}
+          {tab === "accounts" ? (
             <button
               type="button"
               onClick={() => setShowAddModal(true)}
-              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-white cursor-pointer hover:opacity-90"
-              style={{ backgroundColor: "var(--accent)" }}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#143df5] px-4 text-xs font-bold text-white hover:bg-[#0f31d1] cursor-pointer"
             >
-              <Plus className="h-4 w-4" /> Connect Channel / Site
+              <Plus className="h-3.5 w-3.5" /> Add Social Channel
             </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setTab("plans")}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#143df5] px-4 text-xs font-bold text-white shadow-sm hover:bg-[#0f31d1] cursor-pointer"
+            >
+              <ArrowUpRight className="h-3.5 w-3.5" /> Promote profile
+            </button>
+          )}
+        </div>
+      }
+    >
+      {/* Visual Quick Guide */}
+      <VisualInfoGuide config={PANEL_GUIDE_CONFIGS.creator} />
+
+      {/* MOCKUP-ALIGNED CREATOR OVERVIEW */}
+      {tab === "overview" && (
+        <div className="space-y-5">
+          {/* Top 3 Primary KPI Cards — Exact Creator Mockup Style */}
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+            <PanelKpiCard
+              label="Bio Page clicks"
+              value={totalBioClicks.toLocaleString("en-US")}
+              icon={Eye}
+              iconTone="violet"
+              delta={hasPublishedBio ? "Live" : "Draft"}
+              deltaPositive={hasPublishedBio}
+              sub="total link clicks"
+              onClick={() => setTab("bio")}
+            />
+            <PanelKpiCard
+              label="Organic votes & score"
+              value={`${readinessPct}/100`}
+              icon={Leaf}
+              iconTone="emerald"
+              delta={`${totalVotesReceived.toLocaleString("en-US")} votes`}
+              deltaPositive
+              sub={`${doneCount}/${checklist.length} done`}
+              onClick={() => setTab("following")}
+            />
+            <PanelKpiCard
+              label="CPC credits left"
+              value={totalCpcCreditsLeft.toLocaleString("en-US")}
+              icon={Users}
+              iconTone="blue"
+              delta={`${totalCpcValidClicks} verified`}
+              deltaPositive
+              sub={`${myListings.length} channels`}
+              onClick={() => setTab("cpc")}
+            />
           </div>
 
-          {/* Dedicated Section Navigation */}
-          <nav
-            aria-label="Creator Dashboard Navigation"
-            className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2 flex lg:flex-col gap-1 overflow-x-auto no-scrollbar"
-          >
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = tab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setTab(item.id)}
-                  className={cn(
-                    "inline-flex h-10 shrink-0 lg:w-full items-center justify-between gap-2 rounded-xl px-3 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap",
-                    active
-                      ? "text-white shadow-xs"
-                      : "text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
-                  )}
-                  style={active ? { backgroundColor: "var(--accent)" } : undefined}
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <span>{item.label}</span>
-                  </span>
-                  {item.badge && (
-                    <span
-                      className={cn(
-                        "rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
-                        active ? "bg-white/20 text-white" : "bg-[var(--surface-muted)] text-[var(--fg-muted)]"
-                      )}
-                    >
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-        </aside>
-
-        {/* Right Live Workspace Canvas */}
-        <main className="min-w-0 flex-1 space-y-6">
-          {/* Header Row */}
-          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--border)] pb-4">
-            <div>
-              <p className="text-[11px] font-extrabold uppercase tracking-wider" style={{ color: "var(--accent)" }}>
-                Dedicated Creator Panel
-              </p>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--fg)]">
-                {tab === "overview"
-                  ? `Welcome back, ${profileDisplayName || user?.displayName || "Creator"}`
-                  : navItems.find((n) => n.id === tab)?.label}
-              </h1>
+          {/* Primary Chart + Iconic Blue Sponsored Rank Card */}
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+            <div className="xl:col-span-8">
+              <PanelAreaChart
+                title="Engagement & views over 7 days"
+                subtitle="Bio clicks, free community votes & CPC delivery momentum"
+                timeframes={["7D", "30D", "90D"]}
+                defaultTimeframe="7D"
+                badgeLabel={`${Math.max(totalBioClicks + totalVotesReceived, 0).toLocaleString("en-US")}`}
+                data={[
+                  { label: "Mon", value: Math.max(20, Math.round((totalBioClicks + totalVotesReceived) * 0.42)) },
+                  { label: "Tue", value: Math.max(35, Math.round((totalBioClicks + totalVotesReceived) * 0.56)) },
+                  { label: "Wed", value: Math.max(30, Math.round((totalBioClicks + totalVotesReceived) * 0.52)) },
+                  { label: "Thu", value: Math.max(48, Math.round((totalBioClicks + totalVotesReceived) * 0.72)) },
+                  { label: "Fri", value: Math.max(55, Math.round((totalBioClicks + totalVotesReceived) * 0.80)) },
+                  { label: "Sat", value: Math.max(62, Math.round((totalBioClicks + totalVotesReceived) * 0.91)) },
+                  { label: "Sun", value: Math.max(70, totalBioClicks + totalVotesReceived) },
+                ]}
+              />
             </div>
 
-            {tab === "transactions" && (
-              <button
-                type="button"
-                onClick={exportCsv}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 text-xs font-bold hover:bg-[var(--surface-muted)] cursor-pointer"
-              >
-                <Download className="h-3.5 w-3.5" /> Export CSV
-              </button>
-            )}
-            {tab === "accounts" && (
-              <button
-                type="button"
-                onClick={() => setShowAddModal(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white hover:opacity-90 cursor-pointer"
-                style={{ backgroundColor: "var(--accent)" }}
-              >
-                <Plus className="h-3.5 w-3.5" /> Add Social Channel
-              </button>
-            )}
-          </div>
-
-          {/* Visual Quick Guide */}
-          <VisualInfoGuide config={PANEL_GUIDE_CONFIGS.creator} />
-
-          {/* ATTRACTIVE INFORMATIONAL DASHBOARD OVERVIEW */}
-          {tab === "overview" && (
-            <div className="space-y-6">
-              {/* Hero Summary Banner with Readiness Ring */}
-              <div className="rounded-3xl border border-[var(--border)] bg-gradient-to-br from-[var(--surface)] via-[var(--surface)] to-[var(--accent-soft)]/50 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
-                <div className="space-y-2 max-w-xl">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-emerald-600">
-                    <Database className="h-3 w-3" /> All edits &amp; campaigns auto-saved persistently
+            {/* Electric Blue Sponsored Rank Card — Matches 06-Creator.png & 13-Creator-Mobile-App.png */}
+            <div className="xl:col-span-4 relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#143df5] via-[#0f34e8] to-[#0b27c4] p-5 sm:p-6 text-white shadow-[0_12px_30px_rgba(20,61,245,0.28)] flex flex-col justify-between gap-5">
+              <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/10 blur-2xl" />
+              <div className="space-y-3 relative">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 text-sm font-bold text-white/95">
+                    <Trophy className="h-4 w-4 text-amber-300" /> Sponsored rank
                   </span>
-                  <h2 className="text-xl sm:text-2xl font-extrabold text-[var(--fg)]">
-                    Your Creator Command Center
-                  </h2>
-                  <p className="text-xs sm:text-sm text-[var(--fg-muted)] leading-relaxed">
-                    Manage connected social channels, update your live Bio Page, track verified CPC ad clicks, monitor free community votes, and review payment invoices in one workspace.
-                  </p>
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <button type="button" onClick={() => setTab("bio")} className="rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer hover:opacity-90" style={{ backgroundColor: "var(--accent)" }}>
-                      Open Live Bio Page
-                    </button>
-                    <button type="button" onClick={() => setTab("cpc")} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] cursor-pointer">
-                      Track CPC Ads
-                    </button>
-                    <button type="button" onClick={() => setTab("collabs")} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] cursor-pointer">
-                      Open Collabs
-                    </button>
-                  </div>
+                  <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10.5px] font-bold">
+                    {verifiedCount > 0 ? "Verified" : "Unverified"}
+                  </span>
                 </div>
 
-                <div className="flex items-center gap-4 shrink-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
-                  <svg width="80" height="80" viewBox="0 0 80 80" aria-label={`Profile readiness ${readinessPct} percent`}>
-                    <circle cx="40" cy="40" r={ringRadius} fill="none" stroke="currentColor" strokeOpacity="0.12" strokeWidth="8" />
-                    <circle
-                      cx="40"
-                      cy="40"
-                      r={ringRadius}
-                      fill="none"
-                      stroke="var(--accent)"
-                      strokeWidth="8"
-                      strokeLinecap="round"
-                      strokeDasharray={ringCirc}
-                      strokeDashoffset={ringOffset}
-                      transform="rotate(-90 40 40)"
-                    />
-                    <text x="40" y="45" textAnchor="middle" fill="currentColor" fontSize="16" fontWeight="900">
-                      {readinessPct}%
-                    </text>
-                  </svg>
-                  <div className="text-xs space-y-0.5">
-                    <p className="font-extrabold text-[var(--fg)]">Profile Health</p>
-                    <p className="text-[var(--fg-muted)]">{doneCount} of {checklist.length} done</p>
-                    <p className="font-bold text-emerald-600">{verifiedCount} verified</p>
+                <div className="flex items-baseline gap-2.5 pt-1">
+                  <span className="text-sm font-semibold text-white/80">Plan</span>
+                  <span className="text-3xl sm:text-4xl font-black tracking-tight">
+                    {plan.name.replace("Creator ", "")}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 border-t border-white/15 pt-3.5 text-xs">
+                  <div>
+                    <p className="text-white/70 font-medium">Channels</p>
+                    <p className="mt-0.5 text-xl font-extrabold tabular-nums">
+                      {myListings.length}
+                    </p>
+                  </div>
+                  <div className="border-l border-white/15 pl-3">
+                    <p className="text-white/70 font-medium">Total Spend</p>
+                    <p className="mt-0.5 text-xl font-extrabold tabular-nums">
+                      {formatUsdCents(totalSpendCents, { compact: true })}
+                    </p>
                   </div>
                 </div>
               </div>
 
-              {/* 6-Card KPI Strip */}
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {[
-                  { label: "Social Channels", value: String(myListings.length), sub: `${verifiedCount} ownership verified`, tabId: "accounts" as DashTab, color: "var(--fg)" },
-                  { label: "Free Votes Received", value: totalVotesReceived.toLocaleString("en-US"), sub: `Following ${followedListings.length} creators`, tabId: "following" as DashTab, color: "#10B981" },
-                  { label: "Bio Page Clicks", value: totalBioClicks.toLocaleString("en-US"), sub: hasPublishedBio ? "Bio Page is Live" : "Draft mode", tabId: "bio" as DashTab, color: "var(--accent)" },
-                  { label: "CPC Credits Left", value: totalCpcCreditsLeft.toLocaleString("en-US"), sub: `${totalCpcValidClicks} verified clicks`, tabId: "cpc" as DashTab, color: "var(--accent)" },
-                  { label: "Active Bio Plan", value: plan.name.replace("Creator ", ""), sub: `${formatUsdCents(plan.priceMonthlyUsdCents, { compact: true })}/mo`, tabId: "subscription" as DashTab, color: "#7C3AED" },
-                  { label: "Total Spend (USD)", value: formatUsdCents(totalSpendCents, { compact: true }), sub: `${myTransactions.length} payment record(s)`, tabId: "transactions" as DashTab, color: "#10B981" },
-                ].map((kpi) => (
-                  <button
-                    key={kpi.label}
-                    type="button"
-                    onClick={() => setTab(kpi.tabId)}
-                    className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left hover:border-[var(--accent)] cursor-pointer transition-colors"
-                  >
-                    <p className="text-xs font-semibold text-[var(--fg-muted)]">{kpi.label}</p>
-                    <p className="mt-1 text-2xl font-black tabular-nums" style={{ color: kpi.color }}>
-                      {kpi.value}
-                    </p>
-                    <p className="mt-0.5 text-[11px] font-medium text-[var(--fg-muted)]">{kpi.sub}</p>
-                  </button>
+              <button
+                type="button"
+                onClick={() => setTab("plans")}
+                className="relative inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-white px-4 text-xs sm:text-sm font-extrabold text-[#143df5] shadow-md hover:bg-blue-50 transition-colors cursor-pointer"
+              >
+                Promote profile &amp; boost rank <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Secondary Quick KPI Strip */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {[
+              { label: "Social Channels", value: String(myListings.length), sub: `${verifiedCount} ownership verified`, tabId: "accounts" as DashTab, color: "var(--fg)" },
+              { label: "Active Bio Plan", value: plan.name.replace("Creator ", ""), sub: `${formatUsdCents(plan.priceMonthlyUsdCents, { compact: true })}/mo`, tabId: "subscription" as DashTab, color: "#6d28d9" },
+              { label: "Total Spend (USD)", value: formatUsdCents(totalSpendCents, { compact: true }), sub: `${myTransactions.length} payment record(s)`, tabId: "transactions" as DashTab, color: "#059669" },
+            ].map((kpi) => (
+              <button
+                key={kpi.label}
+                type="button"
+                onClick={() => setTab(kpi.tabId)}
+                className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-4 text-left shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:border-[#143df5]/50 cursor-pointer transition-colors"
+              >
+                <p className="text-xs font-semibold text-slate-500 dark:text-[var(--fg-muted)]">{kpi.label}</p>
+                <p className="mt-1 text-2xl font-black tabular-nums" style={{ color: kpi.color }}>
+                  {kpi.value}
+                </p>
+                <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-[var(--fg-muted)]">{kpi.sub}</p>
+              </button>
+            ))}
+          </div>
+
+          {/* Readiness Ring + Checklist */}
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+            <div className="lg:col-span-2 rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col justify-between gap-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-extrabold text-slate-950 dark:text-[var(--fg)]">Profile Health</h2>
+                  <p className="text-xs text-slate-500 dark:text-[var(--fg-muted)]">{doneCount} of {checklist.length} milestones complete</p>
+                </div>
+                <svg width="76" height="76" viewBox="0 0 80 80" aria-label={`Profile readiness ${readinessPct} percent`} className="shrink-0">
+                  <circle cx="40" cy="40" r={ringRadius} fill="none" stroke="currentColor" strokeOpacity="0.1" strokeWidth="8" />
+                  <circle
+                    cx="40"
+                    cy="40"
+                    r={ringRadius}
+                    fill="none"
+                    stroke="#143df5"
+                    strokeWidth="8"
+                    strokeLinecap="round"
+                    strokeDasharray={ringCirc}
+                    strokeDashoffset={ringOffset}
+                    transform="rotate(-90 40 40)"
+                  />
+                  <text x="40" y="45" textAnchor="middle" fill="currentColor" fontSize="15" fontWeight="900">
+                    {readinessPct}%
+                  </text>
+                </svg>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => setTab("bio")} className="rounded-xl bg-[#143df5] px-3.5 py-2 text-xs font-bold text-white cursor-pointer hover:bg-[#0f31d1]">
+                  Open Live Bio
+                </button>
+                <button type="button" onClick={() => setTab("cpc")} className="rounded-xl border border-[#e3e9f5] dark:border-[var(--border)] bg-[#f4f6fc] dark:bg-[var(--bg)] px-3.5 py-2 text-xs font-bold text-slate-800 dark:text-[var(--fg)] hover:border-[#143df5] cursor-pointer">
+                  Track CPC
+                </button>
+                <button type="button" onClick={() => setTab("collabs")} className="rounded-xl border border-[#e3e9f5] dark:border-[var(--border)] bg-[#f4f6fc] dark:bg-[var(--bg)] px-3.5 py-2 text-xs font-bold text-slate-800 dark:text-[var(--fg)] hover:border-[#143df5] cursor-pointer">
+                  Collabs
+                </button>
+              </div>
+            </div>
+
+            <div className="lg:col-span-3 rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-base font-extrabold text-slate-950 dark:text-[var(--fg)]">Creator Readiness Checklist</h2>
+                <span className="rounded-full bg-[#e9efff] px-3 py-0.5 text-[11px] font-bold text-[#143df5] tabular-nums">
+                  {doneCount} / {checklist.length} done
+                </span>
+              </div>
+              <div className="divide-y divide-[#edf1f9] dark:divide-[var(--border)]">
+                {checklist.map((step) => (
+                  <div key={step.title} className="flex items-center justify-between gap-3 py-2.5">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      {step.done ? (
+                        <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-[#10B981] mt-0.5" />
+                      ) : (
+                        <Circle className="h-4.5 w-4.5 shrink-0 text-slate-400 mt-0.5" />
+                      )}
+                      <div>
+                        <p className={cn("text-xs font-bold", step.done ? "text-slate-400 line-through" : "text-slate-900 dark:text-[var(--fg)]")}>
+                          {step.title}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-[var(--fg-muted)]">{step.desc}</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={step.action}
+                      className="shrink-0 rounded-xl border border-[#e3e9f5] dark:border-[var(--border)] bg-[#f4f6fc] dark:bg-[var(--bg)] px-3 py-1 text-[11px] font-bold text-slate-800 dark:text-[var(--fg)] hover:border-[#143df5] cursor-pointer"
+                    >
+                      {step.done ? "Review" : step.cta}
+                    </button>
+                  </div>
                 ))}
               </div>
-
-              {/* Performance Mini SVG Bar Chart + Readiness Checklist */}
-              <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-                <div className="lg:col-span-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h2 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-1.5">
-                        <TrendingUp className="h-4 w-4 text-emerald-500" /> Engagement Pulse
-                      </h2>
-                      <p className="text-[11px] text-[var(--fg-muted)]">Votes, Bio clicks &amp; CPC delivery</p>
-                    </div>
-                  </div>
-                  <svg viewBox="0 0 280 140" className="w-full h-auto" role="img" aria-label="Creator weekly engagement bar chart">
-                    {[
-                      { l: "Mon", h: 42, c: "#2563EB" },
-                      { l: "Tue", h: 66, c: "#7C3AED" },
-                      { l: "Wed", h: 58, c: "#2563EB" },
-                      { l: "Thu", h: 88, c: "#10B981" },
-                      { l: "Fri", h: 74, c: "#7C3AED" },
-                      { l: "Sat", h: 96, c: "#10B981" },
-                      { l: "Sun", h: 82, c: "#2563EB" },
-                    ].map((bar, i) => (
-                      <g key={bar.l} transform={`translate(${12 + i * 38}, 0)`}>
-                        <rect x="0" y="10" width="24" height="100" rx="8" fill="#64748B" fillOpacity="0.1" />
-                        <rect x="0" y={110 - bar.h} width="24" height={bar.h} rx="8" fill={bar.c} />
-                        <text x="12" y="128" textAnchor="middle" fill="#64748B" fontSize="10" fontWeight="700">
-                          {bar.l}
-                        </text>
-                      </g>
-                    ))}
-                  </svg>
-                </div>
-
-                <div className="lg:col-span-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-sm font-extrabold text-[var(--fg)]">Creator Readiness Checklist</h2>
-                    <span className="rounded-full bg-[var(--accent-soft)] px-3 py-0.5 text-[11px] font-bold tabular-nums" style={{ color: "var(--accent)" }}>
-                      {doneCount} / {checklist.length} done
-                    </span>
-                  </div>
-                  <div className="divide-y divide-[var(--border)]">
-                    {checklist.map((step) => (
-                      <div key={step.title} className="flex items-center justify-between gap-3 py-2.5">
-                        <div className="flex items-start gap-2.5 min-w-0">
-                          {step.done ? (
-                            <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-[#10B981] mt-0.5" />
-                          ) : (
-                            <Circle className="h-4.5 w-4.5 shrink-0 text-[var(--fg-muted)] mt-0.5" />
-                          )}
-                          <div>
-                            <p className={cn("text-xs font-bold", step.done ? "text-[var(--fg-muted)] line-through" : "text-[var(--fg)]")}>
-                              {step.title}
-                            </p>
-                            <p className="text-[11px] text-[var(--fg-muted)]">{step.desc}</p>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={step.action}
-                          className="shrink-0 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
-                        >
-                          {step.done ? "Review" : step.cta}
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Quick Ecosystem Modules — Stay Inside Your Single Panel */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setTab("collabs")}
-                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 hover:border-[var(--accent)] transition-colors space-y-1 text-left cursor-pointer"
-                >
-                  <p className="text-xs font-extrabold text-[var(--fg)] flex items-center justify-between">
-                    Collabs <ArrowUpRight className="h-3.5 w-3.5 text-[var(--fg-muted)]" />
-                  </p>
-                  <p className="text-[11px] text-[var(--fg-muted)]">Joined &amp; available collabs</p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTab("marketplace")}
-                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 hover:border-[var(--accent)] transition-colors space-y-1 text-left cursor-pointer"
-                >
-                  <p className="text-xs font-extrabold text-[var(--fg)] flex items-center justify-between">
-                    Marketplace <ArrowUpRight className="h-3.5 w-3.5 text-[var(--fg-muted)]" />
-                  </p>
-                  <p className="text-[11px] text-[var(--fg-muted)]">Sell &amp; order creator services</p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTab("cpc")}
-                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 hover:border-[var(--accent)] transition-colors space-y-1 text-left cursor-pointer"
-                >
-                  <p className="text-xs font-extrabold text-[var(--fg)] flex items-center justify-between">
-                    CPC Campaigns <ArrowUpRight className="h-3.5 w-3.5 text-[var(--fg-muted)]" />
-                  </p>
-                  <p className="text-[11px] text-[var(--fg-muted)]">Buy verified click credits</p>
-                </button>
-                <Link
-                  href="/battles"
-                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 hover:border-[var(--accent)] transition-colors space-y-1"
-                >
-                  <p className="text-xs font-extrabold text-[var(--fg)] flex items-center justify-between">
-                    Creator Battles <ArrowUpRight className="h-3.5 w-3.5 text-[var(--fg-muted)]" />
-                  </p>
-                  <p className="text-[11px] text-[var(--fg-muted)]">Compete for community votes</p>
-                </Link>
-              </div>
             </div>
-          )}
+          </div>
+
+          {/* Quick Ecosystem Modules — Stay Inside Your Single Panel */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <button
+              type="button"
+              onClick={() => setTab("collabs")}
+              className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:border-[#143df5]/50 transition-colors space-y-1 text-left cursor-pointer"
+            >
+              <p className="text-xs font-extrabold text-slate-900 dark:text-[var(--fg)] flex items-center justify-between">
+                Collabs <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-[var(--fg-muted)]">Joined &amp; available collabs</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("marketplace")}
+              className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:border-[#143df5]/50 transition-colors space-y-1 text-left cursor-pointer"
+            >
+              <p className="text-xs font-extrabold text-slate-900 dark:text-[var(--fg)] flex items-center justify-between">
+                Marketplace <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-[var(--fg-muted)]">Sell &amp; order creator services</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("cpc")}
+              className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:border-[#143df5]/50 transition-colors space-y-1 text-left cursor-pointer"
+            >
+              <p className="text-xs font-extrabold text-slate-900 dark:text-[var(--fg)] flex items-center justify-between">
+                CPC Campaigns <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-[var(--fg-muted)]">Buy verified click credits</p>
+            </button>
+            <Link
+              href="/battles"
+              className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:border-[#143df5]/50 transition-colors space-y-1"
+            >
+              <p className="text-xs font-extrabold text-slate-900 dark:text-[var(--fg)] flex items-center justify-between">
+                Creator Battles <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-[var(--fg-muted)]">Compete for community votes</p>
+            </Link>
+          </div>
+        </div>
+      )}
 
           {/* SOCIAL CHANNELS (renamed from My Profiles) */}
           {tab === "accounts" && (
@@ -1957,8 +1952,7 @@ function DashboardContent() {
               </div>
             </div>
           )}
-        </main>
-      </div>
+    </PanelShell>
 
       {/* Direct Package Checkout Modal from Plans & Promotions */}
       {quickCheckoutItem && (
@@ -2306,7 +2300,7 @@ function DashboardContent() {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
 

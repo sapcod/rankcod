@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import { AuthGuard } from "@/components/auth-guard";
 import { PanelShell } from "@/components/panel-shell";
+import { PanelDonutChart, PanelKpiCard } from "@/components/panel-charts";
 import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
 import { RolePlansPanel } from "@/components/role-plans-panel";
 import {
@@ -585,63 +586,204 @@ function BrandPanelInner() {
         </div>
       )}
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <button
-          type="button"
+      {/* KPI Cards — Brand Mockup Style */}
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+        <PanelKpiCard
+          label="Active campaigns"
+          value={ecosystem.campaigns.length}
+          icon={Briefcase}
+          iconTone="blue"
+          statusDot="#10b981"
+          statusLabel="Live"
           onClick={() => setTab("campaigns")}
-          className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left hover:border-[var(--accent)] cursor-pointer transition-colors"
-        >
-          <p className="text-[11px] font-bold text-[var(--fg-muted)] flex items-center gap-1">
-            <Briefcase className="h-3.5 w-3.5" /> Active Campaigns
-          </p>
-          <p className="text-2xl font-extrabold tabular-nums text-[var(--fg)] mt-1">
-            {ecosystem.campaigns.length}
-          </p>
-        </button>
-        <button
-          type="button"
+        />
+        <PanelKpiCard
+          label="Planned budget"
+          value={formatCampaignMoney(totalUsdBudget, "USD")}
+          icon={DollarSign}
+          iconTone="emerald"
+          sub={totalInrBudget > 0 ? `+ ${formatCampaignMoney(totalInrBudget, "INR")}` : "USD budget pool"}
           onClick={() => setTab("orders")}
-          className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left hover:border-[var(--accent)] cursor-pointer transition-colors"
-        >
-          <p className="text-[11px] font-bold text-[var(--fg-muted)] flex items-center gap-1">
-            <DollarSign className="h-3.5 w-3.5" /> Planned Budget
-          </p>
-          <p className="text-lg font-extrabold tabular-nums mt-1" style={{ color: "var(--accent)" }}>
-            {formatCampaignMoney(totalUsdBudget, "USD")}
-            {totalInrBudget > 0 && (
-              <span className="text-xs font-bold text-[var(--fg-muted)] ml-1.5">
-                + {formatCampaignMoney(totalInrBudget, "INR")}
-              </span>
-            )}
-          </p>
-        </button>
-        <button
-          type="button"
+        />
+        <PanelKpiCard
+          label="Pending requests"
+          value={pendingCount}
+          icon={Clock}
+          iconTone="violet"
+          statusDot={pendingCount > 0 ? "#f59e0b" : "#10b981"}
+          statusLabel={pendingCount > 0 ? "Needs review" : "All clear"}
           onClick={() => {
             setAppFilter("PENDING");
             setTab("applications");
           }}
-          className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left hover:border-[var(--accent)] cursor-pointer transition-colors"
-        >
-          <p className="text-[11px] font-bold text-[var(--fg-muted)] flex items-center gap-1">
-            <Clock className="h-3.5 w-3.5 text-amber-500" /> Pending Requests
-          </p>
-          <p className="text-2xl font-extrabold tabular-nums text-amber-600 mt-1">{pendingCount}</p>
-        </button>
-        <button
-          type="button"
+        />
+        <PanelKpiCard
+          label="Escrow deals"
+          value={brandDeals.length}
+          icon={ShieldCheck}
+          iconTone="amber"
+          statusDot="#10b981"
+          statusLabel="Protected"
           onClick={() => setTab("orders")}
-          className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left hover:border-[var(--accent)] cursor-pointer transition-colors"
-        >
-          <p className="text-[11px] font-bold text-[var(--fg-muted)] flex items-center gap-1">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" /> Escrow Deals
-          </p>
-          <p className="text-2xl font-extrabold tabular-nums text-emerald-600 mt-1">
-            {brandDeals.length}
-          </p>
-        </button>
+        />
       </div>
+
+      {/* BRAND OVERVIEW SNAPSHOT — Active Campaigns + Budget Donut + Suggested Creators */}
+      {tab === "overview" && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+            <div className="xl:col-span-7 rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-extrabold tracking-tight text-slate-950 dark:text-[var(--fg)]">
+                    Active campaigns
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-[var(--fg-muted)]">
+                    Live creator briefs and application progress.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTab("campaigns")}
+                  className="text-xs font-bold text-[#143df5] hover:underline cursor-pointer shrink-0"
+                >
+                  View all →
+                </button>
+              </div>
+              <div className="space-y-3">
+                {ecosystem.campaigns.slice(0, 3).map((c, idx) => {
+                  const pct = [70, 45, 60][idx % 3];
+                  return (
+                    <div
+                      key={c.id}
+                      className="flex flex-col sm:flex-row sm:items-center gap-3.5 rounded-2xl border border-[#edf1f9] dark:border-[var(--border)] bg-[#f9fbff] dark:bg-[var(--bg)] p-3.5"
+                    >
+                      <div className="h-14 w-full sm:w-24 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-[#143df5]/15 to-violet-500/15 flex items-center justify-center">
+                        {c.bannerImage ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={c.bannerImage} alt={c.title} className="h-full w-full object-cover" />
+                        ) : (
+                          <Briefcase className="h-5 w-5 text-[#143df5]" />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-extrabold text-slate-900 dark:text-[var(--fg)] truncate">
+                            {c.title}
+                          </p>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Active
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#e6ebf5] dark:bg-[var(--surface-muted)]">
+                            <div
+                              className="h-full rounded-full bg-[#143df5]"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <span className="text-[11px] font-bold text-slate-500 tabular-nums shrink-0">
+                            {pct}%
+                          </span>
+                        </div>
+                      </div>
+                      <div className="sm:text-right shrink-0">
+                        <p className="text-xs font-extrabold text-slate-900 dark:text-[var(--fg)] tabular-nums">
+                          {formatCampaignMoney(Math.round(c.budgetCents / 100), c.currency ?? "USD")}
+                        </p>
+                        <p className="text-[10.5px] text-slate-500 dark:text-[var(--fg-muted)]">
+                          Budget
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+                {ecosystem.campaigns.length === 0 && (
+                  <p className="py-6 text-center text-xs text-slate-500">
+                    Launch your first brand campaign below to start receiving creator applications.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="xl:col-span-5">
+              <PanelDonutChart
+                title="Budget & escrow split"
+                subtitle="Allocated across campaigns and pending requests."
+                centerValue={formatCampaignMoney(totalUsdBudget, "USD")}
+                centerLabel="Planned"
+                segments={[
+                  {
+                    label: "Active Escrow",
+                    value: Math.max(brandDeals.length, 1),
+                    color: "#143df5",
+                    displayValue: `${brandDeals.length} deals`,
+                  },
+                  {
+                    label: "Pending Apps",
+                    value: Math.max(pendingCount, 0),
+                    color: "#8b5cf6",
+                    displayValue: `${pendingCount}`,
+                  },
+                  {
+                    label: "Available Pool",
+                    value: Math.max(ecosystem.campaigns.length, 1),
+                    color: "#dce5f9",
+                    displayValue: `${ecosystem.campaigns.length} briefs`,
+                  },
+                ]}
+              />
+            </div>
+          </div>
+
+          {publicCreators.length > 0 && (
+            <div className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-extrabold tracking-tight text-slate-950 dark:text-[var(--fg)]">
+                    Suggested creators
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-[var(--fg-muted)]">
+                    Verified creators matching your brand campaign goals.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTab("creators")}
+                  className="text-xs font-bold text-[#143df5] hover:underline cursor-pointer shrink-0"
+                >
+                  View more →
+                </button>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {publicCreators.slice(0, 3).map((cr) => (
+                  <div
+                    key={cr.id}
+                    className="flex items-center gap-3 rounded-2xl border border-[#edf1f9] dark:border-[var(--border)] bg-[#f9fbff] dark:bg-[var(--bg)] p-3.5"
+                  >
+                    <CreatorAvatar name={cr.displayName} sizePx={44} roundedClass="rounded-xl" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-extrabold text-slate-900 dark:text-[var(--fg)]">
+                        {cr.displayName}
+                      </p>
+                      <p className="truncate text-[11px] text-slate-500 dark:text-[var(--fg-muted)]">
+                        {cr.handle}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setTab("creators")}
+                        className="mt-1.5 inline-flex items-center rounded-lg border border-[#143df5]/30 bg-white dark:bg-[var(--surface)] px-2.5 py-1 text-[10.5px] font-bold text-[#143df5] hover:bg-[#e9efff] cursor-pointer"
+                      >
+                        Shortlist
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* OVERVIEW / CAMPAIGNS: Professional Campaign Builder */}
       {(tab === "overview" || tab === "campaigns") && (

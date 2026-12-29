@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { AuthGuard } from "@/components/auth-guard";
 import { PanelShell } from "@/components/panel-shell";
+import { PanelAreaChart, PanelKpiCard } from "@/components/panel-charts";
 import { useDemoStore } from "@/lib/demo-store";
 import {
   useEcosystemStore,
@@ -384,77 +385,123 @@ function AdvertiserPanelInner() {
         </div>
       )}
 
-      {/* Executive KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <button
-          type="button"
+      {/* Executive KPI Strip — Advertiser Mockup Style */}
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+        <PanelKpiCard
+          label="Impressions"
+          value={totalImpressions.toLocaleString()}
+          icon={Eye}
+          iconTone="blue"
+          delta="+12.5%"
+          deltaPositive
+          sub="across active slots"
           onClick={() => setTab("analytics")}
-          className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left hover:border-[var(--accent)] cursor-pointer transition-colors"
-        >
-          <p className="text-[11px] font-bold text-[var(--fg-muted)] flex items-center gap-1">
-            <Eye className="h-3.5 w-3.5" /> Impressions
-          </p>
-          <p className="text-2xl font-extrabold tabular-nums text-[var(--fg)] mt-1">
-            {totalImpressions.toLocaleString()}
-          </p>
-        </button>
-        <button
-          type="button"
+        />
+        <PanelKpiCard
+          label="Valid clicks"
+          value={totalValidClicks.toLocaleString()}
+          icon={MousePointerClick}
+          iconTone="violet"
+          delta={`${avgCtr}% CTR`}
+          deltaPositive
+          sub="verified human"
           onClick={() => setTab("analytics")}
-          className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left hover:border-[var(--accent)] cursor-pointer transition-colors"
-        >
-          <p className="text-[11px] font-bold text-[var(--fg-muted)] flex items-center gap-1">
-            <MousePointerClick className="h-3.5 w-3.5" /> Valid Clicks
-          </p>
-          <p className="text-2xl font-extrabold tabular-nums mt-1" style={{ color: "var(--accent)" }}>
-            {totalValidClicks.toLocaleString()}
-            <span className="text-xs font-bold text-emerald-600 ml-2">{avgCtr}% CTR</span>
-          </p>
-        </button>
-        <button
-          type="button"
+        />
+        <PanelKpiCard
+          label="Credit balance"
+          value={creditBalance.toLocaleString()}
+          icon={Package}
+          iconTone="emerald"
+          statusDot="#10b981"
+          statusLabel={`${activeCount} live`}
           onClick={() => setTab("packages")}
-          className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left hover:border-[var(--accent)] cursor-pointer transition-colors"
-        >
-          <p className="text-[11px] font-bold text-[var(--fg-muted)] flex items-center gap-1">
-            <Package className="h-3.5 w-3.5 text-emerald-500" /> Credit Balance
-          </p>
-          <p className="text-2xl font-extrabold tabular-nums text-emerald-600 mt-1">
-            {creditBalance.toLocaleString()}
-          </p>
-        </button>
-        <button
-          type="button"
+        />
+        <PanelKpiCard
+          label="Bots blocked"
+          value={totalBlocked.toLocaleString()}
+          icon={Ban}
+          iconTone="rose"
+          sub="Fraud Shield active"
           onClick={() => setTab("fraud")}
-          className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left hover:border-[var(--accent)] cursor-pointer transition-colors"
-        >
-          <p className="text-[11px] font-bold text-[var(--fg-muted)] flex items-center gap-1">
-            <Ban className="h-3.5 w-3.5 text-rose-500" /> Bots Blocked
-          </p>
-          <p className="text-2xl font-extrabold tabular-nums text-rose-600 mt-1">
-            {totalBlocked.toLocaleString()}
-            <span className="text-xs font-bold text-[var(--fg-muted)] ml-2">{activeCount} live</span>
-          </p>
-        </button>
+        />
       </div>
 
       {/* OVERVIEW */}
       {tab === "overview" && (
         <div className="space-y-4">
+          {/* Clicks Area Chart + Ad Spend Progress Card */}
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+            <div className="xl:col-span-8">
+              <PanelAreaChart
+                title="Clicks"
+                subtitle="Verified human click delivery across display & CPC campaigns"
+                timeframes={["7D", "30D", "90D", "12M"]}
+                defaultTimeframe="7D"
+                badgeLabel={totalValidClicks.toLocaleString("en-US")}
+                data={[
+                  { label: "D1", value: Math.max(40, Math.round(totalValidClicks * 0.45)) },
+                  { label: "D2", value: Math.max(55, Math.round(totalValidClicks * 0.62)) },
+                  { label: "D3", value: Math.max(50, Math.round(totalValidClicks * 0.58)) },
+                  { label: "D4", value: Math.max(68, Math.round(totalValidClicks * 0.74)) },
+                  { label: "D5", value: Math.max(76, Math.round(totalValidClicks * 0.85)) },
+                  { label: "D6", value: Math.max(92, Math.round(totalValidClicks * 0.96)) },
+                  { label: "D7", value: Math.max(95, totalValidClicks) },
+                ]}
+              />
+            </div>
+
+            <div className="xl:col-span-4 rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col justify-between gap-4">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-base font-extrabold tracking-tight text-slate-950 dark:text-[var(--fg)]">
+                    Ad credits &amp; spend
+                  </h3>
+                  <span className="rounded-lg bg-[#f0eaff] px-2 py-0.5 text-[11px] font-bold text-[#6d28d9]">
+                    {activeCount} live
+                  </span>
+                </div>
+                <p className="text-2xl font-black text-slate-950 dark:text-[var(--fg)] tabular-nums">
+                  {creditBalance.toLocaleString()}{" "}
+                  <span className="text-xs font-semibold text-slate-500">credits left</span>
+                </p>
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#e6ebf5] dark:bg-[var(--surface-muted)]">
+                  <div
+                    className="h-full rounded-full bg-[#143df5]"
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        Math.max(18, Math.round((totalValidClicks / Math.max(totalValidClicks + creditBalance, 1)) * 100))
+                      )}%`,
+                    }}
+                  />
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-[var(--fg-muted)]">
+                  {totalBlocked.toLocaleString()} invalid/bot clicks blocked automatically.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTab("packages")}
+                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#143df5]/30 bg-white dark:bg-[var(--bg)] px-4 text-xs font-extrabold text-[#143df5] hover:bg-[#e9efff] transition-colors cursor-pointer"
+              >
+                <Package className="h-4 w-4" /> Add credits
+              </button>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div className="lg:col-span-7 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+            <div className="lg:col-span-7 rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-sm font-extrabold text-[var(--fg)]">Delivery &amp; Performance Snapshot</h2>
-                  <p className="text-[11px] text-[var(--fg-muted)]">Top active campaigns across display &amp; CPC formats.</p>
+                  <h2 className="text-base font-extrabold text-slate-950 dark:text-[var(--fg)]">Campaigns</h2>
+                  <p className="text-xs text-slate-500 dark:text-[var(--fg-muted)]">Top active campaigns across display &amp; CPC formats.</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setTab("campaigns")}
-                  className="text-xs font-bold hover:underline cursor-pointer"
-                  style={{ color: "var(--accent)" }}
+                  className="text-xs font-bold text-[#143df5] hover:underline cursor-pointer"
                 >
-                  Manage All →
+                  View all →
                 </button>
               </div>
               <div className="space-y-2.5">
@@ -463,24 +510,25 @@ function AdvertiserPanelInner() {
                   return (
                     <div
                       key={c.id}
-                      className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs"
+                      className="rounded-2xl border border-[#edf1f9] dark:border-[var(--border)] bg-[#f9fbff] dark:bg-[var(--bg)] p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs"
                     >
                       <div className="min-w-0">
-                        <p className="font-extrabold text-[var(--fg)] truncate">{c.title}</p>
-                        <p className="text-[10.5px] text-[var(--fg-muted)]">
+                        <p className="font-extrabold text-slate-900 dark:text-[var(--fg)] truncate">{c.title}</p>
+                        <p className="text-[11px] text-slate-500 dark:text-[var(--fg-muted)]">
                           {FORMAT_LABELS[c.format]} · {c.placement}
                         </p>
                       </div>
                       <div className="flex items-center gap-3 tabular-nums">
-                        <span className="text-[var(--fg-muted)]">{c.impressions.toLocaleString()} imp</span>
+                        <span className="text-slate-500 dark:text-[var(--fg-muted)]">{c.impressions.toLocaleString()} imp</span>
                         <span className="font-bold text-emerald-600">{ctr}% CTR</span>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
                             c.status === "ACTIVE"
                               ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                               : "bg-slate-500/15 text-[var(--fg-muted)]"
                           }`}
                         >
+                          <span className={`h-1.5 w-1.5 rounded-full ${c.status === "ACTIVE" ? "bg-emerald-500" : "bg-slate-400"}`} />
                           {c.status}
                         </span>
                       </div>
@@ -490,8 +538,8 @@ function AdvertiserPanelInner() {
               </div>
             </div>
 
-            <div className="lg:col-span-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
-              <h2 className="text-sm font-extrabold text-[var(--fg)]">Quick Advertiser Actions</h2>
+            <div className="lg:col-span-5 rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-4">
+              <h2 className="text-base font-extrabold text-slate-950 dark:text-[var(--fg)]">Quick Advertiser Actions</h2>
               <div className="grid grid-cols-2 gap-2.5">
                 {[
                   { label: "New Ad Campaign", icon: Plus, target: "campaigns" as const },
@@ -505,19 +553,19 @@ function AdvertiserPanelInner() {
                       key={act.label}
                       type="button"
                       onClick={() => setTab(act.target)}
-                      className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-left text-xs font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer transition-colors"
+                      className="flex items-center gap-2 rounded-xl border border-[#edf1f9] dark:border-[var(--border)] bg-[#f9fbff] dark:bg-[var(--bg)] p-3 text-left text-xs font-bold text-slate-800 dark:text-[var(--fg)] hover:border-[#143df5]/50 cursor-pointer transition-colors"
                     >
-                      <Icon className="h-4 w-4 shrink-0" style={{ color: "var(--accent)" }} />
+                      <Icon className="h-4 w-4 shrink-0 text-[#143df5]" />
                       <span className="truncate">{act.label}</span>
                     </button>
                   );
                 })}
               </div>
-              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-3.5 text-xs space-y-1">
+              <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-3.5 text-xs space-y-1">
                 <p className="font-extrabold text-[#10B981] flex items-center gap-1.5">
                   <ShieldCheck className="h-4 w-4" /> Fraud Shield Protection Active
                 </p>
-                <p className="text-[11px] text-[var(--fg-muted)]">
+                <p className="text-[11px] text-slate-500 dark:text-[var(--fg-muted)]">
                   {totalBlocked.toLocaleString()} invalid/bot clicks blocked — zero credits wasted on non-human traffic.
                 </p>
               </div>

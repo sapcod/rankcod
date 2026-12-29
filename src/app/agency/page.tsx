@@ -39,6 +39,7 @@ import {
 } from "lucide-react";
 import { AuthGuard } from "@/components/auth-guard";
 import { PanelShell } from "@/components/panel-shell";
+import { PanelKpiCard } from "@/components/panel-charts";
 import { PlatformIcon } from "@/components/creator-media";
 import { RolePlansPanel } from "@/components/role-plans-panel";
 import {
@@ -614,75 +615,45 @@ function AgencyPanelInner() {
         </div>
       )}
 
-      {/* Executive KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <button
-          type="button"
+      {/* Executive KPI Strip — Agency Mockup Style */}
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+        <PanelKpiCard
+          label="Managed creators"
+          value={roster.length}
+          icon={Building2}
+          iconTone="blue"
+          statusDot="#10b981"
+          statusLabel={`${authorizedCount} active`}
           onClick={() => setTab("roster")}
-          className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left hover:border-[var(--accent)] cursor-pointer transition-colors"
-        >
-          <p className="text-[11px] font-bold text-[var(--fg-muted)] flex items-center gap-1">
-            <Building2 className="h-3.5 w-3.5" /> Total Roster
-          </p>
-          <p className="text-2xl font-extrabold tabular-nums text-[var(--fg)] mt-1">
-            {roster.length}
-            <span className="text-xs font-bold text-emerald-600 ml-2">
-              {authorizedCount} active
-            </span>
-          </p>
-        </button>
-        <button
-          type="button"
+        />
+        <PanelKpiCard
+          label="Pipeline gross"
+          value={formatCampaignMoney(usdDealsGross, "USD")}
+          icon={Handshake}
+          iconTone="violet"
+          sub={inrDealsGross > 0 ? `+ ${formatCampaignMoney(inrDealsGross, "INR")}` : `${deals.length} open deals`}
           onClick={() => setTab("deals")}
-          className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left hover:border-[var(--accent)] cursor-pointer transition-colors"
-        >
-          <p className="text-[11px] font-bold text-[var(--fg-muted)] flex items-center gap-1">
-            <Handshake className="h-3.5 w-3.5" /> Pipeline Gross
-          </p>
-          <p className="text-lg font-extrabold tabular-nums mt-1" style={{ color: "var(--accent)" }}>
-            {formatCampaignMoney(usdDealsGross, "USD")}
-            {inrDealsGross > 0 && (
-              <span className="text-xs font-bold text-[var(--fg-muted)] ml-1.5">
-                + {formatCampaignMoney(inrDealsGross, "INR")}
-              </span>
-            )}
-          </p>
-        </button>
-        <button
-          type="button"
+        />
+        <PanelKpiCard
+          label="Agency commission"
+          value={formatCampaignMoney(usdAgencyCut, "USD")}
+          icon={DollarSign}
+          iconTone="emerald"
+          sub={inrAgencyCut > 0 ? `+ ${formatCampaignMoney(inrAgencyCut, "INR")}` : `${avgCommission}% avg split`}
           onClick={() => setTab("commissions")}
-          className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left hover:border-[var(--accent)] cursor-pointer transition-colors"
-        >
-          <p className="text-[11px] font-bold text-[var(--fg-muted)] flex items-center gap-1">
-            <DollarSign className="h-3.5 w-3.5 text-emerald-500" /> Agency Commission
-          </p>
-          <p className="text-lg font-extrabold tabular-nums text-emerald-600 mt-1">
-            {formatCampaignMoney(usdAgencyCut, "USD")}
-            {inrAgencyCut > 0 && (
-              <span className="text-xs font-bold text-[var(--fg-muted)] ml-1.5">
-                + {formatCampaignMoney(inrAgencyCut, "INR")}
-              </span>
-            )}
-          </p>
-        </button>
-        <button
-          type="button"
+        />
+        <PanelKpiCard
+          label="Pending inquiries"
+          value={pendingInquiriesCount}
+          icon={Inbox}
+          iconTone="amber"
+          statusDot={pendingInquiriesCount > 0 ? "#f59e0b" : "#10b981"}
+          statusLabel={pendingInquiriesCount > 0 ? "Action needed" : "Clear"}
           onClick={() => {
             setInqFilter("PENDING");
             setTab("inquiries");
           }}
-          className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left hover:border-[var(--accent)] cursor-pointer transition-colors"
-        >
-          <p className="text-[11px] font-bold text-[var(--fg-muted)] flex items-center gap-1">
-            <Inbox className="h-3.5 w-3.5 text-amber-500" /> Pending Inquiries
-          </p>
-          <p className="text-2xl font-extrabold tabular-nums text-amber-600 mt-1">
-            {pendingInquiriesCount}
-            <span className="text-xs font-bold text-[var(--fg-muted)] ml-2">
-              {avgCommission}% avg split
-            </span>
-          </p>
-        </button>
+        />
       </div>
 
       {/* OVERVIEW */}

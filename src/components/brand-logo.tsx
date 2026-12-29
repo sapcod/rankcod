@@ -6,15 +6,22 @@ import { cn } from "@/lib/utils";
 export function BrandLogo({
   className = "",
   heightClass = "h-11 sm:h-12",
+  href = "/",
+  ariaLabel,
+  onClick,
 }: {
   className?: string;
   heightClass?: string;
   compact?: boolean;
+  href?: string;
+  ariaLabel?: string;
+  onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
 }) {
   return (
     <Link
-      href="/"
-      aria-label="Degepe — Home"
+      href={href}
+      onClick={onClick}
+      aria-label={ariaLabel ?? (href === "/" ? "Degepe — Home" : "Degepe — Panel Home")}
       className={cn(
         "group inline-flex items-center select-none bg-transparent px-1 py-0.5 transition-transform hover:scale-[1.02]",
         className

@@ -152,6 +152,7 @@ export function NativeCreatorToolkit({
   } = useCreatorStudioStore();
 
   const [activeTab, setActiveTab] = useState<CreatorToolTab>(initialTab);
+  const { plans: bioPlans } = useUnifiedPlans("BIO");
   const currentTab: CreatorToolTab = hideNav ? initialTab : activeTab;
   const goTab = (next: CreatorToolTab) => {
     if (onNavigateTab) {
@@ -249,7 +250,6 @@ export function NativeCreatorToolkit({
     },
   ];
 
-  const { plans: bioPlans } = useUnifiedPlans("BIO");
   const studioSubPlan =
     studio.subscriptions[store.ownerEmail]?.planCode ||
     Object.values(studio.subscriptions).find((s) => s.coveredStoreIds?.includes(store.id))?.planCode;

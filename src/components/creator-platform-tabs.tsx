@@ -77,7 +77,7 @@ import {
 } from "@/services/media";
 import { formatUsdCents, cn } from "@/lib/utils";
 
-const ALL_PLATFORMS = [...PLATFORM_GROUPS.flatMap((g) => g.items), "Website"];
+const ALL_PLATFORMS = Array.from(new Set(PLATFORM_GROUPS.flatMap((g) => g.items)));
 
 const CPC_PACKAGE_DETAILS: Record<
   string,
