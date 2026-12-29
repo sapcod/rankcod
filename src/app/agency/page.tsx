@@ -39,7 +39,7 @@ import {
 } from "lucide-react";
 import { AuthGuard } from "@/components/auth-guard";
 import { PanelShell } from "@/components/panel-shell";
-import { PanelKpiCard } from "@/components/panel-charts";
+import { PanelAreaChart, PanelBarChart, PanelDonutChart, PanelKpiCard } from "@/components/panel-charts";
 import { PlatformIcon } from "@/components/creator-media";
 import { RolePlansPanel } from "@/components/role-plans-panel";
 import {
@@ -616,7 +616,7 @@ function AgencyPanelInner() {
       )}
 
       {/* Executive KPI Strip — Agency Mockup Style */}
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 xl:grid-cols-4">
         <PanelKpiCard
           label="Managed creators"
           value={roster.length}
@@ -659,6 +659,51 @@ function AgencyPanelInner() {
       {/* OVERVIEW */}
       {tab === "overview" && (
         <div className="space-y-4">
+          {/* Agency Full Analytics Charts: Area Graph + Donut + Bar Chart */}
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+            <div className="xl:col-span-7">
+              <PanelAreaChart
+                title="Agency pipeline & roster growth"
+                subtitle={`${authorizedCount} authorized creators · ${deals.length} active deals`}
+                timeframes={["7D", "30D", "90D"]}
+                defaultTimeframe="30D"
+                valuePrefix="$"
+                data={[
+                  { label: "W1", value: Math.max(200, Math.round(usdDealsGross * 0.32)) },
+                  { label: "W2", value: Math.max(350, Math.round(usdDealsGross * 0.48)) },
+                  { label: "W3", value: Math.max(480, Math.round(usdDealsGross * 0.65)) },
+                  { label: "W4", value: Math.max(600, Math.round(usdDealsGross * 0.82)) },
+                  { label: "Now", value: Math.max(700, usdDealsGross) },
+                ]}
+              />
+            </div>
+            <div className="xl:col-span-5">
+              <PanelDonutChart
+                title="Roster consent breakdown"
+                subtitle="Authorized vs pending opt-in creators."
+                centerValue={String(roster.length)}
+                centerLabel="Creators"
+                segments={[
+                  { label: "Authorized", value: authorizedCount, color: "#10b981" },
+                  { label: "Pending Opt-In", value: pendingConsentCount, color: "#f59e0b" },
+                  { label: "Open Deals", value: deals.length, color: "var(--accent, #143df5)" },
+                ]}
+              />
+            </div>
+          </div>
+
+          <PanelBarChart
+            title="Agency performance snapshot"
+            subtitle="Managed talent, deals, commissions & pending inquiries."
+            items={[
+              { label: "Roster", value: roster.length, color: "var(--accent, #143df5)" },
+              { label: "Authorized", value: authorizedCount, color: "#10b981" },
+              { label: "Pending", value: pendingConsentCount, color: "#f59e0b" },
+              { label: "Deals", value: deals.length, color: "#8b5cf6" },
+              { label: "Inquiries", value: pendingInquiriesCount, color: "#e11d48" },
+            ]}
+          />
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             {/* Consent Health */}
             <div className="lg:col-span-7 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
@@ -702,7 +747,7 @@ function AgencyPanelInner() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
                 {roster.slice(0, 4).map((m) => (
                   <div
                     key={m.id}

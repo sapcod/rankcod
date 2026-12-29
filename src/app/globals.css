@@ -58,16 +58,16 @@ html {
   font-size: 16px;
 }
 
-/* Compact, readable mobile typography */
+/* Comfortable, readable mobile & Android app typography */
 @media (max-width: 640px) {
   html {
-    font-size: 14.25px;
+    font-size: 15.5px;
   }
 }
 
 @media (max-width: 390px) {
   html {
-    font-size: 13.5px;
+    font-size: 15px;
   }
 }
 

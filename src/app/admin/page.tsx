@@ -69,7 +69,7 @@ import {
   type SidebarNavGroup,
 } from "@/components/creator-studio/admin-layout-shell";
 import { AdminPaymentsGatewayManager } from "@/components/creator-studio/admin-payments-manager";
-import { PanelAreaChart, PanelDonutChart, PanelKpiCard } from "@/components/panel-charts";
+import { PanelAreaChart, PanelBarChart, PanelDonutChart, PanelKpiCard } from "@/components/panel-charts";
 import {
   isListingActivelySponsored,
   isListingSponsorshipExpired,
@@ -746,7 +746,7 @@ function AdminPanelContent() {
       {tab === "overview" && (
         <div className="space-y-5">
           {/* Top 4 KPI Stat Cards — Matching Super Admin / Admin Mockup */}
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 xl:grid-cols-4">
             <PanelKpiCard
               label="Gross Revenue"
               value={formatUsdCents(grossCents, { compact: true })}
@@ -1000,8 +1000,32 @@ function AdminPanelContent() {
             </div>
           </div>
 
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <PanelBarChart
+              title="Platform activity breakdown"
+              subtitle="Live counts across listings, battles, ads & bio pages."
+              items={[
+                { label: "Listings", value: activeListingsCount, color: "var(--accent, #143df5)" },
+                { label: "Pending", value: pendingCount, color: "#f59e0b" },
+                { label: "Battles", value: engagement.battles.length, color: "#e11d48" },
+                { label: "Bio Pages", value: Object.keys(platform.bioPages).length, color: "#8b5cf6" },
+                { label: "Gateways", value: enabledGatewaysCount, color: "#10b981" },
+              ]}
+            />
+            <PanelBarChart
+              title="Traffic & voting funnel"
+              subtitle="Views, ad clicks & community votes at a glance."
+              items={[
+                { label: "Ad Views", value: totalAdViews, color: "#0284c7" },
+                { label: "Ad Clicks", value: totalAdClicks, color: "var(--accent, #143df5)" },
+                { label: "List Votes", value: totalVotes, color: "#10b981" },
+                { label: "Battle Votes", value: totalBattleVotes, color: "#e11d48" },
+              ]}
+            />
+          </div>
+
           {/* Premium Sponsorship Term & Gateway Readiness Strip */}
-          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4">
             {(() => {
               const nowMs = Date.now();
               const activeSponsored = state.listings.filter((l) => isListingActivelySponsored(l, nowMs));
@@ -2451,7 +2475,7 @@ function AdminPanelContent() {
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3">
                   {fields.map((f) => {
                     const hex = activeColors[f.key] ?? "#2563EB";
                     return (

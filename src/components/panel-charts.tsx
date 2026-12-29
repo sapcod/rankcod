@@ -50,25 +50,25 @@ export function PanelKpiCard({
       type={onClick ? "button" : undefined}
       onClick={onClick}
       className={cn(
-        "group relative flex w-full items-center gap-3.5 rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-4 sm:p-5 text-left shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-all",
-        onClick && "cursor-pointer hover:border-[#143df5]/45 hover:shadow-[0_6px_20px_rgba(20,61,245,0.08)]",
+        "group relative flex w-full flex-col sm:flex-row sm:items-center gap-2 sm:gap-3.5 rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-3 sm:p-5 text-left shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-all",
+        onClick && "cursor-pointer hover:border-[var(--accent)]/45 hover:shadow-[0_6px_20px_rgba(20,61,245,0.08)]",
         className
       )}
     >
       <div
         className={cn(
-          "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-105",
+          "flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-105",
           ICON_TONES[iconTone]
         )}
       >
-        <Icon className="h-5 w-5" strokeWidth={2.1} />
+        <Icon className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={2.1} />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[12px] font-medium text-slate-500 dark:text-[var(--fg-muted)]">
+        <p className="truncate text-[11px] sm:text-[12px] font-medium text-slate-500 dark:text-[var(--fg-muted)]">
           {label}
         </p>
         <div className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-          <p className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950 dark:text-[var(--fg)] tabular-nums leading-tight">
+          <p className="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-950 dark:text-[var(--fg)] tabular-nums leading-tight">
             {value}
           </p>
           {statusLabel && (
@@ -511,6 +511,83 @@ export function PanelDonutChart({
       </div>
 
       {footer && <div className="pt-1">{footer}</div>}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Vertical Bar Chart — Mobile-friendly, Theme-aware                         */
+/* -------------------------------------------------------------------------- */
+
+export interface BarItem {
+  label: string;
+  value: number;
+  color?: string;
+  displayValue?: string;
+}
+
+export function PanelBarChart({
+  title,
+  subtitle,
+  items,
+  height = 160,
+}: {
+  title: string;
+  subtitle?: string;
+  items: BarItem[];
+  height?: number;
+}) {
+  const safeItems = items.length > 0 ? items : [{ label: "—", value: 0 }];
+  const maxVal = Math.max(...safeItems.map((i) => Math.max(0, i.value)), 1);
+
+  return (
+    <div className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-4">
+      <div>
+        <h3 className="text-base font-extrabold tracking-tight text-slate-950 dark:text-[var(--fg)]">
+          {title}
+        </h3>
+        {subtitle && (
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-[var(--fg-muted)]">
+            {subtitle}
+          </p>
+        )}
+      </div>
+
+      <div
+        className="flex items-end justify-between gap-2 sm:gap-3 pt-4 border-b border-slate-200/70 dark:border-[var(--border)] pb-1"
+        style={{ height }}
+      >
+        {safeItems.map((item, idx) => {
+          const pct = Math.max(6, Math.round((Math.max(0, item.value) / maxVal) * 100));
+          const barColor = item.color || "var(--accent, #143df5)";
+          return (
+            <div key={`${item.label}-${idx}`} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5 min-w-0">
+              <span className="text-[10px] sm:text-[11px] font-bold text-slate-700 dark:text-[var(--fg-secondary)] tabular-nums truncate max-w-full">
+                {item.displayValue ?? item.value.toLocaleString("en-US")}
+              </span>
+              <div
+                className="w-full max-w-[44px] rounded-t-lg transition-all duration-500"
+                style={{
+                  height: `${pct}%`,
+                  backgroundColor: barColor,
+                }}
+                title={`${item.label}: ${item.displayValue ?? item.value}`}
+              />
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="flex items-center justify-between gap-2 sm:gap-3">
+        {safeItems.map((item, idx) => (
+          <span
+            key={`${item.label}-lbl-${idx}`}
+            className="flex-1 text-center text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-[var(--fg-muted)] truncate"
+          >
+            {item.label}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }

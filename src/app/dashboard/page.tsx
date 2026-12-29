@@ -49,7 +49,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { PanelShell } from "@/components/panel-shell";
-import { PanelAreaChart, PanelKpiCard } from "@/components/panel-charts";
+import { PanelAreaChart, PanelBarChart, PanelDonutChart, PanelKpiCard } from "@/components/panel-charts";
 import { CreatorCollabsTab, CreatorMarketplaceTab } from "@/components/creator-ecosystem-tabs";
 import { NativeCreatorToolkit } from "@/components/creator-studio/native-creator-tools";
 import { CreatorAffiliateTab } from "@/components/creator-studio/creator-affiliate-tab";
@@ -777,7 +777,7 @@ function DashboardContent() {
       {tab === "overview" && (
         <div className="space-y-5">
           {/* Top 3 Primary KPI Cards — Exact Creator Mockup Style */}
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 sm:grid-cols-3">
             <PanelKpiCard
               label="Bio Page clicks"
               value={totalBioClicks.toLocaleString("en-US")}
@@ -897,6 +897,33 @@ function DashboardContent() {
                 <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-[var(--fg-muted)]">{kpi.sub}</p>
               </button>
             ))}
+          </div>
+
+          {/* Creator Analytics: Bar Chart + Donut Chart */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <PanelBarChart
+              title="Performance breakdown"
+              subtitle="Bio clicks, community votes, CPC clicks & credits."
+              items={[
+                { label: "Bio Clicks", value: totalBioClicks, color: "#8b5cf6" },
+                { label: "Votes", value: totalVotesReceived, color: "#10b981" },
+                { label: "CPC Clicks", value: totalCpcValidClicks, color: "var(--accent, #143df5)" },
+                { label: "Credits", value: totalCpcCreditsLeft, color: "#0284c7" },
+                { label: "Channels", value: myListings.length, color: "#f59e0b" },
+              ]}
+            />
+            <PanelDonutChart
+              title="Profile & engagement mix"
+              subtitle="Organic readiness vs verified channel distribution."
+              centerValue={`${readinessPct}%`}
+              centerLabel="Readiness"
+              segments={[
+                { label: "Bio Link Clicks", value: Math.max(totalBioClicks, 0), color: "#8b5cf6" },
+                { label: "Organic Votes", value: Math.max(totalVotesReceived, 0), color: "#10b981" },
+                { label: "Verified CPC", value: Math.max(totalCpcValidClicks, 0), color: "var(--accent, #143df5)" },
+                { label: "Checklist Done", value: Math.max(doneCount, 1), color: "#f59e0b", displayValue: `${doneCount}/${checklist.length}` },
+              ]}
+            />
           </div>
 
           {/* Readiness Ring + Checklist */}

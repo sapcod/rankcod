@@ -24,7 +24,23 @@ declare global {
 }
 
 const DISMISSED_BUILD_KEY = "degepe_dismissed_update_build";
+const APPLIED_BUILD_KEY = "degepe_applied_update_build";
+const APPLIED_SW_KEY = "degepe_applied_sw_version";
 const JUST_UPDATED_KEY = "degepe_just_updated_version";
+
+function getLocalStorageNum(key: string): number {
+  try {
+    const val = Number(window.localStorage.getItem(key) || "0");
+    return Number.isFinite(val) ? val : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function getWorkerKey(worker: ServiceWorker | null): string {
+  if (!worker) return "";
+  return `${worker.scriptURL}:${APP_VERSION_CONFIG.version}:${APP_VERSION_CONFIG.build}`;
+}
 
 function getClientBuildNumber(): number {
   if (typeof window === "undefined") return APP_VERSION_CONFIG.build;
@@ -59,6 +75,8 @@ export function AppSyncAndUpdate() {
   const sawSyncingRef = useRef(false);
   const lastSyncKeyRef = useRef<string | null>(null);
   const popupTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const updatingRef = useRef(false);
+  const reloadedRef = useRef(false);
 
   const showNoticePopup = useCallback(
     (type: GlobalNoticeType, title: string, description: string, ms = 3500) => {
@@ -77,10 +95,13 @@ export function AppSyncAndUpdate() {
       const clientBuild = getClientBuildNumber();
 
       if (remote.build > clientBuild) {
+        const appliedBuild = getLocalStorageNum(APPLIED_BUILD_KEY);
+        const dismissedBuild = getLocalStorageNum(DISMISSED_BUILD_KEY);
         const mandatory = clientBuild < remote.minSupportedBuild;
-        const dismissed = Number(window.sessionStorage.getItem(DISMISSED_BUILD_KEY) || "0");
+        // Never prompt again for a build the user already updated to
+        if (!mandatory && appliedBuild >= remote.build) return;
         setIsMandatory(mandatory);
-        if (mandatory || dismissed !== remote.build) {
+        if (mandatory || dismissedBuild !== remote.build) {
           setUpdateInfo(remote);
         }
       }
@@ -168,24 +189,49 @@ export function AppSyncAndUpdate() {
 
     // 3. Register Service Worker for Web/PWA/Android Home Screen updates
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+      const maybeShowWaiting = (worker: ServiceWorker | null) => {
+        if (!worker || updatingRef.current) return;
+        try {
+          const appliedSw = window.localStorage.getItem(APPLIED_SW_KEY) || "";
+          if (appliedSw === getWorkerKey(worker)) return;
+        } catch {
+          // ignore
+        }
+        setWaitingWorker(worker);
+      };
+
+      const onControllerChange = () => {
+        if (!updatingRef.current || reloadedRef.current) return;
+        reloadedRef.current = true;
+        window.location.reload();
+      };
+      navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
+
       navigator.serviceWorker
         .register("/sw.js", { scope: "/" })
         .then((reg) => {
           if (reg.waiting) {
-            setWaitingWorker(reg.waiting);
+            maybeShowWaiting(reg.waiting);
           }
           reg.addEventListener("updatefound", () => {
             const next = reg.installing;
             if (!next) return;
             next.addEventListener("statechange", () => {
               if (next.state === "installed" && navigator.serviceWorker.controller) {
-                setWaitingWorker(next);
+                maybeShowWaiting(next);
               }
             });
           });
           void reg.update();
         })
         .catch(() => {});
+
+      return () => {
+        if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
+        navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
+        window.removeEventListener(SYNC_STATUS_EVENT, onSyncStatus);
+        window.removeEventListener(GLOBAL_NOTICE_EVENT, onGlobalNotice);
+      };
     }
 
     // 4. Lightweight 8s real-time version poll so Web & Android stay automatically synced
@@ -230,6 +276,29 @@ export function AppSyncAndUpdate() {
   }, [checkForUpdate, showNoticePopup]);
 
   const handleUpdateNow = useCallback(async () => {
+    if (updatingRef.current) return;
+    updatingRef.current = true;
+
+    const targetBuild = updateInfo?.build ?? APP_VERSION_CONFIG.build;
+    const targetVersion = updateInfo?.version ?? APP_VERSION_CONFIG.version;
+    const workerToActivate = waitingWorker;
+
+    // Immediately hide the popup so the user sees instant feedback
+    setUpdateInfo(null);
+    setWaitingWorker(null);
+
+    // Persist applied version permanently so this update NEVER prompts again
+    try {
+      window.localStorage.setItem(APPLIED_BUILD_KEY, String(targetBuild));
+      window.localStorage.setItem(DISMISSED_BUILD_KEY, String(targetBuild));
+      if (workerToActivate) {
+        window.localStorage.setItem(APPLIED_SW_KEY, getWorkerKey(workerToActivate));
+      }
+      window.sessionStorage.setItem(JUST_UPDATED_KEY, targetVersion);
+    } catch {
+      // ignore storage errors
+    }
+
     if (
       updateInfo?.androidDownloadUrl &&
       typeof window !== "undefined" &&
@@ -237,19 +306,6 @@ export function AppSyncAndUpdate() {
     ) {
       window.location.href = updateInfo.androidDownloadUrl;
       return;
-    }
-
-    try {
-      window.sessionStorage.setItem(
-        JUST_UPDATED_KEY,
-        updateInfo?.version ?? APP_VERSION_CONFIG.version
-      );
-    } catch {
-      // ignore
-    }
-
-    if (waitingWorker) {
-      waitingWorker.postMessage({ type: "SKIP_WAITING" });
     }
 
     if (typeof window !== "undefined" && "caches" in window) {
@@ -261,16 +317,40 @@ export function AppSyncAndUpdate() {
       }
     }
 
+    if (workerToActivate) {
+      workerToActivate.postMessage({ type: "SKIP_WAITING" });
+      // Fallback reload if controllerchange doesn't fire within 1.5s
+      window.setTimeout(() => {
+        if (!reloadedRef.current) {
+          reloadedRef.current = true;
+          window.location.reload();
+        }
+      }, 1500);
+      return;
+    }
+
+    reloadedRef.current = true;
     window.location.reload();
   }, [updateInfo, waitingWorker]);
 
   const handleDismiss = useCallback(() => {
     if (updateInfo && !isMandatory) {
-      window.sessionStorage.setItem(DISMISSED_BUILD_KEY, String(updateInfo.build));
+      try {
+        window.localStorage.setItem(DISMISSED_BUILD_KEY, String(updateInfo.build));
+      } catch {
+        // ignore
+      }
+    }
+    if (waitingWorker) {
+      try {
+        window.localStorage.setItem(APPLIED_SW_KEY, getWorkerKey(waitingWorker));
+      } catch {
+        // ignore
+      }
     }
     setUpdateInfo(null);
     setWaitingWorker(null);
-  }, [isMandatory, updateInfo]);
+  }, [isMandatory, updateInfo, waitingWorker]);
 
   const showUpdate = Boolean(updateInfo || waitingWorker);
 
