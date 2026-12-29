@@ -398,7 +398,7 @@ export function StudioPublicBioView({
         </section>
 
         {/* Unified 2-Tab Bar: Bio & Links | Store (exact same Store & Bio style) */}
-        <div className="mt-4 px-3.5 sm:px-5">
+        <div className="mt-4 px-5 sm:px-8 lg:px-10">
           <div className="mx-auto max-w-[460px] grid grid-cols-2 gap-1.5 rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-1" role="tablist" aria-label="Creator page sections">
             <button
               type="button"
@@ -453,7 +453,7 @@ export function StudioPublicBioView({
 
         {/* TAB 1: BIO & SOCIAL LINKS (exact same card style, denser responsive grid) */}
         {activeTab === "bio" && (
-          <main className="mt-3 sm:mt-4 flex-1 px-3.5 sm:px-5" role="tabpanel" aria-label="Bio and social links">
+          <main className="mt-3 sm:mt-4 flex-1 px-5 sm:px-8 lg:px-10" role="tabpanel" aria-label="Bio and social links">
             {bioLinks.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-2.5 lg:gap-3">
                 {bioLinks.map((link) => (
@@ -525,7 +525,7 @@ export function StudioPublicBioView({
         {/* TAB 2: STORE (Digital Products & Courses only) */}
         {activeTab === "store" && (
           <>
-            <div className="mt-4 px-4 flex items-center justify-center gap-2 flex-wrap">
+            <div className="mt-4 px-5 sm:px-8 lg:px-10 flex items-center justify-center gap-2 flex-wrap">
               {[
                 { id: "ALL" as const, label: `All (${allowedOffers.length})` },
                 { id: "DIGITAL_DOWNLOAD" as const, label: `Digital Products (${digitalCount})`, icon: ShoppingBag },
@@ -548,7 +548,7 @@ export function StudioPublicBioView({
               ))}
             </div>
 
-            <main className="mt-3 sm:mt-4 flex-1 space-y-3 px-3.5 sm:px-5" role="tabpanel" aria-label="Creator store">
+            <main className="mt-3 sm:mt-4 flex-1 space-y-3 px-5 sm:px-8 lg:px-10" role="tabpanel" aria-label="Creator store">
               {featuredOffer && (
                 <article className="mx-auto max-w-[680px] overflow-hidden rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)]">
                   {featuredOffer.coverUrl && (
@@ -621,7 +621,7 @@ export function StudioPublicBioView({
         )}
 
         {/* Footer */}
-        <footer className="mt-5 pb-6 px-3.5 sm:px-5 text-center space-y-3">
+        <footer className="mt-5 pb-6 px-5 sm:px-8 lg:px-10 text-center space-y-3">
           <Link
             href={`/collaborations?creator=${encodeURIComponent(store.handle)}`}
             className="inline-flex min-h-[42px] items-center justify-center gap-2 px-4 text-[14px] font-semibold text-[var(--studio-fg)] hover:text-[var(--studio-accent)]"
