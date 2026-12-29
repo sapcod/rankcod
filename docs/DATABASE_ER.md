@@ -1,4 +1,4 @@
-# CrestRank — Database ER Diagram
+# Degepe Social Marketplace — Database ER Diagram
 
 All primary keys are UUIDs (`@db.Uuid`). All timestamps are UTC. All USD amounts are integer cents.
 

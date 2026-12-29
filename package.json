@@ -1,8 +1,8 @@
 {
-  "name": "crestrank",
+  "name": "degepe-social-marketplace",
   "version": "1.0.0",
   "private": true,
-  "description": "CrestRank — Global Paid Promotional Discovery & Competitive Leaderboard Platform",
+  "description": "Degepe Social Marketplace — Global Paid Promotional Discovery & Competitive Leaderboard Platform",
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build --webpack",

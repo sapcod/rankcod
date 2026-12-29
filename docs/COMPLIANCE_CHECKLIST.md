@@ -1,4 +1,4 @@
-# CrestRank — Compliance Checklist (India + International)
+# Degepe Social Marketplace — Compliance Checklist (India + International)
 
 > **Disclaimer**: This platform includes compliance-aware software workflows, **not legal advice**. All legal policies, tax configurations, and payment flows must be reviewed by qualified legal and tax counsel before production launch.
 

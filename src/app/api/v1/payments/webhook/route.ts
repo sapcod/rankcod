@@ -27,8 +27,8 @@ export async function POST(req: NextRequest) {
   }
 
   const rawBody = await req.text();
-  const signature = req.headers.get("x-crestrank-signature");
-  const timestamp = req.headers.get("x-crestrank-timestamp");
+  const signature = req.headers.get("x-degepe-signature") ?? req.headers.get("x-crestrank-signature");
+  const timestamp = req.headers.get("x-degepe-timestamp") ?? req.headers.get("x-crestrank-timestamp");
 
   const sigCheck = verifyWebhookSignature({
     rawBody,

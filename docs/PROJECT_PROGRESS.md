@@ -1,4 +1,4 @@
-# CrestRank — Project Progress Tracker
+# Degepe Social Marketplace — Project Progress Tracker
 
 Use this file to track implementation phases and resume seamlessly across sessions.
 

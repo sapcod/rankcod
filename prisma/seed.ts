@@ -308,7 +308,7 @@ async function main() {
     update: {},
     create: {
       providerCode: "sandbox",
-      displayName: "CrestRank Sandbox Provider (Replace for Production)",
+      displayName: "Degepe Social Marketplace Sandbox Provider (Replace for Production)",
       supportedCurrencies: ["USD", "INR", "EUR", "GBP", "CAD", "AUD"],
       merchantCountry: "IN",
       isEnabled: true,
@@ -332,7 +332,7 @@ async function main() {
   }
 
   // 8. Seed Demo Admin User (Password should be rotated in production)
-  const adminEmail = "admin@crestrank.com";
+  const adminEmail = "admin@degepe.com";
   const adminPasswordHash = await bcrypt.hash("ChangeMeAdmin!2026", 12);
   const adminUser = await prisma.user.upsert({
     where: { email: adminEmail },
@@ -343,7 +343,7 @@ async function main() {
       emailVerifiedAt: new Date(),
       profile: {
         create: {
-          displayName: "CrestRank Admin",
+          displayName: "Degepe Social Marketplace Admin",
           countryCode: "IN",
           preferredCurrency: "USD",
         },

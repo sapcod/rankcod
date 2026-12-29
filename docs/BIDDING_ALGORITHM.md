@@ -1,4 +1,4 @@
-# CrestRank — Bidding Engine & Ranking Algorithm
+# Degepe Social Marketplace — Bidding Engine & Ranking Algorithm
 
 ## 1. Constants (Authoritative Integer USD Cents)
 

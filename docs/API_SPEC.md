@@ -1,4 +1,4 @@
-# CrestRank — API Specification (`/api/v1`)
+# Degepe Social Marketplace — API Specification (`/api/v1`)
 
 All endpoints return JSON and use standard HTTP status codes (`200`, `201`, `400`, `401`, `403`, `404`, `409`, `422`, `429`, `500`).
 

@@ -1,4 +1,4 @@
-# CrestRank — User & Admin Journeys
+# Degepe Social Marketplace — User & Admin Journeys
 
 ## User Journey
 

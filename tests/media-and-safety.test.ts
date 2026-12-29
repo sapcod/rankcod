@@ -151,7 +151,7 @@ describe("Trust & Safety Anti-Spam Engine", () => {
     expect(validateExternalLinkSafety("https://user:pass@example.com").safe).toBe(false);
     expect(validateExternalLinkSafety("http://127.0.0.1/admin").safe).toBe(false);
     expect(validateExternalLinkSafety("https://bit.ly/phish").safe).toBe(false);
-    expect(validateExternalLinkSafety("https://youtube.com/@crestrank").safe).toBe(true);
+    expect(validateExternalLinkSafety("https://youtube.com/@degepe").safe).toBe(true);
   });
 
   it("scores spam risk proportionately without banning clean creators", () => {

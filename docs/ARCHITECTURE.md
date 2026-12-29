@@ -1,6 +1,6 @@
-# CrestRank — System Architecture
+# Degepe Social Marketplace — System Architecture
 
-> **CrestRank** (`crestrank.com`) is a global paid promotional discovery and competitive leaderboard platform operated from India for international customers. It is **not** a gambling, betting, lottery, or artificial-engagement platform.
+> **Degepe Social Marketplace** (`degepe.com`) is a global paid promotional discovery and competitive leaderboard platform operated from India for international customers. It is **not** a gambling, betting, lottery, or artificial-engagement platform.
 
 ## 1. High-Level Architecture
 

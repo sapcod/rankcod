@@ -420,7 +420,7 @@ export function normalizeSocialUrlForLock(rawUrl: string): string | null {
 
 export function generateBioVerificationCode(seed: string): string {
   let h = 2166136261 >>> 0;
-  const input = seed.trim().toLowerCase() || "crestrank";
+  const input = seed.trim().toLowerCase() || "degepe";
   for (let i = 0; i < input.length; i += 1) {
     h ^= input.charCodeAt(i);
     h = Math.imul(h, 16777619) >>> 0;

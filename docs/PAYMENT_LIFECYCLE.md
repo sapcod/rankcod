@@ -1,4 +1,4 @@
-# CrestRank — Payment Lifecycle & Multi-Currency Settlement
+# Degepe Social Marketplace — Payment Lifecycle & Multi-Currency Settlement
 
 ## 1. Payment Status State Machine
 
@@ -36,7 +36,7 @@ stateDiagram-v2
 
 ## 3. Webhook Verification & Reconciliation
 
-- Require HMAC-SHA256 signature header (`x-crestrank-signature`) and timestamp header (`x-crestrank-timestamp`).
+- Require HMAC-SHA256 signature header (`x-degepe-signature`) and timestamp header (`x-degepe-timestamp`).
 - Reject webhooks older than 5 minutes (replay protection).
 - Compare signatures with `crypto.timingSafeEqual`.
 - Deduplicate by `(provider, provider_event_id)`.

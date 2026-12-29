@@ -1,6 +1,6 @@
-# CrestRank
+# Degepe Social Marketplace
 
-**CrestRank** (`crestrank.com`) is a global paid promotional discovery and competitive bidding leaderboard platform built with Next.js App Router, TypeScript, Tailwind CSS, Prisma ORM, and PostgreSQL.
+**Degepe Social Marketplace** (`degepe.com`) is a global paid promotional discovery and competitive bidding leaderboard platform built with Next.js App Router, TypeScript, Tailwind CSS, Prisma ORM, and PostgreSQL.
 
 Inspired by the transparent paid-ranking concept of `outbid.lol` with a completely original brand, architecture, and design system. Not a gambling, betting, lottery, or artificial-engagement platform.
 
