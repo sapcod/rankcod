@@ -18,7 +18,6 @@ import {
   Bookmark,
   MessageSquarePlus,
   Send,
-  ChevronRight,
   Zap,
   Filter,
 } from "lucide-react";
@@ -186,85 +185,71 @@ export default function CollaborationsPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6 space-y-10">
-      {/* Premium Animated Hero */}
-      <section className="relative w-full overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-5 py-12 sm:px-10 sm:py-16 text-center shadow-xs">
-        <HeroFloatingIcons density="HIGH" opacityPercent={22} />
-        <div className="relative z-10 space-y-5">
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold"
-              style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
-            >
-              <Handshake className="h-3.5 w-3.5" /> Peer-to-Peer Collab Hub
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-              <Sparkles className="h-3 w-3" /> 0% Fee for Creator Collabs
-            </span>
-          </div>
-
-          <h1 className="mx-auto max-w-3xl text-[clamp(1.95rem,4.2vw,3.1rem)] font-black tracking-tight text-[var(--fg)] leading-[1.12]">
-            Grow Faster Through{" "}
-            <span style={{ color: "var(--accent)" }}>Creator Collaborations</span>
+      {/* Transparent Animated Hero (matching Brands, Agencies & Advertise) */}
+      <section className="relative w-full overflow-hidden py-10 sm:py-14 text-center">
+        <HeroFloatingIcons density="HIGH" opacityPercent={24} />
+        <div className="relative z-10 space-y-4">
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold"
+            style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
+          >
+            <Handshake className="h-3.5 w-3.5" /> Creator Collaboration Network
+          </span>
+          <h1 className="text-[clamp(1.9rem,4vw,2.9rem)] font-extrabold tracking-tight text-[var(--fg)] leading-tight">
+            Collaborate With Creators, Businesses &amp; Agencies
           </h1>
-          <p className="mx-auto max-w-2xl text-sm sm:text-[15px] text-[var(--fg-muted)] leading-relaxed">
-            Find verified peers for joint videos, podcasts, livestreams, barter deals, and UGC partnerships. Cross-pollinate audiences organically — no ad spend required.
+          <p className="mx-auto max-w-2xl text-sm text-[var(--fg-muted)] leading-relaxed">
+            Discover joint videos, local barter deals, long-term partnerships, and milestone-based UGC inquiries — updated live across desktop and mobile. Inquiry-only mode is active; no custodial wallet or escrow is operated.
           </p>
-
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
             <button
               type="button"
               onClick={() => {
                 setFormOpen(true);
                 document.getElementById("post-collab")?.scrollIntoView({ behavior: "smooth" });
               }}
-              className="inline-flex h-11 items-center gap-1.5 rounded-xl px-6 text-sm font-bold text-white shadow-sm hover:opacity-90 cursor-pointer"
+              className="inline-flex h-11 items-center gap-1.5 rounded-xl px-5 text-sm font-bold text-white hover:opacity-90 cursor-pointer"
               style={{ backgroundColor: "var(--accent)" }}
             >
-              <Plus className="h-4 w-4" /> Post a Collaboration
+              Post a Collaboration <ArrowUpRight className="h-4 w-4" />
             </button>
-            <a
-              href="#how-it-works"
-              className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-5 text-sm font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]"
-            >
-              How It Works <ChevronRight className="h-4 w-4" />
-            </a>
             <Link
-              href="/brands"
-              className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-5 text-sm font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]"
+              href="/creators"
+              className="inline-flex h-11 items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 text-sm font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]"
             >
-              Paid Business Deals <ArrowUpRight className="h-4 w-4" />
+              Discover Creators
             </Link>
-          </div>
-
-          {/* Live Stats Strip */}
-          <div className="mx-auto mt-6 grid max-w-2xl grid-cols-3 gap-2.5 sm:gap-4 pt-2">
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)]/90 px-3 py-3 backdrop-blur-xs">
-              <div className="text-xl sm:text-2xl font-black text-[var(--fg)] tabular-nums">
-                {ecosystem.collaborations.length}
-              </div>
-              <div className="text-[11px] font-semibold text-[var(--fg-muted)]">
-                Live Briefs
-              </div>
-            </div>
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)]/90 px-3 py-3 backdrop-blur-xs">
-              <div className="text-xl sm:text-2xl font-black text-[var(--fg)] tabular-nums">
-                {totalRequests}
-              </div>
-              <div className="text-[11px] font-semibold text-[var(--fg-muted)]">
-                Collab Requests
-              </div>
-            </div>
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)]/90 px-3 py-3 backdrop-blur-xs">
-              <div className="text-xl sm:text-2xl font-black text-[var(--fg)] tabular-nums">
-                {activePlatforms}
-              </div>
-              <div className="text-[11px] font-semibold text-[var(--fg-muted)]">
-                Platforms Active
-              </div>
-            </div>
           </div>
         </div>
       </section>
+
+      {/* Live Stats Strip */}
+      <div className="mx-auto grid max-w-2xl grid-cols-3 gap-2.5 sm:gap-4">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-center">
+          <div className="text-xl sm:text-2xl font-black text-[var(--fg)] tabular-nums">
+            {ecosystem.collaborations.length}
+          </div>
+          <div className="text-[11px] font-semibold text-[var(--fg-muted)]">
+            Live Briefs
+          </div>
+        </div>
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-center">
+          <div className="text-xl sm:text-2xl font-black text-[var(--fg)] tabular-nums">
+            {totalRequests}
+          </div>
+          <div className="text-[11px] font-semibold text-[var(--fg-muted)]">
+            Collab Requests
+          </div>
+        </div>
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-center">
+          <div className="text-xl sm:text-2xl font-black text-[var(--fg)] tabular-nums">
+            {activePlatforms}
+          </div>
+          <div className="text-[11px] font-semibold text-[var(--fg-muted)]">
+            Platforms Active
+          </div>
+        </div>
+      </div>
 
       {/* Crystal-Clear Difference Banner: Collaborations vs Business Panel */}
       <section className="grid gap-3 md:grid-cols-2">
