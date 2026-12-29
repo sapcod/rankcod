@@ -52,6 +52,64 @@ export function useUnifiedPlans(category?: PlanCategory) {
 }
 
 const ACTIVE_PLAN_STORAGE_KEY = "degepe_active_role_plans_v1";
+export const ACTIVE_PLAN_UPDATED_EVENT = "degepe:active-plan-updated";
+
+export function notifyActivePlanUpdated(category?: PlanCategory, ownerEmail?: string) {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent(ACTIVE_PLAN_UPDATED_EVENT, {
+        detail: { category, ownerEmail: ownerEmail?.toLowerCase() },
+      })
+    );
+  }
+}
+
+export function resolvePlanIdFromSlugOrId(
+  plans: UnifiedPlanDef[],
+  category: PlanCategory,
+  slugOrId?: string | null
+): string | null {
+  if (!slugOrId) return null;
+  const raw = slugOrId.trim();
+  if (!raw) return null;
+  const upper = raw.toUpperCase();
+  const lower = raw.toLowerCase();
+  const catLower = category.toLowerCase();
+
+  // 1. Exact id match
+  const byId = plans.find((p) => p.id.toLowerCase() === lower);
+  if (byId) return byId.id;
+
+  // 2. Exact slug match (e.g. "PRO" -> "bio-pro", "STARTER" -> "bio-starter")
+  const bySlug = plans.find((p) => p.slug.toUpperCase() === upper);
+  if (bySlug) return bySlug.id;
+
+  // 3. Prefixed id match (e.g. "PRO" -> "bio-pro")
+  const byPrefixed = plans.find((p) => p.id.toLowerCase() === `${catLower}-${lower}`);
+  if (byPrefixed) return byPrefixed.id;
+
+  // 4. Stripped prefix match (e.g. "creator-pro" / "Creator Pro" -> "PRO")
+  const normalizedToken = lower
+    .replace(/^creator[\s_-]+/, "")
+    .replace(/^bio[\s_-]+/, "")
+    .replace(/^business[\s_-]+/, "")
+    .replace(/^brand[\s_-]+/, "")
+    .replace(/^agency[\s_-]+/, "")
+    .replace(/^advertiser[\s_-]+/, "")
+    .trim();
+
+  if (normalizedToken) {
+    const byNorm = plans.find(
+      (p) =>
+        p.slug.toLowerCase() === normalizedToken ||
+        p.id.toLowerCase() === `${catLower}-${normalizedToken}` ||
+        p.name.toLowerCase().replace(/^(bio|creator|business|brand|agency|advertiser)\s+/, "") === normalizedToken
+    );
+    if (byNorm) return byNorm.id;
+  }
+
+  return null;
+}
 
 export function readActiveRolePlanId(category: PlanCategory, ownerEmail: string): string | null {
   if (typeof window === "undefined") return null;
@@ -72,10 +130,13 @@ export function saveActiveRolePlanId(
 ) {
   if (typeof window === "undefined") return;
   try {
+    const key = `${category}:${ownerEmail.toLowerCase()}`;
     const raw = window.localStorage.getItem(ACTIVE_PLAN_STORAGE_KEY);
     const map = raw ? (JSON.parse(raw) as Record<string, string>) : {};
-    map[`${category}:${ownerEmail.toLowerCase()}`] = planId;
+    if (map[key] === planId) return;
+    map[key] = planId;
     window.localStorage.setItem(ACTIVE_PLAN_STORAGE_KEY, JSON.stringify(map));
+    notifyActivePlanUpdated(category, ownerEmail);
   } catch {
     // ignore storage errors
   }

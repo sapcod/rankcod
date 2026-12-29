@@ -188,8 +188,8 @@ export function CouponInputBox({
       />
 
       <div className="space-y-1.5">
-        <label className="flex items-center gap-1.5 text-xs font-bold text-[var(--fg-muted)]">
-          <Tag className="h-3.5 w-3.5 text-[#EB5000]" /> Have a Coupon Code?
+        <label className="flex items-center gap-1.5 text-xs font-bold text-[var(--fg-secondary)]">
+          <Tag className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} /> Have a Coupon Code?
         </label>
 
         {applied ? (
@@ -219,12 +219,12 @@ export function CouponInputBox({
                 }
               }}
               placeholder="Enter coupon code (e.g. SAVE20)"
-              className="h-9 flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-mono font-bold uppercase text-[var(--fg)]"
+              className="h-10 flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-mono font-bold uppercase text-[var(--fg)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/30 focus:border-[var(--accent)] transition"
             />
             <button
               type="button"
               onClick={handleApply}
-              className="h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 text-xs font-bold text-[var(--fg)] hover:border-[#EB5000] cursor-pointer"
+              className="h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-bold text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition cursor-pointer"
             >
               Apply
             </button>

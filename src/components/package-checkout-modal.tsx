@@ -22,6 +22,7 @@ import { useDemoStore } from "@/lib/demo-store";
 import { usePlatformStore } from "@/lib/platform-store";
 import { useLocalAuth } from "@/lib/client-auth";
 import { openRazorpayCheckout } from "@/lib/razorpay-client";
+import { RazorpayLogo } from "@/components/razorpay-logo";
 import { CouponInputBox, type AppliedCouponInfo } from "@/components/coupon-celebration";
 import { evaluateCampaignAutoApproval } from "@/services/cpc";
 import type { DemoTransaction, PaymentGateway } from "@/data/demo-data";
@@ -519,7 +520,7 @@ export function PackageCheckoutModal({
 
   const gatewayColor =
     gateway === "RAZORPAY"
-      ? "#EB5000"
+      ? "var(--accent)"
       : gateway === "STRIPE"
         ? "#635BFF"
         : gateway === "PAYPAL"
@@ -541,30 +542,39 @@ export function PackageCheckoutModal({
       role="dialog"
       aria-modal="true"
       aria-label={`Checkout ${item.name}`}
-      className="fixed inset-0 z-[95] flex items-end sm:items-center justify-center bg-black/55 p-0 sm:p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[95] flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4 backdrop-blur-sm"
       onClick={() => step !== "VERIFYING" && onClose()}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5 shadow-2xl"
+        className="relative w-full sm:max-w-[500px] max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl"
       >
+        {/* Subtle top theme accent bar */}
+        <div
+          className="h-1.5 w-full rounded-t-3xl"
+          style={{
+            background: "linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #10b981))",
+          }}
+        />
+
+        <div className="relative p-5 sm:p-6 space-y-5">
         {step !== "VERIFYING" && (
           <button
             type="button"
             onClick={onClose}
             aria-label="Close checkout"
-            className="absolute right-4 top-4 rounded-xl p-1.5 text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] cursor-pointer"
+            className="absolute right-4 top-4 rounded-xl p-1.5 text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)] transition-colors cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         )}
 
         {/* Progress Bar */}
-        <div className="flex items-center gap-1.5 pr-8 text-[10px] font-bold">
+        <div className="flex items-center gap-2 pr-9 text-[10px] font-bold">
           {(gateway === "RAZORPAY"
             ? [
                 { idx: 1, label: "Order", active: stepIndex >= 1 },
-                { idx: 2, label: "Razorpay & Verify", active: stepIndex >= 3 },
+                { idx: 2, label: "Pay & Verify", active: stepIndex >= 3 },
                 { idx: 3, label: "Invoice", active: stepIndex >= 4 },
               ]
             : [
@@ -574,14 +584,14 @@ export function PackageCheckoutModal({
                 { idx: 4, label: "Invoice", active: stepIndex >= 4 },
               ]
           ).map((s) => (
-            <div key={s.idx} className="flex-1 space-y-1">
+            <div key={s.idx} className="flex-1 space-y-1.5">
               <div
-                className="h-1.5 rounded-full transition-colors"
+                className="h-1.5 rounded-full transition-all duration-300"
                 style={{
-                  backgroundColor: s.active ? gatewayColor : "var(--surface-muted)",
+                  backgroundColor: s.active ? "var(--accent)" : "var(--surface-muted)",
                 }}
               />
-              <p className={cn("text-center", s.active ? "text-[var(--fg)]" : "text-[var(--fg-muted)]")}>
+              <p className={cn("text-center tracking-wide", s.active ? "text-[var(--fg)]" : "text-[var(--fg-muted)]")}>
                 {s.idx}. {s.label}
               </p>
             </div>
@@ -591,23 +601,31 @@ export function PackageCheckoutModal({
         {/* STEP 1: ORDER REVIEW & GATEWAY SELECTION */}
         {step === "REVIEW" && (
           <>
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[10px] font-bold" style={{ color: "var(--accent)" }}>
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-tint-1)]/60 p-4 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold"
+                  style={{
+                    backgroundColor: "var(--accent-soft)",
+                    color: "var(--accent)",
+                  }}
+                >
                   <CreditCard className="h-3 w-3" />
                   {item.kind === "BIO_PLAN" ? "Bio Plan Subscription" : "CPC Campaign Checkout"}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-[#10B981]">
-                  <Lock className="h-2.5 w-2.5" /> Multi-Step Secure Gateway
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                  <Lock className="h-2.5 w-2.5" /> 256-bit SSL Secure
                 </span>
               </div>
-              <h2 className="text-xl font-extrabold text-[var(--fg)]">{item.name}</h2>
-              <p className="text-xs text-[var(--fg-muted)]">{item.description}</p>
+              <h2 className="text-xl font-extrabold tracking-tight text-[var(--fg)] pt-0.5">
+                {item.name}
+              </h2>
+              <p className="text-xs text-[var(--fg-muted)] leading-relaxed">{item.description}</p>
             </div>
 
             {item.kind === "CPC_CAMPAIGN" && (
               <div className="space-y-1.5">
-                <label htmlFor="chk-listing" className="text-xs font-bold text-[var(--fg-muted)]">
+                <label htmlFor="chk-listing" className="text-xs font-bold text-[var(--fg-secondary)]">
                   Your Channel / Website to Promote
                 </label>
                 {ownedListings.length === 0 ? (
@@ -619,7 +637,7 @@ export function PackageCheckoutModal({
                     id="chk-listing"
                     value={selectedListing?.id || ""}
                     onChange={(e) => setSelectedListingId(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-semibold text-[var(--fg)]"
+                    className="h-10.5 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-semibold text-[var(--fg)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/30 focus:border-[var(--accent)] transition"
                   >
                     {ownedListings.slice(0, 50).map((l) => (
                       <option key={l.id} value={l.id}>
@@ -631,57 +649,88 @@ export function PackageCheckoutModal({
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <p className="text-xs font-bold text-[var(--fg-muted)]">Select Payment Gateway</p>
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div className={cn("space-y-1.5", enabledGateways.length <= 2 ? "sm:col-span-8" : "sm:col-span-12")}>
+                <p className="text-xs font-bold text-[var(--fg-secondary)]">Payment Gateway</p>
                 {enabledGateways.length === 0 ? (
                   <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-600">
                     No payment gateways are currently enabled by Admin.
                   </p>
                 ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                  {enabledGateways.map((g) => (
-                    <button
-                      key={g}
-                      type="button"
-                      onClick={() => setGateway(g)}
-                      className={cn(
-                        "h-10 rounded-xl border text-[11px] font-bold cursor-pointer transition-colors",
-                        gateway === g
-                          ? "border-transparent text-white shadow-xs"
-                          : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg)]"
-                      )}
-                      style={
-                        gateway === g
-                          ? {
-                              backgroundColor:
-                                g === "RAZORPAY"
-                                  ? "#EB5000"
-                                  : g === "STRIPE"
-                                    ? "#635BFF"
-                                    : g === "PAYPAL"
-                                      ? "#0070BA"
-                                      : "#862165",
-                            }
-                          : undefined
-                      }
-                    >
-                      {g === "RAZORPAY" ? "Razorpay" : g === "STRIPE" ? "Stripe" : g === "PAYPAL" ? "PayPal" : "Skrill"}
-                    </button>
-                  ))}
+                <div
+                  className={cn(
+                    "grid gap-2",
+                    enabledGateways.length === 1
+                      ? "grid-cols-1"
+                      : enabledGateways.length === 2
+                        ? "grid-cols-2"
+                        : "grid-cols-2 sm:grid-cols-4"
+                  )}
+                >
+                  {enabledGateways.map((g) => {
+                    const active = gateway === g;
+                    const isSingle = enabledGateways.length === 1;
+                    return (
+                      <button
+                        key={g}
+                        type="button"
+                        onClick={() => setGateway(g)}
+                        className={cn(
+                          "group relative flex items-center rounded-xl border px-3 transition-all cursor-pointer",
+                          isSingle ? "h-12 justify-between" : "h-11 justify-center",
+                          active
+                            ? "shadow-sm ring-1"
+                            : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] hover:border-[var(--accent)]/40"
+                        )}
+                        style={
+                          active
+                            ? {
+                                borderColor: "var(--accent)",
+                                backgroundColor: "var(--accent-soft)",
+                                boxShadow: "0 0 0 1px var(--accent)",
+                              }
+                            : undefined
+                        }
+                      >
+                        {g === "RAZORPAY" ? (
+                          <span className="flex items-center gap-2 min-w-0">
+                            <RazorpayLogo height={isSingle ? 19 : 16} variant="color" />
+                            {isSingle && (
+                              <span className="hidden sm:inline text-[10px] font-medium text-[var(--fg-muted)] truncate">
+                                UPI · Cards · NetBanking
+                              </span>
+                            )}
+                          </span>
+                        ) : (
+                          <span className={cn("text-xs font-extrabold", active ? "text-[var(--accent)]" : "text-[var(--fg)]")}>
+                            {g === "STRIPE" ? "Stripe" : g === "PAYPAL" ? "PayPal" : "Skrill"}
+                          </span>
+                        )}
+                        {isSingle && active && (
+                          <CheckCircle2
+                            className="h-4 w-4 shrink-0"
+                            style={{ color: "var(--accent)" }}
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
                 )}
               </div>
 
-              <div className="space-y-1.5">
-                <label htmlFor="chk-currency" className="text-xs font-bold text-[var(--fg-muted)]">
+              <div className={cn("space-y-1.5", enabledGateways.length <= 2 ? "sm:col-span-4" : "sm:col-span-6")}>
+                <label htmlFor="chk-currency" className="text-xs font-bold text-[var(--fg-secondary)]">
                   Currency
                 </label>
                 <select
                   id="chk-currency"
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-bold text-[var(--fg)]"
+                  className={cn(
+                    "w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-bold text-[var(--fg)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/30 focus:border-[var(--accent)] transition",
+                    enabledGateways.length === 1 ? "h-12" : "h-11"
+                  )}
                 >
                   <option value="USD">USD ($)</option>
                   <option value="INR">INR (₹)</option>
@@ -704,55 +753,62 @@ export function PackageCheckoutModal({
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label htmlFor="chk-note" className="text-xs font-semibold text-[var(--fg-muted)]">
-                  Customer / Billing Name (Auto-fetched)
+              <div className="flex flex-col justify-end space-y-1.5">
+                <label htmlFor="chk-note" className="text-xs font-semibold text-[var(--fg-secondary)] whitespace-nowrap">
+                  Billing Name <span className="font-normal text-[var(--fg-muted)]">(Auto-filled)</span>
                 </label>
                 <input
                   id="chk-note"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="Customer or company name..."
-                  className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--fg)]"
+                  className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--fg)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/30 focus:border-[var(--accent)] transition"
                 />
               </div>
-              <div className="space-y-1">
-                <label htmlFor="chk-gstin" className="text-xs font-semibold text-[var(--fg-muted)]">
-                  Indian Customer GSTIN (Optional)
+              <div className="flex flex-col justify-end space-y-1.5">
+                <label htmlFor="chk-gstin" className="text-xs font-semibold text-[var(--fg-secondary)] whitespace-nowrap">
+                  GSTIN <span className="font-normal text-[var(--fg-muted)]">(Optional · India)</span>
                 </label>
                 <input
                   id="chk-gstin"
                   value={gstin}
                   onChange={(e) => setGstin(e.target.value.toUpperCase())}
-                  placeholder="e.g. 22AAAAA0000A1Z5"
+                  placeholder="22AAAAA0000A1Z5"
                   maxLength={15}
-                  className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-xs uppercase text-[var(--fg)]"
+                  className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-xs uppercase text-[var(--fg)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/30 focus:border-[var(--accent)] transition"
                 />
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-2 text-xs">
-              <div className="flex justify-between">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-[var(--fg-muted)]">{item.name} ({item.billingLabel})</span>
                 <span className="font-bold tabular-nums text-[var(--fg)]">{formatUsdCents(item.priceUsdCents)}</span>
               </div>
               {appliedCoupon && (
-                <div className="flex justify-between text-emerald-600 font-bold">
+                <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 font-bold">
                   <span>Coupon ({appliedCoupon.code})</span>
                   <span className="tabular-nums">-{formatUsdCents(appliedCoupon.discountMinor)}</span>
                 </div>
               )}
-              <div className="flex justify-between">
-                <span className="text-[var(--fg-muted)]">{gateway} Processing Fee</span>
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--fg-muted)] flex items-center gap-1.5">
+                  {gateway === "RAZORPAY" ? <RazorpayLogo iconOnly height={13} /> : null}
+                  {gateway === "RAZORPAY" ? "Razorpay" : gateway} Processing Fee
+                </span>
                 <span className="tabular-nums text-[var(--fg-muted)]">{formatUsdCents(feeUsdCents)}</span>
               </div>
-              <div className="flex justify-between border-t border-[var(--border)] pt-2 text-sm">
+              <div className="flex items-center justify-between border-t border-dashed border-[var(--border)] pt-2.5 text-sm">
                 <span className="font-extrabold text-[var(--fg)]">Total Due (USD)</span>
-                <span className="font-black tabular-nums text-emerald-600">{formatUsdCents(totalUsdCents)}</span>
+                <span className="font-black tabular-nums text-base" style={{ color: "var(--accent)" }}>
+                  {formatUsdCents(totalUsdCents)}
+                </span>
               </div>
               {currency !== "USD" && (
-                <div className="flex justify-between text-[11px] text-[var(--fg-muted)]">
-                  <span>Estimated local charge ({currency} @ {rate.toFixed(2)})</span>
+                <div className="flex items-center justify-between rounded-xl bg-[var(--surface)] border border-[var(--border)] px-3 py-1.5 text-[11px]">
+                  <span className="text-[var(--fg-muted)]">
+                    Estimated local charge ({currency} @ {rate.toFixed(2)})
+                  </span>
                   <strong className="tabular-nums text-[var(--fg)]">
                     {formatCurrencyMinor(localTotalMinor, currency)}
                   </strong>
@@ -772,22 +828,44 @@ export function PackageCheckoutModal({
               </p>
             )}
 
-            <button
-              type="button"
-              disabled={isBelowRazorpayMin || (item.kind === "CPC_CAMPAIGN" && !selectedListing)}
-              onClick={handleContinueToGateway}
-              className="h-11 w-full rounded-xl text-sm font-bold text-white cursor-pointer hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              style={{ backgroundColor: gatewayColor }}
-            >
-              {gateway === "RAZORPAY"
-                ? isBelowRazorpayMin
-                  ? `Minimum Razorpay Charge: ${formatCurrencyMinor(100, rzpCurrency)}`
-                  : rzpMinor === 0
-                    ? "Activate Free Plan"
-                    : `Pay ${formatCurrencyMinor(rzpMinor, rzpCurrency)} with Razorpay`
-                : `Continue to ${gatewayLabel}`}{" "}
-              <ArrowRight className="h-4 w-4" />
-            </button>
+            <div className="space-y-2.5 pt-0.5">
+              <button
+                type="button"
+                disabled={isBelowRazorpayMin || (item.kind === "CPC_CAMPAIGN" && !selectedListing)}
+                onClick={handleContinueToGateway}
+                className="h-12 w-full rounded-xl text-sm font-bold text-white cursor-pointer hover:opacity-95 active:scale-[0.99] transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                style={{
+                  backgroundColor: "var(--accent)",
+                  boxShadow: "0 8px 20px -6px color-mix(in srgb, var(--accent) 45%, transparent)",
+                }}
+              >
+                <Lock className="h-3.5 w-3.5 opacity-90" />
+                {gateway === "RAZORPAY" ? (
+                  isBelowRazorpayMin ? (
+                    <span>Minimum Razorpay Charge: {formatCurrencyMinor(100, rzpCurrency)}</span>
+                  ) : rzpMinor === 0 ? (
+                    <span>Activate Free Plan</span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5">
+                      <span>Pay {formatCurrencyMinor(rzpMinor, rzpCurrency)} with</span>
+                      <RazorpayLogo height={15} variant="white" />
+                    </span>
+                  )
+                ) : (
+                  <span>Continue to {gatewayLabel}</span>
+                )}
+                <ArrowRight className="h-4 w-4" />
+              </button>
+
+              {gateway === "RAZORPAY" && (
+                <div className="flex items-center justify-center gap-1.5 text-[10px] text-[var(--fg-muted)]">
+                  <ShieldCheck className="h-3 w-3 text-emerald-500 shrink-0" />
+                  <span>Secured by</span>
+                  <RazorpayLogo height={13} variant="color" />
+                  <span>· UPI, Cards, NetBanking &amp; Wallets</span>
+                </div>
+              )}
+            </div>
           </>
         )}
 
@@ -1125,6 +1203,7 @@ export function PackageCheckoutModal({
             </button>
           </div>
         )}
+        </div>
       </div>
     </div>
   );

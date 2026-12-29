@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { scheduleDbSync } from "@/lib/db-sync";
+import { saveActiveRolePlanId } from "@/lib/use-unified-plans";
 import {
   SUBSCRIPTION_PLANS,
   type SubscriptionTier,
@@ -430,6 +431,7 @@ export function usePlatformStore() {
           subscriptions: nextSubs,
         };
       });
+      saveActiveRolePlanId("BIO", normalizedEmail, `bio-${nextTier.toLowerCase()}`);
     },
     [update]
   );
@@ -444,27 +446,31 @@ export function usePlatformStore() {
         const key = existingEntry?.[0] ?? normalizedEmail;
         const existing = existingEntry?.[1] ?? prev.subscriptions[key];
         if (!existing) return prev;
+        const nextSubs: Record<string, CreatorSubscriptionState> = { ...prev.subscriptions };
+        if (existingEntry && existingEntry[0] !== normalizedEmail) {
+          delete nextSubs[existingEntry[0]];
+        }
+        nextSubs[normalizedEmail] = {
+          ...existing,
+          ownerEmail: normalizedEmail,
+          status: "CANCELLED",
+          history: [
+            {
+              id: `sub-${Date.now()}`,
+              tier: existing.tier,
+              action: "CANCEL",
+              amountUsdCents: 0,
+              createdAt: new Date().toISOString(),
+            },
+            ...existing.history,
+          ],
+        };
         return {
           ...prev,
-          subscriptions: {
-            ...prev.subscriptions,
-            [ownerEmail]: {
-              ...existing,
-              status: "CANCELLED",
-              history: [
-                {
-                  id: `sub-${Date.now()}`,
-                  tier: existing.tier,
-                  action: "CANCEL",
-                  amountUsdCents: 0,
-                  createdAt: new Date().toISOString(),
-                },
-                ...existing.history,
-              ],
-            },
-          },
+          subscriptions: nextSubs,
         };
       });
+      saveActiveRolePlanId("BIO", normalizedEmail, "bio-free");
     },
     [update]
   );

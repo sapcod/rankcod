@@ -61,6 +61,7 @@ function PlansCenterInner() {
           category="BIO"
           ownerEmail={ownerEmail}
           ownerName={user?.displayName}
+          activePlanSlug={sub.status === "ACTIVE" ? sub.tier : "FREE"}
           heading="Bio & Creator Studio Plans"
           subheading="Enforced limits for Digital Products, Courses, Social Links, File Upload Size, and Platform Fee %. Managed live by Admin."
           onPlanSelected={(plan) => {

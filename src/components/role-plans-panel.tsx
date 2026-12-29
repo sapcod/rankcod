@@ -17,6 +17,8 @@ import {
   useUnifiedPlans,
   readActiveRolePlanId,
   saveActiveRolePlanId,
+  resolvePlanIdFromSlugOrId,
+  ACTIVE_PLAN_UPDATED_EVENT,
 } from "@/lib/use-unified-plans";
 import {
   PackageCheckoutModal,
@@ -75,15 +77,22 @@ export function UnifiedPlanCard({
     <div
       className={cn(
         "relative flex flex-col justify-between rounded-3xl border p-5 space-y-4 transition-all",
-        plan.recommended
-          ? "bg-[var(--surface-tint-1)] shadow-md"
-          : "border-[var(--border)] bg-[var(--surface)] shadow-xs",
+        isCurrent
+          ? "border-emerald-500 bg-emerald-500/[0.04] ring-1 ring-emerald-500/40 shadow-md"
+          : plan.recommended
+            ? "bg-[var(--surface-tint-1)] shadow-md"
+            : "border-[var(--border)] bg-[var(--surface)] shadow-xs",
         !plan.isActive && "opacity-65 border-dashed"
       )}
-      style={plan.recommended ? { borderColor: meta.accent } : undefined}
+      style={!isCurrent && plan.recommended ? { borderColor: meta.accent } : undefined}
     >
       {/* Top badges */}
       <div className="flex flex-wrap items-center gap-1.5 -mt-1">
+        {isCurrent && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-xs">
+            <Check className="h-2.5 w-2.5" /> Active Plan
+          </span>
+        )}
         {plan.badge && (
           <span
             className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white"
@@ -306,6 +315,8 @@ export function RolePlansPanel({
   ownerName,
   heading,
   subheading,
+  activePlanSlug,
+  activePlanId: activePlanIdProp,
   onPlanSelected,
 }: {
   category: PlanCategory;
@@ -313,12 +324,14 @@ export function RolePlansPanel({
   ownerName?: string;
   heading?: string;
   subheading?: string;
+  activePlanSlug?: string | null;
+  activePlanId?: string | null;
   onPlanSelected?: (plan: UnifiedPlanDef) => void;
 }) {
   const { plans, loading } = useUnifiedPlans(category);
   const meta = PLAN_CATEGORY_META[category];
   const [currency, setCurrency] = useState<"INR" | "USD">("INR");
-  const [activePlanId, setActivePlanId] = useState<string | null>(null);
+  const [storedActivePlanId, setStoredActivePlanId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; msg: string } | null>(null);
   const [pendingCheckout, setPendingCheckout] = useState<{
@@ -327,14 +340,43 @@ export function RolePlansPanel({
   } | null>(null);
 
   useEffect(() => {
-    setActivePlanId(readActiveRolePlanId(category, ownerEmail));
+    const syncStored = () => {
+      setStoredActivePlanId(readActiveRolePlanId(category, ownerEmail));
+    };
+    syncStored();
+    window.addEventListener(ACTIVE_PLAN_UPDATED_EVENT, syncStored);
+    window.addEventListener("storage", syncStored);
+    return () => {
+      window.removeEventListener(ACTIVE_PLAN_UPDATED_EVENT, syncStored);
+      window.removeEventListener("storage", syncStored);
+    };
   }, [category, ownerEmail]);
 
+  const resolvedPropPlanId =
+    resolvePlanIdFromSlugOrId(plans, category, activePlanIdProp) ||
+    resolvePlanIdFromSlugOrId(plans, category, activePlanSlug);
+
+  const resolvedStoredPlanId = resolvePlanIdFromSlugOrId(plans, category, storedActivePlanId);
+
+  // Keep localStorage aligned whenever an authoritative prop (e.g. Bio subscription tier) specifies the active plan
+  useEffect(() => {
+    if (!ownerEmail || !resolvedPropPlanId) return;
+    if (storedActivePlanId !== resolvedPropPlanId) {
+      saveActiveRolePlanId(category, ownerEmail, resolvedPropPlanId);
+      setStoredActivePlanId(resolvedPropPlanId);
+    }
+  }, [category, ownerEmail, resolvedPropPlanId, storedActivePlanId]);
+
   const currentPlanId =
-    activePlanId ||
+    resolvedPropPlanId ||
+    resolvedStoredPlanId ||
     plans.find((p) => getEffectivePlanPriceMinor(p, "INR") === 0 && getEffectivePlanPriceMinor(p, "USD") === 0)?.id ||
     plans[0]?.id ||
     null;
+
+  function setActivePlanId(nextId: string | null) {
+    setStoredActivePlanId(nextId);
+  }
 
   function resolveTierFromSlug(slug: string): "FREE" | "STARTER" | "PRO" | "UNLIMITED" {
     const up = slug.toUpperCase();
