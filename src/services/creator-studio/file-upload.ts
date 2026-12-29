@@ -37,6 +37,38 @@ export function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
+async function compressImageDataUrl(dataUrl: string, maxDim = 1280, quality = 0.82): Promise<string> {
+  if (typeof window === "undefined" || typeof document === "undefined") return dataUrl;
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.max(1, Math.round(width * ratio));
+          height = Math.max(1, Math.round(height * ratio));
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressed = canvas.toDataURL("image/webp", quality);
+        resolve(compressed.length < dataUrl.length ? compressed : dataUrl);
+      } catch {
+        resolve(dataUrl);
+      }
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
 export async function processImageUpload(file: File): Promise<{ ok: true; dataUrl: string } | { ok: false; error: string }> {
   if (!file.type.startsWith("image/")) {
     return { ok: false, error: "Please select a valid image file (PNG, JPG, WebP, GIF, or AVIF)." };
@@ -47,7 +79,8 @@ export async function processImageUpload(file: File): Promise<{ ok: true; dataUr
   if (file.size > MAX_IMAGE_UPLOAD_BYTES) {
     return { ok: false, error: `Image exceeds 4 MB limit (${formatBytesLabel(file.size)}).` };
   }
-  const dataUrl = await readFileAsDataUrl(file);
+  const rawDataUrl = await readFileAsDataUrl(file);
+  const dataUrl = file.type === "image/gif" ? rawDataUrl : await compressImageDataUrl(rawDataUrl);
   return { ok: true, dataUrl };
 }
 

@@ -173,6 +173,27 @@ export const DEFAULT_STUDIO_AUTOMATION_CONFIG: StudioAutomationConfig = {
   autoAcceptPaymentLinks: true,
 };
 
+export interface StudioOfferFaq {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+export interface StudioOfferTestimonial {
+  id: string;
+  author: string;
+  role?: string;
+  quote: string;
+  rating?: number;
+}
+
+export interface StudioOfferAboutMe {
+  enabled: boolean;
+  heading?: string;
+  bio?: string;
+  imageUrl?: string;
+}
+
 export interface StudioOffer {
   id: string;
   storeId: string;
@@ -184,6 +205,10 @@ export interface StudioOffer {
   coverUrl?: string;
   galleryUrls?: string[];
   uploadedFiles?: StudioUploadedFile[];
+  faqs?: StudioOfferFaq[];
+  testimonials?: StudioOfferTestimonial[];
+  aboutMe?: StudioOfferAboutMe;
+  showcaseProductIds?: string[];
   currency: StudioCurrency;
   priceMinor: number; // integer paise (INR) or cents (USD)
   compareAtPriceMinor?: number; // optional MRP / strike-through price

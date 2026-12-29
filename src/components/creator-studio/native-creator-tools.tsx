@@ -78,6 +78,7 @@ import {
   checkBioSellingLimit,
   resolveBioPlanFromCatalog,
 } from "@/lib/unified-plans";
+import { resolveActiveBioPage, usePlatformStore } from "@/lib/platform-store";
 import { cn } from "@/lib/utils";
 
 export type CreatorToolTab =
@@ -153,6 +154,7 @@ export function NativeCreatorToolkit({
 
   const [activeTab, setActiveTab] = useState<CreatorToolTab>(initialTab);
   const { plans: bioPlans } = useUnifiedPlans("BIO");
+  const { platform } = usePlatformStore();
   const currentTab: CreatorToolTab = hideNav ? initialTab : activeTab;
   const goTab = (next: CreatorToolTab) => {
     if (onNavigateTab) {
@@ -222,10 +224,16 @@ export function NativeCreatorToolkit({
   const storeOffers = studio.offers.filter((o) => o.storeId === store.id && isAllowedOffer(o));
   const digitalProducts = storeOffers.filter((o) => o.type === "DIGITAL_DOWNLOAD");
   const courses = storeOffers.filter((o) => o.type === "COURSE");
+  const matchedBioPage = resolveActiveBioPage(platform.bioPages, ownerEmail, store.legacyBioUsername);
+  const publicBioHandle =
+    matchedBioPage?.username ||
+    (store.ownerEmail.toLowerCase() === ownerEmail.toLowerCase()
+      ? store.legacyBioUsername || store.handle
+      : store.handle);
   const publicBaseUrl =
     typeof window !== "undefined"
-      ? `${window.location.origin}/bio/${store.handle}`
-      : `https://www.degepe.com/bio/${store.handle}`;
+      ? `${window.location.origin}/bio/${publicBioHandle}`
+      : `https://www.degepe.com/bio/${publicBioHandle}`;
 
   const sidebarGroups: SidebarNavGroup[] = [
     {
@@ -417,6 +425,7 @@ export function NativeCreatorToolkit({
         <StorePaymentsHub
           store={store}
           studio={studio}
+          publicBioHandle={publicBioHandle}
           onSwitchPlan={(code) => {
             switchStudioPlan(ownerEmail, code, "MONTHLY");
             notify(`Switched plan to ${code}.`);
@@ -458,7 +467,7 @@ export function NativeCreatorToolkit({
         <CourseBuilderModal
           store={store}
           editing={modalOffer.editing}
-          defaultPaymentLink={studio.automationConfig?.defaultPaymentLinkUrl || ""}
+          otherOffers={storeOffers}
           autoApprove={studio.automationConfig?.autoApproveOffers ?? true}
           onClose={() => setModalOffer({ open: false, editing: null, defaultType: "DIGITAL_DOWNLOAD" })}
           onSave={(offer) => {
@@ -474,7 +483,7 @@ export function NativeCreatorToolkit({
           store={store}
           editing={modalOffer.editing}
           defaultType={modalOffer.defaultType}
-          defaultPaymentLink={studio.automationConfig?.defaultPaymentLinkUrl || ""}
+          otherOffers={storeOffers}
           platformFeeBps={
             resolveActiveStudioPlan(
               studio.subscriptions[store.ownerEmail.toLowerCase()]?.planCode ?? "FREE",

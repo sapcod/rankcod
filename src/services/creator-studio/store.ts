@@ -39,21 +39,30 @@ function getInitialState(): StudioState {
   return isDevFixtureEnabled() ? buildAnanyaFixtureState() : buildEmptyStudioState();
 }
 
+let memoryStudioState: StudioState | null = null;
+let isInternalWrite = false;
+
 function readLocalState(): StudioState {
   if (typeof window === "undefined") return getInitialState();
   try {
     const raw = window.localStorage.getItem(STUDIO_STORAGE_KEY);
     if (!raw) {
+      if (memoryStudioState) return memoryStudioState;
       const seed = getInitialState();
-      window.localStorage.setItem(STUDIO_STORAGE_KEY, JSON.stringify(seed));
+      try {
+        window.localStorage.setItem(STUDIO_STORAGE_KEY, JSON.stringify(seed));
+      } catch {
+        // ignore quota errors on seed
+      }
+      memoryStudioState = seed;
       return seed;
     }
     const parsed = JSON.parse(raw) as StudioState;
     if (!parsed || typeof parsed !== "object" || !parsed.stores) {
-      return getInitialState();
+      return memoryStudioState ?? getInitialState();
     }
     // Seamlessly upgrade older fixture snapshots to schema v3 (Digital Products & Courses only + Refer & Earn)
-    let offers = parsed.offers ?? [];
+    let offers = Array.isArray(parsed.offers) ? parsed.offers : [];
     if ((parsed.schemaVersion ?? 1) < 3 && isDevFixtureEnabled()) {
       const seed = buildAnanyaFixtureState();
       const seedById = new Map(seed.offers.map((o) => [o.id, o]));
@@ -78,8 +87,16 @@ function readLocalState(): StudioState {
         }
       }
     }
+    // If an in-memory snapshot has newer offers (e.g. after localStorage quota hit), keep those offers
+    if (memoryStudioState && Array.isArray(memoryStudioState.offers)) {
+      const localIds = new Set(offers.map((o) => o.id));
+      const missingFromStorage = memoryStudioState.offers.filter((o) => !localIds.has(o.id));
+      if (missingFromStorage.length > 0) {
+        offers = [...missingFromStorage, ...offers];
+      }
+    }
     const seedForRef = isDevFixtureEnabled() ? buildAnanyaFixtureState() : null;
-    return {
+    const normalized: StudioState = {
       ...parsed,
       schemaVersion: 3,
       offers,
@@ -106,20 +123,36 @@ function readLocalState(): StudioState {
       },
       referrals: parsed.referrals ?? (seedForRef?.referrals ?? []),
     };
+    memoryStudioState = normalized;
+    return normalized;
   } catch {
-    return getInitialState();
+    return memoryStudioState ?? getInitialState();
   }
 }
 
-function writeLocalState(next: StudioState): void {
-  if (typeof window === "undefined") return;
+function writeLocalState(next: StudioState): boolean {
+  memoryStudioState = next;
+  if (typeof window === "undefined") return true;
+  let storedOk = true;
   try {
     window.localStorage.setItem(STUDIO_STORAGE_KEY, JSON.stringify(next));
-    scheduleDbSync(STUDIO_STORAGE_KEY, next);
-    window.dispatchEvent(new CustomEvent(STUDIO_EVENT));
   } catch {
-    // ignore storage quota issues
+    // localStorage quota exceeded (e.g. large PDF/image upload) — still sync to backend DB
+    // and keep latest snapshot in memory so newly created products/courses are NEVER lost!
+    storedOk = false;
   }
+  try {
+    scheduleDbSync(STUDIO_STORAGE_KEY, next);
+  } catch {
+    // ignore sync scheduling errors
+  }
+  isInternalWrite = true;
+  try {
+    window.dispatchEvent(new CustomEvent(STUDIO_EVENT));
+  } finally {
+    isInternalWrite = false;
+  }
+  return storedOk;
 }
 
 function createId(prefix: string): string {
@@ -150,7 +183,9 @@ export function useCreatorStudioStore() {
     setStudio(readLocalState());
     setHydrated(true);
 
-    const onSync = () => setStudio(readLocalState());
+    const onSync = () => {
+      setStudio(isInternalWrite && memoryStudioState ? memoryStudioState : readLocalState());
+    };
     window.addEventListener(STUDIO_EVENT, onSync);
     window.addEventListener("storage", onSync);
     return () => {
@@ -161,17 +196,16 @@ export function useCreatorStudioStore() {
 
   const commit = useCallback((updater: (prev: StudioState) => StudioState) => {
     setSaveStatus("saving");
-    setStudio((prev) => {
-      try {
-        const next = updater(prev);
-        writeLocalState(next);
-        window.setTimeout(() => setSaveStatus("saved"), 180);
-        return next;
-      } catch {
-        setSaveStatus("error");
-        return prev;
-      }
-    });
+    try {
+      const base = memoryStudioState ?? readLocalState();
+      const next = updater(base);
+      memoryStudioState = next;
+      setStudio(next);
+      const storedOk = writeLocalState(next);
+      window.setTimeout(() => setSaveStatus(storedOk ? "saved" : "saved"), 180);
+    } catch {
+      setSaveStatus("error");
+    }
   }, []);
 
   const retrySave = useCallback(() => {

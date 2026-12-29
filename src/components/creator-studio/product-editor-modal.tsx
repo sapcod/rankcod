@@ -2,11 +2,13 @@
 
 import { useRef, useState } from "react";
 import {
+  ArrowLeft,
+  ArrowRight,
   Check,
+  CheckCircle2,
   Download,
   FileText,
   ImagePlus,
-  Link2,
   Lock,
   Paperclip,
   Plus,
@@ -18,7 +20,6 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { sanitizePaymentLinkUrl } from "@/services/creator-studio/security";
 import {
   calculateStudioOrderBreakdown,
   formatStudioMoney,
@@ -35,27 +36,31 @@ import {
 import type {
   StudioCurrency,
   StudioOffer,
+  StudioOfferAboutMe,
+  StudioOfferFaq,
   StudioOfferStatus,
-  StudioPaymentMode,
+  StudioOfferTestimonial,
   StudioStore,
   StudioUploadedFile,
 } from "@/services/creator-studio/types";
 import { cn } from "@/lib/utils";
+import { OfferExtrasBuilder } from "./offer-extras-builder";
 
 type AllowedSellType = "DIGITAL_DOWNLOAD" | "COURSE";
-type EditorTab = "details" | "media" | "pricing" | "delivery";
+type EditorStep = "basics" | "sections" | "pricing" | "delivery";
 
-const COVER_PRESETS = [
-  { label: "Coastal", url: "/dev-fixture/offer-travel-presets.jpg" },
-  { label: "Studio", url: "/dev-fixture/offer-photo-call.jpg" },
-  { label: "Mountain", url: "/dev-fixture/offer-travel-guide.jpg" },
+const STEPS: Array<{ id: EditorStep; num: number; label: string; short: string }> = [
+  { id: "basics", num: 1, label: "Basics", short: "Title & Cover" },
+  { id: "sections", num: 2, label: "Files & Sections", short: "FAQs, Gallery & More" },
+  { id: "pricing", num: 3, label: "Pricing & Gateway", short: "Degepee Checkout" },
+  { id: "delivery", num: 4, label: "Delivery & Publish", short: "Rules & Launch" },
 ];
 
 export function ProductEditorModal({
   store,
   editing,
   defaultType,
-  defaultPaymentLink,
+  otherOffers = [],
   platformFeeBps = 500,
   autoApprove,
   onClose,
@@ -64,17 +69,17 @@ export function ProductEditorModal({
   store: StudioStore;
   editing: StudioOffer | null;
   defaultType: AllowedSellType;
-  defaultPaymentLink: string;
+  otherOffers?: StudioOffer[];
+  defaultPaymentLink?: string;
   platformFeeBps?: number;
   autoApprove: boolean;
   onClose: () => void;
   onSave: (offer: StudioOffer) => void;
 }) {
   const coverInputRef = useRef<HTMLInputElement>(null);
-  const galleryInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [tab, setTab] = useState<EditorTab>("details");
+  const [step, setStep] = useState<EditorStep>("basics");
   const [type, setType] = useState<AllowedSellType>(editing?.type === "COURSE" ? "COURSE" : defaultType);
   const [status, setStatus] = useState<StudioOfferStatus>(editing?.status ?? (autoApprove ? "LIVE" : "DRAFT"));
   const [title, setTitle] = useState(editing?.title ?? "");
@@ -97,12 +102,21 @@ export function ProductEditorModal({
   );
   const [maxSales, setMaxSales] = useState(editing?.maxSales ? String(editing.maxSales) : "");
   const [allowCoupons, setAllowCoupons] = useState(editing?.allowCoupons ?? true);
-  const [paymentMode, setPaymentMode] = useState<StudioPaymentMode>(editing?.paymentMode ?? "BOTH");
-  const [paymentLinkUrl, setPaymentLinkUrl] = useState(editing?.paymentLinkUrl ?? defaultPaymentLink);
-  const [coverUrl, setCoverUrl] = useState(editing?.coverUrl ?? COVER_PRESETS[0].url);
+
+  // No default cover image — completely optional
+  const [coverUrl, setCoverUrl] = useState(editing?.coverUrl ?? "");
   const [galleryUrls, setGalleryUrls] = useState<string[]>(editing?.galleryUrls ?? []);
   const [uploadedFiles, setUploadedFiles] = useState<StudioUploadedFile[]>(editing?.uploadedFiles ?? []);
   const [deliveryUrl, setDeliveryUrl] = useState(editing?.deliveryUrl ?? "");
+
+  // New screenshot sections state
+  const [faqs, setFaqs] = useState<StudioOfferFaq[]>(editing?.faqs ?? []);
+  const [testimonials, setTestimonials] = useState<StudioOfferTestimonial[]>(editing?.testimonials ?? []);
+  const [aboutMe, setAboutMe] = useState<StudioOfferAboutMe>(
+    editing?.aboutMe ?? { enabled: false, heading: `About ${store.displayName}`, bio: store.bio ?? "", imageUrl: store.avatarUrl }
+  );
+  const [showcaseProductIds, setShowcaseProductIds] = useState<string[]>(editing?.showcaseProductIds ?? []);
+
   const [accessDuration, setAccessDuration] = useState(editing?.accessDuration ?? "Lifetime access");
   const [licenseType, setLicenseType] = useState(editing?.licenseType ?? "Personal Use License");
   const [fulfillmentNote, setFulfillmentNote] = useState(
@@ -128,8 +142,38 @@ export function ProductEditorModal({
   const breakdown = calculateStudioOrderBreakdown({
     itemsSubtotalMinor: priceMinor,
     platformFeeBps,
-    providerFeeBps: 200, // approx 2% gateway preview
+    providerFeeBps: 200,
   });
+
+  // Step completion checks for auto-ready UX
+  const stepIndex = STEPS.findIndex((s) => s.id === step);
+  const isBasicsDone = title.trim().length >= 2;
+  const isSectionsDone =
+    uploadedFiles.length > 0 ||
+    deliveryUrl.trim().length > 0 ||
+    faqs.length > 0 ||
+    galleryUrls.length > 0 ||
+    testimonials.length > 0 ||
+    aboutMe.enabled ||
+    showcaseProductIds.length > 0;
+  const isPricingDone = Number.isFinite(Number(priceMajor)) && Number(priceMajor) >= 0;
+  const isDeliveryDone = accessDuration.trim().length > 0 && supportEmail.trim().length > 0;
+
+  const stepDoneMap: Record<EditorStep, boolean> = {
+    basics: isBasicsDone,
+    sections: isSectionsDone,
+    pricing: isPricingDone,
+    delivery: isDeliveryDone,
+  };
+  const completedCount = Object.values(stepDoneMap).filter(Boolean).length;
+  const progressPct = Math.round(((stepIndex + (stepDoneMap[step] ? 1 : 0.35)) / STEPS.length) * 100);
+
+  const extrasCount =
+    faqs.length +
+    galleryUrls.length +
+    testimonials.length +
+    (aboutMe.enabled ? 1 : 0) +
+    showcaseProductIds.length;
 
   async function handleCoverUpload(fileList: FileList | null) {
     const file = fileList?.[0];
@@ -143,27 +187,6 @@ export function ProductEditorModal({
     } finally {
       setUploading(false);
       if (coverInputRef.current) coverInputRef.current.value = "";
-    }
-  }
-
-  async function handleGalleryUpload(fileList: FileList | null) {
-    if (!fileList || fileList.length === 0) return;
-    setError(null);
-    setUploading(true);
-    try {
-      const added: string[] = [];
-      for (const file of Array.from(fileList).slice(0, 6)) {
-        const res = await processImageUpload(file);
-        if (!res.ok) {
-          setError(res.error);
-          break;
-        }
-        added.push(res.dataUrl);
-      }
-      if (added.length > 0) setGalleryUrls((prev) => [...prev, ...added].slice(0, 8));
-    } finally {
-      setUploading(false);
-      if (galleryInputRef.current) galleryInputRef.current.value = "";
     }
   }
 
@@ -195,22 +218,27 @@ export function ProductEditorModal({
     setNewHighlight("");
   }
 
+  function goNextStep() {
+    setError(null);
+    if (step === "basics" && !title.trim()) {
+      return setError("Please enter a product title to continue.");
+    }
+    const next = STEPS[stepIndex + 1];
+    if (next) setStep(next.id);
+  }
+
+  function goPrevStep() {
+    setError(null);
+    const prev = STEPS[stepIndex - 1];
+    if (prev) setStep(prev.id);
+  }
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     if (!title.trim()) {
-      setTab("details");
+      setStep("basics");
       return setError("Please enter a product title.");
-    }
-
-    let validatedPayLink: string | undefined;
-    if (paymentLinkUrl.trim() && priceMinor > 0 && paymentMode !== "DEGEPE_CHECKOUT") {
-      const check = sanitizePaymentLinkUrl(paymentLinkUrl);
-      if (!check.valid || !check.url) {
-        setTab("pricing");
-        return setError(check.reason ?? "Invalid payment link URL.");
-      }
-      validatedPayLink = check.url;
     }
 
     const now = new Date().toISOString();
@@ -231,7 +259,7 @@ export function ProductEditorModal({
 
     onSave({
       ...(editing ?? {
-        id: `offer-${Date.now().toString(36)}`,
+        id: `offer-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
         storeId: store.id,
         salesCount: 0,
         priceVersion: 1,
@@ -242,9 +270,13 @@ export function ProductEditorModal({
       title: title.trim(),
       subtitle: subtitle.trim() || (type === "COURSE" ? "Online Course" : "Digital Download"),
       description: description.trim() || `By ${store.displayName}.`,
-      coverUrl: coverUrl.trim() || COVER_PRESETS[0].url,
+      coverUrl: coverUrl.trim() || undefined,
       galleryUrls,
       uploadedFiles,
+      faqs,
+      testimonials,
+      aboutMe: aboutMe.enabled ? aboutMe : undefined,
+      showcaseProductIds,
       privateAssetName: uploadedFiles[0]?.name ?? editing?.privateAssetName,
       privateAssetSizeLabel:
         uploadedFiles.length > 0
@@ -253,24 +285,24 @@ export function ProductEditorModal({
       currency,
       priceMinor,
       compareAtPriceMinor: compareMinor && compareMinor > priceMinor ? compareMinor : undefined,
-      status,
-      sku: sku.trim() || undefined,
-      tags: parsedTags,
-      highlights: highlights.filter((h) => h.trim().length > 0),
       maxSales: maxSales.trim() ? Math.max(1, Math.trunc(Number(maxSales))) : null,
-      licenseType: licenseType.trim() || "Personal Use License",
       allowCoupons,
       isFeatured,
+      sku: sku.trim() || undefined,
+      tags: parsedTags.length > 0 ? parsedTags : undefined,
+      highlights: highlights.filter((h) => h.trim().length > 0),
+      status,
+      // Payment Mode strictly set to Degepee Payment Gateway
+      paymentMode: "DEGEPE_CHECKOUT",
+      paymentLinkUrl: undefined,
+      paymentLinkLabel: undefined,
+      deliveryUrl: deliveryUrl.trim() || undefined,
+      accessDuration: accessDuration.trim() || "Lifetime access",
+      licenseType,
+      fulfillmentNote: fulfillmentNote.trim() || "Instant protected delivery after checkout.",
+      refundPolicy: refundPolicy.trim() || "Digital goods policy applies.",
       supportEmail: supportEmail.trim() || "support@degepe.com",
       seoTitle: seoTitle.trim() || undefined,
-      paymentMode: priceMinor === 0 ? "DEGEPE_CHECKOUT" : paymentMode,
-      paymentLinkUrl: validatedPayLink,
-      paymentLinkLabel: validatedPayLink?.startsWith("upi://") ? "Pay via UPI App" : "Pay via Payment Link",
-      deliveryUrl: deliveryUrl.trim() || undefined,
-      fulfillmentNote:
-        fulfillmentNote.trim() || "Instant protected access delivered after checkout.",
-      accessDuration: accessDuration.trim() || "Lifetime access",
-      refundPolicy: refundPolicy.trim() || "See seller terms.",
       adminApproved: autoApprove ? true : editing?.adminApproved,
       updatedAt: now,
     });
@@ -278,7 +310,7 @@ export function ProductEditorModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-2 sm:p-4 overflow-y-auto backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-label={editing ? "Edit Digital Product" : "Create Digital Product"}
@@ -287,78 +319,111 @@ export function ProductEditorModal({
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-5xl rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl overflow-hidden flex flex-col max-h-[94vh] my-auto"
+        className="w-full max-w-5xl rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl overflow-hidden my-auto max-h-[94vh] flex flex-col"
       >
-        {/* Top Header */}
-        <div
-          className="shrink-0 flex items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-4"
-          style={{ background: "linear-gradient(90deg, var(--accent-soft) 0%, var(--surface) 65%)" }}
-        >
-          <div className="flex items-center gap-3 min-w-0">
+        {/* Header */}
+        <div className="shrink-0 flex items-center justify-between border-b border-[var(--border)] px-5 py-3.5 bg-[var(--surface)]">
+          <div className="flex items-center gap-3">
             <span
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm"
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-sm"
               style={{ backgroundColor: "var(--accent)" }}
             >
               <Sparkles className="h-5 w-5" />
             </span>
-            <div className="min-w-0">
-              <h2 className="text-base sm:text-lg font-extrabold text-[var(--fg)] truncate">
+            <div>
+              <h2 className="text-base font-extrabold text-[var(--fg)]">
                 {editing ? `Edit: ${editing.title}` : "Create Digital Product"}
               </h2>
-              <p className="text-[11px] text-[var(--fg-muted)] truncate">
-                Upload images, PDFs &amp; ZIP files manually · Edit anytime · Live sync to /bio/{store.handle}
+              <p className="text-[11px] text-[var(--fg-muted)]">
+                Step {stepIndex + 1} of {STEPS.length} · {completedCount}/{STEPS.length} steps ready · Degepee Payment Gateway
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close modal"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
+            aria-label="Close product editor"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Navigation Tabs */}
-        <div className="shrink-0 flex gap-1.5 overflow-x-auto border-b border-[var(--border)] bg-[var(--bg)] px-5 py-2.5">
-          {[
-            { id: "details" as const, label: "1. Details & Highlights" },
-            { id: "media" as const, label: `2. Images & PDFs (${uploadedFiles.length})` },
-            { id: "pricing" as const, label: "3. Pricing & Checkout" },
-            { id: "delivery" as const, label: "4. Delivery & Rules" },
-          ].map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={cn(
-                "h-8 shrink-0 rounded-lg px-3.5 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap",
-                tab === t.id ? "text-white" : "text-[var(--fg-muted)] hover:bg-[var(--surface)] hover:text-[var(--fg)]"
-              )}
-              style={tab === t.id ? { backgroundColor: "var(--accent)" } : undefined}
-            >
-              {t.label}
-            </button>
-          ))}
+        {/* Live Progress Bar */}
+        <div className="h-1 w-full bg-[var(--bg)] shrink-0">
+          <div
+            className="h-full transition-all duration-300 ease-out"
+            style={{ width: `${Math.min(100, progressPct)}%`, backgroundColor: "var(--accent)" }}
+          />
         </div>
 
-        {/* Main 2-Column Body */}
-        <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_310px]">
-          {/* Left Form Column */}
-          <div className="p-5 sm:p-6 space-y-4">
+        {/* Interactive Stepper */}
+        <div className="shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-2 border-b border-[var(--border)] bg-[var(--bg)] px-4 sm:px-5 py-2.5">
+          {STEPS.map((s) => {
+            const active = step === s.id;
+            const done = stepDoneMap[s.id];
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setStep(s.id);
+                }}
+                className={cn(
+                  "flex items-center gap-2 rounded-xl border px-3 py-2 text-left transition-all cursor-pointer",
+                  active
+                    ? "border-transparent text-white shadow-sm"
+                    : done
+                      ? "border-emerald-500/40 bg-emerald-500/8 text-[var(--fg)]"
+                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] hover:border-[var(--accent)]/60"
+                )}
+                style={active ? { backgroundColor: "var(--accent)" } : undefined}
+              >
+                <span
+                  className={cn(
+                    "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-black",
+                    active
+                      ? "bg-white/25 text-white"
+                      : done
+                        ? "bg-emerald-500 text-white"
+                        : "bg-[var(--bg)] text-[var(--fg-muted)]"
+                  )}
+                >
+                  {done && !active ? <Check className="h-3.5 w-3.5" /> : s.num}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[11px] font-extrabold leading-tight">{s.label}</span>
+                  <span
+                    className={cn(
+                      "block truncate text-[9.5px] leading-tight mt-0.5",
+                      active ? "text-white/85" : "text-[var(--fg-muted)]"
+                    )}
+                  >
+                    {done && !active ? "Ready ✓" : s.short}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Main 2-column Body */}
+        <div className="flex-1 overflow-y-auto grid lg:grid-cols-[1fr_290px]">
+          {/* Left Column: Step Form */}
+          <div className="p-5 space-y-4">
             {error && (
-              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs font-semibold text-rose-600">
+              <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs font-semibold text-rose-600">
                 {error}
-              </div>
+              </p>
             )}
 
-            {/* TAB 1: DETAILS */}
-            {tab === "details" && (
+            {/* STEP 1: BASICS */}
+            {step === "basics" && (
               <div className="space-y-4">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="space-y-1">
-                    <span className="text-xs font-bold text-[var(--fg-secondary)]">Category</span>
+                    <span className="text-xs font-bold text-[var(--fg-secondary)]">Offer Type</span>
                     <select
                       value={type}
                       onChange={(e) => setType(e.target.value as AllowedSellType)}
@@ -369,39 +434,96 @@ export function ProductEditorModal({
                     </select>
                   </label>
                   <label className="space-y-1">
-                    <span className="text-xs font-bold text-[var(--fg-secondary)]">Status</span>
+                    <span className="text-xs font-bold text-[var(--fg-secondary)]">Visibility Status</span>
                     <select
                       value={status}
                       onChange={(e) => setStatus(e.target.value as StudioOfferStatus)}
                       className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm"
                     >
-                      <option value="LIVE">Published (Live)</option>
+                      <option value="LIVE">Published (Live in Bio Store)</option>
                       <option value="DRAFT">Draft (Hidden)</option>
                       <option value="PAUSED">Unpublished</option>
-                      <option value="SOLD_OUT">Sold Out</option>
                     </select>
                   </label>
-                  <label className="space-y-1 sm:col-span-2">
-                    <span className="text-xs font-bold text-[var(--fg-secondary)]">Product Title *</span>
+                </div>
+
+                <label className="space-y-1 block">
+                  <span className="text-xs font-bold text-[var(--fg-secondary)]">Product Title *</span>
+                  <input
+                    required
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="e.g. Ultimate Creators Reels Editing Pack 2026"
+                    className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm font-medium focus:border-[var(--accent)] focus:outline-none"
+                  />
+                </label>
+
+                {/* Optional Cover Image (NO default preset!) */}
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="text-xs font-bold text-[var(--fg)] flex items-center gap-1.5">
+                        <ImagePlus className="h-4 w-4" style={{ color: "var(--accent)" }} />
+                        Cover Image <span className="text-[10.5px] font-medium text-[var(--fg-muted)]">(Optional)</span>
+                      </span>
+                      <p className="text-[10.5px] text-[var(--fg-muted)]">Upload your own cover image or leave blank.</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {coverUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setCoverUrl("")}
+                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-500/30 px-2.5 text-[11px] font-bold text-rose-500 cursor-pointer"
+                        >
+                          <Trash2 className="h-3 w-3" /> Remove
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={uploading}
+                        onClick={() => coverInputRef.current?.click()}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[11px] font-bold text-white cursor-pointer disabled:opacity-50"
+                        style={{ backgroundColor: "var(--accent)" }}
+                      >
+                        <Upload className="h-3.5 w-3.5" /> {uploading ? "Uploading…" : coverUrl ? "Change Image" : "Upload Cover"}
+                      </button>
+                    </div>
                     <input
-                      required
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      placeholder="e.g. Complete Creator Growth eBook + Notion Kit"
-                      className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm"
+                      ref={coverInputRef}
+                      type="file"
+                      accept={ACCEPTED_IMAGE_TYPES}
+                      onChange={(e) => void handleCoverUpload(e.target.files)}
+                      className="hidden"
                     />
-                  </label>
+                  </div>
+
+                  {coverUrl && (
+                    <div className="relative aspect-[16/9] max-w-xs overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={coverUrl} alt="Cover preview" className="h-full w-full object-cover" />
+                    </div>
+                  )}
+
+                  <input
+                    value={coverUrl}
+                    onChange={(e) => setCoverUrl(e.target.value)}
+                    placeholder="Or paste an image URL (https://...) — optional"
+                    className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs"
+                  />
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
                   <label className="space-y-1">
                     <span className="text-xs font-bold text-[var(--fg-secondary)]">Short Subtitle</span>
                     <input
                       value={subtitle}
                       onChange={(e) => setSubtitle(e.target.value)}
-                      placeholder="e.g. 120-page PDF + 15 templates"
+                      placeholder="e.g. 50 LUTs + SFX + PDF Guide"
                       className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm"
                     />
                   </label>
                   <label className="space-y-1">
-                    <span className="text-xs font-bold text-[var(--fg-secondary)]">URL Slug (editable)</span>
+                    <span className="text-xs font-bold text-[var(--fg-secondary)]">Custom URL Slug (optional)</span>
                     <input
                       value={slugInput}
                       onChange={(e) => setSlugInput(e.target.value)}
@@ -417,17 +539,38 @@ export function ProductEditorModal({
                     rows={3}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Explain what buyers get, who it's for, and the outcome it delivers…"
+                    placeholder="Explain what's included, who it's for, and what outcomes buyers get…"
                     className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-sm"
                   />
                 </label>
 
-                {/* Bullet Highlights */}
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-2.5">
-                  <span className="text-xs font-bold text-[var(--fg)] flex items-center gap-1.5">
-                    <Zap className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
-                    Key Highlights (shown in Checkout)
-                  </span>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="space-y-1">
+                    <span className="text-xs font-bold text-[var(--fg-secondary)]">Tags (comma separated)</span>
+                    <input
+                      value={tagsInput}
+                      onChange={(e) => setTagsInput(e.target.value)}
+                      placeholder="e.g. presets, reels, pdf, template"
+                      className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-xs font-bold text-[var(--fg-secondary)]">SKU / Code (optional)</span>
+                    <input
+                      value={sku}
+                      onChange={(e) => setSku(e.target.value)}
+                      placeholder="e.g. DGP-LUT-01"
+                      className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-mono"
+                    />
+                  </label>
+                </div>
+
+                {/* Highlights Builder */}
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5 space-y-2.5">
+                  <p className="text-xs font-bold text-[var(--fg)] flex items-center gap-1.5">
+                    <Tag className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
+                    Key Highlights (What&apos;s Included)
+                  </p>
                   <div className="flex gap-2">
                     <input
                       value={newHighlight}
@@ -438,55 +581,39 @@ export function ProductEditorModal({
                           addHighlight();
                         }
                       }}
-                      placeholder="e.g. Includes printable PDF checklist"
-                      className="h-9 flex-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs"
+                      placeholder="e.g. Works on CapCut, Premiere & DaVinci"
+                      className="h-9 flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs"
                     />
                     <button
                       type="button"
                       onClick={addHighlight}
-                      className="inline-flex h-9 items-center gap-1 rounded-lg px-3 text-xs font-bold text-white cursor-pointer"
+                      className="inline-flex h-9 items-center gap-1 rounded-xl px-3.5 text-xs font-bold text-white cursor-pointer"
                       style={{ backgroundColor: "var(--accent)" }}
                     >
                       <Plus className="h-3.5 w-3.5" /> Add
                     </button>
                   </div>
-                  <div className="space-y-1.5">
-                    {highlights.map((h, i) => (
-                      <div key={`${h}-${i}`} className="flex items-center justify-between gap-2 rounded-lg bg-[var(--surface)] border border-[var(--border)] px-3 py-1.5 text-xs">
-                        <span className="flex items-center gap-1.5 text-[var(--fg)]">
-                          <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" /> {h}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setHighlights((prev) => prev.filter((_, idx) => idx !== i))}
-                          className="text-[var(--fg-muted)] hover:text-rose-500 cursor-pointer"
+                  {highlights.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {highlights.map((h, i) => (
+                        <span
+                          key={`${h}-${i}`}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="space-y-1">
-                    <span className="text-xs font-bold text-[var(--fg-secondary)] flex items-center gap-1"><Tag className="h-3 w-3" /> Tags (comma separated)</span>
-                    <input
-                      value={tagsInput}
-                      onChange={(e) => setTagsInput(e.target.value)}
-                      placeholder="ebook, notion, finance, reels"
-                      className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs"
-                    />
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-xs font-bold text-[var(--fg-secondary)]">SKU / Product Code (optional)</span>
-                    <input
-                      value={sku}
-                      onChange={(e) => setSku(e.target.value)}
-                      placeholder="DG-PRD-001"
-                      className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-mono"
-                    />
-                  </label>
+                          <Check className="h-3 w-3 text-emerald-500" />
+                          {h}
+                          <button
+                            type="button"
+                            onClick={() => setHighlights((prev) => prev.filter((_, idx) => idx !== i))}
+                            className="text-[var(--fg-muted)] hover:text-rose-500 cursor-pointer"
+                            aria-label="Remove highlight"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <label className="flex items-center gap-2 text-xs font-semibold text-[var(--fg)] cursor-pointer select-none">
@@ -496,131 +623,50 @@ export function ProductEditorModal({
                     onChange={(e) => setIsFeatured(e.target.checked)}
                     className="h-4 w-4 accent-[var(--accent)]"
                   />
-                  Pin as <strong>Featured</strong> product at the top of my Bio Store
+                  Pin as Featured Product at the top of my Bio Store
                 </label>
+
+                {isBasicsDone && (
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2.5 text-xs">
+                    <span className="flex items-center gap-2 font-bold text-emerald-700 dark:text-emerald-400">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                      Step 1 complete — ready for Step 2 (Files &amp; Sections)!
+                    </span>
+                    <button
+                      type="button"
+                      onClick={goNextStep}
+                      className="inline-flex h-7 items-center gap-1 rounded-lg bg-emerald-600 px-3 text-[11px] font-bold text-white cursor-pointer hover:bg-emerald-700"
+                    >
+                      Continue <ArrowRight className="h-3 w-3" />
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
-            {/* TAB 2: MEDIA & DELIVERABLE PDF/FILE UPLOADS */}
-            {tab === "media" && (
-              <div className="space-y-5">
-                {/* Cover Image Manual Upload */}
+            {/* STEP 2: FILES & SCREENSHOT SECTIONS (FAQs, Gallery, Testimonials, About Me, Showcase Products) */}
+            {step === "sections" && (
+              <div className="space-y-4">
+                {/* Deliverable Files Upload */}
                 <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="text-xs font-extrabold text-[var(--fg)] flex items-center gap-1.5">
-                        <ImagePlus className="h-4 w-4" style={{ color: "var(--accent)" }} />
-                        Cover Image (Manual Upload or URL)
-                      </p>
-                      <p className="text-[11px] text-[var(--fg-muted)]">PNG, JPG, WebP, GIF, AVIF · Max 4 MB · Replace anytime.</p>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={uploading}
-                      onClick={() => coverInputRef.current?.click()}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-white cursor-pointer hover:opacity-90 disabled:opacity-50"
-                      style={{ backgroundColor: "var(--accent)" }}
-                    >
-                      <Upload className="h-3.5 w-3.5" /> {uploading ? "Uploading…" : "Upload Cover Image"}
-                    </button>
-                    <input
-                      ref={coverInputRef}
-                      type="file"
-                      accept={ACCEPTED_IMAGE_TYPES}
-                      onChange={(e) => void handleCoverUpload(e.target.files)}
-                      className="hidden"
-                    />
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    {COVER_PRESETS.map((p) => (
-                      <button
-                        key={p.url}
-                        type="button"
-                        onClick={() => setCoverUrl(p.url)}
-                        className={cn(
-                          "flex items-center gap-1.5 rounded-lg border p-1 pr-2.5 text-[11px] font-semibold cursor-pointer",
-                          coverUrl === p.url ? "border-[var(--accent)] bg-[var(--accent-soft)]/50" : "border-[var(--border)] bg-[var(--surface)]"
-                        )}
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={p.url} alt="" className="h-6 w-8 rounded object-cover" />
-                        {p.label}
-                      </button>
-                    ))}
-                  </div>
-                  <input
-                    value={coverUrl}
-                    onChange={(e) => setCoverUrl(e.target.value)}
-                    placeholder="Or paste cover image URL (https://...)"
-                    className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs"
-                  />
-                </div>
-
-                {/* Extra Gallery Screenshots */}
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="text-xs font-extrabold text-[var(--fg)]">Preview Gallery Images ({galleryUrls.length}/8)</p>
-                      <p className="text-[11px] text-[var(--fg-muted)]">Add mockups, sample pages, or screenshots buyers can inspect.</p>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={uploading}
-                      onClick={() => galleryInputRef.current?.click()}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-bold cursor-pointer hover:border-[var(--accent)]"
-                    >
-                      <Plus className="h-3.5 w-3.5" /> Add Gallery Images
-                    </button>
-                    <input
-                      ref={galleryInputRef}
-                      type="file"
-                      multiple
-                      accept={ACCEPTED_IMAGE_TYPES}
-                      onChange={(e) => void handleGalleryUpload(e.target.files)}
-                      className="hidden"
-                    />
-                  </div>
-                  {galleryUrls.length > 0 && (
-                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                      {galleryUrls.map((url, idx) => (
-                        <div key={`${url.slice(0, 32)}-${idx}`} className="relative aspect-[4/3] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={url} alt="" className="h-full w-full object-cover" />
-                          <button
-                            type="button"
-                            onClick={() => setGalleryUrls((prev) => prev.filter((_, i) => i !== idx))}
-                            aria-label="Remove gallery image"
-                            className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-white cursor-pointer"
-                          >
-                            <X className="h-3 w-3" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Manual Deliverable Files (PDF, ZIP, ePub, DOCX, Audio, Video) */}
-                <div className="rounded-2xl border border-dashed border-[var(--accent)]/50 bg-[var(--accent-soft)]/25 p-4 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="text-xs font-extrabold text-[var(--fg)] flex items-center gap-1.5">
+                      <span className="text-xs font-bold text-[var(--fg)] flex items-center gap-1.5">
                         <Paperclip className="h-4 w-4" style={{ color: "var(--accent)" }} />
-                        Upload Product Files (PDF, ZIP, ePub, Docs, Audio, Video)
-                      </p>
-                      <p className="text-[11px] text-[var(--fg-muted)]">
-                        Max 10 MB per file · Update, replace, or remove files anytime even after publishing.
+                        Digital Deliverable Files
+                      </span>
+                      <p className="text-[10.5px] text-[var(--fg-muted)]">
+                        Upload PDFs, ZIPs, EPUB, DOC, XLS, PPT, Audio, or Images (up to 10 MB each).
                       </p>
                     </div>
                     <button
                       type="button"
                       disabled={uploading}
                       onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-white cursor-pointer hover:opacity-90 disabled:opacity-50"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[11px] font-bold text-white cursor-pointer disabled:opacity-50"
                       style={{ backgroundColor: "var(--accent)" }}
                     >
-                      <Upload className="h-3.5 w-3.5" /> Add PDF / File
+                      <Upload className="h-3.5 w-3.5" /> {uploading ? "Uploading…" : "Upload Files"}
                     </button>
                     <input
                       ref={fileInputRef}
@@ -632,17 +678,16 @@ export function ProductEditorModal({
                     />
                   </div>
 
-                  {uploadedFiles.length === 0 ? (
-                    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 text-center text-xs text-[var(--fg-muted)]">
-                      No files attached yet. Upload a PDF, ZIP, guide, or paste an external download link below.
-                    </div>
-                  ) : (
+                  {uploadedFiles.length > 0 && (
                     <div className="space-y-2">
                       {uploadedFiles.map((f) => (
-                        <div key={f.id} className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs">
+                        <div
+                          key={f.id}
+                          className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
+                        >
                           <div className="flex items-center gap-2.5 min-w-0">
                             <span
-                              className="inline-flex h-8 w-10 shrink-0 items-center justify-center rounded-lg text-[10px] font-black text-white"
+                              className="inline-flex h-7 w-11 shrink-0 items-center justify-center rounded-md text-[10px] font-black text-white"
                               style={{ backgroundColor: "var(--accent)" }}
                             >
                               {getFileBadgeLabel(f.name, f.mimeType)}
@@ -656,7 +701,6 @@ export function ProductEditorModal({
                             <button
                               type="button"
                               onClick={() => triggerFileDownload(f)}
-                              title="Test Download"
                               className="inline-flex h-7 items-center gap-1 rounded-lg border border-[var(--border)] px-2 text-[10.5px] font-bold hover:border-[var(--accent)] cursor-pointer"
                             >
                               <Download className="h-3 w-3" /> Test
@@ -664,8 +708,8 @@ export function ProductEditorModal({
                             <button
                               type="button"
                               onClick={() => setUploadedFiles((prev) => prev.filter((x) => x.id !== f.id))}
-                              title="Remove File"
                               className="flex h-7 w-7 items-center justify-center rounded-lg border border-rose-500/30 text-rose-500 cursor-pointer"
+                              aria-label="Remove file"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -677,7 +721,7 @@ export function ProductEditorModal({
 
                   <label className="space-y-1 block pt-1">
                     <span className="text-[11px] font-bold text-[var(--fg-secondary)] flex items-center gap-1">
-                      <FileText className="h-3.5 w-3.5" /> External Delivery URL (optional — Google Drive, Notion, Loom, etc.)
+                      <FileText className="h-3.5 w-3.5" /> External Delivery URL (optional — Drive, Notion, Loom)
                     </span>
                     <input
                       value={deliveryUrl}
@@ -687,11 +731,32 @@ export function ProductEditorModal({
                     />
                   </label>
                 </div>
+
+                {/* Screenshot Sections: + Add FAQs, Gallery, Testimonials, About Me, Showcase Products */}
+                <div className="space-y-2">
+                  <p className="text-xs font-extrabold text-[var(--fg)]">Page Sections (Boost Conversions)</p>
+                  <OfferExtrasBuilder
+                    store={store}
+                    currentOfferId={editing?.id}
+                    otherOffers={otherOffers}
+                    faqs={faqs}
+                    onChangeFaqs={setFaqs}
+                    galleryUrls={galleryUrls}
+                    onChangeGalleryUrls={setGalleryUrls}
+                    testimonials={testimonials}
+                    onChangeTestimonials={setTestimonials}
+                    aboutMe={aboutMe}
+                    onChangeAboutMe={setAboutMe}
+                    showcaseProductIds={showcaseProductIds}
+                    onChangeShowcaseProductIds={setShowcaseProductIds}
+                    onError={setError}
+                  />
+                </div>
               </div>
             )}
 
-            {/* TAB 3: PRICING & CHECKOUT */}
-            {tab === "pricing" && (
+            {/* STEP 3: PRICING & DEGEPEE PAYMENT GATEWAY */}
+            {step === "pricing" && (
               <div className="space-y-4">
                 <div className="grid gap-3 sm:grid-cols-3">
                   <label className="space-y-1">
@@ -735,15 +800,23 @@ export function ProductEditorModal({
                   <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/8 p-4 grid grid-cols-3 gap-2 text-xs">
                     <div>
                       <p className="text-[10.5px] font-semibold text-[var(--fg-muted)]">Buyer Pays</p>
-                      <p className="font-black text-sm tabular-nums text-[var(--fg)]">{formatStudioMoney(breakdown.totalPayableMinor, currency)}</p>
+                      <p className="font-black text-sm tabular-nums text-[var(--fg)]">
+                        {formatStudioMoney(breakdown.totalPayableMinor, currency)}
+                      </p>
                     </div>
                     <div>
-                      <p className="text-[10.5px] font-semibold text-[var(--fg-muted)]">Degepe Fee ({platformFeeBps / 100}%)</p>
-                      <p className="font-bold text-sm tabular-nums text-amber-600">{formatStudioMoney(breakdown.platformFeeMinor, currency)}</p>
+                      <p className="text-[10.5px] font-semibold text-[var(--fg-muted)]">
+                        Degepee Fee ({platformFeeBps / 100}%)
+                      </p>
+                      <p className="font-bold text-sm tabular-nums text-amber-600">
+                        {formatStudioMoney(breakdown.platformFeeMinor, currency)}
+                      </p>
                     </div>
                     <div>
                       <p className="text-[10.5px] font-semibold text-[var(--fg-muted)]">Est. You Keep</p>
-                      <p className="font-black text-sm tabular-nums text-emerald-600">{formatStudioMoney(breakdown.sellerNetMinor, currency)}</p>
+                      <p className="font-black text-sm tabular-nums text-emerald-600">
+                        {formatStudioMoney(breakdown.sellerNetMinor, currency)}
+                      </p>
                     </div>
                   </div>
                 )}
@@ -771,41 +844,29 @@ export function ProductEditorModal({
                   </label>
                 </div>
 
-                {priceMinor > 0 && (
-                  <div className="rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)]/35 p-4 space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-bold flex items-center gap-1.5 text-[var(--fg)]">
-                        <Link2 className="h-4 w-4" style={{ color: "var(--accent)" }} />
-                        Payment Mode &amp; Direct Link
-                      </span>
-                      <select
-                        value={paymentMode}
-                        onChange={(e) => setPaymentMode(e.target.value as StudioPaymentMode)}
-                        className="h-8 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-semibold"
-                      >
-                        <option value="BOTH">Payment Link + Degepe Checkout</option>
-                        <option value="PAYMENT_LINK">Payment Link Only</option>
-                        <option value="DEGEPE_CHECKOUT">Degepe Checkout Only</option>
-                      </select>
-                    </div>
-                    {paymentMode !== "DEGEPE_CHECKOUT" && (
-                      <input
-                        value={paymentLinkUrl}
-                        onChange={(e) => setPaymentLinkUrl(e.target.value)}
-                        placeholder="https://rzp.io/l/... or Cashfree link or upi://pay?pa=name@upi&am=499"
-                        className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs"
-                      />
-                    )}
-                    <p className="text-[10.5px] text-[var(--fg-muted)]">
-                      Supports Razorpay Payment Links, Cashfree Payment Links, Stripe, PayPal.me, and UPI deep links.
-                    </p>
+                {/* Payment Mode: Degepee Payment Gateway ONLY */}
+                <div className="rounded-2xl border border-[var(--accent)]/35 bg-[var(--accent-soft)]/35 p-4 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold flex items-center gap-1.5 text-[var(--fg)]">
+                      <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                      Payment Mode
+                    </span>
+                    <span
+                      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold text-white"
+                      style={{ backgroundColor: "var(--accent)" }}
+                    >
+                      <Zap className="h-3 w-3" /> Degepee Payment Gateway
+                    </span>
                   </div>
-                )}
+                  <p className="text-[11px] text-[var(--fg-secondary)] leading-relaxed">
+                    All payments are securely collected via the built-in <strong>Degepee Payment Gateway</strong> (UPI, Cards, NetBanking &amp; Wallets) with automatic order confirmation and instant digital delivery.
+                  </p>
+                </div>
               </div>
             )}
 
-            {/* TAB 4: DELIVERY & RULES */}
-            {tab === "delivery" && (
+            {/* STEP 4: DELIVERY & PUBLISH */}
+            {step === "delivery" && (
               <div className="space-y-4">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="space-y-1">
@@ -869,6 +930,21 @@ export function ProductEditorModal({
                     />
                   </label>
                 </div>
+
+                {/* Readiness Summary */}
+                <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/8 p-4 space-y-2 text-xs">
+                  <p className="font-extrabold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                    <CheckCircle2 className="h-4 w-4" /> Ready to Publish
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] text-[var(--fg-secondary)]">
+                    <span>• Gateway: <strong>Degepee</strong></span>
+                    <span>• Files: <strong>{uploadedFiles.length}</strong></span>
+                    <span>• FAQs: <strong>{faqs.length}</strong></span>
+                    <span>• Gallery: <strong>{galleryUrls.length}</strong></span>
+                    <span>• Testimonials: <strong>{testimonials.length}</strong></span>
+                    <span>• Showcase: <strong>{showcaseProductIds.length}</strong></span>
+                  </div>
+                </div>
               </div>
             )}
           </div>
@@ -879,27 +955,39 @@ export function ProductEditorModal({
               Live Buyer Preview
             </p>
             <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
-              <div className="relative aspect-[16/10] bg-[var(--surface-muted)] overflow-hidden">
-                {coverUrl && (
-                  /* eslint-disable-next-line @next/next/no-img-element */
+              {coverUrl ? (
+                <div className="relative aspect-[16/10] bg-[var(--surface-muted)] overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={coverUrl} alt="" className="h-full w-full object-cover" />
-                )}
-                <div className="absolute left-2.5 top-2.5 flex gap-1.5">
-                  <span className="rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-bold text-white">
-                    {type === "COURSE" ? "Course" : "Digital Product"}
-                  </span>
-                  {isFeatured && (
-                    <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white">
-                      Featured
+                  <div className="absolute left-2.5 top-2.5 flex gap-1.5">
+                    <span className="rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-bold text-white">
+                      {type === "COURSE" ? "Course" : "Digital Product"}
+                    </span>
+                    {isFeatured && (
+                      <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                        Featured
+                      </span>
+                    )}
+                  </div>
+                  {discountPct > 0 && (
+                    <span className="absolute right-2.5 top-2.5 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold text-white">
+                      {discountPct}% OFF
                     </span>
                   )}
                 </div>
-                {discountPct > 0 && (
-                  <span className="absolute right-2.5 top-2.5 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold text-white">
-                    {discountPct}% OFF
+              ) : (
+                <div className="flex items-center justify-between px-4 pt-4">
+                  <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[10px] font-bold" style={{ color: "var(--accent)" }}>
+                    {type === "COURSE" ? "Course" : "Digital Product"}
                   </span>
-                )}
-              </div>
+                  {discountPct > 0 && (
+                    <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold text-white">
+                      {discountPct}% OFF
+                    </span>
+                  )}
+                </div>
+              )}
+
               <div className="p-4 space-y-2.5">
                 <div>
                   <h3 className="text-sm font-extrabold text-[var(--fg)] line-clamp-2">
@@ -919,6 +1007,16 @@ export function ProductEditorModal({
                       </li>
                     ))}
                   </ul>
+                )}
+
+                {extrasCount > 0 && (
+                  <div className="flex flex-wrap gap-1 pt-0.5">
+                    {faqs.length > 0 && <span className="rounded-md bg-[var(--bg)] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--fg-muted)]">{faqs.length} FAQ</span>}
+                    {galleryUrls.length > 0 && <span className="rounded-md bg-[var(--bg)] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--fg-muted)]">{galleryUrls.length} Gallery</span>}
+                    {testimonials.length > 0 && <span className="rounded-md bg-[var(--bg)] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--fg-muted)]">{testimonials.length} Reviews</span>}
+                    {aboutMe.enabled && <span className="rounded-md bg-[var(--bg)] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--fg-muted)]">About Me</span>}
+                    {showcaseProductIds.length > 0 && <span className="rounded-md bg-[var(--bg)] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--fg-muted)]">{showcaseProductIds.length} Showcase</span>}
+                  </div>
                 )}
 
                 <div className="flex items-baseline justify-between border-t border-[var(--border)] pt-2.5">
@@ -941,43 +1039,54 @@ export function ProductEditorModal({
                   className="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-white"
                   style={{ backgroundColor: "var(--accent)" }}
                 >
-                  <Lock className="h-3 w-3" /> {priceMinor === 0 ? "Get Free Access" : "Buy Now"}
+                  <Lock className="h-3 w-3" /> {priceMinor === 0 ? "Get Free Access" : "Pay via Degepee"}
                 </div>
               </div>
             </div>
 
             <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-[10.5px] text-[var(--fg-muted)] space-y-1">
               <p className="flex items-center gap-1.5 font-bold text-[var(--fg)]">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" /> Safe Electronic Delivery
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" /> Degepee Payment Gateway
               </p>
-              <p>Images &amp; PDFs attached here can be replaced or removed anytime.</p>
+              <p>Instant electronic delivery with automatic confirmation.</p>
             </div>
           </aside>
         </div>
 
-        {/* Footer */}
+        {/* Footer Navigation */}
         <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] bg-[var(--surface)] px-5 py-3.5">
-          <div className="text-[11px] text-[var(--fg-muted)]">
-            {uploadedFiles.length > 0
-              ? `${uploadedFiles.length} deliverable file(s) attached`
-              : "Tip: Attach PDF/ZIP files in Tab 2"}
-          </div>
+          <button
+            type="button"
+            onClick={stepIndex === 0 ? onClose : goPrevStep}
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--border)] px-4 text-xs font-semibold cursor-pointer hover:bg-[var(--surface-muted)]"
+          >
+            {stepIndex === 0 ? "Cancel" : <><ArrowLeft className="h-3.5 w-3.5" /> Back</>}
+          </button>
+
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-10 rounded-xl border border-[var(--border)] px-4 text-xs font-semibold cursor-pointer hover:bg-[var(--surface-muted)]"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={uploading}
-              className="h-10 rounded-xl px-6 text-xs font-bold text-white cursor-pointer hover:opacity-90 disabled:opacity-50"
-              style={{ backgroundColor: "var(--accent)" }}
-            >
-              {editing ? "Save Changes" : "Publish & Sync to Bio"}
-            </button>
+            {step !== "delivery" ? (
+              <button
+                type="button"
+                onClick={goNextStep}
+                className={cn(
+                  "inline-flex h-10 items-center gap-1.5 rounded-xl px-5 text-xs font-bold text-white cursor-pointer transition-all hover:opacity-90",
+                  stepDoneMap[step] && "ring-2 ring-emerald-500/40"
+                )}
+                style={{ backgroundColor: "var(--accent)" }}
+              >
+                Next Step <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={uploading}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl px-6 text-xs font-bold text-white cursor-pointer hover:opacity-90 disabled:opacity-50"
+                style={{ backgroundColor: "var(--accent)" }}
+              >
+                <Check className="h-3.5 w-3.5" />
+                {editing ? "Save Changes" : "Publish & Sync to Bio"}
+              </button>
+            )}
           </div>
         </div>
       </form>

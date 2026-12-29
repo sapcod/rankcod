@@ -656,11 +656,17 @@ export function StudioPublicBioView({
       {activeOffer && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4 overflow-y-auto" role="dialog" aria-modal="true" onClick={() => setActiveOffer(null)}>
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[460px] rounded-t-3xl sm:rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] overflow-hidden shadow-2xl max-h-[92vh] overflow-y-auto">
-            {activeOffer.coverUrl && (
+            {activeOffer.coverUrl ? (
               <div className="relative aspect-[16/9] bg-[var(--studio-bg)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={activeOffer.coverUrl} alt={activeOffer.title} className="h-full w-full object-cover" />
                 <button type="button" onClick={() => setActiveOffer(null)} aria-label="Close checkout" className="absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white cursor-pointer">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            ) : (
+              <div className="flex justify-end px-4 pt-3">
+                <button type="button" onClick={() => setActiveOffer(null)} aria-label="Close checkout" className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--studio-bg)] text-[var(--studio-fg-secondary)] cursor-pointer">
                   <X className="h-4 w-4" />
                 </button>
               </div>
@@ -747,6 +753,96 @@ export function StudioPublicBioView({
                       ))}
                     </div>
                   )}
+
+                  {activeOffer.galleryUrls && activeOffer.galleryUrls.length > 0 && (
+                    <div className="space-y-1.5">
+                      <p className="text-xs font-bold text-[var(--studio-fg)]">Gallery Preview</p>
+                      <div className="grid grid-cols-3 gap-2">
+                        {activeOffer.galleryUrls.map((url, idx) => (
+                          <div key={`${url.slice(0, 20)}-${idx}`} className="aspect-[4/3] overflow-hidden rounded-lg border border-[var(--studio-border)] bg-[var(--studio-bg)]">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={url} alt="" className="h-full w-full object-cover" />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {activeOffer.testimonials && activeOffer.testimonials.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-bold text-[var(--studio-fg)]">Testimonials</p>
+                      <div className="space-y-1.5">
+                        {activeOffer.testimonials.map((t) => (
+                          <div key={t.id} className="rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] p-3 text-xs space-y-1">
+                            <p className="italic text-[var(--studio-fg-secondary)]">&ldquo;{t.quote}&rdquo;</p>
+                            <p className="text-[11px] font-bold text-[var(--studio-fg)]">
+                              — {t.author}{t.role ? `, ${t.role}` : ""} {"★".repeat(t.rating ?? 5)}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {activeOffer.faqs && activeOffer.faqs.length > 0 && (
+                    <div className="space-y-1.5">
+                      <p className="text-xs font-bold text-[var(--studio-fg)]">FAQs</p>
+                      <div className="space-y-1.5">
+                        {activeOffer.faqs.map((faq) => (
+                          <details key={faq.id} className="rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] px-3 py-2 text-xs">
+                            <summary className="font-bold text-[var(--studio-fg)] cursor-pointer">{faq.question}</summary>
+                            <p className="mt-1 text-[11px] text-[var(--studio-fg-secondary)]">{faq.answer}</p>
+                          </details>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {activeOffer.aboutMe?.enabled && (
+                    <div className="flex items-start gap-3 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] p-3 text-xs">
+                      {activeOffer.aboutMe.imageUrl && (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img src={activeOffer.aboutMe.imageUrl} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover border border-[var(--studio-border)]" />
+                      )}
+                      <div className="min-w-0">
+                        <p className="font-bold text-[var(--studio-fg)]">{activeOffer.aboutMe.heading || `About ${snapshot.displayName}`}</p>
+                        {activeOffer.aboutMe.bio && (
+                          <p className="mt-0.5 text-[11px] text-[var(--studio-fg-secondary)] leading-relaxed">{activeOffer.aboutMe.bio}</p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {activeOffer.showcaseProductIds && activeOffer.showcaseProductIds.length > 0 && (() => {
+                    const showcased = offers.filter((o) => activeOffer.showcaseProductIds!.includes(o.id) && o.id !== activeOffer.id);
+                    if (showcased.length === 0) return null;
+                    return (
+                      <div className="space-y-1.5">
+                        <p className="text-xs font-bold text-[var(--studio-fg)]">More from {snapshot.displayName}</p>
+                        <div className="grid grid-cols-2 gap-2">
+                          {showcased.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                setAppliedCoupon(null);
+                                setCouponError(null);
+                                setCheckoutErr(null);
+                                setReceipt(null);
+                                setActiveOffer(item);
+                              }}
+                              className="rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] p-2 text-left text-xs hover:border-[var(--studio-accent)] cursor-pointer"
+                            >
+                              <p className="truncate font-bold text-[var(--studio-fg)]">{item.title}</p>
+                              <p className="text-[10.5px] font-semibold" style={{ color: "var(--studio-accent)" }}>
+                                {item.priceMinor === 0 ? "Free" : formatStudioMoney(item.priceMinor, item.currency, { compact: true })}
+                              </p>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   {activeOffer.priceMinor > 0 && activeOffer.allowCoupons !== false && (
                     <div className="space-y-1.5">

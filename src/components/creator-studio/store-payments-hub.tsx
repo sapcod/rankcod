@@ -37,6 +37,7 @@ type PaymentsSubTab = "overview" | "coupons" | "transactions" | "checkout";
 export function StorePaymentsHub({
   store,
   studio,
+  publicBioHandle,
   onSwitchPlan,
   onSaveDefaults,
   onUpsertCoupon,
@@ -46,6 +47,7 @@ export function StorePaymentsHub({
 }: {
   store: StudioStore;
   studio: StudioState;
+  publicBioHandle?: string;
   onSwitchPlan: (code: "FREE" | "PRO" | "AGENCY") => void;
   onSaveDefaults: (upi: string, link: string) => void;
   onUpsertCoupon: (coupon: StudioCoupon) => void;
@@ -53,6 +55,7 @@ export function StorePaymentsHub({
   onToggleCoupon: (couponId: string) => void;
   onNotify: (msg: string) => void;
 }) {
+  const resolvedPublicHandle = publicBioHandle || store.legacyBioUsername || store.handle;
   const [subTab, setSubTab] = useState<PaymentsSubTab>("overview");
   const [upi, setUpi] = useState(studio.automationConfig?.defaultUpiId ?? "");
   const [link, setLink] = useState(studio.automationConfig?.defaultPaymentLinkUrl ?? "");
@@ -609,11 +612,11 @@ export function StorePaymentsHub({
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
             <h3 className="text-base font-extrabold text-[var(--fg)]">Test Live Storefront Checkout</h3>
             <p className="text-xs text-[var(--fg-muted)]">
-              Preview your buyer checkout experience including uploaded PDFs, coupon discounts, and direct payment links on <code>/bio/{store.handle}</code>.
+              Preview your buyer checkout experience including uploaded PDFs, coupon discounts, and Degepee Payment Gateway on <code>/bio/{resolvedPublicHandle}</code>.
             </p>
             <div className="flex flex-wrap gap-2">
               <Link
-                href={`/bio/${store.handle}`}
+                href={`/bio/${resolvedPublicHandle}`}
                 target="_blank"
                 className="inline-flex h-10 items-center gap-1.5 rounded-xl px-5 text-xs font-bold text-white"
                 style={{ backgroundColor: "var(--accent)" }}
