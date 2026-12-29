@@ -26,10 +26,24 @@ const RegisterSessionSchema = z.object({
   role: z.enum(["USER", "CREATOR", "BRAND", "AGENCY", "ADVERTISER"]).optional().default("USER"),
 });
 
+function isSecureRequest(req: NextRequest): boolean {
+  const forwardedProto = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  if (forwardedProto) return forwardedProto === "https";
+  return req.nextUrl.protocol === "https:";
+}
+
 export async function GET() {
   const user = await getSignedSessionUser();
-  if (!user) return NextResponse.json({ authenticated: false }, { status: 401 });
-  return NextResponse.json({ authenticated: true, user });
+  if (!user) {
+    return NextResponse.json(
+      { authenticated: false },
+      { status: 401, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+  return NextResponse.json(
+    { authenticated: true, user },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }
 
 export async function POST(req: NextRequest) {
@@ -87,12 +101,12 @@ export async function POST(req: NextRequest) {
             role: created.user.role,
           },
         },
-        { status: 201 }
+        { status: 201, headers: { "Cache-Control": "no-store" } }
       );
       res.cookies.set(SIGNED_SESSION_COOKIE, token, {
         httpOnly: true,
         sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
+        secure: isSecureRequest(req),
         path: "/",
         maxAge: 60 * 60 * 24 * 7,
       });
@@ -116,19 +130,22 @@ export async function POST(req: NextRequest) {
       role: auth.user.role,
     });
 
-    const res = NextResponse.json({
-      ok: true,
-      user: {
-        id: auth.user.id,
-        email: auth.user.email,
-        displayName: auth.user.displayName,
-        role: auth.user.role,
+    const res = NextResponse.json(
+      {
+        ok: true,
+        user: {
+          id: auth.user.id,
+          email: auth.user.email,
+          displayName: auth.user.displayName,
+          role: auth.user.role,
+        },
       },
-    });
+      { headers: { "Cache-Control": "no-store" } }
+    );
     res.cookies.set(SIGNED_SESSION_COOKIE, token, {
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+      secure: isSecureRequest(req),
       path: "/",
       maxAge: 60 * 60 * 24 * 7,
     });
@@ -139,8 +156,14 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function DELETE() {
-  const res = NextResponse.json({ ok: true });
-  res.cookies.delete(SIGNED_SESSION_COOKIE);
+export async function DELETE(req: NextRequest) {
+  const res = NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+  res.cookies.set(SIGNED_SESSION_COOKIE, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isSecureRequest(req),
+    path: "/",
+    maxAge: 0,
+  });
   return res;
 }

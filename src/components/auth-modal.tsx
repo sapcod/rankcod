@@ -127,39 +127,82 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
     router.push(roleHome);
   }
 
+  async function postAuthSession(payload: Record<string, unknown>) {
+    const attempt = async () =>
+      fetch("/api/v1/auth/session", {
+        method: "POST",
+        credentials: "include",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+    let res: Response;
+    try {
+      res = await attempt();
+      if (res.status === 502 || res.status === 503 || res.status === 504) {
+        await new Promise((r) => setTimeout(r, 500));
+        res = await attempt();
+      }
+    } catch {
+      // Retry once for transient cold-start connection resets (e.g. LiteSpeed idle wake-up)
+      await new Promise((r) => setTimeout(r, 500));
+      res = await attempt();
+    }
+
+    const rawText = await res.text().catch(() => "");
+    let data: {
+      ok?: boolean;
+      error?: string;
+      user?: { email: string; displayName: string; role: DemoRole };
+    } = {};
+    if (rawText) {
+      try {
+        data = JSON.parse(rawText) as typeof data;
+      } catch {
+        data = {};
+      }
+    }
+    return { res, data };
+  }
+
   async function handleLoginSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setSuccess(null);
     setSubmitting(true);
+    let result: Awaited<ReturnType<typeof postAuthSession>>;
     try {
-      const sRes = await fetch("/api/v1/auth/session", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: "login", email: email.trim(), password }),
-      });
-      const data = (await sRes.json().catch(() => ({}))) as {
-        ok?: boolean;
-        error?: string;
-        user?: { email: string; displayName: string; role: DemoRole };
-      };
-      if (!sRes.ok || !data.ok || !data.user) {
-        setError(data.error || "Invalid email or password. Check credentials and try again.");
-        return;
-      }
-      setLocalAuthSession({
-        email: data.user.email,
-        displayName: data.user.displayName,
-        role: data.user.role,
-      });
-      flushPendingDbSyncs();
-      finishRedirect(data.user.role);
+      result = await postAuthSession({ mode: "login", email: email.trim(), password });
     } catch {
-      setError("Network error while signing in. Please check your connection and try again.");
-    } finally {
+      setError("Could not reach the server while signing in. Please try again in a moment.");
       setSubmitting(false);
+      return;
     }
+
+    const { res: sRes, data } = result;
+    if (!sRes.ok || !data.ok || !data.user) {
+      if (sRes.status >= 500 && !data.error) {
+        setError("Server is warming up. Please click Sign In again.");
+      } else {
+        setError(data.error || "Invalid email or password. Check credentials and try again.");
+      }
+      setSubmitting(false);
+      return;
+    }
+
+    setLocalAuthSession({
+      email: data.user.email,
+      displayName: data.user.displayName,
+      role: data.user.role,
+    });
+    try {
+      flushPendingDbSyncs();
+    } catch {
+      // Never block sign-in if background sync fails
+    }
+    setSubmitting(false);
+    finishRedirect(data.user.role);
   }
 
   async function handleRegisterSubmit(e: React.FormEvent) {
@@ -179,46 +222,48 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     setSubmitting(true);
+    let result: Awaited<ReturnType<typeof postAuthSession>>;
     try {
-      const sRes = await fetch("/api/v1/auth/session", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: "register",
-          email: email.trim(),
-          password,
-          displayName: name.trim() || email.trim().split("@")[0],
-          role: roleChoice,
-        }),
+      result = await postAuthSession({
+        mode: "register",
+        email: email.trim(),
+        password,
+        displayName: name.trim() || email.trim().split("@")[0],
+        role: roleChoice,
       });
-      const data = (await sRes.json().catch(() => ({}))) as {
-        ok?: boolean;
-        error?: string;
-        user?: { email: string; displayName: string; role: DemoRole };
-      };
-      if (!sRes.ok || !data.ok || !data.user) {
-        setError(
-          data.error ||
-            (sRes.status === 409
-              ? "This email is already registered. Please sign in or use Forgot Password."
-              : "Could not create account. Please try again.")
-        );
-        return;
-      }
-      setLocalAuthSession({
-        email: data.user.email,
-        displayName: data.user.displayName,
-        role: data.user.role,
-      });
-      flushPendingDbSyncs();
-      setMode("verify");
-      setSuccess(`Account created for ${data.user.email}! You can now sign in anytime with your email and password.`);
     } catch {
-      setError("Network error while creating your account. Please try again.");
-    } finally {
+      setError("Could not reach the server while creating your account. Please try again in a moment.");
       setSubmitting(false);
+      return;
     }
+
+    const { res: sRes, data } = result;
+    if (!sRes.ok || !data.ok || !data.user) {
+      setError(
+        data.error ||
+          (sRes.status === 409
+            ? "This email is already registered. Please sign in or use Forgot Password."
+            : sRes.status >= 500
+              ? "Server is warming up. Please try again in a moment."
+              : "Could not create account. Please try again.")
+      );
+      setSubmitting(false);
+      return;
+    }
+
+    setLocalAuthSession({
+      email: data.user.email,
+      displayName: data.user.displayName,
+      role: data.user.role,
+    });
+    try {
+      flushPendingDbSyncs();
+    } catch {
+      // Never block registration if background sync fails
+    }
+    setSubmitting(false);
+    setMode("verify");
+    setSuccess(`Account created for ${data.user.email}! You can now sign in anytime with your email and password.`);
   }
 
   async function handleForgotSubmit(e: React.FormEvent) {
