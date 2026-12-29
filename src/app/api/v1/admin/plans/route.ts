@@ -56,6 +56,11 @@ const PlanSchema = z.object({
   badge: z.string().max(40).optional(),
   priceUsdCents: z.number().int().min(0).max(100_000_000),
   priceInrPaise: z.number().int().min(0).max(1_000_000_000),
+  offerEnabled: z.boolean().optional().default(false),
+  offerPriceUsdCents: z.number().int().min(0).max(100_000_000).nullable().optional(),
+  offerPriceInrPaise: z.number().int().min(0).max(1_000_000_000).nullable().optional(),
+  offerLabel: z.string().max(50).optional(),
+  offerEndsAt: z.string().max(64).nullable().optional(),
   billingInterval: z.enum(["MONTHLY", "QUARTERLY", "ANNUAL", "ONE_TIME"]),
   recommended: z.boolean().default(false),
   isActive: z.boolean().default(true),
@@ -106,6 +111,8 @@ export async function POST(req: NextRequest) {
       ...parsed.data,
       id,
       badge: parsed.data.badge?.trim() || undefined,
+      offerLabel: parsed.data.offerLabel?.trim() || undefined,
+      offerEndsAt: parsed.data.offerEndsAt?.trim() || null,
       ctaLabel: parsed.data.ctaLabel?.trim() || undefined,
       updatedAt: new Date().toISOString(),
     };
@@ -151,6 +158,8 @@ export async function PUT(req: NextRequest) {
     const updated: UnifiedPlanDef = {
       ...parsed.data,
       badge: parsed.data.badge?.trim() || undefined,
+      offerLabel: parsed.data.offerLabel?.trim() || undefined,
+      offerEndsAt: parsed.data.offerEndsAt?.trim() || null,
       ctaLabel: parsed.data.ctaLabel?.trim() || undefined,
       updatedAt: new Date().toISOString(),
     };

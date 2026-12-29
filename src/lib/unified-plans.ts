@@ -50,6 +50,11 @@ export interface UnifiedPlanDef {
   badge?: string;
   priceUsdCents: number; // integer cents (USD base)
   priceInrPaise: number; // integer paise (INR display / Razorpay)
+  offerEnabled?: boolean;
+  offerPriceUsdCents?: number | null; // optional discounted USD price in cents
+  offerPriceInrPaise?: number | null; // optional discounted INR price in paise
+  offerLabel?: string; // e.g. "Launch Offer", "50% OFF"
+  offerEndsAt?: string | null; // optional ISO datetime string
   billingInterval: PlanBillingInterval;
   recommended: boolean;
   isActive: boolean;
@@ -741,26 +746,94 @@ export const DEFAULT_UNIFIED_PLANS: UnifiedPlanDef[] = [
   },
 ];
 
+export function isPlanOfferActive(
+  plan: Pick<
+    UnifiedPlanDef,
+    "offerEnabled" | "offerPriceUsdCents" | "offerPriceInrPaise" | "offerEndsAt" | "priceUsdCents" | "priceInrPaise"
+  >,
+  nowMs = Date.now()
+): boolean {
+  if (!plan.offerEnabled) return false;
+  if (plan.offerEndsAt) {
+    const endMs = Date.parse(plan.offerEndsAt);
+    if (!Number.isNaN(endMs) && endMs <= nowMs) return false;
+  }
+  const hasInrDiscount =
+    typeof plan.offerPriceInrPaise === "number" &&
+    plan.offerPriceInrPaise >= 0 &&
+    plan.offerPriceInrPaise < plan.priceInrPaise;
+  const hasUsdDiscount =
+    typeof plan.offerPriceUsdCents === "number" &&
+    plan.offerPriceUsdCents >= 0 &&
+    plan.offerPriceUsdCents < plan.priceUsdCents;
+  return hasInrDiscount || hasUsdDiscount;
+}
+
+export function getEffectivePlanPriceMinor(
+  plan: Pick<
+    UnifiedPlanDef,
+    "priceUsdCents" | "priceInrPaise" | "offerEnabled" | "offerPriceUsdCents" | "offerPriceInrPaise" | "offerEndsAt"
+  >,
+  currency: "INR" | "USD" = "INR"
+): number {
+  const active = isPlanOfferActive(plan);
+  if (currency === "INR") {
+    if (active && typeof plan.offerPriceInrPaise === "number" && plan.offerPriceInrPaise >= 0) {
+      return plan.offerPriceInrPaise;
+    }
+    return plan.priceInrPaise;
+  }
+  if (active && typeof plan.offerPriceUsdCents === "number" && plan.offerPriceUsdCents >= 0) {
+    return plan.offerPriceUsdCents;
+  }
+  return plan.priceUsdCents;
+}
+
+export function getPlanDiscountPercent(
+  plan: Pick<
+    UnifiedPlanDef,
+    "priceUsdCents" | "priceInrPaise" | "offerEnabled" | "offerPriceUsdCents" | "offerPriceInrPaise" | "offerEndsAt"
+  >,
+  currency: "INR" | "USD" = "INR"
+): number {
+  if (!isPlanOfferActive(plan)) return 0;
+  const regular = currency === "INR" ? plan.priceInrPaise : plan.priceUsdCents;
+  const effective = getEffectivePlanPriceMinor(plan, currency);
+  if (regular <= 0 || effective >= regular) return 0;
+  return Math.round(((regular - effective) / regular) * 100);
+}
+
+export function formatMinorMoney(
+  minor: number,
+  currency: "INR" | "USD" = "INR"
+): string {
+  if (minor <= 0) return "Free";
+  const major = minor / 100;
+  return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", {
+    style: "currency",
+    currency,
+    maximumFractionDigits: major % 1 === 0 ? 0 : 2,
+  }).format(major);
+}
+
 export function formatPlanPrice(
+  plan: Pick<
+    UnifiedPlanDef,
+    "priceUsdCents" | "priceInrPaise" | "offerEnabled" | "offerPriceUsdCents" | "offerPriceInrPaise" | "offerEndsAt"
+  >,
+  currency: "INR" | "USD" = "INR"
+): string {
+  return formatMinorMoney(getEffectivePlanPriceMinor(plan, currency), currency);
+}
+
+export function formatRegularPlanPrice(
   plan: Pick<UnifiedPlanDef, "priceUsdCents" | "priceInrPaise">,
   currency: "INR" | "USD" = "INR"
 ): string {
-  if (currency === "INR") {
-    if (plan.priceInrPaise <= 0) return "Free";
-    const major = plan.priceInrPaise / 100;
-    return new Intl.NumberFormat("en-IN", {
-      style: "currency",
-      currency: "INR",
-      maximumFractionDigits: major % 1 === 0 ? 0 : 2,
-    }).format(major);
-  }
-  if (plan.priceUsdCents <= 0) return "Free";
-  const major = plan.priceUsdCents / 100;
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: major % 1 === 0 ? 0 : 2,
-  }).format(major);
+  return formatMinorMoney(
+    currency === "INR" ? plan.priceInrPaise : plan.priceUsdCents,
+    currency
+  );
 }
 
 export function resolveBioPlanFromCatalog(
