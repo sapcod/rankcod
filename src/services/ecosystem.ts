@@ -98,7 +98,7 @@ export interface BrandingConfig {
 
 export const DEFAULT_BRANDING: BrandingConfig = {
   platformName: "Degepe",
-  companyName: "SapCod Innovation Lab",
+  companyName: "Degepe",
   domain: "www.degepe.com",
   tagline: "Your Talent. Your Journey. Your Rise.",
   vision: "The World's Creator Growth Ecosystem.",
@@ -107,12 +107,12 @@ export const DEFAULT_BRANDING: BrandingConfig = {
   supportEmail: "support@degepe.com",
   operatorCountry: "India",
   baseCurrency: "USD",
-  copyrightText: "© 2026 SapCod Innovation Lab. All rights reserved.",
+  copyrightText: "© 2026 Degepe. All rights reserved.",
   socialLinks: {
     youtube: "https://youtube.com/@degepe",
     instagram: "https://instagram.com/degepe",
     x: "https://x.com/degepe",
-    linkedin: "https://linkedin.com/company/sapcod",
+    linkedin: "https://linkedin.com/company/degepe",
   },
   invoicePrefix: "DG",
 };

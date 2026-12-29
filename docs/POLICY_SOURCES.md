@@ -1,7 +1,7 @@
 # Official Policy Sources & Rule Governance
 
 **Last Reviewed:** 2026-12-26  
-**Reviewer:** SapCod Engineering (automated policy-engine seed; **qualified legal/compliance counsel review required before global production launch**)  
+**Reviewer:** Degepe Engineering (automated policy-engine seed; **qualified legal/compliance counsel review required before global production launch**)  
 **Policy Engine Version:** `2026.12.26-v1`
 
 ## Source Citations

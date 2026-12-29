@@ -7,7 +7,7 @@ export async function GET() {
       title: "Degepe Creator Economy API",
       version: "1.0.0",
       description:
-        "REST API documentation for Degepe (www.degepe.com) by SapCod Innovation Lab. Sensitive mutations require authenticated server sessions and verified webhook signatures.",
+        "REST API documentation for Degepe (www.degepe.com). Sensitive mutations require authenticated server sessions and verified webhook signatures.",
     },
     servers: [{ url: "/api/v1" }],
     paths: {

@@ -128,11 +128,17 @@ export async function resolveCreatorOgData(rawUsername: string): Promise<Resolve
     }
     if (listing?.platform) platformsSet.add(listing.platform);
 
+    const nonGeneric = (val?: string | null) => {
+      const trimmed = (val ?? "").trim();
+      if (!trimmed || trimmed.toLowerCase() === "my creator bio") return undefined;
+      return trimmed;
+    };
+
     const displayName =
-      store?.publishedSnapshot?.displayName ||
-      store?.displayName ||
-      bioPage?.displayName ||
-      listing?.displayName ||
+      nonGeneric(store?.publishedSnapshot?.displayName) ||
+      nonGeneric(store?.displayName) ||
+      nonGeneric(bioPage?.displayName) ||
+      nonGeneric(listing?.displayName) ||
       fallback.displayName;
 
     const bio =

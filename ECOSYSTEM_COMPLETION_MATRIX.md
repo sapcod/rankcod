@@ -1,8 +1,8 @@
 # Degepe Ecosystem — Feature Completion Matrix & Deployment Guide
 
-**Developed by:** SapCod Innovation Lab  
+**Developed by:** Degepe  
 **Local URL:** `http://localhost:3000`  
-**Repository:** `github.com/sapcod/rankcod`  
+**Repository:** `github.com/degepe/degepe`  
 
 > Status definitions are honest and reflect actual verified implementation state. No simulated external API is labeled live.
 

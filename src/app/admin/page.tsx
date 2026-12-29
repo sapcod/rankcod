@@ -687,7 +687,7 @@ function AdminPanelContent() {
             <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--fg-muted)]">
               All Promotion Controls (Admin Full Access)
             </p>
-            <div className="flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+            <div className="flex flex-wrap items-center gap-2 pb-0.5">
               <button type="button" onClick={() => setTab("ads")} className="shrink-0 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold hover:border-[var(--accent)] cursor-pointer">
                 Ads &amp; Banners ({state.ads.length})
               </button>

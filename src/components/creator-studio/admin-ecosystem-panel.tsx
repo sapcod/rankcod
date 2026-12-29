@@ -44,7 +44,7 @@ export function AdminEcosystemPanel({
     updateBranding({
       platformName: brandName.trim() || "Degepe",
       tagline: tagline.trim() || "Your Talent. Your Journey. Your Rise.",
-      companyName: companyName.trim() || "SapCod Innovation Lab",
+      companyName: companyName.trim() || "Degepe",
     });
     setSavedMsg("White-label branding updated across logo & footer.");
     setTimeout(() => setSavedMsg(null), 3000);

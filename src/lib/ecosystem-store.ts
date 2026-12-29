@@ -1139,7 +1139,22 @@ function loadState(): EcosystemState {
     return {
       ...INITIAL_ECOSYSTEM_STATE,
       ...parsed,
-      branding: { ...DEFAULT_BRANDING, ...(parsed.branding ?? {}) },
+      branding: (() => {
+        const merged = { ...DEFAULT_BRANDING, ...(parsed.branding ?? {}) };
+        if (/sapcod/i.test(merged.companyName || "")) {
+          merged.companyName = DEFAULT_BRANDING.companyName;
+        }
+        if (/sapcod/i.test(merged.copyrightText || "")) {
+          merged.copyrightText = DEFAULT_BRANDING.copyrightText;
+        }
+        if (merged.socialLinks?.linkedin && /sapcod/i.test(merged.socialLinks.linkedin)) {
+          merged.socialLinks = {
+            ...merged.socialLinks,
+            linkedin: DEFAULT_BRANDING.socialLinks.linkedin,
+          };
+        }
+        return merged;
+      })(),
       growthWeights: { ...DEFAULT_GROWTH_WEIGHTS, ...(parsed.growthWeights ?? {}) },
       featureFlags: (() => {
         const saved = Array.isArray(parsed.featureFlags) ? parsed.featureFlags : [];

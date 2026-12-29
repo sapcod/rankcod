@@ -191,7 +191,11 @@ export function SiteFooter() {
           <p className="mx-auto max-w-4xl text-[11px] text-[var(--fg-muted)]/85 leading-relaxed">
             Sponsored Disclosure: Leaderboard positions across Daily, Weekly, Monthly, and 3 Months (90 days · $1+ min) arenas reflect confirmed paid promotional spend — never independent endorsements or guarantees of followers/earnings. Maximum #1 hold per cycle is 1 day (24h). Active sponsored channels are excluded from People&apos;s Choice — Free and automatically shift to Free once their term expires. Support: <a href="mailto:support@degepe.com" className="underline hover:text-[var(--fg)]">support@degepe.com</a>.
           </p>
-          <p className="text-[11px] text-[var(--fg-muted)]/75">{b.copyrightText}</p>
+          <p className="text-[11px] text-[var(--fg-muted)]/75">
+            {b.copyrightText && !/sapcod/i.test(b.copyrightText)
+              ? b.copyrightText
+              : "© 2026 Degepe. All rights reserved."}
+          </p>
         </div>
       </footer>
 

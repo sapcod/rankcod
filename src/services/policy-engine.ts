@@ -55,7 +55,7 @@ export const POLICY_SOURCES_V1: PolicySourceRef[] = [
     market: "GLOBAL",
     surface: "googleAdsPrecheck",
     retrievedAt: "2026-12-26",
-    reviewer: "SapCod Engineering (Legal review pending)",
+    reviewer: "Degepe Engineering (Legal review pending)",
   },
   {
     id: "google-ads-destination",
@@ -65,7 +65,7 @@ export const POLICY_SOURCES_V1: PolicySourceRef[] = [
     market: "GLOBAL",
     surface: "googleAdsPrecheck",
     retrievedAt: "2026-12-26",
-    reviewer: "SapCod Engineering (Legal review pending)",
+    reviewer: "Degepe Engineering (Legal review pending)",
   },
   {
     id: "meta-ad-standards",
@@ -75,7 +75,7 @@ export const POLICY_SOURCES_V1: PolicySourceRef[] = [
     market: "GLOBAL",
     surface: "metaAdsPrecheck",
     retrievedAt: "2026-12-26",
-    reviewer: "SapCod Engineering (Legal review pending)",
+    reviewer: "Degepe Engineering (Legal review pending)",
   },
   {
     id: "meta-community-standards",
@@ -85,7 +85,7 @@ export const POLICY_SOURCES_V1: PolicySourceRef[] = [
     market: "GLOBAL",
     surface: "metaAdsPrecheck",
     retrievedAt: "2026-12-26",
-    reviewer: "SapCod Engineering (Legal review pending)",
+    reviewer: "Degepe Engineering (Legal review pending)",
   },
   {
     id: "meta-best-practices",
@@ -95,7 +95,7 @@ export const POLICY_SOURCES_V1: PolicySourceRef[] = [
     market: "GLOBAL",
     surface: "metaAdsPrecheck",
     retrievedAt: "2026-12-26",
-    reviewer: "SapCod Engineering (Legal review pending)",
+    reviewer: "Degepe Engineering (Legal review pending)",
   },
 ];
 

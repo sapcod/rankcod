@@ -195,8 +195,26 @@ export function CreatorBioBuilderTab() {
     ? resolveActiveBioPage(platform.bioPages, ownerEmail, preferredUsername)
     : undefined;
 
+  const isGenericBioName = (val?: string | null) =>
+    !val || !val.trim() || val.trim().toLowerCase() === "my creator bio";
+  const formatHandleAsName = (slug: string) =>
+    slug
+      .split(/[-_]+/)
+      .filter(Boolean)
+      .map((w) => w[0].toUpperCase() + w.slice(1))
+      .join(" ");
+  const fallbackCreatorName =
+    myListings[0]?.displayName?.trim() ||
+    user?.displayName?.trim() ||
+    formatHandleAsName(safeSlugBase) ||
+    "Creator";
+
   const [username, setUsername] = useState(existingPage?.username ?? safeSlugBase);
-  const [displayName, setDisplayName] = useState(existingPage?.displayName ?? user?.displayName ?? "My Creator Bio");
+  const [displayName, setDisplayName] = useState(
+    !isGenericBioName(existingPage?.displayName)
+      ? existingPage!.displayName
+      : fallbackCreatorName
+  );
   const [headline, setHeadline] = useState(existingPage?.headline ?? "All my channels in one link");
   const [bioText, setBioText] = useState(existingPage?.bio ?? "");
   const [template, setTemplate] = useState<BioTemplateId>(existingPage?.template ?? "MINIMAL");
@@ -244,7 +262,11 @@ export function CreatorBioBuilderTab() {
     if (!existingPage) return;
     setUsername(existingPage.username);
     setDraftUsername(existingPage.username);
-    setDisplayName(existingPage.displayName);
+    setDisplayName(
+      !isGenericBioName(existingPage.displayName)
+        ? existingPage.displayName
+        : fallbackCreatorName
+    );
     setHeadline(existingPage.headline);
     setBioText(existingPage.bio);
     setTemplate(existingPage.template);

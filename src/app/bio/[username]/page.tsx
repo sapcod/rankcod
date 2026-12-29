@@ -25,6 +25,23 @@ import {
   type PublicBioSocialLink,
 } from "@/components/creator-studio/public-bio-view";
 
+function cleanCreatorName(
+  candidates: Array<string | undefined | null>,
+  handle: string
+): string {
+  for (const raw of candidates) {
+    const trimmed = (raw ?? "").trim();
+    if (!trimmed) continue;
+    if (trimmed.toLowerCase() === "my creator bio") continue;
+    return trimmed;
+  }
+  return decodeURIComponent(handle)
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join(" ") || "Creator";
+}
+
 function extractSocialLinks(
   links: Array<{ platform: string; url: string }>,
   base: StudioSocialLinks = {}
@@ -147,18 +164,29 @@ export default function BioPage({
         o.status === "LIVE" &&
         (o.type === "DIGITAL_DOWNLOAD" || o.type === "COURSE")
     );
-    const mergedSnapshot: StudioPageRevision = {
-      ...studioStore.publishedSnapshot,
-      socialLinks: extractSocialLinks(
-        publicLegacyLinks,
-        studioStore.publishedSnapshot.socialLinks
-      ),
-    };
     const isOwner =
       Boolean(user?.email) &&
       (user!.email.toLowerCase() === studioStore.ownerEmail.toLowerCase() ||
         user?.role === "ADMIN" ||
         user?.role === "SUPER_ADMIN");
+    const resolvedCreatorName = cleanCreatorName(
+      [
+        studioStore.publishedSnapshot.displayName,
+        studioStore.displayName,
+        bio?.displayName,
+        listing?.displayName,
+        isOwner ? user?.displayName : undefined,
+      ],
+      studioStore.handle || username
+    );
+    const mergedSnapshot: StudioPageRevision = {
+      ...studioStore.publishedSnapshot,
+      displayName: resolvedCreatorName,
+      socialLinks: extractSocialLinks(
+        publicLegacyLinks,
+        studioStore.publishedSnapshot.socialLinks
+      ),
+    };
 
     return (
       <StudioPublicBioView
@@ -202,6 +230,14 @@ export default function BioPage({
       (user!.email.toLowerCase() === bio.ownerEmail.toLowerCase() ||
         user?.role === "ADMIN" ||
         user?.role === "SUPER_ADMIN");
+    const resolvedCreatorName = cleanCreatorName(
+      [
+        bio.displayName,
+        listing?.displayName,
+        isOwner ? user?.displayName : undefined,
+      ],
+      bio.username || username
+    );
 
     const syntheticSnapshot: StudioPageRevision = {
       id: `legacy_rev_${bio.username}`,
@@ -209,7 +245,7 @@ export default function BioPage({
       createdAt: now,
       publishedAt: now,
       status: "PUBLISHED",
-      displayName: bio.displayName,
+      displayName: resolvedCreatorName,
       bio: bio.bio || bio.headline || "",
       avatarUrl: resolvedAvatar.src || undefined,
       coverUrl: bannerUrl || undefined,
@@ -227,7 +263,7 @@ export default function BioPage({
       ownerEmail: bio.ownerEmail,
       handle: bio.username,
       aliases: [],
-      displayName: bio.displayName,
+      displayName: resolvedCreatorName,
       bio: bio.bio || bio.headline || "",
       avatarUrl: resolvedAvatar.src || undefined,
       coverUrl: bannerUrl || undefined,
