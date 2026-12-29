@@ -50,6 +50,7 @@ import {
   saveAccountProfilePrefs,
 } from "@/lib/client-auth";
 import { DEFAULT_CPC_PACKAGES, computeEffectiveCpcCents } from "@/services/cpc";
+import { RolePlansPanel } from "@/components/role-plans-panel";
 
 type AdsTab =
   | "overview"
@@ -352,7 +353,7 @@ function AdvertiserPanelInner() {
         { id: "overview", label: "Overview", icon: LayoutDashboard },
         { id: "campaigns", label: "Ad Campaigns", icon: Plus, badge: adCampaigns.length },
         { id: "placements", label: "Display Slots", icon: Megaphone, badge: state.ads.filter((a) => a.isActive).length },
-        { id: "packages", label: "CPC Credits", icon: Package, badge: DEFAULT_CPC_PACKAGES.length },
+        { id: "packages", label: "Plans & CPC", icon: Package, badge: "Live" },
         { id: "analytics", label: "Analytics", icon: BarChart3 },
         { id: "fraud", label: "Fraud Shield", icon: ShieldCheck },
         { id: "profile", label: "Profile & Password", icon: User },
@@ -829,9 +830,30 @@ function AdvertiserPanelInner() {
         </div>
       )}
 
-      {/* CPC CREDIT PACKAGES */}
+      {/* ADVERTISER, CPC & PROMOTION PLANS */}
       {tab === "packages" && (
-        <div className="space-y-4">
+        <div className="space-y-6">
+          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+            <RolePlansPanel
+              category="ADVERTISER"
+              ownerEmail={ownerEmail}
+              ownerName={user?.displayName}
+            />
+          </div>
+          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+            <RolePlansPanel
+              category="CPC"
+              ownerEmail={ownerEmail}
+              ownerName={user?.displayName}
+            />
+          </div>
+          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+            <RolePlansPanel
+              category="PROMOTION"
+              ownerEmail={ownerEmail}
+              ownerName={user?.displayName}
+            />
+          </div>
           <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-bold text-[var(--fg)]">Available Advertiser Click Credit Balance:</span>
             <span className="text-lg font-extrabold tabular-nums text-emerald-600">

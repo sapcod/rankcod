@@ -41,6 +41,7 @@ import {
 import { AuthGuard } from "@/components/auth-guard";
 import { PanelShell } from "@/components/panel-shell";
 import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
+import { RolePlansPanel } from "@/components/role-plans-panel";
 import {
   useEcosystemStore,
   formatCampaignMoney,
@@ -63,6 +64,7 @@ type BrandTab =
   | "applications"
   | "creators"
   | "orders"
+  | "plans"
   | "profile"
   | "security"
   | "ecosystem";
@@ -555,6 +557,7 @@ function BrandPanelInner() {
           icon: ShoppingBag,
           badge: pendingFundCount + proofReviewCount > 0 ? `${pendingFundCount + proofReviewCount}!` : brandDeals.length,
         },
+        { id: "plans", label: "Brand Plans", icon: Zap },
         { id: "profile", label: "Profile & Password", icon: User },
         { id: "security", label: "Security & 2FA", icon: ShieldCheck },
         { id: "ecosystem", label: "Ecosystem Hub", icon: Compass },
@@ -1836,6 +1839,17 @@ function BrandPanelInner() {
               </span>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* BRAND DEAL PLANS */}
+      {tab === "plans" && (
+        <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+          <RolePlansPanel
+            category="BRAND"
+            ownerEmail={user?.email || "brand@degepe.com"}
+            ownerName={user?.displayName}
+          />
         </div>
       )}
 

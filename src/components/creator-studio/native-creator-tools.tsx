@@ -70,6 +70,14 @@ import {
 } from "@/components/creator-studio/course-builder-modal";
 import { ProductEditorModal } from "@/components/creator-studio/product-editor-modal";
 import { StorePaymentsHub } from "@/components/creator-studio/store-payments-hub";
+import {
+  useUnifiedPlans,
+  readActiveRolePlanId,
+} from "@/lib/use-unified-plans";
+import {
+  checkBioSellingLimit,
+  resolveBioPlanFromCatalog,
+} from "@/lib/unified-plans";
 import { cn } from "@/lib/utils";
 
 export type CreatorToolTab =
@@ -241,11 +249,74 @@ export function NativeCreatorToolkit({
     },
   ];
 
+  const { plans: bioPlans } = useUnifiedPlans("BIO");
+  const studioSubPlan =
+    studio.subscriptions[store.ownerEmail]?.planCode ||
+    Object.values(studio.subscriptions).find((s) => s.coveredStoreIds?.includes(store.id))?.planCode;
+  const activeBioPlanSlug =
+    (typeof window !== "undefined"
+      ? readActiveRolePlanId("BIO", ownerEmail)?.replace(/^bio-/i, "").toUpperCase()
+      : null) ||
+    studioSubPlan ||
+    "FREE";
+  const activeBioPlan = resolveBioPlanFromCatalog(activeBioPlanSlug, bioPlans);
+  const productLimitCheck = checkBioSellingLimit({
+    planTierOrSlug: activeBioPlan.slug,
+    offerType: "DIGITAL_DOWNLOAD",
+    currentProductCount: digitalProducts.length,
+    currentCourseCount: courses.length,
+    plans: bioPlans,
+  });
+  const courseLimitCheck = checkBioSellingLimit({
+    planTierOrSlug: activeBioPlan.slug,
+    offerType: "COURSE",
+    currentProductCount: digitalProducts.length,
+    currentCourseCount: courses.length,
+    plans: bioPlans,
+  });
+
   const panelContent = (
     <>
       {toast && (
         <div role="status" className="fixed bottom-20 md:bottom-6 right-4 z-50 rounded-full bg-[#0B1221] dark:bg-white dark:text-[#0B1221] px-4 py-2 text-xs font-bold text-white shadow-xl">
           {toast}
+        </div>
+      )}
+
+      {(currentTab === "digital-products" || currentTab === "courses") && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-xs">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+            <span className="font-bold text-[var(--fg)]">
+              Plan: <span style={{ color: "var(--accent)" }}>{activeBioPlan.name}</span>
+            </span>
+            <span className={cn("font-semibold", !productLimitCheck.allowed && "text-rose-600")}>
+              Digital Products:{" "}
+              <strong>
+                {digitalProducts.length} / {productLimitCheck.limit === null ? "∞" : productLimitCheck.limit}
+              </strong>
+            </span>
+            <span className={cn("font-semibold", !courseLimitCheck.allowed && "text-rose-600")}>
+              Courses:{" "}
+              <strong>
+                {courses.length} / {courseLimitCheck.limit === null ? "∞" : courseLimitCheck.limit}
+              </strong>
+            </span>
+            <span className="text-[var(--fg-muted)]">
+              Fee: <strong className="text-[var(--fg)]">{activeBioPlan.limits.platformFeePercent ?? 0}%</strong>
+            </span>
+            {activeBioPlan.limits.maxFileSizeMb && (
+              <span className="text-[var(--fg-muted)]">
+                Max Upload: <strong className="text-[var(--fg)]">{activeBioPlan.limits.maxFileSizeMb} MB</strong>
+              </span>
+            )}
+          </div>
+          <Link
+            href="/dashboard/plans"
+            className="inline-flex h-8 items-center rounded-lg px-3 text-[11px] font-bold text-white hover:opacity-90"
+            style={{ backgroundColor: "var(--accent)" }}
+          >
+            Upgrade Bio Plan →
+          </Link>
         </div>
       )}
 
@@ -256,7 +327,13 @@ export function NativeCreatorToolkit({
           hasDefaultPayLink={Boolean(studio.automationConfig?.defaultPaymentLinkUrl || studio.automationConfig?.defaultUpiId)}
           onOpenPayments={() => goTab("payments")}
           onOpenStore={() => goTab("store")}
-          onCreate={() => setModalOffer({ open: true, editing: null, defaultType: "DIGITAL_DOWNLOAD" })}
+          onCreate={() => {
+            if (!productLimitCheck.allowed) {
+              notify(productLimitCheck.reason || "Digital product limit reached for your Bio Plan. Upgrade to add more.");
+              return;
+            }
+            setModalOffer({ open: true, editing: null, defaultType: "DIGITAL_DOWNLOAD" });
+          }}
           onEdit={(o) => setModalOffer({ open: true, editing: o, defaultType: o.type === "COURSE" ? "COURSE" : "DIGITAL_DOWNLOAD" })}
           onToggleStatus={(o) => {
             const next = offerStatusBucket(o.status) === "PUBLISHED" ? "PAUSED" : "LIVE";
@@ -264,6 +341,12 @@ export function NativeCreatorToolkit({
             notify(next === "LIVE" ? `Published "${o.title}"` : `Moved "${o.title}" to Unpublished`);
           }}
           onDuplicate={(id) => {
+            const target = storeOffers.find((o) => o.id === id);
+            const check = target?.type === "COURSE" ? courseLimitCheck : productLimitCheck;
+            if (!check.allowed) {
+              notify(check.reason || "Plan limit reached. Upgrade your Bio Plan to duplicate.");
+              return;
+            }
             duplicateOffer(id);
             notify("Duplicated as Draft.");
           }}
@@ -279,7 +362,13 @@ export function NativeCreatorToolkit({
         <CoursesPanel
           offers={courses}
           storeHandle={store.handle}
-          onCreate={() => setModalOffer({ open: true, editing: null, defaultType: "COURSE" })}
+          onCreate={() => {
+            if (!courseLimitCheck.allowed) {
+              notify(courseLimitCheck.reason || "Course limit reached for your Bio Plan. Upgrade to create more courses.");
+              return;
+            }
+            setModalOffer({ open: true, editing: null, defaultType: "COURSE" });
+          }}
           onEdit={(o) => setModalOffer({ open: true, editing: o, defaultType: "COURSE" })}
           onPreview={(o) => setPreviewCourse(o)}
           onDelete={(id) => {

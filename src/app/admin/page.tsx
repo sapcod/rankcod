@@ -605,13 +605,21 @@ function AdminPanelContent() {
       activeId={tab}
       onSelect={(id) => setTab(id as AdminTab)}
       headerActions={
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white"
-          style={{ backgroundColor: "var(--accent)" }}
-        >
-          View Live Site <ExternalLink className="h-3.5 w-3.5" />
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/admin/plans"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:border-[var(--accent)]"
+          >
+            All Plans Manager
+          </Link>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white"
+            style={{ backgroundColor: "var(--accent)" }}
+          >
+            View Live Site <ExternalLink className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       }
       sidebarFooter={
         <Link

@@ -40,6 +40,7 @@ import {
 import { AuthGuard } from "@/components/auth-guard";
 import { PanelShell } from "@/components/panel-shell";
 import { PlatformIcon } from "@/components/creator-media";
+import { RolePlansPanel } from "@/components/role-plans-panel";
 import {
   useEcosystemStore,
   formatCampaignMoney,
@@ -63,6 +64,7 @@ type AgencyTab =
   | "deals"
   | "commissions"
   | "campaigns"
+  | "plans"
   | "profile"
   | "security"
   | "ecosystem";
@@ -584,6 +586,7 @@ function AgencyPanelInner() {
         { id: "deals", label: "Client Deals", icon: Handshake, badge: deals.length },
         { id: "commissions", label: "Commissions", icon: DollarSign },
         { id: "campaigns", label: "Brand Briefs", icon: Briefcase, badge: ecosystem.campaigns.length },
+        { id: "plans", label: "Agency Plans", icon: FileBadge2 },
         { id: "profile", label: "Profile & Password", icon: User },
         { id: "security", label: "Security & 2FA", icon: ShieldCheck },
         { id: "ecosystem", label: "Ecosystem Hub", icon: Compass },
@@ -1843,6 +1846,17 @@ function AgencyPanelInner() {
               ● Active Now
             </span>
           </div>
+        </div>
+      )}
+
+      {/* AGENCY PLANS */}
+      {tab === "plans" && (
+        <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+          <RolePlansPanel
+            category="AGENCY"
+            ownerEmail={user?.email || "agency@degepe.com"}
+            ownerName={user?.displayName}
+          />
         </div>
       )}
 

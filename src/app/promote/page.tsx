@@ -23,6 +23,8 @@ import { VisualInfoGuide, PANEL_GUIDE_CONFIGS } from "@/components/visual-info-g
 import { validateExternalLinkSafety } from "@/services/trust-safety";
 import { findDuplicateListingByUrl } from "@/services/ownership";
 import { useDemoStore } from "@/lib/demo-store";
+import { RolePlansPanel } from "@/components/role-plans-panel";
+import { useLocalAuth } from "@/lib/client-auth";
 
 const ALL_PLATFORMS = getEnabledAdapters().map((a) => ({ name: a.name, group: a.categoryGroup }));
 const ENABLED_PLATFORM_COUNT = getEnabledPlatformCount();
@@ -36,6 +38,7 @@ function PromoteFormContent() {
   const initialPlan = "QUARTERLY";
 
   const { state } = useDemoStore();
+  const { user } = useLocalAuth();
   const [submitted, setSubmitted] = useState(false);
   const [urlError, setUrlError] = useState<string | null>(null);
   const [form, setForm] = useState({
@@ -493,6 +496,15 @@ function PromoteFormContent() {
             </div>
           ))}
         </div>
+      </section>
+
+      {/* Admin-Managed Promotion Plans */}
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+        <RolePlansPanel
+          category="PROMOTION"
+          ownerEmail={user?.email || form.privateContactEmail || "creator@degepe.com"}
+          ownerName={user?.displayName}
+        />
       </section>
 
       {/* Transparency & Quick FAQ */}

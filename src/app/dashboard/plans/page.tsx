@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { AuthGuard } from "@/components/auth-guard";
 import { PackageCheckoutModal, type CheckoutPackageItem } from "@/components/package-checkout-modal";
+import { RolePlansPanel } from "@/components/role-plans-panel";
 import { useLocalAuth } from "@/lib/client-auth";
 import { usePlatformStore } from "@/lib/platform-store";
 import { SUBSCRIPTION_PLANS, getPlanByTier, type SubscriptionTier } from "@/services/subscriptions";
@@ -88,6 +89,37 @@ function PlansCenterInner() {
 
         <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs">
           Active Bio Plan: <strong style={{ color: "var(--accent)" }}>{currentPlan.name}</strong> ({sub.status})
+        </div>
+      </div>
+
+      {/* Admin-Managed Live Plans (Bio with Product/Course Limits, CPC & Promotions) */}
+      <div className="space-y-8 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+        <RolePlansPanel
+          category="BIO"
+          ownerEmail={ownerEmail}
+          ownerName={user?.displayName}
+          heading="Live Bio & Creator Studio Plans"
+          subheading="Includes enforced limits for Digital Products, Courses, Social Links, File Upload Size, and Platform Fee %. Managed live by Admin."
+          onPlanSelected={(plan) => {
+            const tierUpper = plan.slug.toUpperCase();
+            if (tierUpper === "FREE" || tierUpper === "STARTER" || tierUpper === "PRO" || tierUpper === "UNLIMITED") {
+              changeSubscriptionPlan(ownerEmail, tierUpper);
+            }
+          }}
+        />
+        <div className="border-t border-[var(--border)] pt-8">
+          <RolePlansPanel
+            category="CPC"
+            ownerEmail={ownerEmail}
+            ownerName={user?.displayName}
+          />
+        </div>
+        <div className="border-t border-[var(--border)] pt-8">
+          <RolePlansPanel
+            category="PROMOTION"
+            ownerEmail={ownerEmail}
+            ownerName={user?.displayName}
+          />
         </div>
       </div>
 

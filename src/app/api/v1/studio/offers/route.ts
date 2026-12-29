@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { loadStudioServerState, saveStudioServerState } from "@/services/creator-studio/server-state";
 import { hasStorePermission } from "@/services/creator-studio/workflow";
+import { getAllUnifiedPlans } from "@/lib/unified-plans-server";
+import { checkBioSellingLimit } from "@/lib/unified-plans";
 
 const offerSchema = z.object({
   storeId: z.string().min(2),
@@ -42,6 +44,28 @@ export async function POST(req: NextRequest) {
     })
   ) {
     return NextResponse.json({ ok: false, error: "Forbidden." }, { status: 403 });
+  }
+
+  // Enforce Bio Plan limits on Digital Products & Courses
+  if (parsed.data.type === "DIGITAL_DOWNLOAD" || parsed.data.type === "COURSE") {
+    const { plans } = await getAllUnifiedPlans();
+    const storeOffers = state.offers.filter((o) => o.storeId === store.id);
+    const productCount = storeOffers.filter((o) => o.type === "DIGITAL_DOWNLOAD").length;
+    const courseCount = storeOffers.filter((o) => o.type === "COURSE").length;
+    const ownerSub = state.subscriptions[store.ownerEmail] ?? Object.values(state.subscriptions).find((s) => s.coveredStoreIds?.includes(store.id));
+    const limitCheck = checkBioSellingLimit({
+      planTierOrSlug: ownerSub?.planCode || "FREE",
+      offerType: parsed.data.type,
+      currentProductCount: productCount,
+      currentCourseCount: courseCount,
+      plans,
+    });
+    if (!limitCheck.allowed) {
+      return NextResponse.json(
+        { ok: false, error: limitCheck.reason || "Bio plan selling limit reached.", code: "PLAN_LIMIT_REACHED" },
+        { status: 403 }
+      );
+    }
   }
 
   const slug = parsed.data.title
