@@ -204,6 +204,10 @@ export function AdminPushNotificationsTab() {
   // Settings form secrets (never pre-filled from server)
   const [vapidPrivateKeyInput, setVapidPrivateKeyInput] = useState("");
   const [fcmServiceAccountJson, setFcmServiceAccountJson] = useState("");
+  const [fcmJsonPreview, setFcmJsonPreview] = useState<{
+    ok: boolean;
+    msg: string;
+  } | null>(null);
   const [fcmPrivateKeyInput, setFcmPrivateKeyInput] = useState("");
   const [showSecrets, setShowSecrets] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
@@ -317,6 +321,7 @@ export function AdminPushNotificationsTab() {
       setSettings({ ...DEFAULT_SETTINGS, ...data.settings });
       setVapidPrivateKeyInput("");
       setFcmServiceAccountJson("");
+      setFcmJsonPreview(null);
       setFcmPrivateKeyInput("");
       setNotice({ ok: true, msg: "Push notification settings saved!" });
     } catch {
@@ -1155,10 +1160,62 @@ export function AdminPushNotificationsTab() {
               <textarea
                 rows={4}
                 value={fcmServiceAccountJson}
-                onChange={(e) => setFcmServiceAccountJson(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFcmServiceAccountJson(val);
+                  if (!val.trim()) {
+                    setFcmJsonPreview(null);
+                    return;
+                  }
+                  try {
+                    const parsed = JSON.parse(val) as Record<string, unknown>;
+                    const pid = typeof parsed.project_id === "string" ? parsed.project_id.trim() : "";
+                    const mail = typeof parsed.client_email === "string" ? parsed.client_email.trim() : "";
+                    const key = typeof parsed.private_key === "string" ? parsed.private_key.trim() : "";
+                    if (pid && mail && key.includes("PRIVATE KEY")) {
+                      setFcmJsonPreview({
+                        ok: true,
+                        msg: `Valid JSON detected — Project: ${pid} (${mail}). Click Save Push Settings to activate.`,
+                      });
+                      setSettings((s) => ({
+                        ...s,
+                        fcmEnabled: true,
+                        fcmProjectId: pid,
+                        fcmClientEmail: mail,
+                      }));
+                    } else {
+                      setFcmJsonPreview({
+                        ok: false,
+                        msg: "JSON must include project_id, client_email, and private_key.",
+                      });
+                    }
+                  } catch {
+                    setFcmJsonPreview({
+                      ok: false,
+                      msg: "Invalid JSON format. Copy the complete downloaded Firebase service-account JSON file.",
+                    });
+                  }
+                }}
                 placeholder='{"type":"service_account","project_id":"...","client_email":"...","private_key":"-----BEGIN PRIVATE KEY-----..."}'
                 className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-[11px] outline-none focus:border-emerald-500"
               />
+              {fcmJsonPreview && (
+                <p
+                  className={cn(
+                    "text-[11px] font-medium flex items-center gap-1.5 pt-1",
+                    fcmJsonPreview.ok
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-rose-600 dark:text-rose-400"
+                  )}
+                >
+                  {fcmJsonPreview.ok ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                  ) : (
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                  )}
+                  {fcmJsonPreview.msg}
+                </p>
+              )}
             </div>
 
             <div className="grid gap-3 md:grid-cols-2">
@@ -1203,7 +1260,7 @@ export function AdminPushNotificationsTab() {
             <div className="rounded-xl border border-[var(--border)] bg-slate-950 p-3.5 text-slate-200">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[11px] font-semibold text-emerald-400">
-                  Android WebView / Kotlin Bridge Snippet
+                  Android WebView / Kotlin Bridge (Ready project in repo: android/)
                 </span>
                 <button
                   type="button"

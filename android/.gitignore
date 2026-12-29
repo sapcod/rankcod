@@ -1,0 +1,8 @@
+# Never commit Firebase credentials or build outputs
+app/google-services.json
+.gradle/
+build/
+app/build/
+local.properties
+*.keystore
+*.jks
