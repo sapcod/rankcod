@@ -696,6 +696,8 @@ export function PackageCheckoutModal({
             <CouponInputBox
               subtotalMinor={item.priceUsdCents}
               currencySymbol="$"
+              planCategory={item.kind === "BIO_PLAN" ? "BIO" : "CPC"}
+              planId={item.kind === "BIO_PLAN" ? `bio-${item.tier.toLowerCase()}` : item.id}
               applied={appliedCoupon}
               onApply={setAppliedCoupon}
               onClear={() => setAppliedCoupon(null)}

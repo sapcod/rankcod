@@ -223,6 +223,7 @@ export interface StudioCoupon {
   id: string;
   storeId: string;
   code: string;
+  description?: string;
   discountType: "PERCENT" | "FIXED_MINOR";
   discountValue: number;
   maxRedemptions: number | null;
@@ -230,6 +231,10 @@ export interface StudioCoupon {
   redeemedCount: number;
   expiresAt?: string;
   isActive: boolean;
+  /** Applicable scopes: "ALL" | "BIO" | "CPC" | "PROMOTION" | "BRAND" | "AGENCY" | "ADVERTISER" | "STORE" */
+  applicableCategories?: string[];
+  /** Optional specific unified plan IDs; empty/omitted means all plans in selected categories */
+  applicablePlanIds?: string[];
 }
 
 export interface StudioPageRevision {

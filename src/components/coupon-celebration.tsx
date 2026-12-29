@@ -110,6 +110,8 @@ export function CouponInputBox({
   subtotalMinor,
   currencySymbol = "$",
   storeId,
+  planCategory,
+  planId,
   applied,
   onApply,
   onClear,
@@ -117,6 +119,8 @@ export function CouponInputBox({
   subtotalMinor: number;
   currencySymbol?: string;
   storeId?: string;
+  planCategory?: string;
+  planId?: string;
   applied: AppliedCouponInfo | null;
   onApply: (info: AppliedCouponInfo) => void;
   onClear: () => void;
@@ -141,6 +145,22 @@ export function CouponInputBox({
     if (!res.valid || !match) {
       setErr(res.reason || "Invalid or expired coupon code.");
       return;
+    }
+
+    // Check plan category / specific plan eligibility
+    const cats = (match.applicableCategories || []).map((x) => x.toUpperCase());
+    if (cats.length > 0 && !cats.includes("ALL")) {
+      const targetCat = (planCategory || (storeId ? "STORE" : "")).toUpperCase();
+      if (targetCat && !cats.includes(targetCat)) {
+        setErr(`Coupon ${match.code} is not valid for this plan category (${targetCat}).`);
+        return;
+      }
+    }
+    if (match.applicablePlanIds && match.applicablePlanIds.length > 0 && planId) {
+      if (!match.applicablePlanIds.includes(planId)) {
+        setErr(`Coupon ${match.code} is not valid for the selected plan.`);
+        return;
+      }
     }
 
     const discountLabel =
