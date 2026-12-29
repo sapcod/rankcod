@@ -20,6 +20,11 @@ import {
   Send,
   Zap,
   Filter,
+  ArrowLeftRight,
+  Video,
+  Mic,
+  Gift,
+  Briefcase,
 } from "lucide-react";
 import { HeroFloatingIcons } from "@/components/hero-floating-icons";
 import { PlatformIcon } from "@/components/creator-media";
@@ -348,92 +353,159 @@ export default function CollaborationsPage() {
         </div>
       </section>
 
-      {/* Bento Deal Breakdown & 3-Way Network */}
+      {/* Interactive Deal Formats & Who Collaborates Here */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4">
-          <div>
+        {/* Left: Interactive Deal Format Selector */}
+        <div className="lg:col-span-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base sm:text-lg font-extrabold text-[var(--fg)]">
+                Popular Collab Formats
+              </h2>
+              <p className="text-xs text-[var(--fg-muted)] mt-0.5">
+                Click any format to filter live briefs below.
+              </p>
+            </div>
             <span
-              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider"
-              style={{ color: "var(--accent)" }}
+              className="rounded-full px-2.5 py-0.5 text-[10px] font-bold"
+              style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
             >
-              <Globe2 className="h-3 w-3" /> Popular Deal Types
+              Interactive
             </span>
-            <h2 className="mt-2 text-lg font-extrabold text-[var(--fg)]">
-              What Creators Book Most
-            </h2>
           </div>
-          <div className="space-y-3 text-xs">
+
+          <div className="space-y-2">
             {[
-              { label: "Joint Videos & Shorts", pct: 84, color: "var(--accent)" },
-              { label: "Paid UGC & Product Reviews", pct: 72, color: "#10B981" },
-              { label: "Long-Term Business Partnerships", pct: 61, color: "#7C3AED" },
-              { label: "Local & Barter Collaborations", pct: 48, color: "#F59E0B" },
-              { label: "Podcast Guests & Livestreams", pct: 41, color: "#0284C7" },
-            ].map((row) => (
-              <div key={row.label} className="space-y-1">
-                <div className="flex items-center justify-between font-bold">
-                  <span className="text-[var(--fg)]">{row.label}</span>
-                  <span className="tabular-nums text-[var(--fg-muted)]">{row.pct}% demand</span>
-                </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
+              { label: "Joint Videos & Shorts", filter: "Joint Video", pct: "84%", desc: "Co-host videos & swap audiences", icon: Video, color: "var(--accent)", bg: "var(--accent-soft)" },
+              { label: "Paid UGC & Reviews", filter: "Paid UGC", pct: "72%", desc: "Create product demos & ads", icon: Sparkles, color: "#059669", bg: "rgba(16,185,129,0.12)" },
+              { label: "Business Partnerships", filter: "Business Partnership", pct: "61%", desc: "Long-term brand ambassadors", icon: Briefcase, color: "#7C3AED", bg: "rgba(124,58,237,0.12)" },
+              { label: "Local & Barter Deals", filter: "Barter Deal", pct: "48%", desc: "Product/service swap collabs", icon: Gift, color: "#D97706", bg: "rgba(245,158,11,0.14)" },
+              { label: "Podcasts & Livestreams", filter: "Podcast Guest", pct: "41%", desc: "Guest appearances & live Q&As", icon: Mic, color: "#0284C7", bg: "rgba(2,132,199,0.12)" },
+            ].map((row) => {
+              const Icon = row.icon;
+              const isSelected = typeFilter === row.filter;
+              return (
+                <button
+                  key={row.label}
+                  type="button"
+                  onClick={() => {
+                    setTypeFilter(isSelected ? "ALL" : row.filter);
+                    document.getElementById("active-collabs")?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                  className={`w-full flex items-center gap-3 rounded-2xl border p-3 text-left transition-all cursor-pointer ${
+                    isSelected
+                      ? "border-[var(--accent)] bg-[var(--accent-soft)]/35 shadow-2xs"
+                      : "border-[var(--border)] bg-[var(--bg)] hover:border-[var(--accent)]/45 hover:bg-[var(--surface-muted)]/40"
+                  }`}
+                >
                   <div
-                    className="h-full rounded-full"
-                    style={{ width: `${row.pct}%`, backgroundColor: row.color }}
-                  />
-                </div>
-              </div>
-            ))}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                    style={{ backgroundColor: row.bg, color: row.color }}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-extrabold text-[var(--fg)] truncate">
+                      {row.label}
+                    </div>
+                    <div className="text-[11px] text-[var(--fg-muted)] truncate">
+                      {row.desc}
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-[var(--surface)] border border-[var(--border)] px-2 py-0.5 text-[10px] font-bold text-[var(--fg)] tabular-nums">
+                    {row.pct}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <div
-          className="lg:col-span-7 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5 flex flex-col justify-between"
-          style={{
-            background:
-              "radial-gradient(circle at 85% 15%, var(--accent-soft) 0%, transparent 55%), var(--surface)",
-          }}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* Right: Clean Modern 3-Role Network Card (No Raw SVG) */}
+        <div className="lg:col-span-7 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h2 className="text-lg font-extrabold text-[var(--fg)]">
-                3-Way Collaboration Ecosystem
+              <h2 className="text-base sm:text-lg font-extrabold text-[var(--fg)]">
+                Who Collaborates Together
               </h2>
-              <p className="text-xs text-[var(--fg-muted)]">
-                Clear terms, verified ownership &amp; transparent{" "}
-                <strong className="text-[var(--fg)]">#sponsored</strong> tags.
+              <p className="text-xs text-[var(--fg-muted)] mt-0.5">
+                Every connection stays transparent with verified ownership &amp; clear <strong className="text-[var(--fg)]">#sponsored</strong> tags.
               </p>
             </div>
-            <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-[10.5px] font-bold text-[#10B981]">
-              Verified Network
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
+              <ShieldCheck className="h-3.5 w-3.5" /> Verified Network
             </span>
           </div>
 
-          <svg
-            viewBox="0 0 460 155"
-            className="w-full rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3"
-            aria-label="Collaboration Connection Diagram"
-          >
-            <path d="M118 76 L180 76" stroke="var(--accent)" strokeWidth="3" strokeDasharray="5 4" fill="none" />
-            <path d="M280 76 L342 76" stroke="#10B981" strokeWidth="3" strokeDasharray="5 4" fill="none" />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-stretch">
+            {/* Creators */}
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 flex flex-col justify-between gap-3">
+              <div className="space-y-2.5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)]" style={{ color: "var(--accent)" }}>
+                  <Users className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-extrabold text-[var(--fg)]">Creators</h3>
+                  <p className="text-[11px] text-[var(--fg-muted)] mt-0.5 leading-relaxed">
+                    Cross-promote channels, swap guest spots, and grow organically with peers.
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1 text-[10.5px] font-bold" style={{ color: "var(--accent)" }}>
+                <CheckCircle2 className="h-3 w-3" /> Peer &amp; barter ready
+              </span>
+            </div>
 
-            <rect x="16" y="28" width="102" height="96" rx="16" fill="var(--surface)" stroke="var(--accent)" strokeWidth="2" />
-            <circle cx="67" cy="60" r="17" fill="var(--accent)" fillOpacity="0.16" />
-            <text x="67" y="65" textAnchor="middle" fontSize="12" fontWeight="900" fill="var(--accent)">CR</text>
-            <text x="67" y="96" textAnchor="middle" fontSize="11" fontWeight="800" fill="currentColor">Creators</text>
-            <text x="67" y="111" textAnchor="middle" fontSize="9" fill="var(--accent)">Verified Profiles</text>
+            {/* Businesses */}
+            <div className="rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)]/30 p-4 flex flex-col justify-between gap-3">
+              <div className="space-y-2.5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl text-white" style={{ backgroundColor: "var(--accent)" }}>
+                  <Briefcase className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-extrabold text-[var(--fg)]">Businesses</h3>
+                  <p className="text-[11px] text-[var(--fg-muted)] mt-0.5 leading-relaxed">
+                    Book UGC creators, product reviews, and run paid campaigns from one hub.
+                  </p>
+                </div>
+              </div>
+              <Link href="/brands" className="inline-flex items-center gap-1 text-[10.5px] font-bold hover:underline" style={{ color: "var(--accent)" }}>
+                Open Business Hub <ArrowUpRight className="h-3 w-3" />
+              </Link>
+            </div>
 
-            <rect x="180" y="18" width="100" height="116" rx="18" fill="var(--accent)" />
-            <circle cx="230" cy="54" r="19" fill="#FFFFFF" fillOpacity="0.22" />
-            <text x="230" y="60" textAnchor="middle" fontSize="16" fontWeight="900" fill="#FFFFFF">d</text>
-            <text x="230" y="94" textAnchor="middle" fontSize="11" fontWeight="800" fill="#FFFFFF">Degepe Hub</text>
-            <text x="230" y="110" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#E0E7FF">#sponsored safe</text>
+            {/* Agencies */}
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 flex flex-col justify-between gap-3">
+              <div className="space-y-2.5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
+                  <Globe2 className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-extrabold text-[var(--fg)]">Agencies</h3>
+                  <p className="text-[11px] text-[var(--fg-muted)] mt-0.5 leading-relaxed">
+                    Connect managed creator rosters with clear consent &amp; commission splits.
+                  </p>
+                </div>
+              </div>
+              <Link href="/agencies" className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline">
+                Explore Agencies <ArrowUpRight className="h-3 w-3" />
+              </Link>
+            </div>
+          </div>
 
-            <rect x="342" y="28" width="102" height="96" rx="16" fill="var(--surface)" stroke="#10B981" strokeWidth="2" />
-            <circle cx="393" cy="60" r="17" fill="#10B981" fillOpacity="0.16" />
-            <text x="393" y="65" textAnchor="middle" fontSize="12" fontWeight="900" fill="#059669">BA</text>
-            <text x="393" y="96" textAnchor="middle" fontSize="11" fontWeight="800" fill="currentColor">Businesses &amp;</text>
-            <text x="393" y="111" textAnchor="middle" fontSize="9" fill="#059669">Agencies</text>
-          </svg>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-xs">
+            <div className="flex items-center gap-2 font-semibold text-[var(--fg)]">
+              <ArrowLeftRight className="h-4 w-4 shrink-0" style={{ color: "var(--accent)" }} />
+              <span>Direct inquiry flow — no hidden middleman fees for peer creator collabs.</span>
+            </div>
+            <Link
+              href="/creators"
+              className="font-bold hover:underline whitespace-nowrap"
+              style={{ color: "var(--accent)" }}
+            >
+              Browse Creators →
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -546,7 +618,7 @@ export default function CollaborationsPage() {
       </section>
 
       {/* Active Collaborations + Advanced Filters */}
-      <section className="space-y-4">
+      <section id="active-collabs" className="scroll-mt-20 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-xl font-black text-[var(--fg)]">
