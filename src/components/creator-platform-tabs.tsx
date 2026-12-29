@@ -35,6 +35,7 @@ import {
   InvoiceViewerModal,
   type CheckoutPackageItem,
 } from "@/components/package-checkout-modal";
+import { RolePlansPanel } from "@/components/role-plans-panel";
 import { UsernamePicker } from "@/components/username-picker";
 import { useEngagementStore } from "@/lib/engagement-store";
 import type { DemoTransaction } from "@/data/demo-data";
@@ -1504,7 +1505,6 @@ export function CreatorSubscriptionTab() {
   const sub = getSubscription(ownerEmail);
   const currentPlan = getPlanByTier(sub.tier);
   const [notice, setNotice] = useState<string | null>(null);
-  const [checkoutItem, setCheckoutItem] = useState<CheckoutPackageItem | null>(null);
   const [selectedInvoice, setSelectedInvoice] = useState<DemoTransaction | null>(null);
 
   const planInvoices = useMemo(
@@ -1517,38 +1517,8 @@ export function CreatorSubscriptionTab() {
     [state.transactions, ownerEmail]
   );
 
-  function pick(tier: SubscriptionTier) {
-    const plan = getPlanByTier(tier);
-    if (plan.priceMonthlyUsdCents === 0) {
-      changeSubscriptionPlan(ownerEmail, tier);
-      setNotice(`Switched to ${plan.name}. Excess links are safely preserved & persisted.`);
-      setTimeout(() => setNotice(null), 2800);
-      return;
-    }
-    setCheckoutItem({
-      kind: "BIO_PLAN",
-      id: `plan-${plan.id}`,
-      tier: plan.id,
-      name: plan.name,
-      priceUsdCents: plan.priceMonthlyUsdCents,
-      billingLabel: "Monthly",
-      description: `${plan.maxSocialAccounts === null ? "Unlimited" : `Up to ${plan.maxSocialAccounts}`} social links · ${plan.allowsCustomTemplate ? "All 4 templates" : "Minimal template"}${plan.allowsRemoveBranding ? " · No Degepe badge" : ""}`,
-      features: plan.features,
-    });
-  }
-
   return (
     <div className="space-y-6">
-      {checkoutItem && (
-        <PackageCheckoutModal
-          item={checkoutItem}
-          onClose={() => setCheckoutItem(null)}
-          onCompleted={({ tx }) => {
-            setNotice(`Subscribed & activated! Invoice ${tx.invoiceNumber} is ready to download.`);
-            setTimeout(() => setNotice(null), 4000);
-          }}
-        />
-      )}
       {selectedInvoice && (
         <InvoiceViewerModal tx={selectedInvoice} onClose={() => setSelectedInvoice(null)} />
       )}
@@ -1587,108 +1557,42 @@ export function CreatorSubscriptionTab() {
         )}
       </div>
 
-      {/* Premium Plan Cards with Bullet Benefits */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {SUBSCRIPTION_PLANS.map((plan) => {
-          const isCurrent = sub.tier === plan.id && sub.status === "ACTIVE";
-          return (
-            <div
-              key={plan.id}
-              className={cn(
-                "flex flex-col justify-between rounded-2xl border p-5 space-y-4 transition-shadow hover:shadow-md",
-                plan.recommended ? "border-[var(--accent)] bg-[var(--surface-tint-1)] shadow-sm" : "border-[var(--border)] bg-[var(--surface)]"
-              )}
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-extrabold text-[var(--fg)]">{plan.name}</p>
-                  {plan.recommended && (
-                    <span className="rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white" style={{ backgroundColor: "var(--accent)" }}>
-                      Popular
-                    </span>
-                  )}
-                </div>
-                <p className="text-3xl font-extrabold tabular-nums text-[var(--fg)]">
-                  {plan.priceMonthlyUsdCents === 0 ? "$0" : formatUsdCents(plan.priceMonthlyUsdCents, { compact: true })}
-                  <span className="text-xs font-normal text-[var(--fg-muted)]">/mo</span>
-                </p>
-                <p className="text-xs font-semibold text-[var(--fg-muted)]">
-                  {plan.maxSocialAccounts === null ? "Unlimited accounts (fair usage)" : `Up to ${plan.maxSocialAccounts} social accounts`}
-                </p>
-                <ul className="space-y-1.5 pt-2.5 border-t border-[var(--border)] text-xs text-[var(--fg-muted)]">
-                  {plan.features.map((feat) => (
-                    <li key={feat} className="flex items-start gap-1.5">
-                      <Check className="h-3.5 w-3.5 text-[#10B981] shrink-0 mt-0.5" />
-                      <span>{feat}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <button
-                type="button"
-                disabled={isCurrent}
-                onClick={() => pick(plan.id)}
-                className={cn(
-                  "h-10 w-full rounded-xl text-xs font-bold cursor-pointer disabled:cursor-default transition-opacity",
-                  isCurrent
-                    ? "bg-emerald-500/15 text-[#10B981]"
-                    : "text-white hover:opacity-90"
-                )}
-                style={!isCurrent ? { backgroundColor: "var(--accent)" } : undefined}
-              >
-                {isCurrent ? "Current Plan ✓" : `Select ${plan.name}`}
-              </button>
-            </div>
-          );
-        })}
-      </div>
+      {/* Live Admin-Managed Plans — synced 1:1 with /dashboard/plans */}
+      <div className="space-y-8 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-6">
+        <RolePlansPanel
+          category="BIO"
+          ownerEmail={ownerEmail}
+          ownerName={user?.displayName}
+          heading="Bio & Creator Studio Plans"
+          subheading="Enforced limits for Digital Products, Courses, Social Links, File Upload Size, and Platform Fee %. Managed live by Admin."
+          onPlanSelected={(plan) => {
+            const tierUpper = plan.slug.toUpperCase();
+            if (
+              tierUpper === "FREE" ||
+              tierUpper === "STARTER" ||
+              tierUpper === "PRO" ||
+              tierUpper === "UNLIMITED"
+            ) {
+              changeSubscriptionPlan(ownerEmail, tierUpper as SubscriptionTier);
+            }
+          }}
+        />
 
-      {/* Side-by-Side Plan Comparison Table */}
-      <div className="overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
-        <table className="w-full text-left text-xs">
-          <thead>
-            <tr className="border-b border-[var(--border)] bg-[var(--surface-muted)]/60">
-              <th className="p-4 font-bold text-[var(--fg-muted)]">Plan Feature</th>
-              {SUBSCRIPTION_PLANS.map((p) => (
-                <th key={p.id} className="p-4 font-extrabold text-[var(--fg)]">{p.name}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--border)]">
-            <tr>
-              <td className="p-4 font-bold text-[var(--fg-muted)]">Monthly Price</td>
-              {SUBSCRIPTION_PLANS.map((p) => (
-                <td key={p.id} className="p-4 font-extrabold tabular-nums text-[var(--fg)]">
-                  {p.priceMonthlyUsdCents === 0 ? "$0" : formatUsdCents(p.priceMonthlyUsdCents)}/mo
-                </td>
-              ))}
-            </tr>
-            <tr>
-              <td className="p-4 font-bold text-[var(--fg-muted)]">Social Accounts</td>
-              {SUBSCRIPTION_PLANS.map((p) => (
-                <td key={p.id} className="p-4 font-semibold text-[var(--fg)]">
-                  {p.maxSocialAccounts === null ? "Unlimited (fair usage)" : p.maxSocialAccounts}
-                </td>
-              ))}
-            </tr>
-            <tr>
-              <td className="p-4 font-bold text-[var(--fg-muted)]">Custom Templates</td>
-              {SUBSCRIPTION_PLANS.map((p) => (
-                <td key={p.id} className="p-4 font-semibold">
-                  {p.allowsCustomTemplate ? <span className="text-emerald-600">All 4 Templates</span> : <span className="text-[var(--fg-muted)]">Minimal Only</span>}
-                </td>
-              ))}
-            </tr>
-            <tr>
-              <td className="p-4 font-bold text-[var(--fg-muted)]">Remove Degepe Badge</td>
-              {SUBSCRIPTION_PLANS.map((p) => (
-                <td key={p.id} className="p-4 font-semibold">
-                  {p.allowsRemoveBranding ? <span className="text-emerald-600">Included ✓</span> : <span className="text-[var(--fg-muted)]">—</span>}
-                </td>
-              ))}
-            </tr>
-          </tbody>
-        </table>
+        <div className="border-t border-[var(--border)] pt-6">
+          <RolePlansPanel
+            category="CPC"
+            ownerEmail={ownerEmail}
+            ownerName={user?.displayName}
+          />
+        </div>
+
+        <div className="border-t border-[var(--border)] pt-6">
+          <RolePlansPanel
+            category="PROMOTION"
+            ownerEmail={ownerEmail}
+            ownerName={user?.displayName}
+          />
+        </div>
       </div>
 
       {/* Subscription Billing & Invoices */}

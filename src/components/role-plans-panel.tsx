@@ -18,7 +18,11 @@ import {
   readActiveRolePlanId,
   saveActiveRolePlanId,
 } from "@/lib/use-unified-plans";
-import { openRazorpayCheckout } from "@/lib/razorpay-client";
+import {
+  PackageCheckoutModal,
+  type CheckoutPackageItem,
+} from "@/components/package-checkout-modal";
+import { showGlobalNotice } from "@/lib/global-notice";
 import { cn } from "@/lib/utils";
 
 function fmtLimit(val: number | null | undefined, suffix = ""): string {
@@ -317,6 +321,10 @@ export function RolePlansPanel({
   const [activePlanId, setActivePlanId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [pendingCheckout, setPendingCheckout] = useState<{
+    plan: UnifiedPlanDef;
+    item: CheckoutPackageItem;
+  } | null>(null);
 
   useEffect(() => {
     setActivePlanId(readActiveRolePlanId(category, ownerEmail));
@@ -328,7 +336,15 @@ export function RolePlansPanel({
     plans[0]?.id ||
     null;
 
-  async function handleSelectPlan(plan: UnifiedPlanDef) {
+  function resolveTierFromSlug(slug: string): "FREE" | "STARTER" | "PRO" | "UNLIMITED" {
+    const up = slug.toUpperCase();
+    if (up === "FREE" || up === "STARTER" || up === "PRO" || up === "UNLIMITED") {
+      return up;
+    }
+    return "PRO";
+  }
+
+  function handleSelectPlan(plan: UnifiedPlanDef) {
     setNotice(null);
     const effectiveInrPaise = getEffectivePlanPriceMinor(plan, "INR");
     const effectiveUsdCents = getEffectivePlanPriceMinor(plan, "USD");
@@ -338,58 +354,72 @@ export function RolePlansPanel({
       saveActiveRolePlanId(category, ownerEmail, plan.id);
       setActivePlanId(plan.id);
       onPlanSelected?.(plan);
-      setNotice({ ok: true, msg: `Switched to ${plan.name}.` });
+      const msg = `Switched to ${plan.name}.`;
+      setNotice({ ok: true, msg });
+      showGlobalNotice("success", msg, "Plan Updated");
       return;
     }
 
+    const priceUsdCents =
+      effectiveUsdCents > 0
+        ? effectiveUsdCents
+        : Math.max(100, Math.round((effectiveInrPaise / 100 / 84.5) * 100));
+    const offerTag = isPlanOfferActive(plan) && plan.offerLabel ? ` · ${plan.offerLabel}` : "";
+    const billingLabel = `${BILLING_INTERVAL_LABELS[plan.billingInterval] || "One-time"}${offerTag}`;
+
+    const item: CheckoutPackageItem =
+      category === "CPC"
+        ? {
+            kind: "CPC_CAMPAIGN",
+            id: plan.id,
+            name: `${plan.name} (${meta.shortLabel})`,
+            priceUsdCents,
+            clickCredits: plan.limits.clickCredits ?? 100,
+            billingLabel,
+            description: plan.tagline,
+            features: plan.features,
+          }
+        : {
+            kind: "BIO_PLAN",
+            id: plan.id,
+            tier: resolveTierFromSlug(plan.slug),
+            name: `${plan.name} (${meta.shortLabel})`,
+            priceUsdCents,
+            billingLabel,
+            description: plan.tagline,
+            features: plan.features,
+          };
+
+    // Route through the full checkout modal (summary, coupon, currency, gateway, tax, invoice)
+    // instead of popping open Razorpay directly.
     setBusyId(plan.id);
-    try {
-      const purposeMap: Record<
-        PlanCategory,
-        "BIO_PLAN" | "CPC_CAMPAIGN" | "LEADERBOARD_SPONSORSHIP" | "BIO_PRODUCT" | "BIO_COURSE" | "GENERAL"
-      > = {
-        BIO: "BIO_PLAN",
-        CPC: "CPC_CAMPAIGN",
-        PROMOTION: "LEADERBOARD_SPONSORSHIP",
-        BRAND: "GENERAL",
-        AGENCY: "GENERAL",
-        ADVERTISER: "CPC_CAMPAIGN",
-      };
-
-      const offerTag = isPlanOfferActive(plan) && plan.offerLabel ? ` — ${plan.offerLabel}` : "";
-      const res = await openRazorpayCheckout({
-        amountMinor: effectiveInrPaise > 0 ? effectiveInrPaise : Math.round(effectiveUsdCents * 84.5),
-        currency: "INR",
-        purpose: purposeMap[category],
-        itemTitle: `${plan.name} (${meta.shortLabel}${offerTag})`,
-        itemRefId: plan.id,
-        usdAmountCents: effectiveUsdCents,
-        payerName: ownerName || ownerEmail.split("@")[0],
-        payerEmail: ownerEmail,
-        description: plan.tagline,
-      });
-
-      if (!res.ok) {
-        setNotice({ ok: false, msg: res.error || "Payment cancelled or failed." });
-        return;
-      }
-
-      saveActiveRolePlanId(category, ownerEmail, plan.id);
-      setActivePlanId(plan.id);
-      onPlanSelected?.(plan);
-      setNotice({
-        ok: true,
-        msg: `${plan.name} activated! Payment ref: ${res.paymentId || res.orderId || "verified"}`,
-      });
-    } catch {
-      setNotice({ ok: false, msg: "Could not start checkout. Please try again." });
-    } finally {
-      setBusyId(null);
-    }
+    setPendingCheckout({ plan, item });
+    setBusyId(null);
   }
 
   return (
     <section className="space-y-4">
+      {pendingCheckout && (
+        <PackageCheckoutModal
+          item={pendingCheckout.item}
+          onClose={() => setPendingCheckout(null)}
+          onCompleted={({ tx, pendingApproval }) => {
+            const paidPlan = pendingCheckout.plan;
+            saveActiveRolePlanId(category, ownerEmail, paidPlan.id);
+            setActivePlanId(paidPlan.id);
+            onPlanSelected?.(paidPlan);
+            const msg = pendingApproval
+              ? `Order submitted for ${paidPlan.name} (Invoice ${tx.invoiceNumber}). Pending verification.`
+              : `${paidPlan.name} activated! Invoice ${tx.invoiceNumber} is ready to download.`;
+            setNotice({ ok: true, msg });
+            showGlobalNotice(
+              "success",
+              msg,
+              pendingApproval ? "Checkout Submitted" : "Plan Activated!"
+            );
+          }}
+        />
+      )}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
           <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider" style={{ color: meta.accent }}>
