@@ -51,9 +51,8 @@ export const BACK_PANEL_ROLE_OPTIONS: RoleSwitchOption[] = [
   { label: "Admin", href: "/admin", icon: Shield, match: ["admin"] },
   { label: "Staff", href: "/staff", icon: ShieldCheck, match: ["staff", "moderator"] },
   { label: "Creator", href: "/dashboard", icon: Sparkles, match: ["creator", "fan"] },
-  { label: "Brand", href: "/brand", icon: Briefcase, match: ["brand"] },
+  { label: "Business", href: "/brand", icon: Briefcase, match: ["brand", "business", "advertiser"] },
   { label: "Agency", href: "/agency", icon: Building2, match: ["agency"] },
-  { label: "Advertiser", href: "/advertiser", icon: Megaphone, match: ["advertiser"] },
 ];
 
 export function PanelRoleSwitcher({ currentRole }: { currentRole: string }) {
@@ -501,15 +500,13 @@ export function PanelShell<T extends string>({
             const roleKey = roleLabel.toLowerCase();
             const guideConfig = roleKey.includes("super")
               ? PANEL_GUIDE_CONFIGS["super-admin"]
-              : roleKey.includes("brand")
+              : roleKey.includes("brand") || roleKey.includes("business") || roleKey.includes("advertiser")
                 ? PANEL_GUIDE_CONFIGS.brand
                 : roleKey.includes("agency")
                   ? PANEL_GUIDE_CONFIGS.agency
-                  : roleKey.includes("advertiser")
-                    ? PANEL_GUIDE_CONFIGS.advertiser
-                    : roleKey.includes("staff") || roleKey.includes("moderator")
-                      ? PANEL_GUIDE_CONFIGS.staff
-                      : undefined;
+                  : roleKey.includes("staff") || roleKey.includes("moderator")
+                    ? PANEL_GUIDE_CONFIGS.staff
+                    : undefined;
             return guideConfig ? <VisualInfoGuide config={guideConfig} /> : null;
           })()}
 

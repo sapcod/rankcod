@@ -138,7 +138,7 @@ export default function BrandsLandingPage() {
             Launch Transparent Creator Campaigns
           </h1>
           <p className="mx-auto max-w-2xl text-sm text-[var(--fg-muted)] leading-relaxed">
-            Discover verified creators across {SOCIAL_PLATFORM_COUNT} enabled social platforms and websites, compare Growth Scores side by side, send inquiries, and manage deliverables from one clean Brand Panel.
+            Discover verified creators across {SOCIAL_PLATFORM_COUNT} enabled social platforms and websites, compare Growth Scores side by side, launch CPC/banner ads, and manage deliverables from one unified Business Panel.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
             <button
@@ -147,7 +147,7 @@ export default function BrandsLandingPage() {
               className="inline-flex h-11 items-center gap-1.5 rounded-xl px-5 text-sm font-bold text-white hover:opacity-90 cursor-pointer"
               style={{ backgroundColor: "var(--accent)" }}
             >
-              Open Brand Panel <ArrowUpRight className="h-4 w-4" />
+              Open Business Panel <ArrowUpRight className="h-4 w-4" />
             </button>
             <Link
               href="/creators"

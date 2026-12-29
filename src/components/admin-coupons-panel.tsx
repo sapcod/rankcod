@@ -26,7 +26,7 @@ const COUPON_SCOPES = [
   { id: "PROMOTION", label: "Promotions", color: PLAN_CATEGORY_META.PROMOTION.accent },
   { id: "BRAND", label: "Brand Deals", color: PLAN_CATEGORY_META.BRAND.accent },
   { id: "AGENCY", label: "Agency Plans", color: PLAN_CATEGORY_META.AGENCY.accent },
-  { id: "ADVERTISER", label: "Advertiser Plans", color: PLAN_CATEGORY_META.ADVERTISER.accent },
+  { id: "ADVERTISER", label: "Paid Ads Add-ons (Business)", color: PLAN_CATEGORY_META.ADVERTISER.accent },
   { id: "STORE", label: "Bio Store (Products/Courses)", color: "#EB5000" },
 ] as const;
 

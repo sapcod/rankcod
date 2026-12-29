@@ -47,7 +47,7 @@ const MODULE_LINKS: Array<{
   { key: "academy", href: "/academy", icon: GraduationCap },
   { key: "jobs", href: "/jobs", icon: Briefcase },
   { key: "community", href: "/community", icon: Users },
-  { key: "advertising", href: "/advertiser", icon: Megaphone },
+  { key: "advertising", href: "/brand?tab=ads", icon: Megaphone },
   { key: "events", href: "/events", icon: CalendarDays },
   { key: "ai_assistant", href: "/ai-assistant", icon: Sparkles },
   { key: "awards", href: "/awards", icon: Award },

@@ -659,7 +659,7 @@ function DashboardContent() {
     { id: "accounts", label: "Social Channels", icon: Users, badge: String(myListings.length) },
     { id: "collabs", label: "Collabs", icon: Handshake, badge: String(myCollabCount > 0 ? myCollabCount : ecosystem.collaborations.length) },
     { id: "marketplace", label: "Marketplace", icon: ShoppingBag, badge: String(ecosystem.services.length) },
-    { id: "brands", label: "Brand Deals", icon: Sparkles, badge: String(ecosystem.campaigns.filter((c) => c.status !== "CLOSED").length) },
+    { id: "brands", label: "Business Deals", icon: Sparkles, badge: String(ecosystem.campaigns.filter((c) => c.status !== "CLOSED").length) },
     { id: "subscription", label: "Bio Plan", icon: CreditCard, badge: plan.name.replace("Creator ", "") },
     { id: "cpc", label: "CPC Campaigns", icon: Megaphone, badge: myCampaigns.length > 0 ? String(myCampaigns.length) : undefined },
     { id: "plans", label: "Plans & Promotions", icon: Sparkles },

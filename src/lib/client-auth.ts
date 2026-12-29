@@ -158,7 +158,7 @@ export function getPanelPathForRole(role: DemoRole): string {
     case "AGENCY":
       return "/agency";
     case "ADVERTISER":
-      return "/advertiser";
+      return "/brand?tab=ads";
     case "CREATOR":
     case "USER":
     default:

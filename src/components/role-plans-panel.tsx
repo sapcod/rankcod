@@ -42,7 +42,7 @@ function formatOfferExpiry(iso: string | null | undefined): string | null {
 }
 
 /**
- * Shared plan card rendered identically across Creator, Brand, Agency, Advertiser,
+ * Shared plan card rendered identically across Creator, Business (Brand & Ads) & Agency panels
  * Promote panels, and the Admin Plans live preview.
  */
 export function UnifiedPlanCard({

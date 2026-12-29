@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo, useRef, useEffect, Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   LayoutDashboard,
   Briefcase,
@@ -37,12 +38,18 @@ import {
   Mail,
   Smartphone,
   Pencil,
+  Megaphone,
+  MousePointerClick,
 } from "lucide-react";
 import { AuthGuard } from "@/components/auth-guard";
 import { PanelShell } from "@/components/panel-shell";
 import { PanelDonutChart, PanelKpiCard } from "@/components/panel-charts";
 import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
 import { RolePlansPanel } from "@/components/role-plans-panel";
+import {
+  BusinessAdsWorkspace,
+  type AdsSubTab,
+} from "@/components/business-ads-workspace";
 import {
   useEcosystemStore,
   formatCampaignMoney,
@@ -63,6 +70,7 @@ type BrandTab =
   | "overview"
   | "campaigns"
   | "applications"
+  | "ads"
   | "creators"
   | "orders"
   | "plans"
@@ -106,13 +114,16 @@ const DEAL_STATUS_META: Record<
 
 export default function BrandPanelPage() {
   return (
-    <AuthGuard allowedRoles={["BRAND"]}>
-      <BrandPanelInner />
+    <AuthGuard allowedRoles={["BRAND", "ADVERTISER"]}>
+      <Suspense fallback={null}>
+        <BrandPanelInner />
+      </Suspense>
     </AuthGuard>
   );
 }
 
 function BrandPanelInner() {
+  const searchParams = useSearchParams();
   const { user } = useLocalAuth();
   const {
     ecosystem,
@@ -143,6 +154,36 @@ function BrandPanelInner() {
   }, [ownerEmail]);
 
   const [tab, setTab] = useState<BrandTab>("overview");
+  const [adsInitialSubTab, setAdsInitialSubTab] = useState<AdsSubTab>("campaigns");
+
+  useEffect(() => {
+    const qTab = searchParams.get("tab")?.toLowerCase();
+    if (!qTab) return;
+    if (qTab === "ads" || qTab === "advertiser") {
+      setAdsInitialSubTab("campaigns");
+      setTab("ads");
+    } else if (
+      qTab === "placements" ||
+      qTab === "packages" ||
+      qTab === "analytics" ||
+      qTab === "fraud"
+    ) {
+      setAdsInitialSubTab(qTab as AdsSubTab);
+      setTab("ads");
+    } else if (
+      qTab === "overview" ||
+      qTab === "campaigns" ||
+      qTab === "applications" ||
+      qTab === "creators" ||
+      qTab === "orders" ||
+      qTab === "plans" ||
+      qTab === "profile" ||
+      qTab === "security" ||
+      qTab === "ecosystem"
+    ) {
+      setTab(qTab as BrandTab);
+    }
+  }, [searchParams]);
   const [brandName, setBrandName] = useState(
     storedBrandMeta.brandName || initialPrefs.displayName || user?.displayName || "Orbit Studio Brand"
   );
@@ -532,24 +573,35 @@ function BrandPanelInner() {
   const estimatedFee = Math.round((Math.max(0, budgetAmount) * feePct) / 100);
   const estimatedNet = Math.max(0, budgetAmount - estimatedFee);
 
+  const adCampaignsList = ecosystem.adCampaigns ?? [];
+  const activeAdsCount = adCampaignsList.filter((c) => c.status === "ACTIVE").length;
+  const adCreditsBalance = ecosystem.advertiserCredits ?? 0;
+  const totalAdClicks = adCampaignsList.reduce((s, c) => s + c.validClicks, 0);
+
   return (
     <PanelShell<BrandTab>
-      roleLabel="Brand"
+      roleLabel="Business"
       roleAccentClass="bg-indigo-500/15 text-indigo-700 dark:text-indigo-300"
-      title="Brand Control Center"
-      subtitle="Upload campaign banners, set budgets in USD or INR, review creators, and manage secure escrow payouts."
+      title="Business Control Center"
+      subtitle="Unified Brand & Ads panel — launch creator campaigns, run CPC/banner ads, manage escrow payouts, and track ROI from one wallet."
       activeTab={tab}
       onTabChange={setTab}
       hideUtilityLinks
       avatarSrc={brandLogoUrl || undefined}
       navItems={[
         { id: "overview", label: "Overview", icon: LayoutDashboard },
-        { id: "campaigns", label: "Campaigns", icon: Briefcase, badge: ecosystem.campaigns.length },
+        { id: "campaigns", label: "Creator Campaigns", icon: Briefcase, badge: ecosystem.campaigns.length },
         {
           id: "applications",
           label: "Applications",
           icon: Inbox,
           badge: pendingCount > 0 ? pendingCount : allApplications.length,
+        },
+        {
+          id: "ads",
+          label: "Paid Ads & CPC",
+          icon: Megaphone,
+          badge: activeAdsCount > 0 ? `${activeAdsCount} live` : adCampaignsList.length,
         },
         { id: "creators", label: "Creator Shortlist", icon: Users, badge: publicCreators.length },
         {
@@ -558,24 +610,41 @@ function BrandPanelInner() {
           icon: ShoppingBag,
           badge: pendingFundCount + proofReviewCount > 0 ? `${pendingFundCount + proofReviewCount}!` : brandDeals.length,
         },
-        { id: "plans", label: "Brand Plans", icon: Zap },
+        { id: "plans", label: "Business Plans", icon: Zap },
         { id: "profile", label: "Profile & Password", icon: User },
         { id: "security", label: "Security & 2FA", icon: ShieldCheck },
         { id: "ecosystem", label: "Ecosystem Hub", icon: Compass },
       ]}
       headerActions={
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setAdsInitialSubTab("campaigns");
+              setTab("ads");
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-white hover:opacity-90 cursor-pointer"
+            style={{ backgroundColor: "var(--accent)" }}
+          >
+            <Megaphone className="h-3.5 w-3.5" /> Run Paid Ad
+          </button>
           <Link
             href="/brands"
             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]"
           >
-            <Globe className="h-3.5 w-3.5" /> Public /brands
+            <Globe className="h-3.5 w-3.5" /> /brands
+          </Link>
+          <Link
+            href="/advertise"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]"
+          >
+            <MousePointerClick className="h-3.5 w-3.5" /> /advertise
           </Link>
           <Link
             href="/compare"
             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]"
           >
-            <GitCompare className="h-3.5 w-3.5" /> Compare Creators
+            <GitCompare className="h-3.5 w-3.5" /> Compare
           </Link>
         </div>
       }
@@ -586,36 +655,37 @@ function BrandPanelInner() {
         </div>
       )}
 
-      {/* KPI Cards — Brand Mockup Style */}
+      {/* Unified Business KPI Cards (Brand Campaigns + Paid Ads) */}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
         <PanelKpiCard
-          label="Active campaigns"
+          label="Creator campaigns"
           value={ecosystem.campaigns.length}
           icon={Briefcase}
           iconTone="blue"
           statusDot="#10b981"
-          statusLabel="Live"
+          statusLabel={`${pendingCount} pending`}
           onClick={() => setTab("campaigns")}
+        />
+        <PanelKpiCard
+          label="Paid ads & CPC"
+          value={adCampaignsList.length}
+          icon={Megaphone}
+          iconTone="violet"
+          sub={`${adCreditsBalance.toLocaleString()} credits · ${totalAdClicks.toLocaleString()} clicks`}
+          statusDot={activeAdsCount > 0 ? "#10b981" : "#f59e0b"}
+          statusLabel={activeAdsCount > 0 ? `${activeAdsCount} live` : "Launch"}
+          onClick={() => {
+            setAdsInitialSubTab("campaigns");
+            setTab("ads");
+          }}
         />
         <PanelKpiCard
           label="Planned budget"
           value={formatCampaignMoney(totalUsdBudget, "USD")}
           icon={DollarSign}
           iconTone="emerald"
-          sub={totalInrBudget > 0 ? `+ ${formatCampaignMoney(totalInrBudget, "INR")}` : "USD budget pool"}
+          sub={totalInrBudget > 0 ? `+ ${formatCampaignMoney(totalInrBudget, "INR")}` : "Unified business pool"}
           onClick={() => setTab("orders")}
-        />
-        <PanelKpiCard
-          label="Pending requests"
-          value={pendingCount}
-          icon={Clock}
-          iconTone="violet"
-          statusDot={pendingCount > 0 ? "#f59e0b" : "#10b981"}
-          statusLabel={pendingCount > 0 ? "Needs review" : "All clear"}
-          onClick={() => {
-            setAppFilter("PENDING");
-            setTab("applications");
-          }}
         />
         <PanelKpiCard
           label="Escrow deals"
@@ -1984,14 +2054,41 @@ function BrandPanelInner() {
         </div>
       )}
 
-      {/* BRAND DEAL PLANS */}
+      {/* PAID ADS & CPC WORKSPACE (MERGED FROM ADVERTISER PANEL) */}
+      {tab === "ads" && (
+        <BusinessAdsWorkspace
+          businessName={brandName}
+          initialSubTab={adsInitialSubTab}
+          onToast={showToast}
+          onSwitchToCampaigns={() => setTab("campaigns")}
+        />
+      )}
+
+      {/* UNIFIED BUSINESS PLANS (BRAND + PAID ADS) */}
       {tab === "plans" && (
-        <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
-          <RolePlansPanel
-            category="BRAND"
-            ownerEmail={user?.email || "brand@degepe.com"}
-            ownerName={user?.displayName}
-          />
+        <div className="space-y-6">
+          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+            <RolePlansPanel
+              category="BRAND"
+              ownerEmail={user?.email || "brand@degepe.com"}
+              ownerName={user?.displayName}
+            />
+          </div>
+          <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+            <div className="mb-4">
+              <h3 className="text-sm font-extrabold text-[var(--fg)]">
+                Paid Ads &amp; Impression Add-on Packs
+              </h3>
+              <p className="text-xs text-[var(--fg-muted)]">
+                Optional monthly banner &amp; impression upgrades to scale your Business Panel ads even faster.
+              </p>
+            </div>
+            <RolePlansPanel
+              category="ADVERTISER"
+              ownerEmail={user?.email || "brand@degepe.com"}
+              ownerName={user?.displayName}
+            />
+          </div>
         </div>
       )}
 

@@ -500,7 +500,7 @@ function AdminPlansInner() {
     <AdminStyleFullScreenShell
       eyebrow="Unified Plans & Offers Manager"
       title="All Plans Manager"
-      subtitle="Same live cards as Creator, Brand, Agency & Advertiser panels — edit pricing, special offers, and selling limits in real time."
+      subtitle="Same live cards as Creator, Business (Brand & Ads) & Agency panels — edit pricing, special offers, and selling limits in real time."
       groups={sidebarGroups}
       activeId={categoryFilter}
       onSelect={(id) => setCategoryFilter(id as PlanCategory | "ALL")}

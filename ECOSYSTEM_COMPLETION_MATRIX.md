@@ -17,9 +17,8 @@
 | Creator Challenges | `/challenges` | Complete | Submission workflow & criteria | Local demo store | Typechecked | **Implemented and Tested** | Object storage for media uploads |
 | Creator Growth Score | `/launchpad`, `/compare`, `/media-kit/[u]` | Complete | Pure weighted engine (paid spend = 0%) | Local demo store | Unit Tested | **Implemented and Tested** | Official OAuth social APIs for API badge |
 | Creator Marketplace | `/marketplace` | Complete | Service listings & commission split math | Local demo store | Unit Tested | **Implemented, External Approval Required** | Stripe Connect / Razorpay Route payouts |
-| Brand Campaign Panel | `/brand` | Complete | Campaign creation & budget tracking | Local demo store | Typechecked | **Implemented and Tested** | PostgreSQL for multi-tenant prod |
+| Business Panel (Brand & Ads) | `/brand`, `/business`, `/advertiser` (redirect) | Complete | Unified creator campaigns, escrow, CPC ads, banners & fraud shield | Local demo store | Typechecked | **Implemented and Tested** | PostgreSQL + live ad server / Redis click guard |
 | Agency Panel | `/agency` | Complete | Roster & explicit creator consent toggle | Local demo store | Typechecked | **Implemented and Tested** | PostgreSQL + OAuth consent records |
-| Advertiser Panel | `/advertiser` | Complete | CPC & banner performance metrics | Local demo store | Typechecked | **Implemented and Tested** | Live ad server / Redis click guard |
 | Staff Operations Panel | `/staff` | Complete | Tickets, pending listing reviews | Local demo store | Typechecked | **Implemented and Tested** | PostgreSQL + RBAC backend |
 | Super Admin Ecosystem | `/admin`, `/admin/ecosystem` | Complete | White-label branding, 18 flags, 15 revenue streams | Local demo store | Typechecked | **Implemented and Tested** | PostgreSQL + audit DB |
 | Collaboration Hub | `/collaborations` | Complete | Post collab & request counter | Local demo store | Typechecked | **Implemented and Tested** | Real-time messaging service |
@@ -44,9 +43,9 @@
 | Staff / Moderator | `staff@degepe.com` | `Staff@1234` | `/staff` |
 | Creator | `creator@degepe.com` | `Creator@1234` | `/dashboard` |
 | User / Fan | `user@degepe.com` | `User@1234` | `/dashboard` |
-| Brand | `brand@degepe.com` | `Brand@1234` | `/brand` |
+| Business (Brand & Ads) | `brand@degepe.com` | `Brand@1234` | `/brand` |
 | Agency | `agency@degepe.com` | `Agency@1234` | `/agency` |
-| Advertiser | `advertiser@degepe.com` | `Ads@1234` | `/advertiser` |
+| Business (Legacy Ads Alias) | `advertiser@degepe.com` | `Ads@1234` | `/brand?tab=ads` |
 
 All panels include a **Role Switcher** dropdown so a single identity can switch smoothly across authorized panels.
 

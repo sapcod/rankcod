@@ -91,10 +91,10 @@ export default function AdvertiseLandingPage() {
 
   function openAdvertiserPanel() {
     if (!user) {
-      openAuthModal("login", "/advertiser");
+      openAuthModal("login", "/brand?tab=ads");
       return;
     }
-    window.location.assign("/advertiser");
+    window.location.assign("/brand?tab=ads");
   }
 
   function openBookingModal(preset?: Partial<{ title: string; format: AdvertiserFormat; placement: string; pkgId: string }>) {
@@ -129,7 +129,7 @@ export default function AdvertiseLandingPage() {
       notes: `Launched via /advertise using ${pkg.name} (${pkg.clickCredits.toLocaleString()} verified clicks).`,
     });
     setBookingOpen(false);
-    setToast(`Ad slot booked! "${bookTitle.trim() || pkg.name}" is now active inside /advertiser.`);
+    setToast(`Ad slot booked! "${bookTitle.trim() || pkg.name}" is now active inside your Business Panel (/brand?tab=ads).`);
     setTimeout(() => setToast(null), 5000);
   }
 
@@ -161,7 +161,7 @@ export default function AdvertiseLandingPage() {
               className="inline-flex h-11 items-center gap-1.5 rounded-xl px-5 text-sm font-bold text-white hover:opacity-90 cursor-pointer"
               style={{ backgroundColor: "var(--accent)" }}
             >
-              Open Advertiser Panel <ArrowUpRight className="h-4 w-4" />
+              Open Business Ads Panel <ArrowUpRight className="h-4 w-4" />
             </button>
             <Link
               href="/promote"
@@ -429,7 +429,7 @@ export default function AdvertiseLandingPage() {
             className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-white cursor-pointer hover:opacity-90"
             style={{ backgroundColor: "var(--accent)" }}
           >
-            Open Advertiser Control Center <ArrowUpRight className="h-3.5 w-3.5" />
+            Open Business Panel (Paid Ads) <ArrowUpRight className="h-3.5 w-3.5" />
           </button>
         </div>
       </section>
@@ -511,7 +511,7 @@ export default function AdvertiseLandingPage() {
             Ready to Scale Your Reach with Zero Bot Waste?
           </h3>
           <p className="text-xs text-[var(--fg-muted)] max-w-xl">
-            Manage display banners, CPC credit balances, real-time CTR analytics, and Click-Fraud Shield logs inside your Advertiser Control Center.
+            Manage display banners, CPC credit balances, real-time CTR analytics, and Click-Fraud Shield logs inside your unified Business Panel alongside creator campaigns.
           </p>
         </div>
         <button
@@ -520,7 +520,7 @@ export default function AdvertiseLandingPage() {
           className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-6 text-xs font-bold text-white shadow-xs hover:opacity-90 cursor-pointer"
           style={{ backgroundColor: "var(--accent)" }}
         >
-          Open Advertiser Panel <ArrowUpRight className="h-4 w-4" />
+          Open Business Ads Panel <ArrowUpRight className="h-4 w-4" />
         </button>
       </div>
 

@@ -52,8 +52,8 @@ export const DEMO_ACCOUNTS: DemoAccountEntry[] = [
   },
   {
     role: "BRAND",
-    label: "Brand",
-    displayName: "Orbit Studio Brand",
+    label: "Business (Brand & Ads)",
+    displayName: "Orbit Studio Business",
     email: "brand@degepe.com",
     password: "Brand@1234",
     redirectTo: "/brand",
@@ -68,10 +68,10 @@ export const DEMO_ACCOUNTS: DemoAccountEntry[] = [
   },
   {
     role: "ADVERTISER",
-    label: "Advertiser",
-    displayName: "Pulse Ads Manager",
+    label: "Business (Legacy Ads)",
+    displayName: "Pulse Ads (Business)",
     email: "advertiser@degepe.com",
     password: "Ads@1234",
-    redirectTo: "/advertiser",
+    redirectTo: "/brand?tab=ads",
   },
 ];

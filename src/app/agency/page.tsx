@@ -586,7 +586,7 @@ function AgencyPanelInner() {
         },
         { id: "deals", label: "Client Deals", icon: Handshake, badge: deals.length },
         { id: "commissions", label: "Commissions", icon: DollarSign },
-        { id: "campaigns", label: "Brand Briefs", icon: Briefcase, badge: ecosystem.campaigns.length },
+        { id: "campaigns", label: "Business Briefs", icon: Briefcase, badge: ecosystem.campaigns.length },
         { id: "plans", label: "Agency Plans", icon: FileBadge2 },
         { id: "profile", label: "Profile & Password", icon: User },
         { id: "security", label: "Security & 2FA", icon: ShieldCheck },
@@ -755,7 +755,7 @@ function AgencyPanelInner() {
               </div>
 
               <div className="border-t border-[var(--border)] pt-3 space-y-2">
-                <p className="text-[11px] font-bold text-[var(--fg-muted)]">Recent Brand Inquiries</p>
+                <p className="text-[11px] font-bold text-[var(--fg-muted)]">Recent Business Inquiries</p>
                 {inquiries.slice(0, 2).map((inq) => (
                   <div
                     key={inq.id}
@@ -1845,7 +1845,7 @@ function AgencyPanelInner() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
             {[
               { title: "Public Agencies", desc: "View verified talent agencies & your live listing.", href: "/agencies" },
-              { title: "Brand Campaigns", desc: "Browse active brand briefs to pitch your roster.", href: "/brands" },
+              { title: "Business Campaigns", desc: "Browse active brand & ad briefs to pitch your roster.", href: "/brands" },
               { title: "Creator Directory", desc: "Discover new creators to invite onto your roster.", href: "/creators" },
               { title: "Compare Creators", desc: "Side-by-side roster metrics & engagement benchmarks.", href: "/compare" },
               { title: "Marketplace", desc: "Standardized creator sponsorship packages.", href: "/marketplace" },

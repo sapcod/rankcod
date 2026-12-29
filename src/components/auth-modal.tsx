@@ -110,6 +110,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
       returnTo.startsWith("/dashboard") ||
       returnTo.startsWith("/staff") ||
       returnTo.startsWith("/brand") ||
+      returnTo.startsWith("/business") ||
       returnTo.startsWith("/agency") ||
       returnTo.startsWith("/advertiser") ||
       returnTo.startsWith("/login") ||
@@ -479,13 +480,12 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
 
             {mode === "register" && (
               <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                   {(
                     [
                       { id: "CREATOR", label: "Creator" },
-                      { id: "BRAND", label: "Brand" },
+                      { id: "BRAND", label: "Business (Brand & Ads)" },
                       { id: "AGENCY", label: "Agency" },
-                      { id: "ADVERTISER", label: "Advertiser" },
                     ] as const
                   ).map((r) => (
                     <button

@@ -189,7 +189,7 @@ export function AdminBrandEscrowPanel() {
           [
             { id: "ESCROW", label: `Brand Escrow (${deals.length})` },
             { id: "AGENCIES", label: `Agencies (${(ecosystem.agencyDeals ?? []).length})` },
-            { id: "ADVERTISERS", label: `Advertisers (${(ecosystem.adCampaigns ?? []).length})` },
+            { id: "ADVERTISERS", label: `Paid Ads (${(ecosystem.adCampaigns ?? []).length})` },
             { id: "ORDERS", label: `Orders (${ecosystem.orders.length})` },
             { id: "SERVICES", label: `Services (${ecosystem.services.length})` },
             { id: "LEDGER", label: "All Transactions" },
@@ -278,7 +278,7 @@ export function AdminBrandEscrowPanel() {
       {viewMode === "ADVERTISERS" && (
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-extrabold text-[var(--fg)]">Advertiser CPC &amp; Display Campaigns</h3>
+            <h3 className="text-sm font-extrabold text-[var(--fg)]">Business Panel — Paid Ads &amp; CPC Campaigns</h3>
             <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
               Credit Wallet: {(ecosystem.advertiserCredits ?? 0).toLocaleString()} clicks
             </span>
@@ -350,7 +350,7 @@ export function AdminBrandEscrowPanel() {
           })),
           ...(ecosystem.adCampaigns ?? []).map((c) => ({
             id: c.id,
-            source: "Advertiser CPC",
+            source: "Business Paid Ads (CPC)",
             party: c.advertiserName,
             title: c.title,
             currency: c.currency,
@@ -396,7 +396,7 @@ export function AdminBrandEscrowPanel() {
                   Unified Cross-Panel Transaction Ledger ({ledgerRows.length})
                 </h3>
                 <p className="text-[11px] text-[var(--fg-muted)]">
-                  Every Brand Escrow, Agency Deal, Advertiser CPC &amp; Marketplace/Sell order in one auditable history.
+                  Every Business Deal (Escrow + Paid Ads CPC), Agency Deal &amp; Marketplace/Sell order in one auditable history.
                 </p>
               </div>
               <button
