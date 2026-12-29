@@ -11,7 +11,6 @@ import { useAuthModal } from "@/components/auth-modal";
 import { BattleArenaNav } from "@/components/battle-arena-nav";
 import { HeroFloatingIcons } from "@/components/hero-floating-icons";
 import { CreatorAvatar } from "@/components/creator-media";
-import { VisualInfoGuide, PANEL_GUIDE_CONFIGS } from "@/components/visual-info-guide";
 import { formatUtcCountdown, cn } from "@/lib/utils";
 
 export default function BattlesPage() {
@@ -91,8 +90,6 @@ export default function BattlesPage() {
       </section>
 
       <BattleArenaNav />
-
-      <VisualInfoGuide config={PANEL_GUIDE_CONFIGS.battles} />
 
       {!user && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-tint-1)] px-5 py-3 text-xs">

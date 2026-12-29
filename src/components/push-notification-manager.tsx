@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bell, X, CheckCircle2, Loader2 } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Bell, X, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import type { PublicClientPushConfig } from "@/lib/push-settings";
 import { useLocalAuth } from "@/lib/client-auth";
+import { isStudioStandaloneRoute } from "@/components/creator-studio/studio-chrome-guard";
 
 declare global {
   interface Window {
@@ -62,12 +64,43 @@ function canUseWebPush(): boolean {
   );
 }
 
+function uint8ArraysEqual(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+async function ensureServiceWorkerReady(timeoutMs = 10_000): Promise<ServiceWorkerRegistration> {
+  const existing = await navigator.serviceWorker.getRegistration("/");
+  if (!existing) {
+    await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+  }
+  let timer: number | undefined;
+  try {
+    return await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise<never>((_, reject) => {
+        timer = window.setTimeout(
+          () => reject(new Error("Service worker took too long to activate. Please reload and try again.")),
+          timeoutMs
+        );
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) window.clearTimeout(timer);
+  }
+}
+
 export function PushNotificationManager() {
+  const pathname = usePathname();
+  const isStandalone = isStudioStandaloneRoute(pathname);
   const { user } = useLocalAuth();
   const [config, setConfig] = useState<PublicClientPushConfig | null>(null);
   const [showPrompt, setShowPrompt] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ ok: boolean; msg: string } | null>(null);
   const userRef = useRef(user);
   userRef.current = user;
 
@@ -109,7 +142,21 @@ export function PushNotificationManager() {
       if (!canUseWebPush()) {
         return { ok: false, error: "Push notifications are not supported on this browser/device." };
       }
-      const vapidKey = vapidKeyOverride || config?.vapidPublicKey || "";
+      let vapidKey = vapidKeyOverride || config?.vapidPublicKey || "";
+      if (!vapidKey) {
+        try {
+          const cfgRes = await fetch("/api/v1/push/public-config", { cache: "no-store" });
+          if (cfgRes.ok) {
+            const cfgData = (await cfgRes.json()) as { ok?: boolean; config?: PublicClientPushConfig };
+            if (cfgData.config) {
+              setConfig(cfgData.config);
+              vapidKey = cfgData.config.vapidPublicKey || "";
+            }
+          }
+        } catch {
+          // handled below
+        }
+      }
       if (!vapidKey) {
         return { ok: false, error: "Push notifications are not configured yet by Admin." };
       }
@@ -122,10 +169,20 @@ export function PushNotificationManager() {
           return { ok: false, error: "Notification permission was denied." };
         }
 
-        const reg = await navigator.serviceWorker.ready;
+        const reg = await ensureServiceWorkerReady();
+        const appServerKey = urlBase64ToUint8Array(vapidKey);
         let sub = await reg.pushManager.getSubscription();
+
+        // If the browser holds a subscription bound to an old/rotated VAPID key, replace it.
+        if (sub && sub.options?.applicationServerKey) {
+          const existingKey = new Uint8Array(sub.options.applicationServerKey);
+          if (!uint8ArraysEqual(existingKey, appServerKey)) {
+            await sub.unsubscribe().catch(() => {});
+            sub = null;
+          }
+        }
+
         if (!sub) {
-          const appServerKey = urlBase64ToUint8Array(vapidKey);
           sub = await reg.pushManager.subscribe({
             userVisibleOnly: true,
             applicationServerKey: appServerKey.buffer as ArrayBuffer,
@@ -234,8 +291,9 @@ export function PushNotificationManager() {
     })();
   }, [config?.enabled, config?.vapidPublicKey, user?.email, user?.role]);
 
-  // Show opt-in banner after delay if eligible
+  // Show opt-in banner after delay if eligible (public pages only; bridge stays active everywhere)
   useEffect(() => {
+    if (isStandalone) return;
     if (!config?.enabled || !config.promptEnabled || !config.vapidPublicKey) return;
     if (!canUseWebPush()) return;
     if (Notification.permission !== "default") return;
@@ -255,7 +313,7 @@ export function PushNotificationManager() {
     }, delayMs);
 
     return () => window.clearTimeout(timer);
-  }, [config]);
+  }, [config, isStandalone]);
 
   const handleEnable = async () => {
     setBusy(true);
@@ -263,9 +321,11 @@ export function PushNotificationManager() {
     setBusy(false);
     setShowPrompt(false);
     if (res.ok) {
-      setToast("Notifications enabled! You will now receive offers & updates.");
+      setToast({ ok: true, msg: "Notifications enabled! You will now receive offers & updates." });
       window.setTimeout(() => setToast(null), 4000);
     } else {
+      setToast({ ok: false, msg: res.error || "Could not enable push notifications." });
+      window.setTimeout(() => setToast(null), 5000);
       try {
         window.localStorage.setItem(DISMISS_KEY, String(Date.now()));
       } catch {
@@ -288,14 +348,22 @@ export function PushNotificationManager() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-20 left-3 right-3 z-[123] mx-auto max-w-sm rounded-2xl border border-emerald-500/40 bg-emerald-950/95 px-4 py-3 text-white shadow-2xl backdrop-blur md:bottom-5 md:left-5 md:right-auto flex items-center gap-2.5"
+          className={`fixed bottom-20 left-3 right-3 z-[123] mx-auto max-w-sm rounded-2xl border px-4 py-3 text-white shadow-2xl backdrop-blur md:bottom-5 md:left-5 md:right-auto flex items-center gap-2.5 ${
+            toast.ok
+              ? "border-emerald-500/40 bg-emerald-950/95"
+              : "border-rose-500/40 bg-rose-950/95"
+          }`}
         >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
-          <span className="text-xs font-semibold flex-1">{toast}</span>
+          {toast.ok ? (
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+          ) : (
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+          )}
+          <span className="text-xs font-semibold flex-1">{toast.msg}</span>
         </div>
       )}
 
-      {showPrompt && config && (
+      {!isStandalone && showPrompt && config && (
         <div
           role="dialog"
           aria-label="Enable notifications"

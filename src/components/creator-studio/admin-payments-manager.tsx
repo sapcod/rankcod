@@ -12,7 +12,6 @@ import {
   AlertTriangle,
   Save,
 } from "lucide-react";
-import { VisualInfoGuide, PANEL_GUIDE_CONFIGS } from "@/components/visual-info-guide";
 import { cn } from "@/lib/utils";
 
 type GatewayCode = "RAZORPAY" | "CASHFREE" | "PAYPAL" | "STRIPE" | "SKRILL";
@@ -194,8 +193,6 @@ export function AdminPaymentsGatewayManager() {
           <Save className="h-3.5 w-3.5" /> Save All Settings
         </button>
       </div>
-
-      <VisualInfoGuide config={PANEL_GUIDE_CONFIGS["payments-admin"]} />
 
       <div className="flex items-start gap-2.5 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-[11px] leading-relaxed text-amber-950 dark:text-amber-200">
         <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />

@@ -307,13 +307,13 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
           role="dialog"
           aria-modal="true"
           aria-label="Degepe Authentication"
-          className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-black/55 p-0 sm:p-4 backdrop-blur-xs animate-in fade-in duration-200"
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs animate-in fade-in duration-200"
           onClick={closeAuthModal}
         >
           <div
             onClick={(e) => e.stopPropagation()}
             className={cn(
-              "relative w-full max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7 shadow-2xl transition-all",
+              "relative w-full max-h-[90vh] overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7 shadow-2xl transition-all",
               mode === "register" ? "sm:max-w-[520px]" : "sm:max-w-[500px]"
             )}
           >

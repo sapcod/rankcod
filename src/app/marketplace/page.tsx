@@ -29,7 +29,6 @@ import {
 } from "@/lib/ecosystem-store";
 import { useLocalAuth } from "@/lib/client-auth";
 import { useAuthModal } from "@/components/auth-modal";
-import { VisualInfoGuide, PANEL_GUIDE_CONFIGS } from "@/components/visual-info-guide";
 
 const MARKETPLACE_PLATFORMS = [
   "YouTube",
@@ -207,8 +206,6 @@ export default function MarketplacePage() {
           </button>
         </div>
       </div>
-
-      <VisualInfoGuide config={PANEL_GUIDE_CONFIGS.marketplace} />
 
       {/* Marketplace KPI Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

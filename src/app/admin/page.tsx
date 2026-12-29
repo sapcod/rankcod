@@ -69,7 +69,6 @@ import {
 } from "@/components/creator-studio/admin-layout-shell";
 import { AdminPaymentsGatewayManager } from "@/components/creator-studio/admin-payments-manager";
 import { PanelAreaChart, PanelDonutChart, PanelKpiCard } from "@/components/panel-charts";
-import { VisualInfoGuide, PANEL_GUIDE_CONFIGS } from "@/components/visual-info-guide";
 import {
   isListingActivelySponsored,
   isListingSponsorshipExpired,
@@ -667,9 +666,6 @@ function AdminPanelContent() {
         </Link>
       }
     >
-      {/* Visual Guide */}
-      <VisualInfoGuide config={PANEL_GUIDE_CONFIGS.admin} />
-
       {/* UNIFIED CREATOR STUDIO SECTIONS */}
       {activeStudioSection && (
         <AdminNativeStudioTab

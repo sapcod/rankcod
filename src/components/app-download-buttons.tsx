@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { Smartphone, Apple, Download, X, Sparkles, Clock } from "lucide-react";
 import { APP_VERSION_CONFIG } from "@/config/app-version";
 
@@ -20,6 +21,11 @@ export function AppDownloadButtons({
   const [iosOpen, setIosOpen] = useState(false);
   const [androidOpen, setAndroidOpen] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     fetch("/api/v1/app-version", { cache: "no-store" })
@@ -120,13 +126,13 @@ export function AppDownloadButtons({
       )}
 
       {/* iOS Coming Soon Popup */}
-      {iosOpen && (
+      {mounted && iosOpen && createPortal(
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="ios-modal-title"
           onClick={() => setIosOpen(false)}
-          className="fixed inset-0 z-[140] flex items-center justify-center bg-[#0B1221]/60 dark:bg-black/75 backdrop-blur-sm p-4 cr-backdrop-in"
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#0B1221]/60 dark:bg-black/75 backdrop-blur-sm p-4 cr-backdrop-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -163,17 +169,18 @@ export function AppDownloadButtons({
               Got It
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Android Install / Download Popup (used when no direct APK/Play Store URL is configured yet) */}
-      {androidOpen && (
+      {mounted && androidOpen && createPortal(
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="android-modal-title"
           onClick={() => setAndroidOpen(false)}
-          className="fixed inset-0 z-[140] flex items-center justify-center bg-[#0B1221]/60 dark:bg-black/75 backdrop-blur-sm p-4 cr-backdrop-in"
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#0B1221]/60 dark:bg-black/75 backdrop-blur-sm p-4 cr-backdrop-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -222,7 +229,8 @@ export function AppDownloadButtons({
               Close
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

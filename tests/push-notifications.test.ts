@@ -1,4 +1,14 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+const sendNotificationMock = vi.fn();
+vi.mock("web-push", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("web-push")>();
+  return {
+    ...actual,
+    sendNotification: (...args: unknown[]) => sendNotificationMock(...args),
+  };
+});
+
 import {
   generateVapidKeyPair,
   parseServiceAccountJson,
@@ -14,6 +24,7 @@ import {
   recordPushCampaign,
   getPushStats,
 } from "@/lib/push-store";
+import { dispatchPushToSubscriptions, sendPushCampaign } from "@/lib/push-send";
 
 describe("push notification settings & security", () => {
   it("generates valid VAPID keypair", () => {
@@ -134,5 +145,92 @@ describe("push subscription store & audience filtering", () => {
 
     await removePushSubscriptionById(webSub.id);
     await removePushSubscriptionById(fcmSub.id);
+  });
+});
+
+describe("push delivery dispatch & campaign sending", () => {
+  beforeEach(() => {
+    sendNotificationMock.mockReset();
+  });
+
+  it("dispatches Web Push with VAPID details, handles 410 Gone deactivation, and sends campaigns", async () => {
+    const keys = generateVapidKeyPair();
+    await savePushSettings({
+      enabled: true,
+      vapidPublicKey: keys.publicKey,
+      vapidPrivateKey: keys.privateKey,
+      vapidSubject: "mailto:support@degepe.com",
+      fcmEnabled: false,
+    });
+
+    const liveSub = await upsertPushSubscription({
+      channel: "WEB_PUSH",
+      endpoint: "https://fcm.googleapis.com/fcm/send/live-delivery-endpoint",
+      p256dh: "p256dh_live_key_1234567890",
+      auth: "auth_live_1234",
+      userEmail: "live@example.com",
+      userRole: "CREATOR",
+      platform: "desktop",
+    });
+
+    const goneSub = await upsertPushSubscription({
+      channel: "WEB_PUSH",
+      endpoint: "https://fcm.googleapis.com/fcm/send/gone-delivery-endpoint",
+      p256dh: "p256dh_gone_key_1234567890",
+      auth: "auth_gone_1234",
+      userEmail: "gone@example.com",
+      userRole: "USER",
+      platform: "web",
+    });
+
+    sendNotificationMock.mockImplementation(async (sub: { endpoint: string }) => {
+      if (sub.endpoint.includes("gone-delivery-endpoint")) {
+        const err = new Error("Subscription expired") as Error & { statusCode: number };
+        err.statusCode = 410;
+        throw err;
+      }
+      return { statusCode: 201 };
+    });
+
+    const campaignResult = await sendPushCampaign({
+      title: "Flash Offer",
+      body: "50% off sponsored placements today!",
+      category: "OFFER",
+      audience: "ALL",
+      actionUrl: "/pricing",
+      createdBy: "admin@degepe.com",
+    });
+
+    expect(campaignResult.totalTargeted).toBe(2);
+    expect(campaignResult.sentCount).toBe(1);
+    expect(campaignResult.webSent).toBe(1);
+    expect(campaignResult.failedCount).toBe(1);
+    expect(campaignResult.campaign?.sentCount).toBe(1);
+
+    // Verify exact VAPID & payload arguments passed to web-push
+    const liveCall = sendNotificationMock.mock.calls.find(
+      (c) => (c[0] as { endpoint: string }).endpoint === liveSub.endpoint
+    );
+    expect(liveCall).toBeTruthy();
+    const parsedPayload = JSON.parse(String(liveCall?.[1])) as Record<string, unknown>;
+    expect(parsedPayload.title).toBe("Flash Offer");
+    expect(parsedPayload.url).toBe("/pricing");
+    const opts = liveCall?.[2] as { vapidDetails: { publicKey: string; privateKey: string } };
+    expect(opts.vapidDetails.publicKey).toBe(keys.publicKey);
+    expect(opts.vapidDetails.privateKey).toBe(keys.privateKey);
+
+    // Gone (410) subscription should now be deactivated from active audience
+    const remaining = await listActiveSubscriptionsForAudience("ALL");
+    expect(remaining.some((s) => s.id === liveSub.id)).toBe(true);
+    expect(remaining.some((s) => s.id === goneSub.id)).toBe(false);
+
+    // Direct dispatch when disabled returns clear error
+    const { settings } = await getPushSettings();
+    const emptyDispatch = await dispatchPushToSubscriptions([], { title: "T", body: "B" }, settings);
+    expect(emptyDispatch.totalTargeted).toBe(0);
+    expect(emptyDispatch.sentCount).toBe(0);
+
+    await removePushSubscriptionById(liveSub.id);
+    await removePushSubscriptionById(goneSub.id);
   });
 });

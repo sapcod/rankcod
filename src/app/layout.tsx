@@ -192,9 +192,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <MobileBottomNav />
               <CookieBanner />
               <WelcomeGuideModal />
-              <AppSyncAndUpdate />
-              <PushNotificationManager />
             </HideOnStudioChrome>
+            <AppSyncAndUpdate />
+            <PushNotificationManager />
           </AuthModalProvider>
         </ThemeProvider>
       </body>

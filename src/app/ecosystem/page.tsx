@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { VisualInfoGuide, PANEL_GUIDE_CONFIGS } from "@/components/visual-info-guide";
 import {
   Compass,
   Trophy,
@@ -72,8 +71,6 @@ export default function EcosystemHubPage() {
           {ecosystem.branding.mission}
         </p>
       </div>
-
-      <VisualInfoGuide config={PANEL_GUIDE_CONFIGS.ecosystem} />
 
       {/* Quick Growth Utilities */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

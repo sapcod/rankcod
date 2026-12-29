@@ -3,7 +3,6 @@
 import { useState, useMemo, useEffect, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { VisualInfoGuide, PANEL_GUIDE_CONFIGS } from "@/components/visual-info-guide";
 import {
   isListingActivelySponsored,
   isListingSponsorshipExpired,
@@ -774,9 +773,6 @@ function DashboardContent() {
         </div>
       }
     >
-      {/* Visual Quick Guide */}
-      <VisualInfoGuide config={PANEL_GUIDE_CONFIGS.creator} />
-
       {/* MOCKUP-ALIGNED CREATOR OVERVIEW */}
       {tab === "overview" && (
         <div className="space-y-5">
