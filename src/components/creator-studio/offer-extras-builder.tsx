@@ -269,8 +269,25 @@ export function OfferExtrasBuilder({
         )}
       </div>
 
-      {/* 2x2 Section Picker Grid (exact match to screenshot: Gallery, Testimonials, About Me, Showcase Products) */}
+      {/* 2x2 Section Picker Grid (rearranged: Know Me, Image, Words, Related Products) */}
       <div className="grid grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          onClick={() => togglePanel("about")}
+          className={cn(
+            "flex h-11 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-bold transition-all cursor-pointer",
+            activePanel === "about" || aboutMe.enabled
+              ? "border-[var(--accent)] bg-[var(--accent-soft)]/50 text-[var(--fg)]"
+              : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] hover:border-[var(--accent)]/60"
+          )}
+        >
+          <UserSquare2 className="h-4 w-4" style={activePanel === "about" || aboutMe.enabled ? { color: "var(--accent)" } : undefined} />
+          <span>Know Me</span>
+          {aboutMe.enabled && (
+            <Check className="h-3.5 w-3.5 text-emerald-500" />
+          )}
+        </button>
+
         <button
           type="button"
           onClick={() => togglePanel("gallery")}
@@ -282,7 +299,7 @@ export function OfferExtrasBuilder({
           )}
         >
           <ImagePlus className="h-4 w-4" style={activePanel === "gallery" || galleryUrls.length > 0 ? { color: "var(--accent)" } : undefined} />
-          <span>Gallery</span>
+          <span>Image</span>
           {galleryUrls.length > 0 && (
             <span className="rounded-full bg-[var(--accent)] px-1.5 py-0.5 text-[10px] font-bold text-white leading-none">
               {galleryUrls.length}
@@ -301,28 +318,11 @@ export function OfferExtrasBuilder({
           )}
         >
           <Quote className="h-4 w-4" style={activePanel === "testimonials" || testimonials.length > 0 ? { color: "var(--accent)" } : undefined} />
-          <span>Testimonials</span>
+          <span>Words</span>
           {testimonials.length > 0 && (
             <span className="rounded-full bg-[var(--accent)] px-1.5 py-0.5 text-[10px] font-bold text-white leading-none">
               {testimonials.length}
             </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => togglePanel("about")}
-          className={cn(
-            "flex h-11 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-bold transition-all cursor-pointer",
-            activePanel === "about" || aboutMe.enabled
-              ? "border-[var(--accent)] bg-[var(--accent-soft)]/50 text-[var(--fg)]"
-              : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] hover:border-[var(--accent)]/60"
-          )}
-        >
-          <UserSquare2 className="h-4 w-4" style={activePanel === "about" || aboutMe.enabled ? { color: "var(--accent)" } : undefined} />
-          <span>About Me</span>
-          {aboutMe.enabled && (
-            <Check className="h-3.5 w-3.5 text-emerald-500" />
           )}
         </button>
 
@@ -337,7 +337,7 @@ export function OfferExtrasBuilder({
           )}
         >
           <FolderPlus className="h-4 w-4" style={activePanel === "showcase" || showcaseProductIds.length > 0 ? { color: "var(--accent)" } : undefined} />
-          <span>Showcase Products</span>
+          <span>Related Products</span>
           {showcaseProductIds.length > 0 && (
             <span className="rounded-full bg-[var(--accent)] px-1.5 py-0.5 text-[10px] font-bold text-white leading-none">
               {showcaseProductIds.length}
@@ -351,7 +351,7 @@ export function OfferExtrasBuilder({
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)]/60 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-bold text-[var(--fg)]">Product / Preview Gallery</p>
+              <p className="text-xs font-bold text-[var(--fg)]">Image</p>
               <p className="text-[10.5px] text-[var(--fg-muted)]">Upload up to 8 preview screenshots or mockup images.</p>
             </div>
             <div className="flex items-center gap-2">
@@ -425,8 +425,8 @@ export function OfferExtrasBuilder({
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)]/60 p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs font-bold text-[var(--fg)]">Customer Testimonials</p>
-              <p className="text-[10.5px] text-[var(--fg-muted)]">Add social proof reviews shown to buyers on your product page.</p>
+              <p className="text-xs font-bold text-[var(--fg)]">Words (Reviews)</p>
+              <p className="text-[10.5px] text-[var(--fg-muted)]">Add social proof words &amp; reviews shown to buyers on your product page.</p>
             </div>
             <button
               type="button"
@@ -510,7 +510,7 @@ export function OfferExtrasBuilder({
               className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[11px] font-bold text-white cursor-pointer disabled:opacity-40"
               style={{ backgroundColor: "var(--accent)" }}
             >
-              <Plus className="h-3 w-3" /> Add Testimonial
+              <Plus className="h-3 w-3" /> Add Words
             </button>
           </div>
         </div>
@@ -527,7 +527,7 @@ export function OfferExtrasBuilder({
                 onChange={(e) => onChangeAboutMe({ ...aboutMe, enabled: e.target.checked })}
                 className="h-4 w-4 accent-[var(--accent)]"
               />
-              Show &ldquo;About Me&rdquo; section on product page
+              Show &ldquo;Know Me&rdquo; section on product page
             </label>
             <button
               type="button"
@@ -604,8 +604,8 @@ export function OfferExtrasBuilder({
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)]/60 p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs font-bold text-[var(--fg)]">Showcase Other Products &amp; Courses</p>
-              <p className="text-[10.5px] text-[var(--fg-muted)]">Select up to 6 items from your store to cross-sell on this page.</p>
+              <p className="text-xs font-bold text-[var(--fg)]">Related Products</p>
+              <p className="text-[10.5px] text-[var(--fg-muted)]">Select up to 6 related items from your store to show on this page.</p>
             </div>
             <button
               type="button"

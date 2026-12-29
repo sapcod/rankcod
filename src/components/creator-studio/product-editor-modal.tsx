@@ -51,7 +51,7 @@ type EditorStep = "basics" | "sections" | "pricing" | "delivery";
 
 const STEPS: Array<{ id: EditorStep; num: number; label: string; short: string }> = [
   { id: "basics", num: 1, label: "Basics", short: "Title & Cover" },
-  { id: "sections", num: 2, label: "Files & Sections", short: "FAQs, Gallery & More" },
+  { id: "sections", num: 2, label: "Files & Sections", short: "FAQs, Image & More" },
   { id: "pricing", num: 3, label: "Pricing & Gateway", short: "Degepee Checkout" },
   { id: "delivery", num: 4, label: "Delivery & Publish", short: "Rules & Launch" },
 ];
@@ -940,9 +940,9 @@ export function ProductEditorModal({
                     <span>• Gateway: <strong>Degepee</strong></span>
                     <span>• Files: <strong>{uploadedFiles.length}</strong></span>
                     <span>• FAQs: <strong>{faqs.length}</strong></span>
-                    <span>• Gallery: <strong>{galleryUrls.length}</strong></span>
-                    <span>• Testimonials: <strong>{testimonials.length}</strong></span>
-                    <span>• Showcase: <strong>{showcaseProductIds.length}</strong></span>
+                    <span>• Image: <strong>{galleryUrls.length}</strong></span>
+                    <span>• Words: <strong>{testimonials.length}</strong></span>
+                    <span>• Related: <strong>{showcaseProductIds.length}</strong></span>
                   </div>
                 </div>
               </div>
@@ -1012,10 +1012,10 @@ export function ProductEditorModal({
                 {extrasCount > 0 && (
                   <div className="flex flex-wrap gap-1 pt-0.5">
                     {faqs.length > 0 && <span className="rounded-md bg-[var(--bg)] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--fg-muted)]">{faqs.length} FAQ</span>}
-                    {galleryUrls.length > 0 && <span className="rounded-md bg-[var(--bg)] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--fg-muted)]">{galleryUrls.length} Gallery</span>}
-                    {testimonials.length > 0 && <span className="rounded-md bg-[var(--bg)] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--fg-muted)]">{testimonials.length} Reviews</span>}
-                    {aboutMe.enabled && <span className="rounded-md bg-[var(--bg)] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--fg-muted)]">About Me</span>}
-                    {showcaseProductIds.length > 0 && <span className="rounded-md bg-[var(--bg)] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--fg-muted)]">{showcaseProductIds.length} Showcase</span>}
+                    {aboutMe.enabled && <span className="rounded-md bg-[var(--bg)] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--fg-muted)]">Know Me</span>}
+                    {galleryUrls.length > 0 && <span className="rounded-md bg-[var(--bg)] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--fg-muted)]">{galleryUrls.length} Image</span>}
+                    {testimonials.length > 0 && <span className="rounded-md bg-[var(--bg)] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--fg-muted)]">{testimonials.length} Words</span>}
+                    {showcaseProductIds.length > 0 && <span className="rounded-md bg-[var(--bg)] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--fg-muted)]">{showcaseProductIds.length} Related</span>}
                   </div>
                 )}
 

@@ -1,7 +1,14 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { scheduleDbSync } from "@/lib/db-sync";
+import { flushPendingDbSyncs, scheduleDbSync } from "@/lib/db-sync";
+import {
+  markOfferDeleted,
+  readDeletedOfferIds,
+  readOffersBackup,
+  unmarkOfferDeleted,
+  writeOffersBackup,
+} from "./merge-state";
 import { buildAnanyaFixtureState, buildEmptyStudioState, isDevFixtureEnabled } from "./fixture";
 import { calculateStudioOrderBreakdown, resolveActiveStudioPlan } from "./pricing";
 import { validateStudioHandle } from "./security";
@@ -87,10 +94,25 @@ function readLocalState(): StudioState {
         }
       }
     }
+    // Restore any offers from persistent backup and filter out explicitly deleted tombstones
+    const deletedIds = readDeletedOfferIds();
+    offers = offers.filter((o) => o && o.id && !deletedIds.has(o.id));
+    const backupOffers = readOffersBackup();
+    if (backupOffers.length > 0) {
+      const existingIds = new Set(offers.map((o) => o.id));
+      for (const bOffer of backupOffers) {
+        if (!deletedIds.has(bOffer.id) && !existingIds.has(bOffer.id)) {
+          offers = [bOffer, ...offers];
+          existingIds.add(bOffer.id);
+        }
+      }
+    }
     // If an in-memory snapshot has newer offers (e.g. after localStorage quota hit), keep those offers
     if (memoryStudioState && Array.isArray(memoryStudioState.offers)) {
       const localIds = new Set(offers.map((o) => o.id));
-      const missingFromStorage = memoryStudioState.offers.filter((o) => !localIds.has(o.id));
+      const missingFromStorage = memoryStudioState.offers.filter(
+        (o) => o && o.id && !deletedIds.has(o.id) && !localIds.has(o.id)
+      );
       if (missingFromStorage.length > 0) {
         offers = [...missingFromStorage, ...offers];
       }
@@ -130,9 +152,10 @@ function readLocalState(): StudioState {
   }
 }
 
-function writeLocalState(next: StudioState): boolean {
+function writeLocalState(next: StudioState, flushNow = false): boolean {
   memoryStudioState = next;
   if (typeof window === "undefined") return true;
+  writeOffersBackup(next.offers);
   let storedOk = true;
   try {
     window.localStorage.setItem(STUDIO_STORAGE_KEY, JSON.stringify(next));
@@ -143,6 +166,7 @@ function writeLocalState(next: StudioState): boolean {
   }
   try {
     scheduleDbSync(STUDIO_STORAGE_KEY, next);
+    if (flushNow) flushPendingDbSyncs();
   } catch {
     // ignore sync scheduling errors
   }
@@ -194,14 +218,14 @@ export function useCreatorStudioStore() {
     };
   }, []);
 
-  const commit = useCallback((updater: (prev: StudioState) => StudioState) => {
+  const commit = useCallback((updater: (prev: StudioState) => StudioState, flushNow = false) => {
     setSaveStatus("saving");
     try {
       const base = memoryStudioState ?? readLocalState();
       const next = updater(base);
       memoryStudioState = next;
       setStudio(next);
-      const storedOk = writeLocalState(next);
+      const storedOk = writeLocalState(next, flushNow);
       window.setTimeout(() => setSaveStatus(storedOk ? "saved" : "saved"), 180);
     } catch {
       setSaveStatus("error");
@@ -498,6 +522,7 @@ export function useCreatorStudioStore() {
   const upsertOffer = useCallback(
     (offer: StudioOffer, alsoSyncBlock = true) => {
       const now = new Date().toISOString();
+      unmarkOfferDeleted(offer.id);
       commit((prev) => {
         const exists = prev.offers.some((o) => o.id === offer.id);
         const nextOffer: StudioOffer = {
@@ -558,7 +583,7 @@ export function useCreatorStudioStore() {
             },
           },
         };
-      });
+      }, true);
     },
     [commit]
   );
@@ -1013,6 +1038,7 @@ export function useCreatorStudioStore() {
   const deleteOffer = useCallback(
     (offerId: string, actorEmail = "creator@degepe.com") => {
       const now = new Date().toISOString();
+      markOfferDeleted(offerId);
       commit((prev) => {
         const target = prev.offers.find((o) => o.id === offerId);
         const nextStores = { ...prev.stores };
@@ -1042,7 +1068,7 @@ export function useCreatorStudioStore() {
             ...prev.auditEvents,
           ].slice(0, 100),
         };
-      });
+      }, true);
     },
     [commit]
   );

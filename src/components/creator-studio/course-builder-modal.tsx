@@ -47,7 +47,7 @@ type CourseStep = "basics" | "lessons" | "sections" | "pricing";
 const STEPS: Array<{ id: CourseStep; num: number; label: string; short: string }> = [
   { id: "basics", num: 1, label: "Basics", short: "Title & Cover" },
   { id: "lessons", num: 2, label: "Curriculum", short: "Modules & Lessons" },
-  { id: "sections", num: 3, label: "Page Sections", short: "FAQs, Gallery & More" },
+  { id: "sections", num: 3, label: "Page Sections", short: "FAQs, Image & More" },
   { id: "pricing", num: 4, label: "Price & Publish", short: "Degepee Gateway" },
 ];
 
@@ -564,7 +564,7 @@ export function CourseBuilderModal({
               <div>
                 <p className="text-xs font-extrabold text-[var(--fg)]">Course Page Sections (Optional)</p>
                 <p className="text-[11px] text-[var(--fg-muted)]">
-                  Add FAQs, preview Gallery, student Testimonials, About Me, and Showcase Products.
+                  Add FAQs, Know Me, preview Image, student Words, and Related Products.
                 </p>
               </div>
               <OfferExtrasBuilder
@@ -628,7 +628,7 @@ export function CourseBuilderModal({
                 <span>
                   <strong>{lessons.length}</strong> lessons · <strong>{lessons.filter((l) => l.isSample).length}</strong> free preview
                   {faqs.length > 0 ? ` · ${faqs.length} FAQs` : ""}
-                  {testimonials.length > 0 ? ` · ${testimonials.length} Reviews` : ""}
+                  {testimonials.length > 0 ? ` · ${testimonials.length} Words` : ""}
                 </span>
                 <span className="font-bold tabular-nums" style={{ color: "var(--accent)" }}>
                   Student pays: {Number(priceRs) === 0 ? "Free" : formatStudioMoney(Math.round((Number(priceRs) || 0) * 100), "INR", { compact: true })}

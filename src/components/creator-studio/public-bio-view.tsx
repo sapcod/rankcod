@@ -756,7 +756,7 @@ export function StudioPublicBioView({
 
                   {activeOffer.galleryUrls && activeOffer.galleryUrls.length > 0 && (
                     <div className="space-y-1.5">
-                      <p className="text-xs font-bold text-[var(--studio-fg)]">Gallery Preview</p>
+                      <p className="text-xs font-bold text-[var(--studio-fg)]">Image</p>
                       <div className="grid grid-cols-3 gap-2">
                         {activeOffer.galleryUrls.map((url, idx) => (
                           <div key={`${url.slice(0, 20)}-${idx}`} className="aspect-[4/3] overflow-hidden rounded-lg border border-[var(--studio-border)] bg-[var(--studio-bg)]">
@@ -770,7 +770,7 @@ export function StudioPublicBioView({
 
                   {activeOffer.testimonials && activeOffer.testimonials.length > 0 && (
                     <div className="space-y-2">
-                      <p className="text-xs font-bold text-[var(--studio-fg)]">Testimonials</p>
+                      <p className="text-xs font-bold text-[var(--studio-fg)]">Words</p>
                       <div className="space-y-1.5">
                         {activeOffer.testimonials.map((t) => (
                           <div key={t.id} className="rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] p-3 text-xs space-y-1">
@@ -818,7 +818,7 @@ export function StudioPublicBioView({
                     if (showcased.length === 0) return null;
                     return (
                       <div className="space-y-1.5">
-                        <p className="text-xs font-bold text-[var(--studio-fg)]">More from {snapshot.displayName}</p>
+                        <p className="text-xs font-bold text-[var(--studio-fg)]">Related Products</p>
                         <div className="grid grid-cols-2 gap-2">
                           {showcased.map((item) => (
                             <button

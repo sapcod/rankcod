@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  mergeStudioStates,
+  readDeletedOfferIds,
+  readOffersBackup,
+  writeOffersBackup,
+} from "@/services/creator-studio/merge-state";
+import type { StudioState } from "@/services/creator-studio/types";
+
 export type DbSyncStatus = "idle" | "syncing" | "saved" | "offline" | "auth_required";
 
 const STATE_EVENT_MAP: Record<string, string> = {
@@ -194,21 +202,58 @@ function applyRemoteSnapshot(key: string, value: unknown, version?: number) {
     remoteVersions.set(key, version);
     persistVersions();
   }
-  const remoteStr = JSON.stringify(value);
-  const localStr = window.localStorage.getItem(key);
-  if (localStr === remoteStr) return false;
 
-  isApplyingRemote = true;
-  try {
-    window.localStorage.setItem(key, remoteStr);
-    window.dispatchEvent(new CustomEvent(STATE_EVENT_MAP[key]));
-  } finally {
-    isApplyingRemote = false;
+  let nextValue: unknown = value;
+  let shouldPushMergedBack = false;
+
+  // Never let a stale remote snapshot delete locally created Digital Products or Courses
+  if (key === "degepe_creator_studio_v1") {
+    try {
+      const deletedIds = readDeletedOfferIds();
+      const rawLocal = window.localStorage.getItem(key);
+      const remoteState = value as StudioState;
+      if (rawLocal) {
+        const localState = JSON.parse(rawLocal) as StudioState;
+        const { merged, hasLocalOnlyChanges } = mergeStudioStates(localState, remoteState, deletedIds);
+        nextValue = merged;
+        shouldPushMergedBack = hasLocalOnlyChanges;
+        writeOffersBackup(merged.offers);
+      } else {
+        const backupOffers = readOffersBackup();
+        if (backupOffers.length > 0) {
+          const fakeLocal: StudioState = { ...remoteState, offers: backupOffers };
+          const { merged, hasLocalOnlyChanges } = mergeStudioStates(fakeLocal, remoteState, deletedIds);
+          nextValue = merged;
+          shouldPushMergedBack = hasLocalOnlyChanges;
+        }
+        writeOffersBackup((nextValue as StudioState).offers ?? []);
+      }
+    } catch {
+      // fall through to standard apply
+    }
   }
-  return true;
+
+  const nextStr = JSON.stringify(nextValue);
+  const localStr = window.localStorage.getItem(key);
+  if (localStr !== nextStr) {
+    isApplyingRemote = true;
+    try {
+      window.localStorage.setItem(key, nextStr);
+      window.dispatchEvent(new CustomEvent(STATE_EVENT_MAP[key]));
+    } catch {
+      // ignore quota error
+    } finally {
+      isApplyingRemote = false;
+    }
+  }
+
+  if (shouldPushMergedBack) {
+    scheduleDbSync(key, nextValue);
+  }
+  return localStr !== nextStr;
 }
 
-async function pushKeyToMySql(key: string, value: unknown): Promise<boolean> {
+async function pushKeyToMySql(key: string, value: unknown, retryCount = 0): Promise<boolean> {
   if (typeof window === "undefined" || isEmptyObject(value)) return false;
 
   // Keep payload queued until server confirms persistence (never silently lose edits!)
@@ -245,6 +290,23 @@ async function pushKeyToMySql(key: string, value: unknown): Promise<boolean> {
       if (typeof data.version === "number" && Number.isFinite(data.version)) {
         remoteVersions.set(key, data.version);
         persistVersions();
+      }
+      // For Creator Studio, automatically merge & retry so products/courses are NEVER lost!
+      if (key === "degepe_creator_studio_v1" && data.currentValue && retryCount < 2) {
+        const deletedIds = readDeletedOfferIds();
+        const { merged } = mergeStudioStates(
+          value as StudioState,
+          data.currentValue as StudioState,
+          deletedIds
+        );
+        try {
+          writeOffersBackup(merged.offers);
+          window.localStorage.setItem(key, JSON.stringify(merged));
+          window.dispatchEvent(new CustomEvent(STATE_EVENT_MAP[key]));
+        } catch {
+          // ignore
+        }
+        return pushKeyToMySql(key, merged, retryCount + 1);
       }
       // Keep the user's latest edit queued instead of silently wiping it out!
       emitStatus(
