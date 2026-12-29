@@ -27,6 +27,9 @@ import { useEcosystemStore } from "@/lib/ecosystem-store";
 import { AppDownloadButtons } from "@/components/app-download-buttons";
 
 const ECOSYSTEM_LINKS = [
+  { label: "Business (Brand & Ads)", href: "/brands" },
+  { label: "Paid Ads & CPC", href: "/advertise" },
+  { label: "Agencies", href: "/agencies" },
   { label: "Sell Products & Courses", href: "/sell" },
   { label: "Creator Studio", href: "/studio" },
   { label: "Ecosystem Hub", href: "/ecosystem" },
@@ -62,14 +65,14 @@ const FEATURES = [
   { label: "Monthly", desc: "Monthly leaderboard", icon: Rocket, href: "/promote?arena=monthly&plan=QUARTERLY", color: "#D97706", bg: "rgba(245,158,11,0.14)" },
   { label: "Free Votes", desc: "Separate free board", icon: ThumbsUp, href: "/leaderboard", color: "#059669", bg: "rgba(16,185,129,0.12)" },
   { label: "Battles", desc: "1v1 crowns & votes", icon: Swords, href: "/battles", color: "#E11D48", bg: "rgba(225,29,72,0.12)" },
-  { label: "Collabs", desc: "Brands & sponsors", icon: Handshake, href: "/collaborations", color: "#7C3AED", bg: "rgba(124,58,237,0.12)" },
+  { label: "Business", desc: "Brand deals & ads", icon: Handshake, href: "/brands", color: "#7C3AED", bg: "rgba(124,58,237,0.12)" },
   { label: "Jobs & Gigs", desc: "Hire or get hired", icon: Briefcase, href: "/jobs", color: "#0284C7", bg: "rgba(2,132,199,0.12)" },
   { label: "Media Kits", desc: "Bio links & stats", icon: FileBadge2, href: "/creators", color: "#0D9488", bg: "rgba(13,148,136,0.12)" },
 ];
 
 const AUDIENCES = [
   { label: "Creators & Influencers", icon: Users, color: "var(--accent)" },
-  { label: "Brands & Sponsors", icon: Building2, color: "#7C3AED" },
+  { label: "Businesses & Advertisers", icon: Building2, color: "#7C3AED" },
   { label: "Agencies & Managers", icon: HeartHandshake, color: "#059669" },
   { label: "Websites, Apps & SaaS", icon: Globe, color: "#D97706" },
   { label: "Fans & Voters", icon: ThumbsUp, color: "#E11D48" },

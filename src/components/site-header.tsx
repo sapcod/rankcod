@@ -15,7 +15,6 @@ import {
   Handshake,
   Briefcase,
   Building2,
-  Megaphone,
   Sparkles,
   ShoppingBag,
 } from "lucide-react";
@@ -75,11 +74,15 @@ const NAV_ITEMS = [
     match: (p: string) => p.startsWith("/collaborations"),
   },
   {
-    label: "Brands",
-    subtitle: "Campaigns & shortlists",
+    label: "Business",
+    subtitle: "Brand deals & paid ads",
     icon: Briefcase,
     href: "/brands",
-    match: (p: string) => p.startsWith("/brands"),
+    match: (p: string) =>
+      p.startsWith("/brands") ||
+      p.startsWith("/advertise") ||
+      p.startsWith("/business") ||
+      p.startsWith("/brand"),
   },
   {
     label: "Agencies",
@@ -94,13 +97,6 @@ const NAV_ITEMS = [
     icon: ShoppingBag,
     href: "/sell",
     match: (p: string) => p.startsWith("/sell") || p.startsWith("/studio"),
-  },
-  {
-    label: "Advertise",
-    subtitle: "CPC & banner slots",
-    icon: Megaphone,
-    href: "/advertise",
-    match: (p: string) => p.startsWith("/advertise"),
   },
 ];
 
