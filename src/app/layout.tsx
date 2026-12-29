@@ -9,6 +9,7 @@ import { GlobalThemeApplier } from "@/components/global-theme-applier";
 import { AuthModalProvider } from "@/components/auth-modal";
 import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 import { AppSyncAndUpdate } from "@/components/app-sync-and-update";
+import { PushNotificationManager } from "@/components/push-notification-manager";
 import { AppLaunchSplash } from "@/components/app-launch-splash";
 import { WelcomeGuideModal } from "@/components/welcome-guide-modal";
 import { HideOnStudioChrome } from "@/components/creator-studio/studio-chrome-guard";
@@ -192,6 +193,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <CookieBanner />
               <WelcomeGuideModal />
               <AppSyncAndUpdate />
+              <PushNotificationManager />
             </HideOnStudioChrome>
           </AuthModalProvider>
         </ThemeProvider>

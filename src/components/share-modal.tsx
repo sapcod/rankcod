@@ -1,7 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Share2, Copy, Check, X, Download } from "lucide-react";
+import { loadGlobalThemeConfig } from "@/components/global-theme-applier";
+import {
+  encodeThemeSnapshot,
+  resolveThemeSnapshotFromConfig,
+} from "@/lib/og-theme";
+
+function appendThemeSnapshotParam(rawUrl: string, tc: string): string {
+  try {
+    const isRelative = rawUrl.startsWith("/");
+    const base =
+      typeof window !== "undefined" ? window.location.origin : "https://www.degepe.com";
+    const parsed = new URL(rawUrl, base);
+    parsed.searchParams.set("tc", tc);
+    return isRelative
+      ? `${parsed.pathname}${parsed.search}${parsed.hash}`
+      : parsed.toString();
+  } catch {
+    return rawUrl;
+  }
+}
 
 interface ShareModalProps {
   title: string;
@@ -28,12 +48,44 @@ export function ShareButton({
 }: ShareModalProps) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [themeToken, setThemeToken] = useState<string>("");
 
+  useEffect(() => {
+    const captureTheme = () => {
+      try {
+        const cfg = loadGlobalThemeConfig();
+        const { snapshot } = resolveThemeSnapshotFromConfig(cfg);
+        setThemeToken(encodeThemeSnapshot(snapshot));
+      } catch {
+        // ignore theme read errors
+      }
+    };
+    captureTheme();
+    window.addEventListener("crestrank-theme-updated", captureTheme);
+    window.addEventListener("storage", captureTheme);
+    return () => {
+      window.removeEventListener("crestrank-theme-updated", captureTheme);
+      window.removeEventListener("storage", captureTheme);
+    };
+  }, []);
+
+  const getCurrentThemeToken = (): string => {
+    try {
+      const cfg = loadGlobalThemeConfig();
+      const { snapshot } = resolveThemeSnapshotFromConfig(cfg);
+      return encodeThemeSnapshot(snapshot);
+    } catch {
+      return themeToken;
+    }
+  };
+
+  const activeTc = themeToken || getCurrentThemeToken();
   const relativePath = url.startsWith("/") ? url : "/";
-  const fullUrl =
+  const baseFullUrl =
     typeof window !== "undefined" && url.startsWith("/")
       ? `${window.location.origin}${url}`
       : url;
+  const fullUrl = activeTc ? appendThemeSnapshotParam(baseFullUrl, activeTc) : baseFullUrl;
 
   const previewParams = new URLSearchParams();
   previewParams.set("title", title.slice(0, 80));
@@ -43,6 +95,7 @@ export function ShareButton({
   if (handle) previewParams.set("handle", handle);
   if (price) previewParams.set("price", price);
   previewParams.set("path", relativePath);
+  if (activeTc) previewParams.set("tc", activeTc);
   const previewImgUrl = `/api/og?${previewParams.toString()}`;
 
   const encodedUrl = encodeURIComponent(fullUrl);
@@ -60,9 +113,12 @@ export function ShareButton({
 
   async function handleNativeShare(e: React.MouseEvent) {
     e.stopPropagation();
+    const freshTc = getCurrentThemeToken();
+    setThemeToken(freshTc);
+    const shareUrlNow = freshTc ? appendThemeSnapshotParam(baseFullUrl, freshTc) : baseFullUrl;
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
-        await navigator.share({ title, url: fullUrl });
+        await navigator.share({ title, url: shareUrlNow });
         return;
       } catch {
         // user cancelled or unsupported -> open fallback modal

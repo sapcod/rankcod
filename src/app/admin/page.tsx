@@ -41,6 +41,7 @@ import {
   Store,
   ToggleRight,
   Zap,
+  Bell,
 } from "lucide-react";
 import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
 import { useDemoStore } from "@/lib/demo-store";
@@ -54,6 +55,7 @@ import { AdminCpcTab, AdminPlatformSettingsTab, AdminBioPagesTab } from "@/compo
 import { AdminTrustSafetyTab, AdminMediaManagerTab } from "@/components/admin-trust-media-tabs";
 import { AdminEmailSettingsTab } from "@/components/admin-email-tab";
 import { AdminTelegramSettingsTab } from "@/components/admin-telegram-tab";
+import { AdminPushNotificationsTab } from "@/components/admin-push-tab";
 import { AdminRazorpayConfigPanel, AdminRazorpayTransactionsPanel } from "@/components/admin-razorpay-panel";
 import { AdminCouponsPanel } from "@/components/admin-coupons-panel";
 import { AdminNativeStudioTab, type AdminStudioSection } from "@/components/creator-studio/native-admin-studio";
@@ -107,6 +109,7 @@ type AdminTab =
   | "coupons"
   | "email"
   | "telegram"
+  | "push"
   | "theme"
   | "audit";
 
@@ -258,6 +261,7 @@ function AdminPanelContent() {
       "gateways",
       "email",
       "telegram",
+      "push",
       "theme",
       "audit",
     ].includes(initialTab)
@@ -602,6 +606,7 @@ function AdminPanelContent() {
         { id: "media", label: "Media Manager", icon: ImageIcon },
         { id: "email", label: "Email / SMTP", icon: Mail },
         { id: "telegram", label: "Telegram Alerts", icon: Send },
+        { id: "push", label: "Push Notifications", icon: Bell },
         { id: "theme", label: "Themes", icon: Palette },
       ],
     },
@@ -2129,6 +2134,9 @@ function AdminPanelContent() {
 
       {/* TELEGRAM ALERTS SETTINGS */}
       {tab === "telegram" && <AdminTelegramSettingsTab />}
+
+      {/* PUSH NOTIFICATIONS (WEB + ANDROID) */}
+      {tab === "push" && <AdminPushNotificationsTab />}
 
       {/* GATEWAYS (All 5 Gateways rendered directly inside Admin Panel) */}
       {tab === "gateways" && (

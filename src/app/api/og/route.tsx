@@ -2,12 +2,16 @@ import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
 import {
   getOgAssets,
+  getTintedWordmark,
   resolveOgBannerToDataUrl,
   resolveOgImageToDataUrl,
 } from "@/lib/og-logo";
 import { resolveCreatorOgData, resolveProductOgData } from "@/lib/og-data";
+import { resolveServerOgTheme } from "@/lib/og-theme-server";
+import { buildDynamicFaviconDataUrl, hexToRgba } from "@/lib/og-theme";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 type OgVariant =
   | "default"
@@ -17,10 +21,6 @@ type OgVariant =
   | "leaderboard"
   | "battle"
   | "legal";
-
-const ORANGE = "#EB5000";
-const ORANGE_BRIGHT = "#FF6B1A";
-const ORANGE_SOFT = "rgba(235,80,0,0.28)";
 
 function getInitials(text: string): string {
   return (
@@ -231,7 +231,18 @@ export async function GET(req: NextRequest) {
   }
 
   const displayPath = safeDisplayPath(rawPath);
-  const { wordmarkOrange, wordmarkWhite, iconDataUrl, fonts } = await getOgAssets();
+  const theme = await resolveServerOgTheme({
+    tc: searchParams.get("tc"),
+    pc: searchParams.get("pc"),
+    hc: searchParams.get("hc"),
+    bg: searchParams.get("bg"),
+    sf: searchParams.get("sf"),
+  });
+  const [{ wordmarkWhite, fonts }, wordmarkThemed] = await Promise.all([
+    getOgAssets(),
+    getTintedWordmark(theme.rgb, 44),
+  ]);
+  const themedFaviconUrl = buildDynamicFaviconDataUrl(theme.primary);
   const hasBanner = Boolean(bannerDataUrl);
 
   return new ImageResponse(
@@ -243,8 +254,8 @@ export async function GET(req: NextRequest) {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          backgroundColor: "#140A05",
-          backgroundImage: `radial-gradient(circle at 92% 8%, rgba(255,107,26,0.48) 0%, transparent 46%), radial-gradient(circle at 8% 95%, rgba(235,80,0,0.34) 0%, transparent 44%), linear-gradient(135deg, #160B05 0%, #261006 55%, #120804 100%)`,
+          backgroundColor: theme.bg,
+          backgroundImage: `radial-gradient(circle at 92% 8%, ${hexToRgba(theme.bright, 0.44)} 0%, transparent 46%), radial-gradient(circle at 8% 95%, ${hexToRgba(theme.primary, 0.34)} 0%, transparent 44%), linear-gradient(135deg, ${theme.bg} 0%, ${theme.bgMid} 55%, ${theme.bgEnd} 100%)`,
           color: "#FFFFFF",
           fontFamily: "Inter, system-ui, sans-serif",
           position: "relative",
@@ -262,7 +273,7 @@ export async function GET(req: NextRequest) {
               height: "220px",
               display: "flex",
               overflow: "hidden",
-              borderBottom: "1.5px solid rgba(255,107,26,0.42)",
+              borderBottom: `1.5px solid ${hexToRgba(theme.bright, 0.45)}`,
             }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -285,14 +296,13 @@ export async function GET(req: NextRequest) {
                 width: "1200px",
                 height: "220px",
                 display: "flex",
-                backgroundImage:
-                  "linear-gradient(180deg, rgba(20,10,5,0.42) 0%, rgba(20,10,5,0.08) 45%, rgba(20,10,5,0.72) 100%)",
+                backgroundImage: `linear-gradient(180deg, ${hexToRgba(theme.bg, 0.45)} 0%, ${hexToRgba(theme.bg, 0.1)} 45%, ${hexToRgba(theme.bg, 0.78)} 100%)`,
               }}
             />
           </div>
         )}
 
-        {/* Top Orange Accent Strip */}
+        {/* Top Theme Accent Strip */}
         <div
           style={{
             position: "absolute",
@@ -300,7 +310,7 @@ export async function GET(req: NextRequest) {
             left: 0,
             width: "1200px",
             height: "6px",
-            backgroundImage: `linear-gradient(90deg, ${ORANGE} 0%, ${ORANGE_BRIGHT} 50%, #F59E0B 100%)`,
+            backgroundImage: `linear-gradient(90deg, ${theme.primary} 0%, ${theme.bright} 55%, ${theme.hover} 100%)`,
             display: "flex",
           }}
         />
@@ -317,7 +327,7 @@ export async function GET(req: NextRequest) {
             position: "relative",
           }}
         >
-          {/* Header Row: Real Degepe Logo (explicit width & height) + Clean Badge Pill */}
+          {/* Header Row: Dynamic Theme-Colored Favicon + Wordmark Logo + Clean Badge Pill */}
           <div
             style={{
               display: "flex",
@@ -339,24 +349,26 @@ export async function GET(req: NextRequest) {
                 boxShadow: "0 12px 30px rgba(0,0,0,0.45)",
               }}
             >
-              {wordmarkOrange ? (
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={themedFaviconUrl}
+                alt=""
+                width={38}
+                height={38}
+                style={{ width: 38, height: 38, borderRadius: "10px" }}
+              />
+              {wordmarkThemed ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
-                  src={wordmarkOrange.dataUrl}
+                  src={wordmarkThemed.dataUrl}
                   alt="degepe"
-                  width={wordmarkOrange.width}
-                  height={wordmarkOrange.height}
-                  style={{ width: wordmarkOrange.width, height: wordmarkOrange.height }}
+                  width={wordmarkThemed.width}
+                  height={wordmarkThemed.height}
+                  style={{ width: wordmarkThemed.width, height: wordmarkThemed.height }}
                 />
               ) : (
-                <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: "10px" }}>
-                  {iconDataUrl && (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img src={iconDataUrl} alt="" width={38} height={38} style={{ width: 38, height: 38 }} />
-                  )}
-                  <div style={{ fontSize: "34px", fontWeight: 800, color: ORANGE, letterSpacing: "-0.04em" }}>
-                    degepe
-                  </div>
+                <div style={{ fontSize: "34px", fontWeight: 800, color: theme.primary, letterSpacing: "-0.04em" }}>
+                  degepe
                 </div>
               )}
             </div>
@@ -367,12 +379,12 @@ export async function GET(req: NextRequest) {
                 alignItems: "center",
                 padding: "10px 22px",
                 borderRadius: "999px",
-                border: `1.5px solid ${ORANGE_BRIGHT}`,
-                backgroundColor: hasBanner ? "rgba(20,10,5,0.78)" : ORANGE_SOFT,
+                border: `1.5px solid ${theme.bright}`,
+                backgroundColor: hasBanner ? hexToRgba(theme.bg, 0.8) : theme.soft,
                 fontSize: "15px",
                 fontWeight: 800,
                 letterSpacing: "0.08em",
-                color: "#FFEDD5",
+                color: theme.softText,
               }}
             >
               {badge}
@@ -410,7 +422,7 @@ export async function GET(req: NextRequest) {
                     gap: "10px",
                     fontSize: "24px",
                     fontWeight: 800,
-                    color: ORANGE_BRIGHT,
+                    color: theme.bright,
                   }}
                 >
                   <span>@{handle}</span>
@@ -448,7 +460,7 @@ export async function GET(req: NextRequest) {
                   fontSize: "23px",
                   fontWeight: 500,
                   lineHeight: 1.35,
-                  color: "#FED7AA",
+                  color: theme.softText,
                 }}
               >
                 {subtitle}
@@ -465,10 +477,9 @@ export async function GET(req: NextRequest) {
                 width: "268px",
                 height: "268px",
                 borderRadius: "30px",
-                border: `2px solid ${ORANGE_BRIGHT}`,
-                backgroundColor: "#241108",
-                backgroundImage:
-                  "linear-gradient(160deg, rgba(235,80,0,0.28) 0%, rgba(28,14,7,0.92) 100%)",
+                border: `2px solid ${theme.bright}`,
+                backgroundColor: theme.surface,
+                backgroundImage: `linear-gradient(160deg, ${hexToRgba(theme.primary, 0.28)} 0%, ${hexToRgba(theme.surface, 0.94)} 100%)`,
                 boxShadow: "0 24px 64px rgba(0,0,0,0.6)",
                 padding: "22px",
                 gap: "12px",
@@ -494,7 +505,7 @@ export async function GET(req: NextRequest) {
                       borderRadius: "999px",
                       overflow: "hidden",
                       border: "4px solid #FFFFFF",
-                      boxShadow: "0 12px 32px rgba(235,80,0,0.38)",
+                      boxShadow: `0 12px 32px ${hexToRgba(theme.primary, 0.4)}`,
                     }}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -527,7 +538,7 @@ export async function GET(req: NextRequest) {
                       fontSize: "12px",
                       fontWeight: 800,
                       letterSpacing: "0.1em",
-                      color: "#FDBA74",
+                      color: theme.mutedText,
                       textAlign: "center",
                     }}
                   >
@@ -551,7 +562,7 @@ export async function GET(req: NextRequest) {
                       fontSize: "12px",
                       fontWeight: 800,
                       letterSpacing: "0.1em",
-                      color: "#FDBA74",
+                      color: theme.mutedText,
                       textAlign: "center",
                     }}
                   >
@@ -565,12 +576,12 @@ export async function GET(req: NextRequest) {
                       borderRadius: variant === "creator" && !price ? "999px" : "22px",
                       width: variant === "creator" && !price ? "116px" : "100%",
                       height: variant === "creator" && !price ? "116px" : "92px",
-                      backgroundImage: `linear-gradient(135deg, ${ORANGE} 0%, ${ORANGE_BRIGHT} 100%)`,
+                      backgroundImage: `linear-gradient(135deg, ${theme.primary} 0%, ${theme.bright} 100%)`,
                       fontSize: cardValue.length > 6 ? "34px" : "46px",
                       fontWeight: 800,
                       color: "#FFFFFF",
                       letterSpacing: "-0.03em",
-                      boxShadow: "0 14px 30px rgba(235,80,0,0.45)",
+                      boxShadow: `0 14px 30px ${hexToRgba(theme.primary, 0.45)}`,
                     }}
                   >
                     {cardValue}
@@ -580,7 +591,7 @@ export async function GET(req: NextRequest) {
                       display: "flex",
                       fontSize: "17px",
                       fontWeight: 700,
-                      color: "#FFF7ED",
+                      color: theme.softText,
                       textAlign: "center",
                     }}
                   >
@@ -600,7 +611,7 @@ export async function GET(req: NextRequest) {
               justifyContent: "space-between",
               width: "100%",
               paddingTop: "18px",
-              borderTop: "1.5px solid rgba(255,237,213,0.18)",
+              borderTop: "1.5px solid rgba(255,255,255,0.16)",
             }}
           >
             <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: "12px" }}>
@@ -613,14 +624,14 @@ export async function GET(req: NextRequest) {
                     borderRadius: "12px",
                     backgroundColor:
                       i === 0
-                        ? ORANGE
+                        ? theme.primary
                         : i === 1
                           ? "rgba(255,255,255,0.12)"
-                          : "rgba(235,80,0,0.22)",
+                          : theme.soft,
                     border:
                       i === 0
-                        ? `1.5px solid ${ORANGE_BRIGHT}`
-                        : "1.5px solid rgba(255,237,213,0.22)",
+                        ? `1.5px solid ${theme.bright}`
+                        : "1.5px solid rgba(255,255,255,0.2)",
                     fontSize: "15px",
                     fontWeight: 800,
                     color: "#FFFFFF",
@@ -647,7 +658,7 @@ export async function GET(req: NextRequest) {
                   />
                 </div>
               )}
-              <div style={{ display: "flex", fontSize: "19px", fontWeight: 800, color: "#FDBA74" }}>
+              <div style={{ display: "flex", fontSize: "19px", fontWeight: 800, color: theme.softText }}>
                 {displayPath}
               </div>
             </div>
@@ -660,7 +671,9 @@ export async function GET(req: NextRequest) {
       height: 630,
       fonts: fonts.length > 0 ? fonts : undefined,
       headers: {
-        "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400",
+        "Cache-Control": theme.isSnapshotLocked
+          ? "public, max-age=86400, s-maxage=604800, immutable"
+          : "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
       },
     }
   );

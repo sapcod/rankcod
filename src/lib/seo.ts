@@ -21,6 +21,7 @@ export interface OgImageParams {
   initials?: string;
   meta?: string[];
   path?: string;
+  tc?: string; // Optional locked theme snapshot ("PRIMARY-HOVER-BG-SURFACE")
 }
 
 function inferVariantFromPath(path: string): OgVariant {
@@ -62,6 +63,7 @@ export function buildOgImageUrl({
   initials,
   meta,
   path,
+  tc,
 }: OgImageParams): string {
   const params = new URLSearchParams();
   params.set("title", title.slice(0, 88));
@@ -75,6 +77,7 @@ export function buildOgImageUrl({
   if (initials) params.set("initials", initials.slice(0, 3));
   if (meta && meta.length > 0) params.set("meta", meta.slice(0, 3).join("|"));
   if (path) params.set("path", path);
+  if (tc) params.set("tc", tc);
   return `${BRAND.url}/api/og?${params.toString()}`;
 }
 
@@ -90,6 +93,7 @@ export function buildPageMetadata({
   initials,
   meta,
   keywords,
+  tc,
   noIndex = false,
   type = "website",
 }: {
@@ -104,6 +108,7 @@ export function buildPageMetadata({
   initials?: string;
   meta?: string[];
   keywords?: string[];
+  tc?: string;
   noIndex?: boolean;
   type?: "website" | "article" | "profile";
 }): Metadata {
@@ -121,12 +126,22 @@ export function buildPageMetadata({
     initials,
     meta,
     path,
+    tc,
   });
 
   return {
     title,
     description,
     keywords,
+    icons: tc
+      ? {
+          icon: [{ url: `/api/favicon?tc=${encodeURIComponent(tc)}`, type: "image/svg+xml" }],
+          shortcut: `/api/favicon?tc=${encodeURIComponent(tc)}`,
+        }
+      : {
+          icon: [{ url: "/api/favicon", type: "image/svg+xml" }],
+          shortcut: "/api/favicon",
+        },
     alternates: {
       canonical: canonicalUrl,
     },

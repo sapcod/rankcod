@@ -17,6 +17,40 @@ interface CachedOgAssets {
 }
 
 let cachedAssets: CachedOgAssets | null = null;
+let cachedRawLogoBuf: Buffer | null = null;
+const tintedWordmarkCache = new Map<
+  string,
+  { dataUrl: string; width: number; height: number }
+>();
+
+/**
+ * Dynamically tints the Degepe wordmark PNG to any RGB color (cached per color+height).
+ */
+export async function getTintedWordmark(
+  rgb: [number, number, number],
+  targetHeight = 44
+): Promise<{ dataUrl: string; width: number; height: number } | null> {
+  const key = `${rgb[0]},${rgb[1]},${rgb[2]}_${targetHeight}`;
+  const hit = tintedWordmarkCache.get(key);
+  if (hit) return hit;
+
+  try {
+    if (!cachedRawLogoBuf) {
+      const logoPath = path.join(process.cwd(), "public", "degepe-logo-uploaded.png");
+      if (!fs.existsSync(logoPath)) return null;
+      cachedRawLogoBuf = fs.readFileSync(logoPath);
+    }
+    const tinted = await tintWordmark(cachedRawLogoBuf, rgb, targetHeight);
+    if (tintedWordmarkCache.size > 48) {
+      const firstKey = tintedWordmarkCache.keys().next().value;
+      if (firstKey) tintedWordmarkCache.delete(firstKey);
+    }
+    tintedWordmarkCache.set(key, tinted);
+    return tinted;
+  } catch {
+    return null;
+  }
+}
 
 async function tintWordmark(
   rawBuf: Buffer,
