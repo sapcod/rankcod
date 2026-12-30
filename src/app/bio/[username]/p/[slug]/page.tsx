@@ -1,20 +1,29 @@
 "use client";
 
-import { use, useMemo, useState } from "react";
+import { use, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
+  BookOpen,
   Calendar,
+  Check,
   CheckCircle2,
   Clock,
-  Download,
   ExternalLink,
+  FileText,
+  GraduationCap,
+  Loader2,
   Lock,
   ShieldCheck,
+  ShoppingBag,
+  Sparkles,
   Tag,
+  X,
 } from "lucide-react";
 import { sanitizePaymentLinkUrl } from "@/services/creator-studio/security";
 import { usePlatformStore } from "@/lib/platform-store";
+import { useLocalAuth } from "@/lib/client-auth";
 import {
   resolveStoreByHandle,
   useCreatorStudioStore,
@@ -25,6 +34,12 @@ import {
   formatStudioMoney,
   resolveActiveStudioPlan,
 } from "@/services/creator-studio/pricing";
+import {
+  formatBytesLabel,
+  getFileBadgeLabel,
+} from "@/services/creator-studio/file-upload";
+import { openRazorpayCheckout } from "@/lib/razorpay-client";
+import { CouponCelebrationOverlay } from "@/components/coupon-celebration";
 import {
   StudioWordmark,
   VerifiedBlueBadge,
@@ -62,7 +77,9 @@ export default function OfferCheckoutPage({
 }: {
   params: Promise<{ username: string; slug: string }>;
 }) {
+  const router = useRouter();
   const { username, slug } = use(params);
+  const { user } = useLocalAuth();
   const { platform } = usePlatformStore();
   const { studio, hydrated, recordSandboxOrder } = useCreatorStudioStore();
 
@@ -92,23 +109,26 @@ export default function OfferCheckoutPage({
   const [selectedSlot, setSelectedSlot] = useState(slots[0]);
   const [buyerName, setBuyerName] = useState("");
   const [buyerEmail, setBuyerEmail] = useState("");
+  const [buyerPhone, setBuyerPhone] = useState("");
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
+  const [celebrateCoupon, setCelebrateCoupon] = useState(false);
   const [marketingOptIn, setMarketingOptIn] = useState(false);
-  const [receipt, setReceipt] = useState<{
-    orderNumber: string;
-    totalMinor: number;
-    offerTitle: string;
-    offerType: string;
-    slotLabel?: string;
-    downloadTokenUrl?: string;
-  } | null>(null);
+  const [processing, setProcessing] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+
+  // Auto-prefill for logged-in users (still works seamlessly for guests!)
+  useEffect(() => {
+    if (user?.displayName && !buyerName) setBuyerName(user.displayName);
+    if (user?.email && !buyerEmail) setBuyerEmail(user.email);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.displayName, user?.email]);
 
   if (!hydrated) {
     return (
       <div className="bio-scope min-h-screen flex items-center justify-center text-sm text-[var(--studio-fg-secondary)]">
-        Loading offer…
+        <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading secure checkout…
       </div>
     );
   }
@@ -118,7 +138,7 @@ export default function OfferCheckoutPage({
       <div className="bio-scope min-h-screen flex flex-col items-center justify-center px-4 text-center space-y-3">
         <h1 className="text-xl font-bold text-[var(--studio-fg)]">Offer not available</h1>
         <p className="text-sm text-[var(--studio-fg-secondary)]">
-          This product may be paused or removed by the creator.
+          This product, course, or service may be paused or removed by the creator.
         </p>
         <Link
           href={`/bio/${encodeURIComponent(username)}`}
@@ -131,19 +151,33 @@ export default function OfferCheckoutPage({
   }
 
   const isBooking = offer.type === "BOOKING";
+  const isCourse = offer.type === "COURSE";
   const isFree = offer.priceMinor === 0;
+  const allowCoupons = offer.allowCoupons !== false && !isFree;
+  const currentCheckoutPath = `/bio/${encodeURIComponent(store.handle)}/p/${encodeURIComponent(offer.slug)}`;
   const safeDirectPayLink =
     !isFree && offer.paymentLinkUrl && offer.paymentMode !== "DEGEPE_CHECKOUT"
       ? sanitizePaymentLinkUrl(offer.paymentLinkUrl)
       : null;
+
+  const hasCompare =
+    typeof offer.compareAtPriceMinor === "number" && offer.compareAtPriceMinor > offer.priceMinor;
+  const discountPct = hasCompare
+    ? Math.round(((offer.compareAtPriceMinor! - offer.priceMinor) / offer.compareAtPriceMinor!) * 100)
+    : 0;
+
   const sub = studio.subscriptions[store.ownerEmail.toLowerCase()];
   const plan = resolveActiveStudioPlan(sub?.planCode ?? "FREE", studio.planVersions);
 
-  const activeCouponObj = appliedCoupon
-    ? studio.coupons.find(
-        (c) => c.storeId === store.id && c.code.toUpperCase() === appliedCoupon.toUpperCase()
-      )
-    : undefined;
+  // Match creator-store coupons OR admin GLOBAL/ALL coupons
+  const findCoupon = (code: string) =>
+    studio.coupons.find(
+      (c) =>
+        (c.storeId === store.id || c.storeId === "GLOBAL" || c.storeId === "ALL") &&
+        c.code.toUpperCase() === code.trim().toUpperCase()
+    );
+
+  const activeCouponObj = appliedCoupon ? findCoupon(appliedCoupon) : undefined;
   const couponResult = activeCouponObj
     ? applyCouponDiscount(offer.priceMinor, activeCouponObj)
     : { valid: false, discountMinor: 0 };
@@ -155,27 +189,180 @@ export default function OfferCheckoutPage({
     purpose: "STORE_ORDER",
   });
 
+  const finalMinor = breakdown.totalPayableMinor;
+  const isFinalFree = finalMinor === 0;
+  const itemTypeLabel = isCourse
+    ? "Online Course"
+    : isBooking
+      ? "Service / 1:1 Booking"
+      : offer.type === "EVENT"
+        ? "Live Event"
+        : offer.type === "MEMBERSHIP"
+          ? "Membership"
+          : "Digital Product";
+
+  const purposeCode = isCourse ? "BIO_COURSE" : "BIO_PRODUCT";
+
   function handleApplyCoupon() {
     setCouponError(null);
-    const match = studio.coupons.find(
-      (c) => c.storeId === store!.id && c.code.toUpperCase() === couponInput.trim().toUpperCase()
-    );
+    const code = couponInput.trim().toUpperCase();
+    if (!code) {
+      setCouponError("Enter a coupon code to apply.");
+      return;
+    }
+    const match = findCoupon(code);
     const res = applyCouponDiscount(offer!.priceMinor, match);
     if (!res.valid) {
-      setCouponError(res.reason ?? "Invalid coupon.");
+      setCouponError(res.reason ?? "Invalid or expired coupon code.");
       setAppliedCoupon(null);
       return;
     }
     setAppliedCoupon(match!.code);
+    setCelebrateCoupon(true);
   }
 
-  function handleCheckout(e: React.FormEvent) {
+  function handleRemoveCoupon() {
+    setAppliedCoupon(null);
+    setCouponInput("");
+    setCouponError(null);
+  }
+
+  async function handleCheckout(e: React.FormEvent) {
     e.preventDefault();
-    if (!store || !offer || !buyerEmail.trim()) return;
+    if (!store || !offer) return;
+    setCheckoutError(null);
+
+    const cleanName = buyerName.trim() || buyerEmail.split("@")[0];
+    const cleanEmail = buyerEmail.trim().toLowerCase();
+    if (!cleanEmail.includes("@")) {
+      setCheckoutError("Please enter a valid email address for receipt and access.");
+      return;
+    }
+
+    if (!isFinalFree && finalMinor < 100 && !safeDirectPayLink) {
+      setCheckoutError(
+        `Minimum payable amount for online payment is ${formatStudioMoney(100, offer.currency)}. Please remove or change the coupon.`
+      );
+      return;
+    }
+
+    setProcessing(true);
+    let rzpOrderId: string | undefined;
+    let rzpPaymentId: string | undefined;
+    let rzpInvoice: string | undefined;
+    let rzpMode: string | undefined;
+
+    const includedItems: string[] = [
+      ...(offer.highlights ?? []).slice(0, 5),
+      ...(offer.uploadedFiles ?? []).map(
+        (f) => `File: ${f.name} (${formatBytesLabel(f.sizeBytes)})`
+      ),
+      ...(offer.lessons && offer.lessons.length > 0
+        ? [`Course curriculum: ${offer.lessons.length} lessons`]
+        : []),
+    ];
+
+    // Paid order -> launch real Razorpay checkout
+    if (!isFinalFree) {
+      const rzpRes = await openRazorpayCheckout({
+        amountMinor: finalMinor,
+        currency: offer.currency || "INR",
+        purpose: purposeCode,
+        itemTitle: offer.title,
+        itemRefId: offer.id,
+        subtotalMinor: offer.priceMinor,
+        payerName: cleanName,
+        payerEmail: cleanEmail,
+        payerContact: buyerPhone.trim() || undefined,
+        description: `${store.displayName} · ${itemTypeLabel}`,
+        metadata: {
+          storeId: store.id,
+          sellerName: store.displayName,
+          sellerHandle: store.handle,
+          offerId: offer.id,
+          offerSlug: offer.slug,
+          itemDescription: (offer.description || offer.subtitle || "").slice(0, 320),
+          accessDuration: offer.accessDuration,
+          refundPolicy: offer.refundPolicy,
+          fulfillmentNote: offer.fulfillmentNote,
+          deliveryUrl: offer.deliveryUrl,
+          supportEmail: offer.supportEmail,
+          couponCode: appliedCoupon ?? undefined,
+          discountLabel:
+            breakdown.discountMinor > 0
+              ? formatStudioMoney(breakdown.discountMinor, offer.currency)
+              : undefined,
+          bookingSlotLabel: isBooking ? selectedSlot.label : undefined,
+        },
+      });
+
+      if (!rzpRes.ok) {
+        setProcessing(false);
+        // User simply closed modal without failing -> let them retry right here
+        if (rzpRes.cancelled) {
+          setCheckoutError("Payment window was closed. You were not charged — click Pay securely whenever you're ready.");
+          return;
+        }
+
+        // Actual payment failure -> send failure email + redirect to dedicated Failure page
+        const failRef = rzpRes.invoiceNumber || `FAIL-${Date.now().toString(36).toUpperCase()}`;
+        const amountLabel = formatStudioMoney(finalMinor, offer.currency);
+
+        void fetch("/api/v1/payments/order-email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            event: "FAILED",
+            to: cleanEmail,
+            buyerName: cleanName,
+            invoiceNumber: failRef,
+            orderId: rzpRes.orderId,
+            paymentId: rzpRes.paymentId,
+            purpose: purposeCode,
+            itemTitle: offer.title,
+            itemTypeLabel,
+            sellerName: store.displayName,
+            sellerHandle: store.handle,
+            amountLabel,
+            gateway: "RAZORPAY",
+            mode: rzpRes.mode,
+            reason: rzpRes.error || "Payment could not be completed.",
+            retryUrl: currentCheckoutPath,
+          }),
+        }).catch(() => {});
+
+        const failQs = new URLSearchParams({
+          invoice: failRef,
+          listing: offer.title,
+          platform: itemTypeLabel,
+          seller: store.displayName,
+          sellerHandle: store.handle,
+          offerSlug: offer.slug,
+          paidLocal: amountLabel,
+          currency: offer.currency,
+          gateway: "RAZORPAY",
+          email: cleanEmail,
+          reason: rzpRes.error || "Payment could not be completed.",
+          retryUrl: currentCheckoutPath,
+          ...(rzpRes.orderId ? { rzpOrder: rzpRes.orderId } : {}),
+          ...(rzpRes.paymentId ? { rzpPayment: rzpRes.paymentId } : {}),
+          ...(rzpRes.mode ? { mode: rzpRes.mode } : {}),
+        });
+        router.push(`/payment/failure?${failQs.toString()}`);
+        return;
+      }
+
+      rzpOrderId = rzpRes.orderId;
+      rzpPaymentId = rzpRes.paymentId;
+      rzpInvoice = rzpRes.invoiceNumber;
+      rzpMode = rzpRes.mode;
+    }
+
+    // Record local order + entitlement so My Purchases & instant downloads work right away
     const { order } = recordSandboxOrder({
       storeId: store.id,
-      buyerEmail: buyerEmail.trim(),
-      buyerName: buyerName.trim() || buyerEmail.split("@")[0],
+      buyerEmail: cleanEmail,
+      buyerName: cleanName,
       offer,
       discountMinor: breakdown.discountMinor,
       couponCode: appliedCoupon ?? undefined,
@@ -183,127 +370,267 @@ export default function OfferCheckoutPage({
       slotEnd: isBooking ? selectedSlot.end : undefined,
       buyerTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata",
       marketingOptIn,
-      attributionSource: "direct_offer",
+      attributionSource: "dedicated_checkout",
     });
 
-    setReceipt({
-      orderNumber: order.orderNumber,
-      totalMinor: order.totalPayableMinor,
-      offerTitle: offer.title,
-      offerType: offer.type,
-      slotLabel: isBooking ? selectedSlot.label : undefined,
+    const invoiceNum = rzpInvoice || order.orderNumber;
+    const totalLabel = formatStudioMoney(finalMinor, offer.currency);
+    const subtotalLabel = formatStudioMoney(offer.priceMinor, offer.currency);
+    const discountLabel =
+      breakdown.discountMinor > 0
+        ? formatStudioMoney(breakdown.discountMinor, offer.currency)
+        : undefined;
+
+    // For free / 100%-coupon orders, trigger confirmation + delivery email via API
+    // (For paid Razorpay orders, /api/verify-payment already sends it server-side!)
+    if (isFinalFree) {
+      void fetch("/api/v1/payments/order-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          event: "SUCCESS",
+          to: cleanEmail,
+          buyerName: cleanName,
+          invoiceNumber: invoiceNum,
+          orderId: order.id,
+          purpose: purposeCode,
+          itemTitle: offer.title,
+          itemTypeLabel,
+          itemDescription: offer.description || offer.subtitle,
+          sellerName: store.displayName,
+          sellerHandle: store.handle,
+          amountLabel: isFree ? "FREE" : `${totalLabel} (100% off)`,
+          subtotalLabel,
+          discountLabel,
+          couponCode: appliedCoupon ?? undefined,
+          gateway: isFree ? "FREE" : "COUPON",
+          accessDuration: offer.accessDuration,
+          refundPolicy: offer.refundPolicy,
+          fulfillmentNote: offer.fulfillmentNote,
+          deliveryUrl: offer.deliveryUrl,
+          includedItems,
+          bookingSlotLabel: isBooking ? selectedSlot.label : undefined,
+          supportEmail: offer.supportEmail,
+        }),
+      }).catch(() => {});
+    }
+
+    const successQs = new URLSearchParams({
+      status: "success",
+      kind: isCourse ? "COURSE" : isBooking ? "BOOKING" : "PRODUCT",
+      invoice: invoiceNum,
+      listing: offer.title,
+      platform: itemTypeLabel,
+      seller: store.displayName,
+      sellerHandle: store.handle,
+      offerId: offer.id,
+      offerSlug: offer.slug,
+      email: cleanEmail,
+      name: cleanName,
+      subtotal: subtotalLabel,
+      local: isFinalFree ? (isFree ? "FREE" : totalLabel) : totalLabel,
+      currency: offer.currency,
+      gateway: isFinalFree ? (isFree ? "FREE" : "COUPON") : "RAZORPAY",
+      ...(appliedCoupon && discountLabel
+        ? { coupon: appliedCoupon, discount: discountLabel }
+        : {}),
+      ...(isBooking ? { slot: selectedSlot.label } : {}),
+      ...(rzpOrderId ? { rzpOrder: rzpOrderId } : {}),
+      ...(rzpPaymentId ? { rzpPayment: rzpPaymentId } : {}),
+      ...(rzpMode ? { mode: rzpMode } : {}),
     });
+
+    router.push(`/payment/success?${successQs.toString()}`);
   }
 
   return (
     <div className="bio-scope min-h-screen w-full">
-      <div className="mx-auto max-w-[490px] min-h-screen flex flex-col bg-[var(--studio-bg)]">
-        <header className="flex h-[56px] items-center justify-between bg-[var(--studio-surface)] px-4 border-b border-[var(--studio-border)]">
+      <CouponCelebrationOverlay
+        active={celebrateCoupon}
+        code={appliedCoupon ?? ""}
+        savedLabel={
+          appliedCoupon ? formatStudioMoney(breakdown.discountMinor, offer.currency) : ""
+        }
+        onDone={() => setCelebrateCoupon(false)}
+      />
+
+      <div className="mx-auto max-w-[1040px] min-h-screen flex flex-col bg-[var(--studio-bg)] sm:border-x sm:border-[var(--studio-border)]">
+        {/* Clean Header */}
+        <header className="flex h-[56px] items-center justify-between bg-[var(--studio-surface)] px-4 sm:px-6 border-b border-[var(--studio-border)]">
           <Link
-            href={`/bio/${store.handle}`}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--studio-fg-secondary)] hover:text-[var(--studio-fg)]"
+            href={`/bio/${encodeURIComponent(store.handle)}`}
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[var(--studio-fg-secondary)] hover:text-[var(--studio-fg)]"
           >
-            <ArrowLeft className="h-4 w-4" /> Back
+            <ArrowLeft className="h-4 w-4" /> Back to @{store.handle}
           </Link>
-          <StudioWordmark href="/" widthPx={96} />
+          <StudioWordmark href="/" widthPx={98} />
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600">
+            <Lock className="h-3.5 w-3.5" /> Secure Checkout
+          </span>
         </header>
 
-        <main className="flex-1 p-4 space-y-4">
-          {receipt ? (
-            <div className="rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-6 text-center space-y-4">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--studio-live-bg)] text-[var(--studio-live-fg)]">
-                <CheckCircle2 className="h-7 w-7" />
-              </div>
-              <div className="space-y-1">
-                <h1 className="text-2xl font-bold text-[var(--studio-fg)]">
-                  {receipt.totalMinor === 0 ? "You got it!" : "Sandbox order confirmed"}
-                </h1>
-                <p className="text-xs text-[var(--studio-fg-secondary)]">
-                  Receipt {receipt.orderNumber} · {receipt.offerTitle}
-                </p>
-              </div>
-              {receipt.slotLabel && (
-                <p className="rounded-xl bg-[var(--studio-bg)] p-3 text-sm font-semibold text-[var(--studio-fg)] flex items-center justify-center gap-2">
-                  <Calendar className="h-4 w-4 text-[var(--studio-accent)]" /> {receipt.slotLabel}
-                </p>
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+          <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+            {/* LEFT: Complete Product / Course / Service Summary */}
+            <article className="lg:col-span-6 overflow-hidden rounded-3xl border border-[var(--studio-border)] bg-[var(--studio-surface)] shadow-xs">
+              {offer.coverUrl && (
+                <div className="relative h-[150px] sm:h-[185px] w-full overflow-hidden bg-[var(--studio-bg)]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={offer.coverUrl}
+                    alt={offer.title}
+                    className="h-full w-full object-cover object-center"
+                  />
+                  {hasCompare && discountPct > 0 && (
+                    <span className="absolute top-3 left-3 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-extrabold text-white">
+                      {discountPct}% OFF
+                    </span>
+                  )}
+                </div>
               )}
-              <div className="flex flex-col gap-2">
-                <Link
-                  href={`/me/purchases?email=${encodeURIComponent(buyerEmail)}`}
-                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--studio-accent)] text-sm font-semibold text-white hover:bg-[var(--studio-accent-hover)]"
-                >
-                  <Download className="h-4 w-4" /> Open in My Purchases
-                </Link>
-                <Link
-                  href={`/bio/${store.handle}`}
-                  className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-[var(--studio-border)] text-xs font-semibold text-[var(--studio-fg)]"
-                >
-                  Back to {store.displayName}
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <>
-              <article className="overflow-hidden rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)]">
-                {offer.coverUrl && (
-                  <div className="aspect-[16/9] w-full overflow-hidden bg-[var(--studio-bg)]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={offer.coverUrl} alt={offer.title} className="h-full w-full object-cover" />
-                  </div>
-                )}
-                <div className="p-4 space-y-2.5">
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--studio-fg-secondary)]">
-                    <span>{store.displayName}</span>
+
+              <div className="p-5 space-y-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white"
+                    style={{ backgroundColor: "var(--studio-accent)" }}
+                  >
+                    {isCourse ? <GraduationCap className="h-3 w-3" /> : <ShoppingBag className="h-3 w-3" />}
+                    {itemTypeLabel}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--studio-fg-secondary)]">
+                    {store.displayName}
                     {store.isVerified && <VerifiedBlueBadge className="h-3.5 w-3.5" />}
-                  </div>
-                  <h1 className="text-2xl font-bold tracking-tight text-[var(--studio-fg)]">
+                  </span>
+                  {offer.isFeatured && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700">
+                      <Sparkles className="h-2.5 w-2.5" /> Featured
+                    </span>
+                  )}
+                </div>
+
+                <div>
+                  <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--studio-fg)] leading-snug">
                     {offer.title}
                   </h1>
-                  <p className="text-sm font-medium text-[var(--studio-accent)]">{offer.subtitle}</p>
-                  <p className="text-sm text-[var(--studio-fg-secondary)] leading-relaxed">
-                    {offer.description}
-                  </p>
-
-                  <div className="mt-2 rounded-xl bg-[var(--studio-bg)] p-3 text-xs text-[var(--studio-fg-secondary)] space-y-1">
-                    <p><strong className="text-[var(--studio-fg)]">What you get:</strong> {offer.fulfillmentNote}</p>
-                    <p><strong className="text-[var(--studio-fg)]">Access:</strong> {offer.accessDuration}</p>
-                    <p><strong className="text-[var(--studio-fg)]">Refunds:</strong> {offer.refundPolicy}</p>
-                  </div>
-                </div>
-              </article>
-
-              <form onSubmit={handleCheckout} className="rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-4 space-y-4">
-                <h2 className="text-base font-bold text-[var(--studio-fg)]">
-                  {isFree ? "Get instant access" : "Order summary (Sandbox)"}
-                </h2>
-
-                {isBooking && (
-                  <div className="space-y-2">
-                    <p className="text-xs font-semibold text-[var(--studio-fg-secondary)] flex items-center gap-1.5">
-                      <Clock className="h-3.5 w-3.5 text-[var(--studio-accent)]" /> Choose a time slot (30 min)
+                  {offer.subtitle && (
+                    <p className="mt-1 text-sm font-semibold" style={{ color: "var(--studio-accent)" }}>
+                      {offer.subtitle}
                     </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {slots.slice(0, 6).map((slot) => (
-                        <button
-                          key={slot.start}
-                          type="button"
-                          onClick={() => setSelectedSlot(slot)}
-                          className={cn(
-                            "h-10 rounded-xl border px-3 text-xs font-semibold cursor-pointer text-left",
-                            selectedSlot.start === slot.start
-                              ? "border-[var(--studio-accent)] bg-[var(--studio-accent-soft)] text-[var(--studio-accent)]"
-                              : "border-[var(--studio-border)] text-[var(--studio-fg-secondary)]"
-                          )}
-                        >
-                          {slot.label}
-                        </button>
-                      ))}
-                    </div>
+                  )}
+                  {offer.description && (
+                    <p className="mt-2 text-xs sm:text-[13px] text-[var(--studio-fg-secondary)] leading-relaxed whitespace-pre-line">
+                      {offer.description}
+                    </p>
+                  )}
+                </div>
+
+                {/* Highlights */}
+                {offer.highlights && offer.highlights.length > 0 && (
+                  <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-3.5 space-y-1.5 text-xs">
+                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                      What&apos;s Included
+                    </p>
+                    {offer.highlights.map((h, i) => (
+                      <p key={i} className="flex items-start gap-1.5 text-[var(--studio-fg)]">
+                        <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600 mt-0.5" />
+                        <span>{h}</span>
+                      </p>
+                    ))}
                   </div>
                 )}
 
+                {/* Files & Lessons Summary */}
+                <div className="grid grid-cols-2 gap-2 text-[11px]">
+                  <div className="rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] p-2.5">
+                    <p className="text-[9.5px] font-bold uppercase text-[var(--studio-fg-muted)] flex items-center gap-1">
+                      <Clock className="h-2.5 w-2.5" /> Access Duration
+                    </p>
+                    <p className="font-bold text-[var(--studio-fg)] mt-0.5">{offer.accessDuration || "Lifetime access"}</p>
+                  </div>
+                  <div className="rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] p-2.5">
+                    <p className="text-[9.5px] font-bold uppercase text-[var(--studio-fg-muted)] flex items-center gap-1">
+                      <ShieldCheck className="h-2.5 w-2.5 text-emerald-500" /> License
+                    </p>
+                    <p className="font-bold text-[var(--studio-fg)] mt-0.5">{offer.licenseType || "Personal Use"}</p>
+                  </div>
+                  {offer.uploadedFiles && offer.uploadedFiles.length > 0 && (
+                    <div className="col-span-2 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] p-2.5 space-y-1">
+                      <p className="text-[9.5px] font-bold uppercase text-[var(--studio-fg-muted)] flex items-center gap-1">
+                        <FileText className="h-2.5 w-2.5" /> {offer.uploadedFiles.length} Digital File{offer.uploadedFiles.length === 1 ? "" : "s"} Included
+                      </p>
+                      {offer.uploadedFiles.map((f) => (
+                        <p key={f.id} className="truncate font-semibold text-[var(--studio-fg)]">
+                          {getFileBadgeLabel(f.name, f.mimeType)} · {f.name} ({formatBytesLabel(f.sizeBytes)})
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                  {offer.lessons && offer.lessons.length > 0 && (
+                    <div className="col-span-2 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] p-2.5">
+                      <p className="text-[9.5px] font-bold uppercase text-[var(--studio-fg-muted)] flex items-center gap-1">
+                        <BookOpen className="h-2.5 w-2.5" /> {offer.lessons.length} Course Lesson{offer.lessons.length === 1 ? "" : "s"}
+                      </p>
+                      <p className="mt-0.5 text-[var(--studio-fg-secondary)]">
+                        {offer.lessons.slice(0, 4).map((l) => l.title).join(" · ")}
+                        {offer.lessons.length > 4 ? ` +${offer.lessons.length - 4} more` : ""}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-xl bg-[var(--studio-bg)] p-3 text-[11px] text-[var(--studio-fg-secondary)] space-y-1">
+                  <p><strong className="text-[var(--studio-fg)]">Delivery:</strong> {offer.fulfillmentNote || "Instant access delivered immediately after checkout."}</p>
+                  {offer.refundPolicy && <p><strong className="text-[var(--studio-fg)]">Refunds:</strong> {offer.refundPolicy}</p>}
+                  {offer.supportEmail && <p><strong className="text-[var(--studio-fg)]">Support:</strong> {offer.supportEmail}</p>}
+                </div>
+              </div>
+            </article>
+
+            {/* RIGHT: Proper Checkout Form + Coupon + Razorpay Payment */}
+            <form
+              onSubmit={handleCheckout}
+              className="lg:col-span-6 rounded-3xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-5 sm:p-6 space-y-4 shadow-sm lg:sticky lg:top-6"
+            >
+              <div className="border-b border-[var(--studio-border)] pb-3">
+                <h2 className="text-lg font-extrabold text-[var(--studio-fg)]">
+                  {isFinalFree ? "Complete Free Access" : "Complete Your Checkout"}
+                </h2>
+                <p className="text-xs text-[var(--studio-fg-muted)] mt-0.5">
+                  {user
+                    ? `Signed in as ${user.email}. Instant confirmation email will be sent.`
+                    : "Guest checkout supported — enter your email to receive your receipt & instant access."}
+                </p>
+              </div>
+
+              {isBooking && (
+                <div className="space-y-2">
+                  <p className="text-xs font-bold text-[var(--studio-fg)] flex items-center gap-1.5">
+                    <Calendar className="h-3.5 w-3.5" style={{ color: "var(--studio-accent)" }} /> Choose a Time Slot
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {slots.slice(0, 6).map((slot) => (
+                      <button
+                        key={slot.start}
+                        type="button"
+                        onClick={() => setSelectedSlot(slot)}
+                        className={cn(
+                          "h-10 rounded-xl border px-3 text-xs font-semibold cursor-pointer text-left transition-colors",
+                          selectedSlot.start === slot.start
+                            ? "border-[var(--studio-accent)] bg-[var(--studio-accent-soft)] text-[var(--studio-accent)]"
+                            : "border-[var(--studio-border)] text-[var(--studio-fg-secondary)] hover:border-[var(--studio-fg-muted)]"
+                        )}
+                      >
+                        {slot.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block space-y-1">
-                  <span className="text-xs font-semibold text-[var(--studio-fg-secondary)]">Your name</span>
+                  <span className="text-xs font-bold text-[var(--studio-fg-secondary)]">Full Name *</span>
                   <input
                     id="checkout-buyer-name"
                     name="buyerName"
@@ -313,27 +640,63 @@ export default function OfferCheckoutPage({
                     value={buyerName}
                     onChange={(e) => setBuyerName(e.target.value)}
                     placeholder="Rohan Sharma"
-                    className="h-11 w-full rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3.5 text-sm outline-none focus:border-[var(--studio-accent)]"
+                    className="h-11 w-full rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] px-3.5 text-sm outline-none focus:border-[var(--studio-accent)]"
                   />
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="text-xs font-semibold text-[var(--studio-fg-secondary)]">Email for receipt &amp; access</span>
+                  <span className="text-xs font-bold text-[var(--studio-fg-secondary)]">Phone (Optional)</span>
                   <input
-                    id="checkout-buyer-email"
-                    name="buyerEmail"
-                    required
-                    type="email"
-                    autoComplete="email"
-                    value={buyerEmail}
-                    onChange={(e) => setBuyerEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    className="h-11 w-full rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3.5 text-sm outline-none focus:border-[var(--studio-accent)]"
+                    id="checkout-buyer-phone"
+                    name="buyerPhone"
+                    type="tel"
+                    autoComplete="tel"
+                    value={buyerPhone}
+                    onChange={(e) => setBuyerPhone(e.target.value)}
+                    placeholder="+91 98765 43210"
+                    className="h-11 w-full rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] px-3.5 text-sm outline-none focus:border-[var(--studio-accent)]"
                   />
                 </label>
+              </div>
 
-                {!isFree && (
-                  <div className="space-y-1.5">
+              <label className="block space-y-1">
+                <span className="text-xs font-bold text-[var(--studio-fg-secondary)]">
+                  Email for Receipt &amp; Instant Access *
+                </span>
+                <input
+                  id="checkout-buyer-email"
+                  name="buyerEmail"
+                  required
+                  type="email"
+                  autoComplete="email"
+                  value={buyerEmail}
+                  onChange={(e) => setBuyerEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="h-11 w-full rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] px-3.5 text-sm outline-none focus:border-[var(--studio-accent)]"
+                />
+              </label>
+
+              {/* Coupon Code Box */}
+              {allowCoupons && (
+                <div className="rounded-2xl border border-dashed border-[var(--studio-border-strong)] bg-[var(--studio-bg)] p-3 space-y-2">
+                  <p className="text-[11px] font-bold text-[var(--studio-fg)] flex items-center gap-1.5">
+                    <Tag className="h-3.5 w-3.5" style={{ color: "var(--studio-accent)" }} /> Have a Coupon Code?
+                  </p>
+                  {appliedCoupon ? (
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs">
+                      <span className="inline-flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-300">
+                        <CheckCircle2 className="h-4 w-4" />
+                        {appliedCoupon} applied · Saved {formatStudioMoney(breakdown.discountMinor, offer.currency)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleRemoveCoupon}
+                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+                      >
+                        <X className="h-3 w-3" /> Remove
+                      </button>
+                    </div>
+                  ) : (
                     <div className="flex gap-2">
                       <input
                         id="checkout-coupon-code"
@@ -342,87 +705,111 @@ export default function OfferCheckoutPage({
                         aria-label="Coupon code"
                         value={couponInput}
                         onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                        placeholder="Coupon code (try WELCOME10)"
-                        className="h-10 flex-1 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 text-xs outline-none focus:border-[var(--studio-accent)]"
+                        placeholder="Enter coupon code"
+                        className="h-10 flex-1 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 text-xs font-mono uppercase outline-none focus:border-[var(--studio-accent)]"
                       />
                       <button
                         type="button"
                         onClick={handleApplyCoupon}
-                        className="h-10 rounded-xl border border-[var(--studio-border)] px-3.5 text-xs font-semibold text-[var(--studio-fg)] hover:border-[var(--studio-accent)] cursor-pointer inline-flex items-center gap-1"
+                        className="h-10 rounded-xl border border-[var(--studio-accent)] px-4 text-xs font-bold text-[var(--studio-accent)] hover:bg-[var(--studio-accent)] hover:text-white transition-colors cursor-pointer"
                       >
-                        <Tag className="h-3 w-3" /> Apply
+                        Apply
                       </button>
                     </div>
-                    {couponError && <p className="text-[11px] text-rose-600">{couponError}</p>}
-                    {appliedCoupon && (
-                      <p className="text-[11px] font-semibold text-[#15803D]">
-                        ✓ Coupon {appliedCoupon} applied (-{formatStudioMoney(breakdown.discountMinor, offer.currency)})
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                <label className="flex items-start gap-2.5 text-xs text-[var(--studio-fg-secondary)] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={marketingOptIn}
-                    onChange={(e) => setMarketingOptIn(e.target.checked)}
-                    className="mt-0.5 accent-[#EB5000]"
-                  />
-                  <span>Optional: Send me occasional updates and new releases from {store.displayName}.</span>
-                </label>
-
-                <div className="rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] p-3 text-xs space-y-1.5">
-                  <div className="flex justify-between">
-                    <span className="text-[var(--studio-fg-secondary)]">Subtotal</span>
-                    <span className="font-semibold tabular-nums">{isFree ? "Free" : formatStudioMoney(breakdown.subtotalMinor, offer.currency)}</span>
-                  </div>
-                  {breakdown.discountMinor > 0 && (
-                    <div className="flex justify-between text-[#15803D]">
-                      <span>Discount</span>
-                      <span className="tabular-nums">-{formatStudioMoney(breakdown.discountMinor, offer.currency)}</span>
-                    </div>
                   )}
-                  <div className="flex justify-between border-t border-[var(--studio-border)] pt-1.5 text-sm font-bold text-[var(--studio-fg)]">
-                    <span>Total due</span>
-                    <span className="tabular-nums">{isFree ? "₹0" : formatStudioMoney(breakdown.totalPayableMinor, offer.currency)}</span>
-                  </div>
+                  {couponError && <p className="text-[11px] font-semibold text-rose-600">{couponError}</p>}
                 </div>
+              )}
 
-                <button
-                  type="submit"
-                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--studio-accent)] text-sm font-bold text-white hover:bg-[var(--studio-accent-hover)] cursor-pointer"
-                >
-                  {isFree ? (
-                    "Get free download"
-                  ) : (
-                    <>
-                      <Lock className="h-4 w-4" /> Complete sandbox order · {formatStudioMoney(breakdown.totalPayableMinor, offer.currency, { compact: true })}
-                    </>
-                  )}
-                </button>
-
-                {safeDirectPayLink?.valid && safeDirectPayLink.url && (
-                  <a
-                    href={safeDirectPayLink.url}
-                    target={safeDirectPayLink.kind === "UPI" ? undefined : "_blank"}
-                    rel={safeDirectPayLink.kind === "UPI" ? undefined : "noopener noreferrer"}
-                    className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-[#059669] bg-[#059669]/10 text-sm font-bold text-[#059669] hover:bg-[#059669] hover:text-white transition-colors"
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                    {offer.paymentLinkLabel || (safeDirectPayLink.kind === "UPI" ? "Pay via UPI App" : "Pay via Direct Payment Link")}
-                    {" · "}
-                    {formatStudioMoney(breakdown.totalPayableMinor, offer.currency, { compact: true })}
-                  </a>
+              {/* Price Breakdown */}
+              <div className="rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-bg)] p-4 text-xs space-y-2">
+                {hasCompare && (
+                  <div className="flex justify-between text-[var(--studio-fg-muted)]">
+                    <span>Original Price (MRP)</span>
+                    <span className="line-through tabular-nums">
+                      {formatStudioMoney(offer.compareAtPriceMinor!, offer.currency)}
+                    </span>
+                  </div>
                 )}
+                <div className="flex justify-between">
+                  <span className="text-[var(--studio-fg-secondary)]">Subtotal</span>
+                  <span className="font-bold text-[var(--studio-fg)] tabular-nums">
+                    {isFree ? "Free" : formatStudioMoney(breakdown.subtotalMinor, offer.currency)}
+                  </span>
+                </div>
+                {breakdown.discountMinor > 0 && (
+                  <div className="flex justify-between font-semibold text-emerald-600">
+                    <span>Coupon Discount ({appliedCoupon})</span>
+                    <span className="tabular-nums">-{formatStudioMoney(breakdown.discountMinor, offer.currency)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between border-t border-[var(--studio-border)] pt-2.5 text-base font-extrabold text-[var(--studio-fg)]">
+                  <span>Total Payable</span>
+                  <span className="tabular-nums" style={{ color: "var(--studio-accent)" }}>
+                    {isFinalFree ? formatStudioMoney(0, offer.currency, { compact: true }) : formatStudioMoney(finalMinor, offer.currency)}
+                  </span>
+                </div>
+              </div>
 
-                <p className="flex items-center justify-center gap-1.5 text-[11px] text-[var(--studio-fg-muted)]">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#16A34A]" />
-                  {isFree ? "No card required." : "Sandbox mode — no real money is charged."}
-                </p>
-              </form>
-            </>
-          )}
+              <label className="flex items-start gap-2.5 text-[11px] text-[var(--studio-fg-secondary)] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={marketingOptIn}
+                  onChange={(e) => setMarketingOptIn(e.target.checked)}
+                  className="mt-0.5 accent-[var(--studio-accent)]"
+                />
+                <span>Send me updates and new releases from {store.displayName} (optional).</span>
+              </label>
+
+              {checkoutError && (
+                <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs font-semibold text-rose-600">
+                  {checkoutError}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={processing}
+                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--studio-accent)] text-sm font-extrabold text-white shadow-sm hover:bg-[var(--studio-accent-hover)] disabled:opacity-60 cursor-pointer transition-colors"
+              >
+                {processing ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    {isFinalFree ? "Unlocking access…" : "Opening secure payment…"}
+                  </>
+                ) : isFinalFree ? (
+                  <>
+                    <CheckCircle2 className="h-4 w-4" /> Complete Order &amp; Get Access
+                  </>
+                ) : (
+                  <>
+                    <Lock className="h-4 w-4" /> Pay securely · {formatStudioMoney(finalMinor, offer.currency, { compact: true })}
+                  </>
+                )}
+              </button>
+
+              {safeDirectPayLink?.valid && safeDirectPayLink.url && (
+                <a
+                  href={safeDirectPayLink.url}
+                  target={safeDirectPayLink.kind === "UPI" ? undefined : "_blank"}
+                  rel={safeDirectPayLink.kind === "UPI" ? undefined : "noopener noreferrer"}
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-[#059669] bg-[#059669]/10 text-xs font-bold text-[#059669] hover:bg-[#059669] hover:text-white transition-colors"
+                >
+                  <ExternalLink className="h-4 w-4" />
+                  {offer.paymentLinkLabel || (safeDirectPayLink.kind === "UPI" ? "Pay via UPI App" : "Pay via Direct Payment Link")}
+                  {" · "}
+                  {formatStudioMoney(finalMinor, offer.currency, { compact: true })}
+                </a>
+              )}
+
+              <p className="flex items-center justify-center gap-1.5 text-[11px] text-[var(--studio-fg-muted)]">
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+                {isFinalFree
+                  ? "No payment required. Instant confirmation email sent."
+                  : "256-bit encrypted checkout via Razorpay · Automatic receipt & delivery email."}
+              </p>
+            </form>
+          </div>
         </main>
       </div>
     </div>

@@ -43,7 +43,7 @@ interface RzpSuccess {
 }
 
 interface RzpFailed {
-  error?: { description?: string; reason?: string };
+  error?: { description?: string; reason?: string; metadata?: { payment_id?: string; order_id?: string } };
 }
 
 interface RzpInstance {
@@ -234,6 +234,12 @@ export async function openRazorpayCheckout(
     rzp.on("payment.failed", (failed) => {
       finish({
         ok: false,
+        orderId: failed?.error?.metadata?.order_id || orderData.order_id,
+        paymentId: failed?.error?.metadata?.payment_id,
+        invoiceNumber: orderData.invoice_number,
+        mode: orderData.mode,
+        currency: orderData.currency,
+        amountMinor: orderData.amount,
         error: failed?.error?.description || "Payment failed. Please try again.",
       });
     });

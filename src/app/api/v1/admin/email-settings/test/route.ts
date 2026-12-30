@@ -15,6 +15,10 @@ async function requireAdmin(): Promise<boolean> {
 
 const TestMailSchema = z.object({
   to: z.string().email("Enter a valid recipient email address."),
+  template: z
+    .enum(["DEFAULT", "WELCOME", "PASSWORD_RESET", "PASSWORD_CHANGED", "PAYMENT_SUCCESS", "PAYMENT_FAILED"])
+    .optional()
+    .default("DEFAULT"),
   // Optional unsaved form values so admin can test before saving
   override: z
     .object({
@@ -27,6 +31,11 @@ const TestMailSchema = z.object({
       fromName: z.string().optional(),
       fromEmail: z.string().optional(),
       replyTo: z.string().optional(),
+      companyName: z.string().optional(),
+      logoUrl: z.string().optional(),
+      brandColor: z.string().optional(),
+      supportEmail: z.string().optional(),
+      footerTagline: z.string().optional(),
     })
     .optional(),
 });
@@ -63,10 +72,15 @@ export async function POST(req: NextRequest) {
         fromName: ov.fromName?.trim() || settings.fromName,
         fromEmail: ov.fromEmail?.trim() || ov.user?.trim() || settings.fromEmail,
         replyTo: ov.replyTo?.trim() || settings.replyTo,
+        companyName: ov.companyName?.trim() || settings.companyName,
+        logoUrl: ov.logoUrl?.trim() || settings.logoUrl,
+        brandColor: ov.brandColor?.trim() || settings.brandColor,
+        supportEmail: ov.supportEmail?.trim() || settings.supportEmail,
+        footerTagline: ov.footerTagline?.trim() || settings.footerTagline,
       };
     }
 
-    const res = await sendTestEmail(parsed.data.to, overrideSettings);
+    const res = await sendTestEmail(parsed.data.to, overrideSettings, parsed.data.template);
     if (!res.sent) {
       return NextResponse.json({ ok: false, error: res.error ?? "Failed to send test email." }, { status: 400 });
     }

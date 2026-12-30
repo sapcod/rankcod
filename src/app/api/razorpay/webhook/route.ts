@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
     const payload = JSON.parse(rawBody || "{}") as {
       event?: string;
       payload?: {
-        payment?: { entity?: { id?: string; order_id?: string; amount?: number } };
+        payment?: { entity?: { id?: string; order_id?: string; amount?: number; error_description?: string } };
         refund?: { entity?: { id?: string; payment_id?: string; amount?: number; notes?: Record<string, string> } };
       };
     };
@@ -60,6 +60,7 @@ export async function POST(req: NextRequest) {
           razorpayOrderId: payment.order_id,
           razorpayPaymentId: payment.id,
           webhookEventId: eventId,
+          reason: payment.error_description,
         });
       }
     } else if (event === "refund.processed" || event === "refund.created") {

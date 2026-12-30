@@ -3,6 +3,7 @@ import { z } from "zod";
 import { loadStudioServerState, saveStudioServerState } from "@/services/creator-studio/server-state";
 import { applyCouponDiscount, calculateStudioOrderBreakdown, resolveActiveStudioPlan } from "@/services/creator-studio/pricing";
 import { canHoldBookingSlot } from "@/services/creator-studio/workflow";
+import { sendOrderReceiptAndDeliveryEmail } from "@/lib/mailer";
 
 const checkoutSchema = z.object({
   storeId: z.string().min(2),
@@ -153,6 +154,29 @@ export async function POST(req: NextRequest) {
     ...state,
     orders: [order, ...state.orders],
   });
+
+  if (order.status === "SUCCEEDED") {
+    void sendOrderReceiptAndDeliveryEmail({
+      to: order.buyerEmail,
+      buyerName: order.buyerName,
+      invoiceNumber: order.orderNumber,
+      orderId: order.id,
+      purpose: offer.type === "COURSE" ? "BIO_COURSE" : offer.type === "BOOKING" ? "BOOKING" : "BIO_PRODUCT",
+      itemTitle: offer.title,
+      itemDescription: offer.description,
+      sellerName: store.displayName,
+      sellerHandle: store.handle,
+      amountLabel: `${offer.currency} ${(order.totalPayableMinor / 100).toFixed(2)}`,
+      couponCode: appliedCouponCode,
+      discountLabel: discountMinor > 0 ? `${offer.currency} ${(discountMinor / 100).toFixed(2)}` : undefined,
+      gateway: order.totalPayableMinor === 0 ? "FREE" : "CHECKOUT",
+      accessDuration: offer.accessDuration,
+      refundPolicy: offer.refundPolicy,
+      fulfillmentNote: offer.fulfillmentNote,
+      deliveryUrl: offer.deliveryUrl,
+      supportEmail: offer.supportEmail,
+    }).catch(() => {});
+  }
 
   return NextResponse.json({
     ok: true,

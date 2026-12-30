@@ -13,6 +13,10 @@ interface RazorpayFailedResponse {
   error?: {
     description?: string;
     reason?: string;
+    metadata?: {
+      payment_id?: string;
+      order_id?: string;
+    };
   };
 }
 

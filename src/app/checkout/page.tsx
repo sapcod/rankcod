@@ -584,7 +584,52 @@ function CheckoutContent() {
 
       if (!rzpResult.ok) {
         setProcessing(false);
-        setCheckoutError(rzpResult.error || "Razorpay payment was not completed.");
+        if (rzpResult.cancelled) {
+          setCheckoutError("Payment window was closed. You were not charged — try again whenever you're ready.");
+          return;
+        }
+        const failRef = rzpResult.invoiceNumber || `FAIL-${Date.now().toString(36).toUpperCase()}`;
+        const localLabel = formatCurrencyMinor(rzpAmountMinor, rzpChargeCurrency);
+        if (payerEmail.includes("@")) {
+          void fetch("/api/v1/payments/order-email", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              event: "FAILED",
+              to: payerEmail,
+              buyerName: cardName.trim() || user?.displayName || undefined,
+              invoiceNumber: failRef,
+              orderId: rzpResult.orderId,
+              paymentId: rzpResult.paymentId,
+              purpose: "LEADERBOARD_SPONSORSHIP",
+              itemTitle: `${selectedListing.displayName} (${selectedListing.platform})`,
+              itemTypeLabel: `${arena.replace("_", " ")} Leaderboard Sponsorship`,
+              amountLabel: localLabel,
+              gateway: "RAZORPAY",
+              mode: rzpResult.mode,
+              reason: rzpResult.error || "Razorpay payment was not completed.",
+              retryUrl: `/checkout?listing=${encodeURIComponent(selectedListing.id)}&arena=${encodeURIComponent(arena.toLowerCase())}&bid=${liveBidDollars}`,
+            }),
+          }).catch(() => {});
+        }
+        const failQs = new URLSearchParams({
+          invoice: failRef,
+          listing: selectedListing.displayName,
+          platform: selectedListing.platform,
+          arena,
+          bid: String(liveBidDollars),
+          paidLocal: localLabel,
+          paidUsd: (totalUsdCents / 100).toFixed(2),
+          currency: rzpChargeCurrency,
+          gateway: "RAZORPAY",
+          email: payerEmail,
+          reason: rzpResult.error || "Razorpay payment was not completed.",
+          retryUrl: `/checkout?listing=${encodeURIComponent(selectedListing.id)}&arena=${encodeURIComponent(arena.toLowerCase())}&bid=${liveBidDollars}`,
+          ...(rzpResult.orderId ? { rzpOrder: rzpResult.orderId } : {}),
+          ...(rzpResult.paymentId ? { rzpPayment: rzpResult.paymentId } : {}),
+          ...(rzpResult.mode ? { mode: rzpResult.mode } : {}),
+        });
+        router.push(`/payment/failure?${failQs.toString()}`);
         return;
       }
 
@@ -642,6 +687,8 @@ function CheckoutContent() {
     }
 
     const qs = new URLSearchParams({
+      status: "success",
+      kind: "LEADERBOARD",
       invoice: invoiceNum,
       listing: selectedListing.displayName,
       platform: selectedListing.platform,
@@ -654,6 +701,9 @@ function CheckoutContent() {
         gateway === "RAZORPAY" ? rzpChargeCurrency : currency
       ),
       gateway,
+      ...(payerEmail ? { email: payerEmail } : {}),
+      ...(cardName.trim() ? { name: cardName.trim() } : {}),
+      ...(appliedCoupon ? { coupon: appliedCoupon.code, discount: `$${(appliedCoupon.discountMinor / 100).toFixed(2)}` } : {}),
       ...(rzpOrderId ? { rzpOrder: rzpOrderId } : {}),
       ...(rzpPaymentId ? { rzpPayment: rzpPaymentId } : {}),
       ...(rzpMode ? { mode: rzpMode } : {}),

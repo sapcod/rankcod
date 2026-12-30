@@ -1,6 +1,11 @@
 import crypto from "node:crypto";
 import { prisma, isDatabaseConfigured } from "@/lib/prisma";
 import { notifyTelegramPayment } from "@/lib/telegram-notify";
+import {
+  sendAdminOrderAlertEmail,
+  sendOrderReceiptAndDeliveryEmail,
+  sendPaymentFailedEmail,
+} from "@/lib/mailer";
 
 export type RazorpayMode = "TEST" | "LIVE";
 export type RazorpayPurpose =
@@ -697,15 +702,64 @@ export async function markRazorpayPaymentCaptured(params: {
 
     if (!wasAlreadyCaptured) {
       const amountMajor = (updatedTx.amountMinor / 100).toFixed(2);
+      const amountLabel = `${updatedTx.currency} ${amountMajor}`;
       void notifyTelegramPayment({
         event: "CAPTURED",
-        amountLabel: `${updatedTx.currency} ${amountMajor}`,
+        amountLabel,
         gateway: `Razorpay (${updatedTx.mode})`,
         payerName: updatedTx.payerName || undefined,
         payerEmail: updatedTx.payerEmail || undefined,
         itemTitle: updatedTx.itemTitle || undefined,
         invoiceNumber: updatedTx.invoiceNumber || undefined,
         orderId: params.razorpayOrderId,
+        paymentId: params.razorpayPaymentId,
+      }).catch(() => {});
+
+      let meta: Record<string, unknown> = {};
+      if (updatedTx.metadataJson) {
+        try {
+          meta = JSON.parse(updatedTx.metadataJson) as Record<string, unknown>;
+        } catch {
+          meta = {};
+        }
+      }
+      if (updatedTx.payerEmail && updatedTx.payerEmail.includes("@")) {
+        void sendOrderReceiptAndDeliveryEmail({
+          to: updatedTx.payerEmail,
+          buyerName: updatedTx.payerName || undefined,
+          invoiceNumber: updatedTx.invoiceNumber,
+          orderId: params.razorpayOrderId,
+          paymentId: params.razorpayPaymentId,
+          purpose: updatedTx.purpose,
+          itemTitle: updatedTx.itemTitle,
+          itemDescription: typeof meta.itemDescription === "string" ? meta.itemDescription : undefined,
+          sellerName: typeof meta.sellerName === "string" ? meta.sellerName : undefined,
+          sellerHandle: typeof meta.sellerHandle === "string" ? meta.sellerHandle : undefined,
+          amountLabel,
+          subtotalLabel: updatedTx.subtotalMinor > 0 ? `${updatedTx.currency} ${(updatedTx.subtotalMinor / 100).toFixed(2)}` : undefined,
+          taxLabel: updatedTx.taxMinor > 0 ? `${updatedTx.currency} ${(updatedTx.taxMinor / 100).toFixed(2)}` : undefined,
+          couponCode: typeof meta.couponCode === "string" ? meta.couponCode : undefined,
+          discountLabel: typeof meta.discountLabel === "string" ? meta.discountLabel : undefined,
+          gateway: "Razorpay",
+          mode: updatedTx.mode,
+          accessDuration: typeof meta.accessDuration === "string" ? meta.accessDuration : undefined,
+          refundPolicy: typeof meta.refundPolicy === "string" ? meta.refundPolicy : undefined,
+          fulfillmentNote: typeof meta.fulfillmentNote === "string" ? meta.fulfillmentNote : undefined,
+          deliveryUrl: typeof meta.deliveryUrl === "string" ? meta.deliveryUrl : undefined,
+          bookingSlotLabel: typeof meta.bookingSlotLabel === "string" ? meta.bookingSlotLabel : undefined,
+          supportEmail: typeof meta.supportEmail === "string" ? meta.supportEmail : undefined,
+        }).catch(() => {});
+      }
+      void sendAdminOrderAlertEmail({
+        event: "CAPTURED",
+        invoiceNumber: updatedTx.invoiceNumber,
+        itemTitle: updatedTx.itemTitle,
+        purpose: updatedTx.purpose,
+        amountLabel,
+        buyerName: updatedTx.payerName || undefined,
+        buyerEmail: updatedTx.payerEmail,
+        gateway: "Razorpay",
+        mode: updatedTx.mode,
         paymentId: params.razorpayPaymentId,
       }).catch(() => {});
     }
@@ -760,15 +814,55 @@ export async function markRazorpayPaymentCaptured(params: {
 
   if (!wasMemAlreadyCaptured) {
     const amountMajor = (memTx.amountMinor / 100).toFixed(2);
+    const amountLabel = `${memTx.currency} ${amountMajor}`;
     void notifyTelegramPayment({
       event: "CAPTURED",
-      amountLabel: `${memTx.currency} ${amountMajor}`,
+      amountLabel,
       gateway: `Razorpay (${memTx.mode})`,
       payerName: memTx.payerName || undefined,
       payerEmail: memTx.payerEmail || undefined,
       itemTitle: memTx.itemTitle || undefined,
       invoiceNumber: memTx.invoiceNumber || undefined,
       orderId: params.razorpayOrderId,
+      paymentId: params.razorpayPaymentId,
+    }).catch(() => {});
+
+    let meta: Record<string, unknown> = {};
+    if (memTx.metadataJson) {
+      try {
+        meta = JSON.parse(memTx.metadataJson) as Record<string, unknown>;
+      } catch {
+        meta = {};
+      }
+    }
+    if (memTx.payerEmail && memTx.payerEmail.includes("@")) {
+      void sendOrderReceiptAndDeliveryEmail({
+        to: memTx.payerEmail,
+        buyerName: memTx.payerName || undefined,
+        invoiceNumber: memTx.invoiceNumber,
+        orderId: params.razorpayOrderId,
+        paymentId: params.razorpayPaymentId,
+        purpose: memTx.purpose,
+        itemTitle: memTx.itemTitle,
+        sellerHandle: typeof meta.sellerHandle === "string" ? meta.sellerHandle : undefined,
+        amountLabel,
+        couponCode: typeof meta.couponCode === "string" ? meta.couponCode : undefined,
+        discountLabel: typeof meta.discountLabel === "string" ? meta.discountLabel : undefined,
+        gateway: "Razorpay",
+        mode: memTx.mode,
+        deliveryUrl: typeof meta.deliveryUrl === "string" ? meta.deliveryUrl : undefined,
+      }).catch(() => {});
+    }
+    void sendAdminOrderAlertEmail({
+      event: "CAPTURED",
+      invoiceNumber: memTx.invoiceNumber,
+      itemTitle: memTx.itemTitle,
+      purpose: memTx.purpose,
+      amountLabel,
+      buyerName: memTx.payerName || undefined,
+      buyerEmail: memTx.payerEmail,
+      gateway: "Razorpay",
+      mode: memTx.mode,
       paymentId: params.razorpayPaymentId,
     }).catch(() => {});
   }
@@ -808,12 +902,14 @@ export async function markRazorpayPaymentFailed(params: {
   razorpayOrderId: string;
   razorpayPaymentId?: string;
   webhookEventId?: string;
+  reason?: string;
 }) {
   if (await ensureRazorpayTables()) {
     const existing = await prisma.razorpayTransaction.findUnique({
       where: { razorpayOrderId: params.razorpayOrderId },
     });
     if (!existing || existing.status === "CAPTURED" || existing.status === "REFUNDED") return;
+    const wasAlreadyFailed = existing.status === "FAILED";
     await prisma.razorpayTransaction.update({
       where: { id: existing.id },
       data: {
@@ -822,13 +918,56 @@ export async function markRazorpayPaymentFailed(params: {
         webhookEventId: params.webhookEventId ?? existing.webhookEventId,
       },
     });
+    if (!wasAlreadyFailed) {
+      const amountLabel = `${existing.currency} ${(existing.amountMinor / 100).toFixed(2)}`;
+      if (existing.payerEmail && existing.payerEmail.includes("@")) {
+        void sendPaymentFailedEmail({
+          to: existing.payerEmail,
+          buyerName: existing.payerName || undefined,
+          invoiceNumber: existing.invoiceNumber,
+          orderId: params.razorpayOrderId,
+          paymentId: params.razorpayPaymentId,
+          itemTitle: existing.itemTitle,
+          amountLabel,
+          gateway: "Razorpay",
+          reason: params.reason,
+        }).catch(() => {});
+      }
+      void sendAdminOrderAlertEmail({
+        event: "FAILED",
+        invoiceNumber: existing.invoiceNumber,
+        itemTitle: existing.itemTitle,
+        purpose: existing.purpose,
+        amountLabel,
+        buyerName: existing.payerName || undefined,
+        buyerEmail: existing.payerEmail,
+        gateway: "Razorpay",
+        mode: existing.mode,
+        paymentId: params.razorpayPaymentId,
+        reason: params.reason,
+      }).catch(() => {});
+    }
     return;
   }
   const memTx = getMemTxs().find((t) => t.razorpayOrderId === params.razorpayOrderId);
   if (memTx && memTx.status !== "CAPTURED" && memTx.status !== "REFUNDED") {
+    const wasAlreadyFailed = memTx.status === "FAILED";
     memTx.status = "FAILED";
     memTx.razorpayPaymentId = params.razorpayPaymentId ?? memTx.razorpayPaymentId;
     memTx.updatedAt = new Date().toISOString();
+    if (!wasAlreadyFailed && memTx.payerEmail.includes("@")) {
+      void sendPaymentFailedEmail({
+        to: memTx.payerEmail,
+        buyerName: memTx.payerName || undefined,
+        invoiceNumber: memTx.invoiceNumber,
+        orderId: params.razorpayOrderId,
+        paymentId: params.razorpayPaymentId,
+        itemTitle: memTx.itemTitle,
+        amountLabel: `${memTx.currency} ${(memTx.amountMinor / 100).toFixed(2)}`,
+        gateway: "Razorpay",
+        reason: params.reason,
+      }).catch(() => {});
+    }
   }
 }
 

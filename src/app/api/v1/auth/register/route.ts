@@ -4,6 +4,7 @@ import { registerSchema } from "@/lib/validation";
 import { hashPassword, generateSecureToken, hashToken, createSession } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { notifyTelegramRegistration } from "@/lib/telegram-notify";
+import { sendWelcomeEmail } from "@/lib/mailer";
 
 export async function POST(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for") ?? "local";
@@ -91,6 +92,12 @@ export async function POST(req: NextRequest) {
       role: "USER",
       countryCode,
       source: "API v1 Register",
+    }).catch(() => {});
+
+    void sendWelcomeEmail({
+      to: user.email,
+      displayName,
+      role: "USER",
     }).catch(() => {});
 
     return NextResponse.json(

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { consumePasswordResetToken } from "@/lib/auth-store";
+import { sendPasswordChangedEmail } from "@/lib/mailer";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 const ResetSchema = z.object({
@@ -33,6 +34,10 @@ export async function POST(req: NextRequest) {
     if (!result.ok) {
       return NextResponse.json({ ok: false, error: result.error }, { status: 400 });
     }
+
+    void sendPasswordChangedEmail({
+      to: result.email || parsed.data.email,
+    }).catch(() => {});
 
     return NextResponse.json({
       ok: true,

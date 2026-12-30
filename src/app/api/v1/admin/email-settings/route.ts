@@ -16,6 +16,18 @@ async function requireAdmin(): Promise<boolean> {
   return signedUser?.role === "SUPER_ADMIN" || signedUser?.role === "ADMIN";
 }
 
+const EmailEventsSchema = z.object({
+  welcome: z.boolean().optional(),
+  passwordReset: z.boolean().optional(),
+  passwordChanged: z.boolean().optional(),
+  paymentSuccess: z.boolean().optional(),
+  paymentFailed: z.boolean().optional(),
+  productDelivery: z.boolean().optional(),
+  paymentSubmitted: z.boolean().optional(),
+  paymentDecision: z.boolean().optional(),
+  adminOrderAlerts: z.boolean().optional(),
+});
+
 const EmailSettingsSchema = z.object({
   enabled: z.boolean().optional(),
   provider: z.enum(["GMAIL", "SMTP"]).optional(),
@@ -27,6 +39,13 @@ const EmailSettingsSchema = z.object({
   fromName: z.string().max(120).optional(),
   fromEmail: z.string().max(191).optional(),
   replyTo: z.string().max(191).optional(),
+  companyName: z.string().max(120).optional(),
+  logoUrl: z.string().max(500).optional(),
+  brandColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  supportEmail: z.string().max(191).optional(),
+  footerTagline: z.string().max(240).optional(),
+  adminAlertEmail: z.string().max(191).optional(),
+  events: EmailEventsSchema.optional(),
 });
 
 export async function GET() {
