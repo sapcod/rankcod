@@ -3,6 +3,12 @@ import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { buildPageMetadata, escapeXml, toAbsoluteUrl } from "@/lib/seo";
 import {
+  ALL_FAQ_ITEMS,
+  FAQ_SEGMENTS,
+  TOTAL_FAQ_COUNT,
+  TOTAL_FAQ_SEGMENTS,
+} from "@/data/faq-data";
+import {
   DEGEPE_HOME_FAQS,
   buildBreadcrumbJsonLd,
   buildFaqJsonLd,
@@ -99,5 +105,33 @@ describe("SEO & AEO Infrastructure", () => {
     });
     expect(course["@type"]).toBe("Course");
     expect((course.offers as { price: string }).price).toBe("499.00");
+  });
+
+  it("exposes comprehensive, concise, unique FAQs across all segments for /faq AEO & SEO", () => {
+    expect(TOTAL_FAQ_SEGMENTS).toBeGreaterThanOrEqual(10);
+    expect(TOTAL_FAQ_COUNT).toBeGreaterThanOrEqual(100);
+
+    const segmentIds = FAQ_SEGMENTS.map((s) => s.id);
+    expect(new Set(segmentIds).size).toBe(segmentIds.length);
+
+    const itemIds = ALL_FAQ_ITEMS.map((i) => i.id);
+    expect(new Set(itemIds).size).toBe(itemIds.length);
+
+    const questions = ALL_FAQ_ITEMS.map((i) => i.q.toLowerCase().trim());
+    expect(new Set(questions).size).toBe(questions.length);
+
+    for (const seg of FAQ_SEGMENTS) {
+      expect(seg.items.length).toBeGreaterThan(0);
+      expect(seg.relatedHref.startsWith("/")).toBe(true);
+      for (const item of seg.items) {
+        expect(item.q.endsWith("?")).toBe(true);
+        expect(item.a.length).toBeGreaterThan(20);
+        expect(item.a.length).toBeLessThanOrEqual(220);
+      }
+    }
+
+    const fullFaqJsonLd = buildFaqJsonLd(ALL_FAQ_ITEMS);
+    expect(fullFaqJsonLd["@type"]).toBe("FAQPage");
+    expect((fullFaqJsonLd.mainEntity as unknown[]).length).toBe(TOTAL_FAQ_COUNT);
   });
 });

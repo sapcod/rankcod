@@ -1,128 +1,177 @@
-import { LegalPageShell } from "@/components/legal-page-shell";
+import Link from "next/link";
+import { ArrowLeft, Mail } from "lucide-react";
+import { FaqExplorer } from "@/components/faq-explorer";
 import { JsonLd } from "@/components/json-ld";
 import { BRAND } from "@/config/brand";
+import {
+  ALL_FAQ_ITEMS,
+  FAQ_SEGMENTS,
+  TOTAL_FAQ_COUNT,
+  TOTAL_FAQ_SEGMENTS,
+} from "@/data/faq-data";
+import {
+  AEO_LAST_UPDATED,
+  buildBreadcrumbJsonLd,
+  buildCollectionPageJsonLd,
+  buildFaqJsonLd,
+} from "@/lib/aeo";
 import { buildPageMetadata } from "@/lib/seo";
-import { AEO_LAST_UPDATED, buildBreadcrumbJsonLd, buildFaqJsonLd } from "@/lib/aeo";
+
+const FAQ_TITLE = "Frequently Asked Questions (FAQ)";
+const FAQ_DESCRIPTION = `Direct, short answers across all ${TOTAL_FAQ_SEGMENTS} ${BRAND.name} segments (${TOTAL_FAQ_COUNT} FAQs): leaderboards, bidding, People's Choice voting, Creator Battles, digital product selling, Bio plans, CPC ads, brands, agencies, payments, refunds, security, and privacy.`;
 
 export const metadata = buildPageMetadata({
-  title: "Frequently Asked Questions (FAQ)",
-  description: `Answers covering digital product & course selling, 3 Months, Monthly, Weekly & Daily leaderboards, sponsorships, refunds, and privacy on ${BRAND.name}.`,
+  title: FAQ_TITLE,
+  description: FAQ_DESCRIPTION,
   path: "/faq",
   badge: "HELP CENTER · FAQ",
   variant: "legal",
-  keywords: ["Degepe FAQ", "creator leaderboard FAQ", "digital product selling FAQ", "sponsored ranking rules"],
+  meta: [`${TOTAL_FAQ_SEGMENTS} Segments`, `${TOTAL_FAQ_COUNT} Short Answers`, "SEO & AEO Ready"],
+  keywords: [
+    "Degepe FAQ",
+    "Degepe help center",
+    "sponsored leaderboard FAQ",
+    "People's Choice voting rules",
+    "Creator Battles FAQ",
+    "sell digital products Degepe",
+    "Creator Studio fees",
+    "Degepe Bio plans",
+    "Degepe CPC ads FAQ",
+    "Degepe agency plans",
+    "Degepe refund policy",
+    "Degepe privacy and security",
+  ],
 });
 
-const FAQ_GROUPS = [
-  {
-    heading: "Leaderboards, Sponsorship Duration & Auto-Shift Rules",
-    items: [
-      {
-        q: "What happened to the All-Time leaderboard?",
-        a: "We run four bounded leaderboard cycles: 3 Months (90 days), Monthly, Weekly, and Daily. No listing holds #1 permanently — the maximum spotlight hold per Daily cycle is 1 day (24 hours), and any paid rank can be outbid at any time.",
-      },
-      {
-        q: "How long does a sponsored channel stay listed?",
-        a: "Every sponsored channel stays listed on the sponsored leaderboard for 3 months (90 days) starting at $1.00 USD.",
-      },
-      {
-        q: "Do sponsored channels appear in People's Choice — Free?",
-        a: "No. Active sponsored channels are strictly excluded from the People's Choice — Free leaderboard so organic community voting stays 100% separate from paid promotions.",
-      },
-      {
-        q: "What happens when my sponsorship expires?",
-        a: "As soon as your 3-month sponsored term ends, your channel automatically shifts to the People's Choice — Free leaderboard with all of your profile details, verified badge, and votes preserved.",
-      },
-      {
-        q: "Does a bid in one arena count for other arenas?",
-        a: "No. Daily, Weekly, Monthly, and 3 Months are four strictly independent competitions with separate balances.",
-      },
-    ],
-  },
-  {
-    heading: "Payments, Gateways & Global Checkout",
-    items: [
-      {
-        q: "Which payment gateways do you support?",
-        a: "We support Razorpay and Cashfree Payments (UPI, Cards, NetBanking, Wallets, and international cards) as well as Stripe and PayPal where eligible, with clear USD and INR (plus EUR, GBP, CAD, AUD) totals before payment.",
-      },
-      {
-        q: "How are digital services delivered?",
-        a: "This is a 100% digital promotional listing service — no physical goods are shipped. Once payment settles (and passes any required safety review), your listing activates electronically and an invoice is issued immediately.",
-      },
-      {
-        q: "Do you guarantee followers, views, or income?",
-        a: "No. Sponsored placements buy transparent promotional visibility on our leaderboards. We never guarantee followers, traffic, sales, or earnings, and we strictly ban fake engagement.",
-      },
-      {
-        q: "How do refunds and cancellations work?",
-        a: "Duplicate charges, failed activations, or listings rejected before going live qualify for a full refund to the original payment method within 5–7 business days. See our Refund Policy for complete details.",
-      },
-    ],
-  },
-  {
-    heading: "Selling Digital Products & Online Courses",
-    items: [
-      {
-        q: "Can I sell digital products and online courses on Degepe?",
-        a: "Yes. Visit /sell or open Creator Studio (/studio) to publish eBooks, PDFs, templates, presets, online courses, paid workshops, and 1:1 coaching calls directly on your /bio/handle storefront.",
-      },
-      {
-        q: "What are the platform fees for selling digital products?",
-        a: "Free plan (₹0/mo): up to 3 published offers with a 5% platform fee on eligible sales. Creator Pro (₹299/mo or ₹2,990/yr): unlimited offers and 2% fee. Agency (₹999/mo): up to 10 consenting creators and 1% fee. Free downloads and sponsorships carry 0% fee.",
-      },
-    ],
-  },
-  {
-    heading: "Security, Privacy & Support",
-    items: [
-      {
-        q: "Do you ever ask for my YouTube, Instagram, or X password?",
-        a: "Never. We only use public profile URLs and safe ownership checks (such as bio codes or domain verification). We never collect third-party passwords.",
-      },
-      {
-        q: "How can I contact support, export data, or delete my account?",
-        a: `Email our global support & grievance desk anytime at ${BRAND.supportEmail}. Privacy, data portability, and deletion requests are processed under India DPDP, GDPR, and CCPA/CPRA timelines.`,
-      },
-    ],
-  },
+const HELP_LINKS = [
+  { label: "Rules", href: "/rules" },
+  { label: "How It Works", href: "/how-it-works" },
+  { label: "Methodology", href: "/methodology" },
+  { label: "Battle Rules", href: "/battle-rules" },
+  { label: "Voting Policy", href: "/voting-policy" },
+  { label: "Refund Policy", href: "/refund-policy" },
+  { label: "Terms", href: "/terms" },
+  { label: "Privacy", href: "/privacy" },
+  { label: "Security", href: "/security" },
+  { label: "Grievance", href: "/grievance" },
+  { label: "Report Abuse", href: "/report-abuse" },
+  { label: "Contact", href: "/contact" },
 ];
 
 export default function FaqPage() {
-  const allFaqs = FAQ_GROUPS.flatMap((g) => g.items);
-
   return (
-    <LegalPageShell
-      title="Frequently Asked Questions"
-      subtitle="Clear answers about 3 Months, Monthly, Weekly & Daily arenas, 3-month ($1+) sponsorships, auto-shift to Free, Razorpay/Cashfree checkout, refunds, and privacy."
-      badge="Help Center"
-    >
-      <JsonLd data={buildFaqJsonLd(allFaqs)} />
+    <main className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6 sm:py-14 space-y-10">
+      <JsonLd data={buildFaqJsonLd(ALL_FAQ_ITEMS)} />
       <JsonLd
         data={buildBreadcrumbJsonLd([
           { name: "Home", path: "/" },
           { name: "FAQ", path: "/faq" },
         ])}
       />
-      <p className="text-xs text-[var(--fg-muted)]">
-        Last updated: <time dateTime={AEO_LAST_UPDATED}>{AEO_LAST_UPDATED}</time>
-      </p>
-      {FAQ_GROUPS.map((group) => (
-        <section key={group.heading} className="space-y-3">
-          <h2 className="text-lg font-bold text-[var(--fg)]">{group.heading}</h2>
-          <div className="space-y-3">
-            {group.items.map((item) => (
-              <div
-                key={item.q}
-                className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-1.5"
-              >
-                <h3 className="text-sm font-bold text-[var(--fg)]">{item.q}</h3>
-                <p className="text-sm text-[var(--fg-muted)]">{item.a}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-      ))}
-    </LegalPageShell>
+      <JsonLd
+        data={buildCollectionPageJsonLd({
+          name: `${BRAND.name} — ${FAQ_TITLE}`,
+          description: FAQ_DESCRIPTION,
+          path: "/faq",
+        })}
+      />
+
+      {/* Minimal Premium Header */}
+      <header className="space-y-4 border-b border-[var(--border)] pb-8">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)] transition-colors"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          Back to {BRAND.name}
+        </Link>
+
+        <div className="space-y-2.5">
+          <p
+            className="text-xs font-semibold uppercase tracking-wider"
+            style={{ color: "var(--accent)" }}
+          >
+            Help Center
+          </p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--fg)] sm:text-4xl">
+            Frequently Asked Questions
+          </h1>
+          <p className="max-w-2xl text-sm sm:text-base text-[var(--fg-muted)] leading-relaxed">
+            Short, direct answers for every feature, plan, rule, and policy on {BRAND.name}.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--fg-muted)] pt-1">
+          <span>
+            <strong className="font-semibold text-[var(--fg)]">{TOTAL_FAQ_SEGMENTS}</strong> segments
+          </span>
+          <span aria-hidden="true" className="opacity-40">
+            ·
+          </span>
+          <span>
+            <strong className="font-semibold text-[var(--fg)]">{TOTAL_FAQ_COUNT}</strong> concise answers
+          </span>
+          <span aria-hidden="true" className="opacity-40">
+            ·
+          </span>
+          <span>
+            Updated{" "}
+            <time dateTime={AEO_LAST_UPDATED} className="font-medium text-[var(--fg)]">
+              {AEO_LAST_UPDATED}
+            </time>
+          </span>
+        </div>
+      </header>
+
+      {/* Interactive Segment Filter + Search + SSR-Complete Accordions */}
+      <FaqExplorer segments={FAQ_SEGMENTS} />
+
+      {/* Calm Support Callout */}
+      <section
+        aria-label="Need more help"
+        className="flex flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-6 py-6 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div className="space-y-1">
+          <h2 className="text-base font-bold text-[var(--fg)]">Still have a question?</h2>
+          <p className="text-xs sm:text-sm text-[var(--fg-muted)]">
+            Reach our support, billing, privacy, or grievance desk directly.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <a
+            href={`mailto:${BRAND.supportEmail}`}
+            className="inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold text-white transition-opacity hover:opacity-90"
+            style={{ backgroundColor: "var(--fg)" }}
+          >
+            <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+            {BRAND.supportEmail}
+          </a>
+          <Link
+            href="/contact"
+            className="inline-flex h-10 items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 text-xs font-semibold text-[var(--fg)] hover:border-[var(--accent)] transition-colors"
+          >
+            Contact Page
+          </Link>
+        </div>
+      </section>
+
+      {/* Compact Related Policy Links */}
+      <footer className="border-t border-[var(--border)] pt-6">
+        <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
+          Policies &amp; Guides
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {HELP_LINKS.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--fg-muted)] hover:border-[var(--accent)]/60 hover:text-[var(--fg)] transition-colors"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </div>
+      </footer>
+    </main>
   );
 }
