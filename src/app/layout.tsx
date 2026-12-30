@@ -75,15 +75,17 @@ export const metadata: Metadata = {
     },
   },
   verification: {
-    ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
-      ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
-      : {}),
+    google:
+      process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
+      "pEY3CZnmfK6YMk5z2koIv5t4uIOsx_ofj3EbeqPdgxo",
     ...(process.env.NEXT_PUBLIC_YANDEX_VERIFICATION
       ? { yandex: process.env.NEXT_PUBLIC_YANDEX_VERIFICATION }
       : {}),
-    ...(process.env.NEXT_PUBLIC_BING_VERIFICATION
-      ? { other: { "msvalidate.01": process.env.NEXT_PUBLIC_BING_VERIFICATION } }
-      : {}),
+    other: {
+      "msvalidate.01":
+        process.env.NEXT_PUBLIC_BING_VERIFICATION ||
+        "406543F111B3CCD510A566EA11F729F2",
+    },
   },
   robots: {
     index: true,
