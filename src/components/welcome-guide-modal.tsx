@@ -108,7 +108,7 @@ export function WelcomeGuideModal() {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative flex max-h-[92vh] w-full max-w-[540px] flex-col overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl cr-modal-pop"
+        className="relative flex max-h-[94vh] w-full max-w-[540px] lg:max-w-[1040px] flex-col overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl cr-modal-pop"
       >
         {/* Close Button */}
         <button
@@ -122,161 +122,178 @@ export function WelcomeGuideModal() {
 
         {/* Visual Header */}
         <div
-          className="relative shrink-0 border-b border-[var(--border)] px-5 pt-5 pb-4 text-center"
+          className="relative shrink-0 border-b border-[var(--border)] px-5 pt-4 pb-3.5 lg:px-6 lg:py-3 text-center"
           style={{
             background:
               "radial-gradient(circle at 50% 0%, var(--accent-soft) 0%, transparent 75%), var(--surface-muted)",
           }}
         >
-          <div className="flex flex-col items-center gap-1.5">
-            <BrandLogo heightClass="h-8" />
+          <div className="flex flex-col items-center gap-1">
+            <BrandLogo heightClass="h-7 lg:h-7" />
             <h2
               id="welcome-guide-title"
               className="text-lg sm:text-xl font-extrabold tracking-tight text-[var(--fg)] leading-tight"
             >
               Global Creator &amp; Brand Growth Ecosystem
             </h2>
-            <p className="text-xs text-[var(--fg-muted)] leading-snug max-w-[420px]">
+            <p className="text-xs text-[var(--fg-muted)] leading-snug max-w-[440px] lg:max-w-[780px]">
               Sell <strong className="text-[var(--fg)]">digital products &amp; courses</strong> from your bio store, or sponsor profiles for <strong className="text-[var(--fg)]">3 months ($1+)</strong> across 3 Months, Monthly, Weekly &amp; Daily boards. Expired sponsorships auto-shift to People&apos;s Choice — Free.
             </p>
           </div>
         </div>
 
-        {/* Scrollable Visual Guide Body */}
-        <div className="overflow-y-auto px-4 py-4 sm:px-5 space-y-4">
-          {/* Core 3 Highlights Strip (Sell + 6m Default + 1y Layout) */}
+        {/* Visual Guide Body (full info fits on laptop screens without scrolling) */}
+        <div className="overflow-y-auto px-4 py-3.5 sm:px-5 lg:px-6 lg:py-3 space-y-3.5 lg:space-y-2.5">
+          {/* Core 3 Highlights Strip (Sell + 3m Default + 4 Arenas) */}
           <div className="grid grid-cols-3 gap-2 text-left">
             <Link
               href="/sell"
               onClick={() => closeModal()}
-              className="rounded-xl border border-[#EA580C]/45 bg-[#EA580C]/10 p-2.5 transition hover:border-[#EA580C]"
+              className="rounded-xl border border-[#EA580C]/45 bg-[#EA580C]/10 px-2.5 py-2 lg:px-3.5 lg:py-2 transition hover:border-[#EA580C] lg:flex lg:items-center lg:justify-between lg:gap-2"
             >
-              <div className="text-[10px] font-extrabold text-[#EA580C]">SELL ONLINE</div>
-              <div className="text-[11px] font-extrabold text-[var(--fg)] leading-tight mt-0.5">PDFs &amp; Courses</div>
-              <div className="text-[9px] text-[var(--fg-muted)] mt-0.5">5%–1% fee · Free start</div>
+              <div>
+                <div className="text-[10px] font-extrabold text-[#EA580C]">SELL ONLINE</div>
+                <div className="text-[11px] lg:text-xs font-extrabold text-[var(--fg)] leading-tight mt-0.5">PDFs &amp; Courses</div>
+              </div>
+              <div className="text-[9px] lg:text-[10px] text-[var(--fg-muted)] mt-0.5 lg:mt-0 lg:text-right">5%–1% fee · Free start</div>
             </Link>
             <Link
               href="/promote?arena=3-months&plan=QUARTERLY"
               onClick={() => closeModal()}
-              className="rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)]/50 p-2.5 transition hover:border-[var(--accent)]"
+              className="rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)]/50 px-2.5 py-2 lg:px-3.5 lg:py-2 transition hover:border-[var(--accent)] lg:flex lg:items-center lg:justify-between lg:gap-2"
             >
-              <div className="text-[10px] font-extrabold" style={{ color: "var(--accent)" }}>3 MO DEFAULT</div>
-              <div className="text-[11px] font-extrabold text-[var(--fg)] leading-tight mt-0.5">$1+ Sponsored</div>
-              <div className="text-[9px] text-[var(--fg-muted)] mt-0.5">Auto-shifts to Free</div>
+              <div>
+                <div className="text-[10px] font-extrabold" style={{ color: "var(--accent)" }}>3 MO DEFAULT</div>
+                <div className="text-[11px] lg:text-xs font-extrabold text-[var(--fg)] leading-tight mt-0.5">$1+ Sponsored</div>
+              </div>
+              <div className="text-[9px] lg:text-[10px] text-[var(--fg-muted)] mt-0.5 lg:mt-0 lg:text-right">Auto-shifts to Free</div>
             </Link>
             <Link
               href="/promote?arena=monthly&plan=QUARTERLY"
               onClick={() => closeModal()}
-              className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-2.5 transition hover:border-amber-500"
+              className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-2.5 py-2 lg:px-3.5 lg:py-2 transition hover:border-amber-500 lg:flex lg:items-center lg:justify-between lg:gap-2"
             >
-              <div className="text-[10px] font-extrabold text-amber-600">4 ARENAS</div>
-              <div className="text-[11px] font-extrabold text-[var(--fg)] leading-tight mt-0.5">Daily → 3 Months</div>
-              <div className="text-[9px] text-[var(--fg-muted)] mt-0.5">Max #1 hold: 1 day</div>
+              <div>
+                <div className="text-[10px] font-extrabold text-amber-600">4 ARENAS</div>
+                <div className="text-[11px] lg:text-xs font-extrabold text-[var(--fg)] leading-tight mt-0.5">Daily → 3 Months</div>
+              </div>
+              <div className="text-[9px] lg:text-[10px] text-[var(--fg-muted)] mt-0.5 lg:mt-0 lg:text-right">Max #1 hold: 1 day</div>
             </Link>
           </div>
 
-          {/* Section 1: What you can do on Degepe */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--fg-muted)]">
-                <Megaphone className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
-                What You Can Do Here
-              </span>
-              <span className="text-[10px] font-semibold text-[var(--fg-muted)]">Tap any card to open</span>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {PLATFORM_FEATURES.map((feat) => {
-                const Icon = feat.icon;
-                return (
-                  <Link
-                    key={feat.label}
-                    href={feat.href}
-                    onClick={() => closeModal()}
-                    className="group rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-2.5 text-center transition hover:border-[var(--accent)] hover:shadow-sm"
-                  >
-                    <span
-                      className="mx-auto mb-1.5 flex h-8 w-8 items-center justify-center rounded-xl transition-transform group-hover:scale-105"
-                      style={{ backgroundColor: feat.bg, color: feat.color }}
+          {/* 2-Column Main Grid on Laptop (fits all features & audiences side-by-side) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-4 items-stretch">
+            {/* Section 1: What you can do on Degepe */}
+            <div className="lg:col-span-7 flex flex-col space-y-2 lg:space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--fg-muted)]">
+                  <Megaphone className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
+                  What You Can Do Here
+                </span>
+                <span className="text-[10px] font-semibold text-[var(--fg-muted)]">Tap any card to open</span>
+              </div>
+              <div className="grid flex-1 grid-cols-2 sm:grid-cols-4 gap-2">
+                {PLATFORM_FEATURES.map((feat) => {
+                  const Icon = feat.icon;
+                  return (
+                    <Link
+                      key={feat.label}
+                      href={feat.href}
+                      onClick={() => closeModal()}
+                      className="group flex flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-2.5 lg:p-2 text-center transition hover:border-[var(--accent)] hover:shadow-sm"
                     >
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <div className="text-[11px] font-extrabold text-[var(--fg)] leading-tight">
-                      {feat.label}
-                    </div>
-                    <div className="text-[9.5px] text-[var(--fg-muted)] leading-tight mt-0.5">
-                      {feat.desc}
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Section 2: Who is Degepe for? */}
-          <div className="space-y-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--fg-muted)]">
-              <Users className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
-              Who Is This Website For?
-            </span>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {AUDIENCE_LIST.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <div
-                    key={item.label}
-                    className="flex items-start gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2"
-                  >
-                    <span
-                      className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
-                      style={{ backgroundColor: item.bg, color: item.color }}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-[11px] font-bold text-[var(--fg)] leading-tight">
-                        {item.label}
+                      <span
+                        className="mx-auto mb-1.5 lg:mb-1 flex h-8 w-8 lg:h-7 lg:w-7 items-center justify-center rounded-xl transition-transform group-hover:scale-105"
+                        style={{ backgroundColor: feat.bg, color: feat.color }}
+                      >
+                        <Icon className="h-4 w-4 lg:h-3.5 lg:w-3.5" />
+                      </span>
+                      <div className="text-[11px] font-extrabold text-[var(--fg)] leading-tight">
+                        {feat.label}
                       </div>
                       <div className="text-[9.5px] text-[var(--fg-muted)] leading-tight mt-0.5">
-                        {item.desc}
+                        {feat.desc}
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Section 2: Who is Degepe for? */}
+            <div className="lg:col-span-5 flex flex-col space-y-2 lg:space-y-1.5">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--fg-muted)]">
+                <Users className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
+                Who Is This Website For?
+              </span>
+              <div className="grid flex-1 grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2">
+                {AUDIENCE_LIST.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div
+                      key={item.label}
+                      className="flex items-start lg:items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2 lg:py-1.5"
+                    >
+                      <span
+                        className="mt-0.5 lg:mt-0 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
+                        style={{ backgroundColor: item.bg, color: item.color }}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-bold text-[var(--fg)] leading-tight">
+                          {item.label}
+                        </div>
+                        <div className="text-[9.5px] text-[var(--fg-muted)] leading-tight mt-0.5">
+                          {item.desc}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           </div>
 
           {/* Section 3: How It Works (4-step visual flow) */}
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/60 p-3 space-y-2">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/60 p-2.5 lg:px-3 lg:py-2 space-y-1.5">
             <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--fg-muted)] text-center">
               How It Works in 4 Simple Steps
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-              <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] px-2 py-2">
-                <Link2 className="mx-auto h-4 w-4 mb-1" style={{ color: "var(--accent)" }} />
-                <div className="text-[10.5px] font-extrabold text-[var(--fg)]">1. Add / Upload</div>
-                <div className="text-[9px] text-[var(--fg-muted)]">URL, PDF or course</div>
+              <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] px-2 py-2 lg:py-1.5 lg:flex lg:items-center lg:justify-center lg:gap-2 lg:text-left">
+                <Link2 className="mx-auto lg:mx-0 h-4 w-4 mb-1 lg:mb-0 shrink-0" style={{ color: "var(--accent)" }} />
+                <div>
+                  <div className="text-[10.5px] font-extrabold text-[var(--fg)] leading-tight">1. Add / Upload</div>
+                  <div className="text-[9px] text-[var(--fg-muted)] leading-tight">URL, PDF or course</div>
+                </div>
               </div>
-              <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] px-2 py-2">
-                <ShieldCheck className="mx-auto h-4 w-4 mb-1 text-emerald-500" />
-                <div className="text-[10.5px] font-extrabold text-[var(--fg)]">2. Verify</div>
-                <div className="text-[9px] text-[var(--fg-muted)]">Real ownership check</div>
+              <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] px-2 py-2 lg:py-1.5 lg:flex lg:items-center lg:justify-center lg:gap-2 lg:text-left">
+                <ShieldCheck className="mx-auto lg:mx-0 h-4 w-4 mb-1 lg:mb-0 shrink-0 text-emerald-500" />
+                <div>
+                  <div className="text-[10.5px] font-extrabold text-[var(--fg)] leading-tight">2. Verify</div>
+                  <div className="text-[9px] text-[var(--fg-muted)] leading-tight">Real ownership check</div>
+                </div>
               </div>
-              <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] px-2 py-2">
-                <ShoppingBag className="mx-auto h-4 w-4 mb-1 text-[#EA580C]" />
-                <div className="text-[10.5px] font-extrabold text-[var(--fg)]">3. Sell / Sponsor</div>
-                <div className="text-[9px] text-[var(--fg-muted)]">95–99% or $1+/$2+</div>
+              <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] px-2 py-2 lg:py-1.5 lg:flex lg:items-center lg:justify-center lg:gap-2 lg:text-left">
+                <ShoppingBag className="mx-auto lg:mx-0 h-4 w-4 mb-1 lg:mb-0 shrink-0 text-[#EA580C]" />
+                <div>
+                  <div className="text-[10.5px] font-extrabold text-[var(--fg)] leading-tight">3. Sell / Sponsor</div>
+                  <div className="text-[9px] text-[var(--fg-muted)] leading-tight">95–99% or $1+/$2+</div>
+                </div>
               </div>
-              <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] px-2 py-2">
-                <TrendingUp className="mx-auto h-4 w-4 mb-1 text-violet-500" />
-                <div className="text-[10.5px] font-extrabold text-[var(--fg)]">4. Auto-Free</div>
-                <div className="text-[9px] text-[var(--fg-muted)]">Shifts on expiry</div>
+              <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] px-2 py-2 lg:py-1.5 lg:flex lg:items-center lg:justify-center lg:gap-2 lg:text-left">
+                <TrendingUp className="mx-auto lg:mx-0 h-4 w-4 mb-1 lg:mb-0 shrink-0 text-violet-500" />
+                <div>
+                  <div className="text-[10.5px] font-extrabold text-[var(--fg)] leading-tight">4. Auto-Free</div>
+                  <div className="text-[9px] text-[var(--fg-muted)] leading-tight">Shifts on expiry</div>
+                </div>
               </div>
             </div>
           </div>
 
           {/* Trust & Transparency Badges */}
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[10.5px] font-semibold text-[var(--fg-muted)]">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[10.5px] font-semibold text-[var(--fg-muted)]">
             <span className="inline-flex items-center gap-1">
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
               Free &amp; Sponsored Separate
@@ -293,19 +310,19 @@ export function WelcomeGuideModal() {
         </div>
 
         {/* Sticky Footer CTAs */}
-        <div className="shrink-0 border-t border-[var(--border)] bg-[var(--surface)] px-4 py-3 sm:px-5 space-y-2.5">
+        <div className="shrink-0 border-t border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 sm:px-5 lg:px-6 space-y-2">
           <div className="grid grid-cols-3 gap-2">
             <Link
               href="/sell"
               onClick={() => closeModal()}
-              className="inline-flex h-10 items-center justify-center gap-1 rounded-xl bg-[#EA580C] px-2 text-xs font-bold text-white shadow-xs transition hover:opacity-95 active:scale-[0.98]"
+              className="inline-flex h-9 lg:h-9.5 items-center justify-center gap-1 rounded-xl bg-[#EA580C] px-2 text-xs font-bold text-white shadow-xs transition hover:opacity-95 active:scale-[0.98]"
             >
               Sell Online
             </Link>
             <Link
               href="/promote"
               onClick={() => closeModal()}
-              className="inline-flex h-10 items-center justify-center gap-1 rounded-xl px-2 text-xs font-bold text-white shadow-xs transition hover:opacity-95 active:scale-[0.98]"
+              className="inline-flex h-9 lg:h-9.5 items-center justify-center gap-1 rounded-xl px-2 text-xs font-bold text-white shadow-xs transition hover:opacity-95 active:scale-[0.98]"
               style={{ backgroundColor: "var(--accent)" }}
             >
               <span>Promote</span>
@@ -314,7 +331,7 @@ export function WelcomeGuideModal() {
             <button
               type="button"
               onClick={() => closeModal()}
-              className="inline-flex h-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] px-2 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] transition-colors active:scale-[0.98] cursor-pointer"
+              className="inline-flex h-9 lg:h-9.5 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] px-2 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] transition-colors active:scale-[0.98] cursor-pointer"
             >
               Explore
             </button>
