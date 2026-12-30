@@ -23,7 +23,6 @@ import {
   Link2,
   MousePointerClick,
   User,
-  LayoutGrid,
 } from "lucide-react";
 import { SocialLinkAvatar } from "@/components/creator-media";
 import {
@@ -74,9 +73,11 @@ export interface PublicBioSocialLink {
 
 /**
  * Unified Public Creator Bio + Store + Inline Checkout Sheet.
- * Default "All" view (when both links and offers exist) shows Social Channels
- * and Digital Products & Courses on ONE scrollable page — with quick filter
- * tabs for "Bio & Links" and "Store".
+ * Displays 2 tabs:
+ *   1. "Bio & Links" — Creator's bio links & connected social media channels
+ *   2. "Store"       — Digital Products & Courses (with inline checkout)
+ * Desktop grid shows 1 column stacked until >6 items, then 3 columns per row.
+ * Mobile always renders a single column.
  */
 export function StudioPublicBioView({
   store,
@@ -94,7 +95,7 @@ export function StudioPublicBioView({
   snapshot: StudioPageRevision;
   offers: StudioOffer[];
   legacyLinks?: PublicBioSocialLink[];
-  defaultTab?: "all" | "bio" | "store";
+  defaultTab?: "bio" | "store";
   isOwner?: boolean;
   initialBuySlug?: string | null;
   onOfferClick?: (offerId: string) => void;
@@ -138,23 +139,23 @@ export function StudioPublicBioView({
     });
   }
 
-  const hasBoth = bioLinks.length > 0 && allowedOffers.length > 0;
-  const resolvedDefaultTab: "all" | "bio" | "store" =
+  const resolvedDefaultTab: "bio" | "store" =
     initialBuySlug
       ? "store"
-      : defaultTab ?? (hasBoth ? "all" : allowedOffers.length > 0 ? "store" : "bio");
+      : defaultTab ?? (bioLinks.length > 0 ? "bio" : allowedOffers.length > 0 ? "store" : "bio");
 
-  const [activeTab, setActiveTab] = useState<"all" | "bio" | "store">(resolvedDefaultTab);
+  const [activeTab, setActiveTab] = useState<"bio" | "store">(resolvedDefaultTab);
   const [userPickedTab, setUserPickedTab] = useState(false);
 
-  // If both links & offers become available after hydration, show the combined All view by default
+  // If creator has no bio links and only store offers after hydration, open Store by default
   useEffect(() => {
     if (!userPickedTab && !initialBuySlug && !defaultTab) {
-      if (hasBoth && activeTab !== "all") setActiveTab("all");
-      else if (!hasBoth && allowedOffers.length > 0 && activeTab === "bio") setActiveTab("store");
+      if (bioLinks.length === 0 && allowedOffers.length > 0 && activeTab === "bio") {
+        setActiveTab("store");
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasBoth, allowedOffers.length, bioLinks.length]);
+  }, [allowedOffers.length, bioLinks.length]);
 
   const [copied, setCopied] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
@@ -172,16 +173,10 @@ export function StudioPublicBioView({
       ? allowedOffers
       : allowedOffers.filter((o) => o.type === storeFilter);
 
-  const featuredOffer =
-    storeFilter === "ALL" ? displayedOffers[0] : undefined;
-  const remainingOffers = featuredOffer
-    ? displayedOffers.filter((o) => o.id !== featuredOffer.id)
-    : displayedOffers;
+  const useBioThreeColGrid = bioLinks.length > 6;
+  const useStoreThreeColGrid = displayedOffers.length > 6;
 
-  const showBioSection = activeTab === "all" || activeTab === "bio";
-  const showStoreSection = activeTab === "all" || activeTab === "store";
-
-  function selectTab(next: "all" | "bio" | "store") {
+  function selectTab(next: "bio" | "store") {
     setUserPickedTab(true);
     setActiveTab(next);
   }
@@ -419,34 +414,13 @@ export function StudioPublicBioView({
           )}
         </section>
 
-        {/* Unified Filter Bar: All (links + store together) | Bio & Links | Store */}
+        {/* Unified 2-Tab Bar: Bio & Links | Store */}
         <div className="mt-4 px-5 sm:px-8 lg:px-10">
           <div
-            className={cn(
-              "mx-auto grid gap-1.5 rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-1",
-              hasBoth ? "max-w-[560px] grid-cols-3" : "max-w-[460px] grid-cols-2"
-            )}
+            className="mx-auto max-w-[460px] grid grid-cols-2 gap-1.5 rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-1"
             role="tablist"
             aria-label="Creator page sections"
           >
-            {hasBoth && (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === "all"}
-                onClick={() => selectTab("all")}
-                className={cn(
-                  "inline-flex h-9 sm:h-10 items-center justify-center gap-1.5 rounded-xl text-[12px] sm:text-[13px] font-bold transition-all cursor-pointer",
-                  activeTab === "all"
-                    ? "text-white shadow-xs"
-                    : "text-[var(--studio-fg-secondary)] hover:text-[var(--studio-fg)]"
-                )}
-                style={activeTab === "all" ? { backgroundColor: "var(--studio-accent)" } : undefined}
-              >
-                <LayoutGrid className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                <span>All</span>
-              </button>
-            )}
             <button
               type="button"
               role="tab"
@@ -500,27 +474,16 @@ export function StudioPublicBioView({
 
         <main className="mt-4 flex-1 space-y-6 px-5 sm:px-8 lg:px-10" role="tabpanel" aria-label="Creator bio and store">
           {/* SECTION 1: SOCIAL CHANNELS & LINKS */}
-          {showBioSection && (
+          {activeTab === "bio" && (
             <section className="space-y-2.5" aria-label="Bio and social links">
-              {activeTab === "all" && (
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-[13px] sm:text-[14px] font-bold text-[var(--studio-fg)] flex items-center gap-1.5">
-                    <Link2 className="h-4 w-4" style={{ color: "var(--studio-accent)" }} />
-                    <span>Social Channels &amp; Links</span>
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => selectTab("bio")}
-                    className="text-[11px] font-semibold hover:underline cursor-pointer"
-                    style={{ color: "var(--studio-accent)" }}
-                  >
-                    View all ({bioLinks.length})
-                  </button>
-                </div>
-              )}
-
               {bioLinks.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-2.5 lg:gap-3">
+                <div
+                  className={cn(
+                    useBioThreeColGrid
+                      ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-2.5 lg:gap-3"
+                      : "mx-auto max-w-[560px] grid grid-cols-1 gap-2 sm:gap-2.5"
+                  )}
+                >
                   {bioLinks.map((link) => (
                     <a
                       key={link.id}
@@ -588,25 +551,8 @@ export function StudioPublicBioView({
           )}
 
           {/* SECTION 2: DIGITAL PRODUCTS & COURSES */}
-          {showStoreSection && (
+          {activeTab === "store" && (
             <section className="space-y-3" aria-label="Creator store">
-              {activeTab === "all" && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--studio-border)]">
-                  <h2 className="text-[13px] sm:text-[14px] font-bold text-[var(--studio-fg)] flex items-center gap-1.5 pt-3">
-                    <ShoppingBag className="h-4 w-4" style={{ color: "var(--studio-accent)" }} />
-                    <span>Digital Products &amp; Courses</span>
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => selectTab("store")}
-                    className="text-[11px] font-semibold hover:underline cursor-pointer pt-3"
-                    style={{ color: "var(--studio-accent)" }}
-                  >
-                    Open store ({allowedOffers.length})
-                  </button>
-                </div>
-              )}
-
               {allowedOffers.length > 0 && (
                 <div className="flex items-center justify-center gap-2 flex-wrap">
                   {[
@@ -632,54 +578,42 @@ export function StudioPublicBioView({
                 </div>
               )}
 
-              {featuredOffer && (
-                <article className="mx-auto max-w-[680px] overflow-hidden rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)]">
-                  {featuredOffer.coverUrl && (
-                    <button type="button" onClick={() => openCheckout(featuredOffer)} className="block aspect-[16/9] w-full overflow-hidden bg-[var(--studio-bg)] cursor-pointer">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={featuredOffer.coverUrl} alt={featuredOffer.title} className="h-full w-full object-cover" />
-                    </button>
+              {displayedOffers.length > 0 && (
+                <div
+                  className={cn(
+                    useStoreThreeColGrid
+                      ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-2.5 lg:gap-3"
+                      : "mx-auto max-w-[560px] grid grid-cols-1 gap-2 sm:gap-2.5"
                   )}
-                  <div className="flex items-center justify-between gap-3 px-3.5 py-3 sm:px-4 sm:py-3.5">
-                    <div className="min-w-0">
-                      <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--studio-accent)" }}>
-                        {featuredOffer.type === "COURSE" ? "Course" : "Digital Product"}
-                      </span>
-                      <h2 className="text-[16px] sm:text-[18px] font-bold text-[var(--studio-fg)] truncate">{featuredOffer.title}</h2>
-                      <p className="text-[12px] sm:text-[13px] text-[var(--studio-fg-secondary)] truncate">{featuredOffer.subtitle}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => openCheckout(featuredOffer)}
-                      className="inline-flex h-[38px] sm:h-[42px] shrink-0 items-center justify-center rounded-xl bg-[var(--studio-accent)] px-3.5 sm:px-4 text-[13px] sm:text-[14px] font-bold text-white whitespace-nowrap cursor-pointer hover:bg-[var(--studio-accent-hover)]"
+                >
+                  {displayedOffers.map((offer) => (
+                    <div
+                      key={offer.id}
+                      className="group flex min-w-0 items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-2 pr-2.5 sm:p-2.5 sm:pr-3 transition-all hover:border-[var(--studio-accent)] hover:shadow-xs"
                     >
-                      {getOfferCtaLabel(featuredOffer)}
-                    </button>
-                  </div>
-                </article>
-              )}
-
-              {remainingOffers.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {remainingOffers.map((offer) => (
-                    <div key={offer.id} className="flex min-w-0 items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-2 pr-2.5 sm:p-2.5 sm:pr-3">
-                      <div className="h-[52px] w-[52px] sm:h-[58px] sm:w-[58px] shrink-0 overflow-hidden rounded-xl bg-[var(--studio-bg)]">
-                        {offer.coverUrl && (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img src={offer.coverUrl} alt="" className="h-full w-full object-cover" />
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <span className="text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-[var(--studio-fg-muted)]">
-                          {offer.type === "COURSE" ? "Course" : "Digital Product"}
-                        </span>
-                        <h3 className="text-[14px] sm:text-[15px] font-bold text-[var(--studio-fg)] truncate leading-snug">{offer.title}</h3>
-                        <p className="text-[11px] sm:text-[12px] text-[var(--studio-fg-secondary)] truncate">{offer.subtitle}</p>
-                      </div>
                       <button
                         type="button"
                         onClick={() => openCheckout(offer)}
-                        className="inline-flex h-[36px] sm:h-[40px] min-w-[80px] sm:min-w-[92px] shrink-0 items-center justify-center rounded-xl border-[1.5px] border-[var(--studio-accent)] bg-transparent px-2.5 sm:px-3 text-[12px] sm:text-[13px] font-bold text-[var(--studio-accent)] whitespace-nowrap cursor-pointer hover:bg-[var(--studio-accent-soft)]"
+                        className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3 text-left cursor-pointer"
+                      >
+                        <div className="h-[48px] w-[48px] sm:h-[54px] sm:w-[54px] shrink-0 overflow-hidden rounded-xl bg-[var(--studio-bg)]">
+                          {offer.coverUrl && (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img src={offer.coverUrl} alt={offer.title} className="h-full w-full object-cover" />
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <span className="block text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-[var(--studio-fg-muted)] leading-none mb-0.5">
+                            {offer.type === "COURSE" ? "Course" : "Digital Product"}
+                          </span>
+                          <h3 className="text-[13.5px] sm:text-[14px] font-bold text-[var(--studio-fg)] truncate leading-snug">{offer.title}</h3>
+                          <p className="text-[10.5px] sm:text-[11px] text-[var(--studio-fg-secondary)] truncate">{offer.subtitle}</p>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openCheckout(offer)}
+                        className="inline-flex h-[34px] sm:h-[36px] shrink-0 items-center justify-center rounded-xl border-[1.5px] border-[var(--studio-accent)] bg-transparent px-2.5 sm:px-3 text-[12px] font-bold text-[var(--studio-accent)] whitespace-nowrap cursor-pointer transition-colors group-hover:bg-[var(--studio-accent)] group-hover:text-white"
                       >
                         {getOfferCtaLabel(offer)}
                       </button>
