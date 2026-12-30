@@ -18,7 +18,7 @@ import {
 import { buildPageMetadata } from "@/lib/seo";
 
 const FAQ_TITLE = "Frequently Asked Questions (FAQ)";
-const FAQ_DESCRIPTION = `Direct, short answers across all ${TOTAL_FAQ_SEGMENTS} ${BRAND.name} segments (${TOTAL_FAQ_COUNT} FAQs): leaderboards, bidding, People's Choice voting, Creator Battles, digital product selling, Bio plans, CPC ads, brands, agencies, payments, refunds, security, and privacy.`;
+const FAQ_DESCRIPTION = `Short answers across ${TOTAL_FAQ_SEGMENTS} ${BRAND.name} segments (${TOTAL_FAQ_COUNT} FAQs): leaderboards, bidding, free voting, battles, selling, plans, refunds & privacy.`;
 
 export const metadata = buildPageMetadata({
   title: FAQ_TITLE,

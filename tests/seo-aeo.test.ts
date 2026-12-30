@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
+import { BRAND } from "@/config/brand";
+import { INDEXNOW_KEY } from "@/lib/indexnow";
 import { buildPageMetadata, escapeXml, toAbsoluteUrl } from "@/lib/seo";
 import {
   ALL_FAQ_ITEMS,
@@ -37,9 +39,10 @@ describe("SEO & AEO Infrastructure", () => {
     });
   });
 
-  it("configures robots.txt with AI crawler access, private disallows, Content-Signal, and sitemap", () => {
+  it("configures robots.txt with AI crawler access, private disallows, Content-Signal, no deprecated Host directive, and sitemap", () => {
     const r = robots();
     expect(r.sitemap).toMatch(/\/sitemap\.xml$/);
+    expect(r.host).toBeUndefined();
     const rules = Array.isArray(r.rules) ? r.rules : [r.rules];
     const wildcard = rules.find((rule) => rule.userAgent === "*");
     expect(wildcard?.other?.["Content-Signal"]).toContain("search=yes");
@@ -51,6 +54,12 @@ describe("SEO & AEO Infrastructure", () => {
     expect(aiRule?.userAgent).toContain("OAI-SearchBot");
     expect(aiRule?.userAgent).toContain("PerplexityBot");
     expect(aiRule?.userAgent).toContain("Claude-SearchBot");
+  });
+
+  it("keeps default meta description within Bing/Google 25–160 char window and defines valid IndexNow key", () => {
+    expect(BRAND.description.length).toBeGreaterThanOrEqual(25);
+    expect(BRAND.description.length).toBeLessThanOrEqual(160);
+    expect(INDEXNOW_KEY).toMatch(/^[a-f0-9]{32}$/);
   });
 
   it("generates a deduplicated sitemap excluding private/auth routes", async () => {

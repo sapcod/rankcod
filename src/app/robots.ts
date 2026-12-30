@@ -67,7 +67,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: PRIVATE_DISALLOW,
       },
     ],
-    host: BASE,
     sitemap: `${BASE}/sitemap.xml`,
   };
 }

@@ -4,7 +4,7 @@ export const BRAND = {
   url: process.env.NEXT_PUBLIC_APP_URL || "https://www.degepe.com",
   tagline: "Global Paid Promotional Discovery & Competitive Leaderboards",
   description:
-    "Promote your social media profiles, channels, startups, apps, and websites through transparent, bid-based competitive leaderboards across Daily, Weekly, Monthly, and 3 Months arenas. 3-month sponsored listing ($1+), auto-shifting to People's Choice — Free upon expiry.",
+    "Promote social profiles, apps & websites on transparent Daily, Weekly, Monthly & 3-Month leaderboards ($1+), vote free, or sell digital products.",
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@degepe.com",
   operatorCountry: "India",
   baseCurrency: "USD",
