@@ -722,18 +722,29 @@ function DashboardContent() {
       primaryAction={
         <div className="space-y-2">
           {canonicalBioHandle && (
-            <button
-              type="button"
-              onClick={() => {
-                const url = `${typeof window !== "undefined" ? window.location.origin : "https://www.degepe.com"}/bio/${canonicalBioHandle}`;
-                void navigator.clipboard?.writeText(url);
-                setCopiedBioUrl(true);
-                setTimeout(() => setCopiedBioUrl(false), 1800);
-              }}
-              className="w-full rounded-xl border border-[#e3e9f5] dark:border-[var(--border)] bg-[#f4f6fc] dark:bg-[var(--bg)] py-1.5 px-2.5 text-[11px] font-bold text-slate-700 dark:text-[var(--fg)] hover:border-[#143df5] cursor-pointer truncate"
-            >
-              {copiedBioUrl ? "✓ Bio Link Copied!" : `Copy /bio/${canonicalBioHandle}`}
-            </button>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const url = `${typeof window !== "undefined" ? window.location.origin : "https://www.degepe.com"}/bio/${canonicalBioHandle}`;
+                  void navigator.clipboard?.writeText(url);
+                  setCopiedBioUrl(true);
+                  setTimeout(() => setCopiedBioUrl(false), 1800);
+                }}
+                className="w-full rounded-xl border border-[#e3e9f5] dark:border-[var(--border)] bg-[#f4f6fc] dark:bg-[var(--bg)] py-1.5 px-2 text-[10.5px] font-bold text-slate-700 dark:text-[var(--fg)] hover:border-[#143df5] cursor-pointer truncate"
+                title={`Copy /bio/${canonicalBioHandle}`}
+              >
+                {copiedBioUrl ? "✓ Copied!" : "Copy Bio URL"}
+              </button>
+              <Link
+                href={`/store/${canonicalBioHandle}`}
+                target="_blank"
+                className="inline-flex items-center justify-center rounded-xl border border-[#EB5000]/35 bg-[#FFF1E8] dark:bg-[var(--accent-soft)] py-1.5 px-2 text-[10.5px] font-bold text-[#EB5000] hover:bg-[#EB5000] hover:text-white transition-colors truncate"
+                title={`Open /store/${canonicalBioHandle}`}
+              >
+                Open Store ↗
+              </Link>
+            </div>
           )}
           <button
             type="button"
@@ -1668,7 +1679,7 @@ function DashboardContent() {
                     style={bioSubTab === "bio" ? { backgroundColor: "var(--accent)" } : undefined}
                   >
                     <Link2 className="h-4 w-4" />
-                    <span>Bio Pic, Banner &amp; Socials</span>
+                    <span>Bio Page (/bio)</span>
                   </button>
                   <button
                     type="button"
@@ -1682,17 +1693,27 @@ function DashboardContent() {
                     style={bioSubTab === "store" ? { backgroundColor: "var(--accent)" } : undefined}
                   >
                     <ShoppingBag className="h-4 w-4" />
-                    <span>Store Builder &amp; Products</span>
+                    <span>Dedicated Store (/store)</span>
                   </button>
                 </div>
                 {canonicalBioHandle && (
-                  <Link
-                    href={`/bio/${canonicalBioHandle}`}
-                    target="_blank"
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-bold text-[var(--fg)] hover:border-[var(--accent)]"
-                  >
-                    Preview Live Page <ExternalLink className="h-3.5 w-3.5" />
-                  </Link>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/bio/${canonicalBioHandle}`}
+                      target="_blank"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-bold text-[var(--fg)] hover:border-[var(--accent)]"
+                    >
+                      Open Bio <ExternalLink className="h-3.5 w-3.5" />
+                    </Link>
+                    <Link
+                      href={`/store/${canonicalBioHandle}`}
+                      target="_blank"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-white"
+                      style={{ backgroundColor: "var(--accent)" }}
+                    >
+                      Open Store <ExternalLink className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
                 )}
               </div>
 

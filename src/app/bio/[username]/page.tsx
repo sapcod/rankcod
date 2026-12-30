@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Link2 } from "lucide-react";
 import { resolveActiveBioPage, usePlatformStore } from "@/lib/platform-store";
@@ -12,6 +13,8 @@ import {
   resolveBioBanner,
 } from "@/services/media";
 import {
+  resolveCanonicalCreatorHandle,
+  resolveCleanCreatorName,
   resolveStoreByHandle,
   useCreatorStudioStore,
 } from "@/services/creator-studio/store";
@@ -63,6 +66,7 @@ export default function BioPage({
   params: Promise<{ username: string }>;
 }) {
   const { username } = use(params);
+  const router = useRouter();
   const { user } = useLocalAuth();
   const { platform, recordBioLinkClick } = usePlatformStore();
   const { state } = useDemoStore();
@@ -101,13 +105,6 @@ export default function BioPage({
     [studio, normalizedHandle, directBio?.ownerEmail, listing?.ownerEmail]
   );
 
-  useEffect(() => {
-    if (studioHydrated && studioStore?.status === "LIVE") {
-      trackEvent(studioStore.id, "PAGE_VIEW", undefined, "bio");
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [studioHydrated, studioStore?.id]);
-
   // Match legacy Bio Page (by username, alias, store's legacyBioUsername, or ownerEmail)
   const bio =
     directBio ??
@@ -119,6 +116,28 @@ export default function BioPage({
       studioStore?.ownerEmail ?? listing?.ownerEmail,
       normalizedHandle
     );
+
+  // Enforce SINGLE canonical Bio handle per creator — redirect any duplicate/alias handle (e.g. /bio/sapcodcom -> /bio/sanjeev)
+  const canonicalBioHandle = resolveCanonicalCreatorHandle({
+    bioUsername: bio?.username,
+    store: studioStore,
+    fallback: normalizedHandle,
+  });
+
+  useEffect(() => {
+    if (!studioHydrated) return;
+    if (canonicalBioHandle && normalizedHandle && canonicalBioHandle !== normalizedHandle && (bio || studioStore)) {
+      const qs = typeof window !== "undefined" ? window.location.search : "";
+      router.replace(`/bio/${encodeURIComponent(canonicalBioHandle)}${qs}`);
+    }
+  }, [studioHydrated, canonicalBioHandle, normalizedHandle, bio, studioStore, router]);
+
+  useEffect(() => {
+    if (studioHydrated && studioStore?.status === "LIVE") {
+      trackEvent(studioStore.id, "PAGE_VIEW", undefined, "bio");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [studioHydrated, studioStore?.id]);
 
   const visibleLinks = useMemo(
     () =>
@@ -248,8 +267,7 @@ export default function BioPage({
       (user!.email.toLowerCase() === studioStore.ownerEmail.toLowerCase() ||
         user?.role === "ADMIN" ||
         user?.role === "SUPER_ADMIN");
-    const canonicalHandle =
-      bio?.username || studioStore.legacyBioUsername || studioStore.handle || username;
+    const canonicalHandle = canonicalBioHandle;
     const baseSnapshot: StudioPageRevision =
       studioStore.publishedSnapshot ?? {
         id: `live_sync_${studioStore.id}`,
@@ -269,15 +287,16 @@ export default function BioPage({
         socialLinks: studioStore.socialLinks ?? {},
         blocks: studioStore.blocks ?? [],
       };
-    const resolvedCreatorName = cleanCreatorName(
+    const resolvedCreatorName = resolveCleanCreatorName(
       [
         bio?.displayName,
-        baseSnapshot.displayName,
-        studioStore.displayName,
         listing?.displayName,
         isOwner ? user?.displayName : undefined,
+        baseSnapshot.displayName,
+        studioStore.displayName,
       ],
-      canonicalHandle
+      canonicalHandle,
+      [studioStore.handle, bio?.ownerEmail?.split("@")[0]]
     );
     const resolvedStudioAvatar =
       resolveBioAvatar(bio, platform.creatorMedia, matchedVerifiedListing?.slug).src ||
@@ -307,6 +326,8 @@ export default function BioPage({
       isVerified: Boolean(studioStore.isVerified || listing?.isVerified),
     };
 
+    const showStoreTab = studioStore.showStoreTabOnBio !== false || Boolean(buySlug);
+
     return (
       <StudioPublicBioView
         store={displayStore}
@@ -315,6 +336,8 @@ export default function BioPage({
         legacyLinks={publicLegacyLinks}
         isOwner={isOwner}
         initialBuySlug={buySlug}
+        showStoreTab={showStoreTab}
+        dedicatedStoreUrl={`/store/${encodeURIComponent(canonicalHandle)}`}
         onOfferClick={(offerId) =>
           trackEvent(studioStore.id, "OFFER_CLICK", offerId, "bio")
         }

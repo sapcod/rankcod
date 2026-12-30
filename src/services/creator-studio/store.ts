@@ -209,6 +209,67 @@ export function resolveStoreForOwner(state: StudioState, ownerEmail?: string | n
   return Object.values(state.stores).find((s) => s.ownerEmail.toLowerCase() === norm);
 }
 
+/**
+ * Single source of truth for a creator's canonical public handle (used by both /bio/[handle] and /store/[handle]).
+ * Always prefers the creator's primary Bio Page username over auto-generated email-derived store handles.
+ */
+export function resolveCanonicalCreatorHandle(params: {
+  bioUsername?: string | null;
+  store?: Pick<StudioStore, "handle" | "legacyBioUsername"> | null;
+  fallback?: string;
+}): string {
+  const candidates = [
+    params.bioUsername,
+    params.store?.legacyBioUsername,
+    params.store?.handle,
+    params.fallback,
+  ];
+  for (const raw of candidates) {
+    const clean = (raw ?? "").trim().toLowerCase().replace(/^@+/, "");
+    if (clean) return clean;
+  }
+  return "creator";
+}
+
+/**
+ * Returns the cleanest human-facing creator display name, skipping generic placeholders
+ * or raw email-prefix handles when a real name is available.
+ */
+export function resolveCleanCreatorName(
+  candidates: Array<string | undefined | null>,
+  fallbackHandle: string,
+  avoidHandles: Array<string | undefined | null> = []
+): string {
+  const avoidSet = new Set(
+    avoidHandles
+      .map((h) => (h ?? "").trim().toLowerCase().replace(/^@+/, ""))
+      .filter(Boolean)
+  );
+  for (const raw of candidates) {
+    const trimmed = (raw ?? "").trim();
+    if (!trimmed) continue;
+    const low = trimmed.toLowerCase();
+    if (low === "my creator bio") continue;
+    if (
+      avoidSet.has(low) &&
+      candidates.some((c) => {
+        const t = (c ?? "").trim();
+        return t && t.toLowerCase() !== "my creator bio" && !avoidSet.has(t.toLowerCase());
+      })
+    ) {
+      continue;
+    }
+    return trimmed;
+  }
+  return (
+    decodeURIComponent(fallbackHandle)
+      .split(/[-_]+/)
+      .filter(Boolean)
+      .map((w) => w[0].toUpperCase() + w.slice(1))
+      .join(" ") || "Creator"
+  );
+}
+
 export function useCreatorStudioStore() {
   const [studio, setStudio] = useState<StudioState>(() => getInitialState());
   const [hydrated, setHydrated] = useState(false);
@@ -269,6 +330,8 @@ export function useCreatorStudioStore() {
       socialLinks?: StudioStore["socialLinks"];
       onboardingCompleted?: boolean;
       legacyBioUsername?: string;
+      showStoreTabOnBio?: boolean;
+      storeHeadline?: string;
     }): { ok: boolean; error?: string; storeId?: string } => {
       const taken = new Set<string>();
       for (const s of Object.values(studio.stores)) {
@@ -308,6 +371,14 @@ export function useCreatorStudioStore() {
                 input.legacyBioUsername !== undefined
                   ? input.legacyBioUsername
                   : cur.legacyBioUsername,
+              showStoreTabOnBio:
+                input.showStoreTabOnBio !== undefined
+                  ? input.showStoreTabOnBio
+                  : cur.showStoreTabOnBio,
+              storeHeadline:
+                input.storeHeadline !== undefined
+                  ? input.storeHeadline
+                  : cur.storeHeadline,
               draftVersion: cur.draftVersion + 1,
               hasUnpublishedChanges: true,
               updatedAt: now,
@@ -351,6 +422,8 @@ export function useCreatorStudioStore() {
               customDomains: [],
               onboardingCompleted: input.onboardingCompleted ?? false,
               legacyBioUsername: input.legacyBioUsername,
+              showStoreTabOnBio: input.showStoreTabOnBio ?? true,
+              storeHeadline: input.storeHeadline,
               updatedAt: now,
               createdAt: now,
             };

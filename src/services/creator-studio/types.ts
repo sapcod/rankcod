@@ -322,6 +322,10 @@ export interface StudioStore {
   onboardingCompleted: boolean;
   isDevFixture?: boolean;
   legacyBioUsername?: string;
+  /** When false, /bio/[handle] shows only Bio & Links (with link to /store/[handle]) */
+  showStoreTabOnBio?: boolean;
+  /** Optional custom headline displayed on the dedicated /store/[handle] page */
+  storeHeadline?: string;
   updatedAt: string;
   createdAt: string;
 }

@@ -91,6 +91,8 @@ export function StudioPublicBioView({
   defaultTab,
   isOwner = false,
   initialBuySlug,
+  showStoreTab = true,
+  dedicatedStoreUrl,
   onOfferClick,
   onLegacyLinkClick,
   onQuickCheckout,
@@ -102,6 +104,8 @@ export function StudioPublicBioView({
   defaultTab?: "bio" | "store";
   isOwner?: boolean;
   initialBuySlug?: string | null;
+  showStoreTab?: boolean;
+  dedicatedStoreUrl?: string;
   onOfferClick?: (offerId: string) => void;
   onLegacyLinkClick?: (linkId: string) => void;
   onQuickCheckout?: (input: {
@@ -144,9 +148,11 @@ export function StudioPublicBioView({
   }
 
   const resolvedDefaultTab: "bio" | "store" =
-    initialBuySlug
+    initialBuySlug && showStoreTab
       ? "store"
-      : defaultTab ?? (bioLinks.length > 0 ? "bio" : allowedOffers.length > 0 ? "store" : "bio");
+      : defaultTab === "store" && !showStoreTab
+        ? "bio"
+        : defaultTab ?? (bioLinks.length > 0 ? "bio" : showStoreTab && allowedOffers.length > 0 ? "store" : "bio");
 
   const [activeTab, setActiveTab] = useState<"bio" | "store">(resolvedDefaultTab);
   const [userPickedTab, setUserPickedTab] = useState(false);
@@ -315,62 +321,81 @@ export function StudioPublicBioView({
           )}
         </section>
 
-        {/* Unified 2-Tab Bar: Bio & Links | Store */}
+        {/* Unified 2-Tab Bar (or clean Bio + Dedicated Store link when Store tab is separated) */}
         <div className="mt-4 px-5 sm:px-8 lg:px-10">
-          <div
-            className="mx-auto max-w-[460px] grid grid-cols-2 gap-1.5 rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-1"
-            role="tablist"
-            aria-label="Creator page sections"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "bio"}
-              onClick={() => selectTab("bio")}
-              className={cn(
-                "inline-flex h-9 sm:h-10 items-center justify-center gap-1 sm:gap-1.5 rounded-xl text-[12px] sm:text-[13px] font-bold transition-all cursor-pointer whitespace-nowrap",
-                activeTab === "bio"
-                  ? "text-white shadow-xs"
-                  : "text-[var(--studio-fg-secondary)] hover:text-[var(--studio-fg)]"
-              )}
-              style={activeTab === "bio" ? { backgroundColor: "var(--studio-accent)" } : undefined}
+          {showStoreTab ? (
+            <div
+              className="mx-auto max-w-[460px] grid grid-cols-2 gap-1.5 rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-1"
+              role="tablist"
+              aria-label="Creator page sections"
             >
-              <User className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
-              <span>Bio &amp; Links</span>
-              <span
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "bio"}
+                onClick={() => selectTab("bio")}
                 className={cn(
-                  "rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
-                  activeTab === "bio" ? "bg-white/20 text-white" : "bg-[var(--studio-bg)] text-[var(--studio-fg-muted)]"
+                  "inline-flex h-9 sm:h-10 items-center justify-center gap-1 sm:gap-1.5 rounded-xl text-[12px] sm:text-[13px] font-bold transition-all cursor-pointer whitespace-nowrap",
+                  activeTab === "bio"
+                    ? "text-white shadow-xs"
+                    : "text-[var(--studio-fg-secondary)] hover:text-[var(--studio-fg)]"
                 )}
+                style={activeTab === "bio" ? { backgroundColor: "var(--studio-accent)" } : undefined}
               >
-                {bioLinks.length}
-              </span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "store"}
-              onClick={() => selectTab("store")}
-              className={cn(
-                "inline-flex h-9 sm:h-10 items-center justify-center gap-1 sm:gap-1.5 rounded-xl text-[12px] sm:text-[13px] font-bold transition-all cursor-pointer whitespace-nowrap",
-                activeTab === "store"
-                  ? "text-white shadow-xs"
-                  : "text-[var(--studio-fg-secondary)] hover:text-[var(--studio-fg)]"
-              )}
-              style={activeTab === "store" ? { backgroundColor: "var(--studio-accent)" } : undefined}
-            >
-              <ShoppingBag className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
-              <span>Store</span>
-              <span
+                <User className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                <span>Bio &amp; Links</span>
+                <span
+                  className={cn(
+                    "rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
+                    activeTab === "bio" ? "bg-white/20 text-white" : "bg-[var(--studio-bg)] text-[var(--studio-fg-muted)]"
+                  )}
+                >
+                  {bioLinks.length}
+                </span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "store"}
+                onClick={() => selectTab("store")}
                 className={cn(
-                  "rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
-                  activeTab === "store" ? "bg-white/20 text-white" : "bg-[var(--studio-bg)] text-[var(--studio-fg-muted)]"
+                  "inline-flex h-9 sm:h-10 items-center justify-center gap-1 sm:gap-1.5 rounded-xl text-[12px] sm:text-[13px] font-bold transition-all cursor-pointer whitespace-nowrap",
+                  activeTab === "store"
+                    ? "text-white shadow-xs"
+                    : "text-[var(--studio-fg-secondary)] hover:text-[var(--studio-fg)]"
                 )}
+                style={activeTab === "store" ? { backgroundColor: "var(--studio-accent)" } : undefined}
               >
-                {allowedOffers.length}
-              </span>
-            </button>
-          </div>
+                <ShoppingBag className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                <span>Store</span>
+                <span
+                  className={cn(
+                    "rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
+                    activeTab === "store" ? "bg-white/20 text-white" : "bg-[var(--studio-bg)] text-[var(--studio-fg-muted)]"
+                  )}
+                >
+                  {allowedOffers.length}
+                </span>
+              </button>
+            </div>
+          ) : (
+            dedicatedStoreUrl &&
+            allowedOffers.length > 0 && (
+              <div className="mx-auto max-w-[460px] flex justify-center">
+                <Link
+                  href={dedicatedStoreUrl}
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[var(--studio-accent)] bg-[var(--studio-accent-soft)] px-5 text-xs sm:text-[13px] font-bold text-[var(--studio-accent)] hover:bg-[var(--studio-accent)] hover:text-white transition-colors"
+                >
+                  <ShoppingBag className="h-4 w-4" />
+                  <span>Visit Dedicated Store</span>
+                  <span className="rounded-full bg-[var(--studio-accent)] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                    {allowedOffers.length}
+                  </span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            )
+          )}
         </div>
 
         <main className="mt-4 flex-1 space-y-6 px-5 sm:px-8 lg:px-10" role="tabpanel" aria-label="Creator bio and store">
@@ -476,6 +501,14 @@ export function StudioPublicBioView({
                       {pill.label}
                     </button>
                   ))}
+                  {dedicatedStoreUrl && (
+                    <Link
+                      href={dedicatedStoreUrl}
+                      className="inline-flex h-8 items-center gap-1 rounded-full border border-[var(--studio-accent)]/40 bg-[var(--studio-accent-soft)] px-3 text-[11px] font-bold text-[var(--studio-accent)] hover:bg-[var(--studio-accent)] hover:text-white transition-colors"
+                    >
+                      Open Full Store <ArrowUpRight className="h-3 w-3" />
+                    </Link>
+                  )}
                 </div>
               )}
 

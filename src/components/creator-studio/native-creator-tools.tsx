@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Store,
@@ -178,6 +178,36 @@ export function NativeCreatorToolkit({
     if (isDevFixtureEnabled()) return Object.values(studio.stores)[0];
     return undefined;
   }, [studio, ownerEmail]);
+
+  const matchedBioForSync = useMemo(
+    () => (store ? resolveActiveBioPage(platform.bioPages, ownerEmail, store.legacyBioUsername) : undefined),
+    [platform.bioPages, ownerEmail, store]
+  );
+
+  // Permanently sync auto-generated store handles (e.g. "sapcodcom") to the creator's single canonical Bio username ("sanjeev")
+  const didAutoSyncHandleRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!hydrated || !store || !matchedBioForSync?.username) return;
+    const bioHandle = matchedBioForSync.username.trim().toLowerCase();
+    const syncKey = `${store.id}:${bioHandle}`;
+    if (didAutoSyncHandleRef.current === syncKey) return;
+    if (
+      store.handle.toLowerCase() !== bioHandle ||
+      (store.legacyBioUsername ?? "").toLowerCase() !== bioHandle
+    ) {
+      didAutoSyncHandleRef.current = syncKey;
+      createOrUpdateStore({
+        storeId: store.id,
+        ownerEmail: store.ownerEmail,
+        handle: bioHandle,
+        legacyBioUsername: bioHandle,
+        displayName:
+          matchedBioForSync.displayName && matchedBioForSync.displayName.toLowerCase() !== "my creator bio"
+            ? matchedBioForSync.displayName
+            : store.displayName,
+      });
+    }
+  }, [hydrated, store, matchedBioForSync, createOrUpdateStore]);
 
   function notify(msg: string) {
     setToast(msg);
@@ -416,8 +446,16 @@ export function NativeCreatorToolkit({
               avatarUrl: patch.avatarUrl ?? store.avatarUrl,
               coverUrl: patch.coverUrl ?? store.coverUrl,
               socialLinks: patch.socialLinks ?? store.socialLinks,
+              showStoreTabOnBio:
+                patch.showStoreTabOnBio !== undefined
+                  ? patch.showStoreTabOnBio
+                  : store.showStoreTabOnBio,
+              storeHeadline:
+                patch.storeHeadline !== undefined
+                  ? patch.storeHeadline
+                  : store.storeHeadline,
             });
-            notify("Store profile saved!");
+            notify("Store & Bio settings saved!");
           }}
           onSaveBlocks={(blocks) => saveBlocks(store.id, blocks)}
           onPublish={() => {
@@ -986,7 +1024,7 @@ function MergedStorePanel({
   publicBioHandle: string;
   offers: StudioOffer[];
   publicBaseUrl: string;
-  onUpdateProfile: (patch: Partial<Pick<StudioStore, "handle" | "displayName" | "bio" | "avatarUrl" | "coverUrl" | "socialLinks">>) => void;
+  onUpdateProfile: (patch: Partial<Pick<StudioStore, "handle" | "displayName" | "bio" | "avatarUrl" | "coverUrl" | "socialLinks" | "showStoreTabOnBio" | "storeHeadline">>) => void;
   onSaveBlocks: (blocks: StudioBlock[]) => void;
   onPublish: () => void;
   onUnpublish: () => void;
@@ -999,13 +1037,19 @@ function MergedStorePanel({
     .filter((b) => !b.offerId || offers.some((o) => o.id === b.offerId))
     .sort((a, b) => a.displayOrder - b.displayOrder);
   const [copied, setCopied] = useState(false);
+  const [copiedStore, setCopiedStore] = useState(false);
   const [name, setName] = useState(store.displayName);
   const [bio, setBio] = useState(store.bio);
+  const [storeHeadline, setStoreHeadline] = useState(store.storeHeadline ?? "Digital Products & Online Courses");
+  const [showStoreTabOnBio, setShowStoreTabOnBio] = useState(store.showStoreTabOnBio !== false);
   const [avatarUrl, setAvatarUrl] = useState(store.avatarUrl ?? "");
   const [coverUrl, setCoverUrl] = useState(store.coverUrl ?? "");
   const [ig, setIg] = useState(store.socialLinks.instagram ?? "");
   const [yt, setYt] = useState(store.socialLinks.youtube ?? "");
   const [email, setEmail] = useState(store.socialLinks.email ?? "");
+
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://www.degepe.com";
+  const dedicatedStoreUrl = `${origin}/store/${publicBioHandle}`;
 
   function move(idx: number, delta: -1 | 1) {
     const nextIdx = idx + delta;
@@ -1019,8 +1063,11 @@ function MergedStorePanel({
   function saveProfile(e: React.FormEvent) {
     e.preventDefault();
     onUpdateProfile({
+      handle: publicBioHandle,
       displayName: name.trim() || store.displayName,
       bio: bio.trim(),
+      storeHeadline: storeHeadline.trim() || "Digital Products & Online Courses",
+      showStoreTabOnBio,
       avatarUrl: avatarUrl.trim() || undefined,
       coverUrl: coverUrl.trim() || undefined,
       socialLinks: {
@@ -1036,23 +1083,128 @@ function MergedStorePanel({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg font-extrabold text-[var(--fg)]">Easy Store &amp; Bio Builder</h2>
-            <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-bold", store.status === "LIVE" ? "bg-emerald-500/14 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/14 text-amber-700")}>{store.status}</span>
+      {/* SEPARATE BIO & DEDICATED STORE URL CARDS — Zero Confusion! */}
+      <div className="grid gap-3 md:grid-cols-2">
+        {/* Card 1: Single Canonical Bio Page */}
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-blue-600 dark:text-blue-300">
+                <Link2 className="h-3 w-3" /> 1 · Bio Page (Social Links)
+              </span>
+              <p className="mt-1.5 text-sm font-extrabold text-[var(--fg)] font-mono break-all">
+                /bio/{publicBioHandle}
+              </p>
+              <p className="text-[11px] text-[var(--fg-muted)] mt-0.5">
+                Single unique handle for your creator profile &amp; social links.
+              </p>
+            </div>
+            <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold", store.status === "LIVE" ? "bg-emerald-500/14 text-emerald-700" : "bg-amber-500/14 text-amber-700")}>
+              {store.status}
+            </span>
           </div>
-          <p className="text-xs text-[var(--fg-muted)] mt-0.5">{publicBaseUrl} — Edit profile &amp; see live preview instantly.</p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard?.writeText(publicBaseUrl);
+                setCopied(true);
+                onNotify("Bio page link copied!");
+                setTimeout(() => setCopied(false), 1800);
+              }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-[11px] font-bold cursor-pointer hover:border-[var(--accent)]"
+            >
+              {copied ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />} Copy Bio URL
+            </button>
+            <Link
+              href={`/bio/${publicBioHandle}`}
+              target="_blank"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-[11px] font-bold hover:border-[var(--accent)]"
+            >
+              Open Bio <ExternalLink className="h-3 w-3" />
+            </Link>
+            <button
+              type="button"
+              onClick={onShowQr}
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-[11px] font-bold cursor-pointer"
+            >
+              <QrCode className="h-3 w-3" /> QR
+            </button>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => { void navigator.clipboard?.writeText(publicBaseUrl); setCopied(true); onNotify("Bio Store link copied!"); setTimeout(() => setCopied(false), 1800); }} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-semibold cursor-pointer">
-            {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />} Copy link
-          </button>
-          <button type="button" onClick={onShowQr} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-semibold cursor-pointer"><QrCode className="h-3.5 w-3.5" /> QR</button>
-          <button type="button" onClick={store.status === "LIVE" && !store.hasUnpublishedChanges ? onUnpublish : onPublish} className="inline-flex h-9 items-center rounded-xl px-4 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
-            {store.hasUnpublishedChanges ? "Publish changes" : store.status === "LIVE" ? "Unpublish" : "Publish"}
-          </button>
+
+        {/* Card 2: Dedicated Separate Store Page */}
+        <div className="rounded-2xl border border-[var(--accent)]/35 bg-[var(--surface)] p-4 space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider" style={{ color: "var(--accent)" }}>
+                <ShoppingBag className="h-3 w-3" /> 2 · Dedicated Store Page
+              </span>
+              <p className="mt-1.5 text-sm font-extrabold text-[var(--fg)] font-mono break-all">
+                /store/{publicBioHandle}
+              </p>
+              <p className="text-[11px] text-[var(--fg-muted)] mt-0.5">
+                Pure storefront with all {liveOffers.length} live product{liveOffers.length === 1 ? "" : "s"} &amp; courses.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={store.status === "LIVE" && !store.hasUnpublishedChanges ? onUnpublish : onPublish}
+              className="inline-flex h-7 shrink-0 items-center rounded-lg px-2.5 text-[10px] font-bold text-white cursor-pointer"
+              style={{ backgroundColor: "var(--accent)" }}
+            >
+              {store.hasUnpublishedChanges ? "Publish" : store.status === "LIVE" ? "Live · Hide" : "Publish"}
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard?.writeText(dedicatedStoreUrl);
+                setCopiedStore(true);
+                onNotify("Dedicated Store URL copied!");
+                setTimeout(() => setCopiedStore(false), 1800);
+              }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-3 text-[11px] font-bold cursor-pointer"
+              style={{ color: "var(--accent)" }}
+            >
+              {copiedStore ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />} Copy Store URL
+            </button>
+            <Link
+              href={`/store/${publicBioHandle}`}
+              target="_blank"
+              className="inline-flex h-8 items-center gap-1 rounded-lg px-3 text-[11px] font-bold text-white"
+              style={{ backgroundColor: "var(--accent)" }}
+            >
+              Open Store <ExternalLink className="h-3 w-3" />
+            </Link>
+          </div>
         </div>
+      </div>
+
+      {/* Clear Bio vs Store Separation Toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-3.5">
+        <div className="min-w-0">
+          <p className="text-xs font-extrabold text-[var(--fg)]">Show Store tab inside my Bio page?</p>
+          <p className="text-[11px] text-[var(--fg-muted)]">
+            {showStoreTabOnBio
+              ? `Currently BOTH: visitors see Bio & Store tabs on /bio/${publicBioHandle}, plus the dedicated /store/${publicBioHandle} page.`
+              : `Currently SEPARATE: /bio/${publicBioHandle} shows only Bio & Links (with a Visit Store button); products live cleanly on /store/${publicBioHandle}.`}
+          </p>
+        </div>
+        <label className="inline-flex items-center gap-2 text-xs font-bold text-[var(--fg)] cursor-pointer shrink-0">
+          <input
+            type="checkbox"
+            checked={showStoreTabOnBio}
+            onChange={(e) => {
+              const nextVal = e.target.checked;
+              setShowStoreTabOnBio(nextVal);
+              onUpdateProfile({ handle: publicBioHandle, showStoreTabOnBio: nextVal });
+            }}
+            className="h-4 w-4 accent-[var(--accent)]"
+          />
+          {showStoreTabOnBio ? "Shown on Bio" : "Keep Separate"}
+        </label>
       </div>
 
       {/* 2-Column Editor + Live Preview */}
@@ -1061,10 +1213,14 @@ function MergedStorePanel({
           {/* Profile & Branding Editor */}
           <form onSubmit={saveProfile} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[var(--fg)]">Profile &amp; Social Links</h3>
-              <button type="submit" className="h-8 rounded-lg px-3.5 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>Save Profile</button>
+              <h3 className="text-sm font-bold text-[var(--fg)]">Storefront Branding &amp; Profile</h3>
+              <button type="submit" className="h-8 rounded-lg px-3.5 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>Save Changes</button>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1 sm:col-span-2">
+                <span className="text-[11px] font-semibold text-[var(--fg-muted)]">Dedicated Store Headline (shown on /store/{publicBioHandle})</span>
+                <input value={storeHeadline} onChange={(e) => setStoreHeadline(e.target.value)} placeholder="Digital Products & Online Courses" className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-xs" />
+              </label>
               <label className="space-y-1">
                 <span className="text-[11px] font-semibold text-[var(--fg-muted)]">Display Name</span>
                 <input value={name} onChange={(e) => setName(e.target.value)} className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-xs" />
