@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { readStateSnapshot } from "@/lib/mysql-state";
 import { formatStudioMoney } from "@/services/creator-studio/pricing";
 import type { StudioOffer, StudioState, StudioStore } from "@/services/creator-studio/types";
@@ -24,6 +25,8 @@ export interface ResolvedProductOgData {
   subtitle: string;
   description: string;
   priceLabel: string;
+  priceMinor?: number;
+  currency?: string;
   compareAtLabel?: string;
   fileCount: number;
   isCourse: boolean;
@@ -59,7 +62,9 @@ function humanizeSlug(slug: string): string {
 /**
  * Fetches REAL creator / bio store data from MySQL snapshots (falls back gracefully when DB is offline).
  */
-export async function resolveCreatorOgData(rawUsername: string): Promise<ResolvedCreatorOgData> {
+export const resolveCreatorOgData = cache(async function resolveCreatorOgData(
+  rawUsername: string
+): Promise<ResolvedCreatorOgData> {
   const handle = decodeURIComponent(rawUsername).trim().toLowerCase();
   const fallback: ResolvedCreatorOgData = {
     handle,
@@ -201,12 +206,12 @@ export async function resolveCreatorOgData(rawUsername: string): Promise<Resolve
   } catch {
     return fallback;
   }
-}
+});
 
 /**
  * Fetches REAL digital product or course details from MySQL snapshots.
  */
-export async function resolveProductOgData(
+export const resolveProductOgData = cache(async function resolveProductOgData(
   rawUsername: string,
   rawSlug: string
 ): Promise<ResolvedProductOgData> {
@@ -250,6 +255,8 @@ export async function resolveProductOgData(
         offer.priceMinor === 0
           ? "FREE"
           : formatStudioMoney(offer.priceMinor, offer.currency, { compact: true }),
+      priceMinor: offer.priceMinor,
+      currency: offer.currency,
       compareAtLabel:
         offer.compareAtPriceMinor && offer.compareAtPriceMinor > offer.priceMinor
           ? formatStudioMoney(offer.compareAtPriceMinor, offer.currency, { compact: true })
@@ -262,4 +269,4 @@ export async function resolveProductOgData(
   } catch {
     return fallback;
   }
-}
+});

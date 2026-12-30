@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { ExternalLink, ShieldCheck, Flag } from "lucide-react";
 import { prisma, isDatabaseConfigured } from "@/lib/prisma";
 import { buildPageMetadata } from "@/lib/seo";
+import { buildBreadcrumbJsonLd, buildProfilePageJsonLd } from "@/lib/aeo";
+import { JsonLd } from "@/components/json-ld";
 
 export const dynamic = "force-dynamic";
 
@@ -91,6 +93,25 @@ export default async function ListingDetailPage({
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 space-y-8">
+      <JsonLd
+        data={buildProfilePageJsonLd({
+          handle: listing.slug,
+          name: listing.displayName,
+          description: listing.description || `${listing.displayName} on ${listing.platform.name}.`,
+          path: `/listings/${encodeURIComponent(listing.slug)}`,
+          image: listing.logoUrl ?? undefined,
+          isVerified: listing.isVerified,
+          platforms: [listing.platform.name, listing.primaryCategory.name],
+          sameAs: listing.publicUrl ? [listing.publicUrl] : undefined,
+        })}
+      />
+      <JsonLd
+        data={buildBreadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: listing.primaryCategory.name, path: `/categories/${listing.primaryCategory.slug}` },
+          { name: listing.displayName, path: `/listings/${encodeURIComponent(listing.slug)}` },
+        ])}
+      />
       <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8 space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">

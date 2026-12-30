@@ -20,6 +20,13 @@ import {
 } from "lucide-react";
 import { BRAND } from "@/config/brand";
 import { buildPageMetadata } from "@/lib/seo";
+import {
+  buildBreadcrumbJsonLd,
+  buildFaqJsonLd,
+  buildHowToJsonLd,
+  buildServiceJsonLd,
+} from "@/lib/aeo";
+import { JsonLd } from "@/components/json-ld";
 import { DEFAULT_STUDIO_PLANS, formatStudioMoney } from "@/services/creator-studio/pricing";
 import { HeroFloatingIcons } from "@/components/hero-floating-icons";
 import { SellShowcaseClient } from "@/components/sell-showcase-client";
@@ -33,6 +40,14 @@ export const metadata: Metadata = buildPageMetadata({
   variant: "sell",
   price: "5%–1%",
   meta: ["PDFs & Templates", "Online Courses", "Instant Protected Delivery"],
+  keywords: [
+    "sell digital products",
+    "sell online courses",
+    "creator storefront",
+    "sell ebooks India",
+    "link in bio store",
+    "Degepe Creator Studio",
+  ],
 });
 
 const PRODUCT_TYPES = [
@@ -88,7 +103,7 @@ const STEPS = [
   {
     num: "03",
     title: "Share & Promote Globally",
-    desc: "Pin your store in your bio, get discovered free on Organic Creators & People's Choice, or sponsor your channel (6 mo · $1+ / 1 yr · $2+).",
+    desc: "Pin your store in your bio, get discovered free on Organic Creators & People's Choice, or sponsor your channel (3 months · $1+ USD min).",
   },
   {
     num: "04",
@@ -123,6 +138,35 @@ const FAQS = [
 export default function SellPage() {
   return (
     <div className="w-full pb-16">
+      <JsonLd
+        data={buildServiceJsonLd({
+          name: `${BRAND.name} Creator Commerce — Sell Digital Products & Courses`,
+          description:
+            "Launch your digital storefront on Degepe to sell eBooks, PDFs, templates, presets, online courses, and 1:1 bookings with 1%–5% platform fees.",
+          path: "/sell",
+          offers: DEFAULT_STUDIO_PLANS.map((plan) => ({
+            name: plan.name,
+            price: String(Math.round(plan.priceMonthlyMinor / 100)),
+            priceCurrency: "INR",
+            description: `${(plan.platformFeeBps / 100).toFixed(0)}% platform fee — ${plan.tagline}`,
+          })),
+        })}
+      />
+      <JsonLd
+        data={buildHowToJsonLd({
+          name: `How to Sell Digital Products & Online Courses on ${BRAND.name}`,
+          description: "Go live with your digital product or course storefront in 4 simple steps.",
+          path: "/sell",
+          steps: STEPS.map((s) => ({ name: s.title, text: s.desc })),
+        })}
+      />
+      <JsonLd data={buildFaqJsonLd(FAQS)} />
+      <JsonLd
+        data={buildBreadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Sell Digital Products & Courses", path: "/sell" },
+        ])}
+      />
       {/* Hero Section */}
       <section className="relative mx-auto w-full max-w-[1200px] overflow-hidden px-4 py-12 sm:px-6 sm:py-16 text-center">
         <HeroFloatingIcons density="HIGH" opacityPercent={20} />
@@ -410,7 +454,7 @@ export default function SellPage() {
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-1">
               <TrendingUp className="h-4 w-4 text-emerald-500" />
               <p className="font-bold text-[var(--fg)]">Promote Your Store</p>
-              <p className="text-[11px] text-[var(--fg-muted)]">Pair with 6 mo ($1+) or 1 yr ($2+) leaderboard spots.</p>
+              <p className="text-[11px] text-[var(--fg-muted)]">Pair with 3-month ($1+ USD) sponsored leaderboard spots.</p>
             </div>
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-1">
               <Lock className="h-4 w-4 text-violet-500" />

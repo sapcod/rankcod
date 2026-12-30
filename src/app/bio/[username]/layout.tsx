@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { buildPageMetadata } from "@/lib/seo";
+import { buildBreadcrumbJsonLd, buildProfilePageJsonLd } from "@/lib/aeo";
 import { resolveCreatorOgData } from "@/lib/og-data";
+import { JsonLd } from "@/components/json-ld";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -34,6 +36,38 @@ export async function generateMetadata({
   });
 }
 
-export default function BioLayout({ children }: { children: React.ReactNode }) {
-  return <div className={inter.variable}>{children}</div>;
+export default async function BioLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ username: string }>;
+}) {
+  const { username } = await params;
+  const data = await resolveCreatorOgData(username);
+  const path = `/bio/${encodeURIComponent(username)}`;
+
+  return (
+    <div className={inter.variable}>
+      <JsonLd
+        data={buildProfilePageJsonLd({
+          handle: data.handle,
+          name: data.displayName,
+          description: data.bio,
+          path,
+          image: data.avatarUrl,
+          isVerified: data.isVerified,
+          platforms: data.platforms,
+        })}
+      />
+      <JsonLd
+        data={buildBreadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Creators", path: "/creators" },
+          { name: data.displayName, path },
+        ])}
+      />
+      {children}
+    </div>
+  );
 }

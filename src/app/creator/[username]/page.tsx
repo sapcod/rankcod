@@ -696,7 +696,7 @@ export default function CreatorProfilePage({
               {formatUsdCents(creator.bids.QUARTERLY ?? 0)}
             </p>
             <p className="text-xs text-[var(--fg-muted)]">
-              Boost this profile higher or outbid starting from <strong>${nextBidUsd}</strong> USD (1 Yr · $2+ / 6 Mo · $1+; max #1 hold 1 day).
+              Boost this profile higher or outbid starting from <strong>${nextBidUsd}</strong> USD (3 Months · $1+ min; max #1 hold 1 day).
             </p>
             <Link
               href={`/checkout?listing=${creator.id}&arena=3-months&plan=QUARTERLY&bid=${nextBidUsd}`}

@@ -119,7 +119,7 @@ export default async function OpenGraphImage() {
                 color: theme.softText,
               }}
             >
-              Sell digital products &amp; courses, sponsor profiles for 6 months ($1+) or 1 year ($2+), and join fair community rankings.
+              Sell digital products &amp; courses, sponsor profiles for 3 months ($1+ USD), and join fair community rankings.
             </div>
           </div>
 
@@ -180,7 +180,7 @@ export default async function OpenGraphImage() {
               Sell Products &amp; Courses
             </div>
             <div style={{ display: "flex", padding: "9px 18px", borderRadius: "12px", backgroundColor: "rgba(255,255,255,0.12)", border: "1.5px solid rgba(255,255,255,0.2)", fontSize: "16px", fontWeight: 800, color: "#FFFFFF" }}>
-              6 Mo $1+ · 1 Yr $2+
+              3 Months · $1+ Min
             </div>
             <div style={{ display: "flex", padding: "9px 18px", borderRadius: "12px", backgroundColor: theme.soft, border: "1.5px solid rgba(255,255,255,0.2)", fontSize: "16px", fontWeight: 800, color: "#FFFFFF" }}>
               Free People&apos;s Choice

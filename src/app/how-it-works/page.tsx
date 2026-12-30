@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { BRAND } from "@/config/brand";
 import { buildPageMetadata } from "@/lib/seo";
+import { AEO_LAST_UPDATED, buildBreadcrumbJsonLd, buildHowToJsonLd } from "@/lib/aeo";
+import { JsonLd } from "@/components/json-ld";
 import { Clock, ShieldCheck, Layers, ArrowRightLeft, CreditCard, Mail } from "lucide-react";
 
 export const metadata = buildPageMetadata({
@@ -9,7 +11,8 @@ export const metadata = buildPageMetadata({
   path: "/how-it-works",
   badge: "HOW DEGEPE WORKS",
   variant: "default",
-  meta: ["Sell Products & Courses", "6 Mo $1+ · 1 Yr $2+", "Auto-Shift to Free"],
+  meta: ["Sell Products & Courses", "3 Mo · $1+ Min", "Auto-Shift to Free"],
+  keywords: ["how Degepe works", "sponsored leaderboard guide", "sell digital products", "People's Choice voting"],
 });
 
 export default function HowItWorksPage() {
@@ -26,7 +29,7 @@ export default function HowItWorksPage() {
     },
     {
       step: "3",
-      title: "Choose One of 5 Independent Arenas",
+      title: "Choose One of 4 Independent Sponsored Arenas",
       desc: "Select 3 Months (90 days · $1+ min), Monthly, Weekly, or Daily (max 1 day #1 hold). There is no permanent All-Time leaderboard.",
     },
     {
@@ -53,10 +56,27 @@ export default function HowItWorksPage() {
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 space-y-10">
+      <JsonLd
+        data={buildHowToJsonLd({
+          name: `How ${BRAND.name} Works`,
+          description: `Step-by-step guide to promoting a profile, participating in free People's Choice voting, and selling digital products on ${BRAND.name}.`,
+          path: "/how-it-works",
+          steps: steps.map((s) => ({ name: s.title, text: s.desc })),
+        })}
+      />
+      <JsonLd
+        data={buildBreadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "How It Works", path: "/how-it-works" },
+        ])}
+      />
       <div className="space-y-2">
         <h1 className="text-3xl font-extrabold tracking-tight">How {BRAND.name} Works</h1>
         <p className="text-sm text-[var(--fg-muted)] max-w-3xl">
           A transparent, paid promotional discovery and community voting platform — not gambling, betting, or fake engagement.
+        </p>
+        <p className="text-xs text-[var(--fg-muted)]">
+          Last updated: <time dateTime={AEO_LAST_UPDATED}>{AEO_LAST_UPDATED}</time>
         </p>
       </div>
 

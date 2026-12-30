@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { BRAND } from "@/config/brand";
 import { buildOgImageUrl } from "@/lib/seo";
+import { buildOrganizationAndSiteGraph } from "@/lib/aeo";
+import { JsonLd } from "@/components/json-ld";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -16,7 +18,7 @@ import { HideOnStudioChrome } from "@/components/creator-studio/studio-chrome-gu
 import "./globals.css";
 
 const DEFAULT_OG_IMAGE = buildOgImageUrl({
-  title: `${BRAND.name} — Rank, Vote & Grow Globally`,
+  title: `${BRAND.name} — Rank, Vote, Sell & Grow Globally`,
   subtitle: BRAND.description,
   badge: "GLOBAL CREATOR ECOSYSTEM",
 });
@@ -38,12 +40,16 @@ export const metadata: Metadata = {
     template: `%s | ${BRAND.name}`,
   },
   description: BRAND.description,
+  applicationName: BRAND.name,
   keywords: [
     "Degepe",
     "creator leaderboard",
     "promote social media",
     "creator battles",
     "free creator voting",
+    "People's Choice leaderboard",
+    "sell digital products",
+    "sell online courses",
     "brand collaborations",
     "influencer marketing platform",
     "promote YouTube channel",
@@ -52,15 +58,32 @@ export const metadata: Metadata = {
     "creator growth ecosystem",
     "sponsored leaderboard",
     "creator marketplace",
+    "link in bio storefront",
     "media kit builder",
   ],
   authors: [{ name: BRAND.name, url: BRAND.url }],
   creator: BRAND.name,
   publisher: BRAND.name,
   category: "Social Media & Creator Economy",
+  referrer: "origin-when-cross-origin",
   metadataBase: new URL(BRAND.url),
   alternates: {
     canonical: BRAND.url,
+    types: {
+      "application/rss+xml": `${BRAND.url}/feed.xml`,
+      "text/plain": `${BRAND.url}/llms.txt`,
+    },
+  },
+  verification: {
+    ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+      ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+      : {}),
+    ...(process.env.NEXT_PUBLIC_YANDEX_VERIFICATION
+      ? { yandex: process.env.NEXT_PUBLIC_YANDEX_VERIFICATION }
+      : {}),
+    ...(process.env.NEXT_PUBLIC_BING_VERIFICATION
+      ? { other: { "msvalidate.01": process.env.NEXT_PUBLIC_BING_VERIFICATION } }
+      : {}),
   },
   robots: {
     index: true,
@@ -117,54 +140,7 @@ export const metadata: Metadata = {
   },
 };
 
-const STRUCTURED_DATA = {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "Organization",
-      "@id": `${BRAND.url}/#organization`,
-      name: BRAND.name,
-      url: BRAND.url,
-      logo: {
-        "@type": "ImageObject",
-        url: `${BRAND.url}/icon-512.png`,
-        width: 512,
-        height: 512,
-      },
-      contactPoint: {
-        "@type": "ContactPoint",
-        email: BRAND.supportEmail,
-        contactType: "customer support",
-      },
-    },
-    {
-      "@type": "WebSite",
-      "@id": `${BRAND.url}/#website`,
-      url: BRAND.url,
-      name: BRAND.name,
-      description: BRAND.description,
-      publisher: { "@id": `${BRAND.url}/#organization` },
-      potentialAction: {
-        "@type": "SearchAction",
-        target: `${BRAND.url}/creators?q={search_term_string}`,
-        "query-input": "required name=search_term_string",
-      },
-    },
-    {
-      "@type": "WebApplication",
-      name: BRAND.name,
-      url: BRAND.url,
-      applicationCategory: "SocialNetworkingApplication",
-      operatingSystem: "All",
-      description: BRAND.description,
-      offers: {
-        "@type": "Offer",
-        price: "0",
-        priceCurrency: "USD",
-      },
-    },
-  ],
-};
+const STRUCTURED_DATA = buildOrganizationAndSiteGraph();
 
 const THEME_BOOT_SCRIPT = `(function(){try{var raw=localStorage.getItem("crestrank_theme_vars_v1");if(!raw)return;var vars=JSON.parse(raw);var root=document.documentElement;for(var k in vars){if(Object.prototype.hasOwnProperty.call(vars,k)&&typeof vars[k]==="string"){root.style.setProperty(k,vars[k]);}}}catch(e){}})();`;
 
@@ -172,13 +148,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <link rel="alternate" type="text/plain" href="/llms.txt" title="LLMs.txt Summary" />
+        <link rel="alternate" type="text/plain" href="/llms-full.txt" title="LLMs Full Reference" />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body className="min-h-screen antialiased flex flex-col bg-[var(--bg)] text-[var(--fg)]">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
-        />
+        <JsonLd data={STRUCTURED_DATA} />
         <ThemeProvider>
           <AuthModalProvider>
             <GlobalThemeApplier />

@@ -5,6 +5,8 @@ import { normalizeCompetitionTypeSlug, getUtcPeriodBounds } from "@/services/com
 import { prisma, isDatabaseConfigured } from "@/lib/prisma";
 import { rankCompetitionEntries } from "@/services/bidding";
 import { buildPageMetadata } from "@/lib/seo";
+import { buildBreadcrumbJsonLd, buildCollectionPageJsonLd, buildItemListJsonLd } from "@/lib/aeo";
+import { JsonLd } from "@/components/json-ld";
 
 export const dynamic = "force-dynamic";
 
@@ -90,8 +92,42 @@ export default async function CompetitionLeaderboardPage({
     }
   }
 
+  const arenaLabel = type
+    .split("-")
+    .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ""))
+    .join(" ");
+  const arenaPath = `/leaderboard/${type}`;
+
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6">
+      <JsonLd
+        data={buildCollectionPageJsonLd({
+          name: `${arenaLabel} Creator Leaderboard`,
+          description: `Live ${arenaLabel} competitive leaderboard on Degepe separated from People's Choice — Free.`,
+          path: arenaPath,
+        })}
+      />
+      <JsonLd
+        data={buildBreadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Leaderboard", path: "/leaderboard" },
+          { name: arenaLabel, path: arenaPath },
+        ])}
+      />
+      {entries.length > 0 && (
+        <JsonLd
+          data={buildItemListJsonLd({
+            name: `${arenaLabel} Ranked Creators`,
+            description: `Top ranked listings in Degepe's ${arenaLabel} arena.`,
+            path: arenaPath,
+            items: entries.slice(0, 20).map((e) => ({
+              name: e.listing.displayName,
+              url: `/listings/${encodeURIComponent(e.listing.slug)}`,
+              description: e.listing.title,
+            })),
+          })}
+        />
+      )}
       <LeaderboardView
         competitionType={compType}
         periodKey={bounds.periodKey}

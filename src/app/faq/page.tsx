@@ -1,6 +1,8 @@
 import { LegalPageShell } from "@/components/legal-page-shell";
+import { JsonLd } from "@/components/json-ld";
 import { BRAND } from "@/config/brand";
 import { buildPageMetadata } from "@/lib/seo";
+import { AEO_LAST_UPDATED, buildBreadcrumbJsonLd, buildFaqJsonLd } from "@/lib/aeo";
 
 export const metadata = buildPageMetadata({
   title: "Frequently Asked Questions (FAQ)",
@@ -8,6 +10,7 @@ export const metadata = buildPageMetadata({
   path: "/faq",
   badge: "HELP CENTER · FAQ",
   variant: "legal",
+  keywords: ["Degepe FAQ", "creator leaderboard FAQ", "digital product selling FAQ", "sponsored ranking rules"],
 });
 
 const FAQ_GROUPS = [
@@ -86,12 +89,24 @@ const FAQ_GROUPS = [
 ];
 
 export default function FaqPage() {
+  const allFaqs = FAQ_GROUPS.flatMap((g) => g.items);
+
   return (
     <LegalPageShell
       title="Frequently Asked Questions"
       subtitle="Clear answers about 3 Months, Monthly, Weekly & Daily arenas, 3-month ($1+) sponsorships, auto-shift to Free, Razorpay/Cashfree checkout, refunds, and privacy."
       badge="Help Center"
     >
+      <JsonLd data={buildFaqJsonLd(allFaqs)} />
+      <JsonLd
+        data={buildBreadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "FAQ", path: "/faq" },
+        ])}
+      />
+      <p className="text-xs text-[var(--fg-muted)]">
+        Last updated: <time dateTime={AEO_LAST_UPDATED}>{AEO_LAST_UPDATED}</time>
+      </p>
       {FAQ_GROUPS.map((group) => (
         <section key={group.heading} className="space-y-3">
           <h2 className="text-lg font-bold text-[var(--fg)]">{group.heading}</h2>

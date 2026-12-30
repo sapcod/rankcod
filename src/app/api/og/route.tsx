@@ -85,7 +85,7 @@ function getDefaultContent(variant: OgVariant) {
     case "leaderboard":
       return {
         badge: "LIVE LEADERBOARD",
-        pills: ["6 Mo Default ($1+)", "1 Yr Layout ($2+)", "Max #1 Hold: 1 Day"],
+        pills: ["3 Months ($1+ Min)", "Auto-Shift to Free", "Max #1 Hold: 1 Day"],
         cardLabel: "TOP RANKINGS",
         cardValue: "TOP 50",
         cardSub: "Auto-shifts to Free",
@@ -109,7 +109,7 @@ function getDefaultContent(variant: OgVariant) {
     default:
       return {
         badge: "GLOBAL CREATOR ECOSYSTEM",
-        pills: ["Sell Products & Courses", "6 Mo $1+ · 1 Yr $2+", "Free People's Choice"],
+        pills: ["Sell Products & Courses", "3 Months ($1+ Min)", "Free People's Choice"],
         cardLabel: "CREATOR SHARE",
         cardValue: "95%–99%",
         cardSub: "Rank · Vote · Sell · Grow",

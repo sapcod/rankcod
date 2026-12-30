@@ -1,5 +1,28 @@
 import type { NextConfig } from "next";
 
+const NOINDEX_HEADER = [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }];
+
+const NOINDEX_SOURCES = [
+  "/admin/:path*",
+  "/dashboard/:path*",
+  "/studio/:path*",
+  "/staff/:path*",
+  "/brand/:path*",
+  "/business/:path*",
+  "/agency/:path*",
+  "/advertiser/:path*",
+  "/checkout/:path*",
+  "/payment/:path*",
+  "/account/:path*",
+  "/me/:path*",
+  "/invoice/:path*",
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/reset-password",
+  "/api/v1/:path*",
+];
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
@@ -17,6 +40,10 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
+      ...NOINDEX_SOURCES.map((source) => ({
+        source,
+        headers: NOINDEX_HEADER,
+      })),
     ];
   },
 };

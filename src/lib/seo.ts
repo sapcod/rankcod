@@ -81,6 +81,21 @@ export function buildOgImageUrl({
   return `${BRAND.url}/api/og?${params.toString()}`;
 }
 
+export function toAbsoluteUrl(path = "/"): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  return `${BRAND.url.replace(/\/+$/, "")}${normalized}`;
+}
+
+export function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
 export function buildPageMetadata({
   title,
   description = BRAND.description,
@@ -112,9 +127,7 @@ export function buildPageMetadata({
   noIndex?: boolean;
   type?: "website" | "article" | "profile";
 }): Metadata {
-  const canonicalUrl = path.startsWith("http")
-    ? path
-    : `${BRAND.url}${path.startsWith("/") ? path : `/${path}`}`;
+  const canonicalUrl = toAbsoluteUrl(path);
   const ogImageUrl = buildOgImageUrl({
     title,
     subtitle: description,
@@ -133,6 +146,9 @@ export function buildPageMetadata({
     title,
     description,
     keywords,
+    authors: [{ name: BRAND.name, url: BRAND.url }],
+    creator: BRAND.name,
+    publisher: BRAND.name,
     icons: tc
       ? {
           icon: [{ url: `/api/favicon?tc=${encodeURIComponent(tc)}`, type: "image/svg+xml" }],
@@ -146,7 +162,16 @@ export function buildPageMetadata({
       canonical: canonicalUrl,
     },
     robots: noIndex
-      ? { index: false, follow: false }
+      ? {
+          index: false,
+          follow: false,
+          nocache: true,
+          googleBot: {
+            index: false,
+            follow: false,
+            noimageindex: true,
+          },
+        }
       : {
           index: true,
           follow: true,

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo";
+import { buildBreadcrumbJsonLd, buildProductOrCourseJsonLd } from "@/lib/aeo";
 import { resolveProductOgData } from "@/lib/og-data";
+import { JsonLd } from "@/components/json-ld";
 
 export async function generateMetadata({
   params,
@@ -27,6 +29,40 @@ export async function generateMetadata({
   });
 }
 
-export default function OfferCheckoutLayout({ children }: { children: React.ReactNode }) {
-  return children;
+export default async function OfferCheckoutLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ username: string; slug: string }>;
+}) {
+  const { username, slug } = await params;
+  const prod = await resolveProductOgData(username, slug);
+  const path = `/bio/${encodeURIComponent(username)}/p/${encodeURIComponent(slug)}`;
+
+  return (
+    <>
+      <JsonLd
+        data={buildProductOrCourseJsonLd({
+          handle: prod.handle,
+          creatorName: prod.creatorName,
+          title: prod.title,
+          description: prod.description || prod.subtitle,
+          path,
+          priceMinor: prod.priceMinor,
+          currency: prod.currency,
+          isCourse: prod.isCourse,
+          coverUrl: prod.coverUrl,
+        })}
+      />
+      <JsonLd
+        data={buildBreadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: prod.creatorName, path: `/bio/${encodeURIComponent(username)}` },
+          { name: prod.title, path },
+        ])}
+      />
+      {children}
+    </>
+  );
 }

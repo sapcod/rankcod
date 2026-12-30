@@ -1,8 +1,15 @@
 import Link from "next/link";
 import { ShieldCheck, Globe2, Layers, Scale, Mail } from "lucide-react";
 import { LegalPageShell } from "@/components/legal-page-shell";
+import { JsonLd } from "@/components/json-ld";
 import { BRAND } from "@/config/brand";
 import { buildPageMetadata } from "@/lib/seo";
+import {
+  AEO_LAST_UPDATED,
+  DEGEPE_KEY_FACTS,
+  buildAboutPageJsonLd,
+  buildBreadcrumbJsonLd,
+} from "@/lib/aeo";
 
 export const metadata = buildPageMetadata({
   title: `About ${BRAND.name}`,
@@ -10,6 +17,7 @@ export const metadata = buildPageMetadata({
   path: "/about",
   badge: "ABOUT DEGEPE",
   variant: "legal",
+  keywords: [`about ${BRAND.name}`, "creator discovery platform", "Degepe overview", "India creator platform"],
 });
 
 export default function AboutPage() {
@@ -19,8 +27,20 @@ export default function AboutPage() {
       subtitle={`${BRAND.name} (${BRAND.domain}) is a global digital promotional discovery & creator ecosystem operated from ${BRAND.operatorCountry}, serving creators, startups, agencies, and brands worldwide.`}
       badge="Company Overview"
     >
+      <JsonLd data={buildAboutPageJsonLd()} />
+      <JsonLd
+        data={buildBreadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "About", path: "/about" },
+        ])}
+      />
       <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3">
-        <h2 className="text-lg font-bold text-[var(--fg)]">What We Build &amp; Sell</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-bold text-[var(--fg)]">What We Build &amp; Sell</h2>
+          <span className="text-[11px] text-[var(--fg-muted)]">
+            Updated <time dateTime={AEO_LAST_UPDATED}>{AEO_LAST_UPDATED}</time>
+          </span>
+        </div>
         <p>
           {BRAND.name} provides transparent digital advertising slots across four independent competitive leaderboards: <strong>Daily</strong> (max 1 day #1 hold), <strong>Weekly</strong>, <strong>Monthly</strong>, and <strong>3 Months (90 days · $1.00 USD min)</strong>. Alongside paid sponsorships, we operate a completely separate, 100% free <strong>People&apos;s Choice</strong> community voting board, creator battles, link-in-bio pages, collaborations, jobs, and discovery tools.
         </p>
@@ -58,6 +78,22 @@ export default function AboutPage() {
           </p>
         </div>
       </div>
+
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3">
+        <h2 className="text-lg font-bold text-[var(--fg)]">{BRAND.name} at a Glance</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-left text-xs">
+            <tbody className="divide-y divide-[var(--border)]">
+              {DEGEPE_KEY_FACTS.map((fact) => (
+                <tr key={fact.label}>
+                  <th className="py-2 pr-4 font-semibold text-[var(--fg)] whitespace-nowrap">{fact.label}</th>
+                  <td className="py-2 text-[var(--fg-muted)]">{fact.value}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       <div className="flex flex-wrap gap-3 pt-2">
         <Link href="/promote" className="rounded-xl px-5 py-2.5 text-xs font-semibold text-white" style={{ backgroundColor: "var(--accent)" }}>
