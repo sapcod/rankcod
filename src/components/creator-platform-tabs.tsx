@@ -48,6 +48,10 @@ import {
 } from "@/lib/platform-store";
 import { useDemoStore } from "@/lib/demo-store";
 import {
+  resolveStoreForOwner,
+  useCreatorStudioStore,
+} from "@/services/creator-studio/store";
+import {
   useLocalAuth,
   readAccountProfilePrefs,
   saveAccountProfilePrefs,
@@ -141,6 +145,7 @@ const CPC_PACKAGE_DETAILS: Record<
 export function CreatorBioBuilderTab() {
   const { user } = useLocalAuth();
   const { state: demoState, deleteListingsByIds } = useDemoStore();
+  const { studio, createOrUpdateStore } = useCreatorStudioStore();
   const { removeEngagementForListings } = useEngagementStore();
   const {
     platform,
@@ -390,6 +395,16 @@ export function CreatorBioBuilderTab() {
       renameBioPage(oldName, clean, nextPage);
     } else {
       livePersist({ username: clean });
+    }
+    const existingStore = resolveStoreForOwner(studio, ownerEmail);
+    if (existingStore) {
+      createOrUpdateStore({
+        storeId: existingStore.id,
+        ownerEmail: existingStore.ownerEmail,
+        handle: clean,
+        legacyBioUsername: clean,
+        displayName: existingStore.displayName,
+      });
     }
     saveAccountProfilePrefs(ownerEmail, { username: clean });
     flash(true, `Username saved as @${clean}! Your live bio URL is now /bio/${clean}.`);

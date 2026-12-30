@@ -23,6 +23,7 @@ import {
   Link2,
   MousePointerClick,
   User,
+  LayoutGrid,
 } from "lucide-react";
 import { SocialLinkAvatar } from "@/components/creator-media";
 import {
@@ -73,9 +74,9 @@ export interface PublicBioSocialLink {
 
 /**
  * Unified Public Creator Bio + Store + Inline Checkout Sheet.
- * Displays 2 matching tabs in the exact same Store & Bio visual style:
- *   1. "Bio & Links" — Creator's bio links & connected social media channels
- *   2. "Store"       — Digital Products & Courses only (with inline checkout)
+ * Default "All" view (when both links and offers exist) shows Social Channels
+ * and Digital Products & Courses on ONE scrollable page — with quick filter
+ * tabs for "Bio & Links" and "Store".
  */
 export function StudioPublicBioView({
   store,
@@ -93,7 +94,7 @@ export function StudioPublicBioView({
   snapshot: StudioPageRevision;
   offers: StudioOffer[];
   legacyLinks?: PublicBioSocialLink[];
-  defaultTab?: "bio" | "store";
+  defaultTab?: "all" | "bio" | "store";
   isOwner?: boolean;
   initialBuySlug?: string | null;
   onOfferClick?: (offerId: string) => void;
@@ -107,33 +108,6 @@ export function StudioPublicBioView({
   const allowedOffers = offers.filter(
     (o) => o.status === "LIVE" && (o.type === "DIGITAL_DOWNLOAD" || o.type === "COURSE")
   );
-  const resolvedDefaultTab: "bio" | "store" =
-    initialBuySlug
-      ? "store"
-      : defaultTab ?? (allowedOffers.length > 0 ? "store" : "bio");
-
-  const [activeTab, setActiveTab] = useState<"bio" | "store">(resolvedDefaultTab);
-  const [copied, setCopied] = useState(false);
-  const [supportOpen, setSupportOpen] = useState(false);
-  const [storeFilter, setStoreFilter] = useState<"ALL" | "DIGITAL_DOWNLOAD" | "COURSE">("ALL");
-  const [activeOffer, setActiveOffer] = useState<StudioOffer | null>(null);
-  const [buyerName, setBuyerName] = useState("");
-  const [buyerEmail, setBuyerEmail] = useState("");
-  const [receipt, setReceipt] = useState<{ orderNumber: string; totalMinor: number; offer: StudioOffer } | null>(null);
-
-  const digitalCount = allowedOffers.filter((o) => o.type === "DIGITAL_DOWNLOAD").length;
-  const courseCount = allowedOffers.filter((o) => o.type === "COURSE").length;
-
-  const displayedOffers =
-    storeFilter === "ALL"
-      ? allowedOffers
-      : allowedOffers.filter((o) => o.type === storeFilter);
-
-  const featuredOffer =
-    storeFilter === "ALL" ? displayedOffers[0] : undefined;
-  const remainingOffers = featuredOffer
-    ? displayedOffers.filter((o) => o.id !== featuredOffer.id)
-    : displayedOffers;
 
   // Combine legacy creator_bio_pages links + any published Studio LINK blocks (deduped by URL)
   const bioLinks: Array<PublicBioSocialLink & { source: "legacy" | "block" }> = [];
@@ -162,6 +136,54 @@ export function StudioPublicBioView({
       clicks: 0,
       source: "block",
     });
+  }
+
+  const hasBoth = bioLinks.length > 0 && allowedOffers.length > 0;
+  const resolvedDefaultTab: "all" | "bio" | "store" =
+    initialBuySlug
+      ? "store"
+      : defaultTab ?? (hasBoth ? "all" : allowedOffers.length > 0 ? "store" : "bio");
+
+  const [activeTab, setActiveTab] = useState<"all" | "bio" | "store">(resolvedDefaultTab);
+  const [userPickedTab, setUserPickedTab] = useState(false);
+
+  // If both links & offers become available after hydration, show the combined All view by default
+  useEffect(() => {
+    if (!userPickedTab && !initialBuySlug && !defaultTab) {
+      if (hasBoth && activeTab !== "all") setActiveTab("all");
+      else if (!hasBoth && allowedOffers.length > 0 && activeTab === "bio") setActiveTab("store");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasBoth, allowedOffers.length, bioLinks.length]);
+
+  const [copied, setCopied] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
+  const [storeFilter, setStoreFilter] = useState<"ALL" | "DIGITAL_DOWNLOAD" | "COURSE">("ALL");
+  const [activeOffer, setActiveOffer] = useState<StudioOffer | null>(null);
+  const [buyerName, setBuyerName] = useState("");
+  const [buyerEmail, setBuyerEmail] = useState("");
+  const [receipt, setReceipt] = useState<{ orderNumber: string; totalMinor: number; offer: StudioOffer } | null>(null);
+
+  const digitalCount = allowedOffers.filter((o) => o.type === "DIGITAL_DOWNLOAD").length;
+  const courseCount = allowedOffers.filter((o) => o.type === "COURSE").length;
+
+  const displayedOffers =
+    storeFilter === "ALL"
+      ? allowedOffers
+      : allowedOffers.filter((o) => o.type === storeFilter);
+
+  const featuredOffer =
+    storeFilter === "ALL" ? displayedOffers[0] : undefined;
+  const remainingOffers = featuredOffer
+    ? displayedOffers.filter((o) => o.id !== featuredOffer.id)
+    : displayedOffers;
+
+  const showBioSection = activeTab === "all" || activeTab === "bio";
+  const showStoreSection = activeTab === "all" || activeTab === "store";
+
+  function selectTab(next: "all" | "bio" | "store") {
+    setUserPickedTab(true);
+    setActiveTab(next);
   }
 
   useEffect(() => {
@@ -397,23 +419,48 @@ export function StudioPublicBioView({
           )}
         </section>
 
-        {/* Unified 2-Tab Bar: Bio & Links | Store (exact same Store & Bio style) */}
+        {/* Unified Filter Bar: All (links + store together) | Bio & Links | Store */}
         <div className="mt-4 px-5 sm:px-8 lg:px-10">
-          <div className="mx-auto max-w-[460px] grid grid-cols-2 gap-1.5 rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-1" role="tablist" aria-label="Creator page sections">
+          <div
+            className={cn(
+              "mx-auto grid gap-1.5 rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-1",
+              hasBoth ? "max-w-[560px] grid-cols-3" : "max-w-[460px] grid-cols-2"
+            )}
+            role="tablist"
+            aria-label="Creator page sections"
+          >
+            {hasBoth && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "all"}
+                onClick={() => selectTab("all")}
+                className={cn(
+                  "inline-flex h-9 sm:h-10 items-center justify-center gap-1.5 rounded-xl text-[12px] sm:text-[13px] font-bold transition-all cursor-pointer",
+                  activeTab === "all"
+                    ? "text-white shadow-xs"
+                    : "text-[var(--studio-fg-secondary)] hover:text-[var(--studio-fg)]"
+                )}
+                style={activeTab === "all" ? { backgroundColor: "var(--studio-accent)" } : undefined}
+              >
+                <LayoutGrid className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <span>All</span>
+              </button>
+            )}
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === "bio"}
-              onClick={() => setActiveTab("bio")}
+              onClick={() => selectTab("bio")}
               className={cn(
-                "inline-flex h-9 sm:h-10 items-center justify-center gap-1.5 sm:gap-2 rounded-xl text-[12.5px] sm:text-[13px] font-bold transition-all cursor-pointer",
+                "inline-flex h-9 sm:h-10 items-center justify-center gap-1 sm:gap-1.5 rounded-xl text-[12px] sm:text-[13px] font-bold transition-all cursor-pointer whitespace-nowrap",
                 activeTab === "bio"
                   ? "text-white shadow-xs"
                   : "text-[var(--studio-fg-secondary)] hover:text-[var(--studio-fg)]"
               )}
               style={activeTab === "bio" ? { backgroundColor: "var(--studio-accent)" } : undefined}
             >
-              <User className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <User className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
               <span>Bio &amp; Links</span>
               <span
                 className={cn(
@@ -428,16 +475,16 @@ export function StudioPublicBioView({
               type="button"
               role="tab"
               aria-selected={activeTab === "store"}
-              onClick={() => setActiveTab("store")}
+              onClick={() => selectTab("store")}
               className={cn(
-                "inline-flex h-9 sm:h-10 items-center justify-center gap-1.5 sm:gap-2 rounded-xl text-[12.5px] sm:text-[13px] font-bold transition-all cursor-pointer",
+                "inline-flex h-9 sm:h-10 items-center justify-center gap-1 sm:gap-1.5 rounded-xl text-[12px] sm:text-[13px] font-bold transition-all cursor-pointer whitespace-nowrap",
                 activeTab === "store"
                   ? "text-white shadow-xs"
                   : "text-[var(--studio-fg-secondary)] hover:text-[var(--studio-fg)]"
               )}
               style={activeTab === "store" ? { backgroundColor: "var(--studio-accent)" } : undefined}
             >
-              <ShoppingBag className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <ShoppingBag className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
               <span>Store</span>
               <span
                 className={cn(
@@ -451,104 +498,140 @@ export function StudioPublicBioView({
           </div>
         </div>
 
-        {/* TAB 1: BIO & SOCIAL LINKS (exact same card style, denser responsive grid) */}
-        {activeTab === "bio" && (
-          <main className="mt-3 sm:mt-4 flex-1 px-5 sm:px-8 lg:px-10" role="tabpanel" aria-label="Bio and social links">
-            {bioLinks.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-2.5 lg:gap-3">
-                {bioLinks.map((link) => (
-                  <a
-                    key={link.id}
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => {
-                      if (link.source === "legacy") onLegacyLinkClick?.(link.id);
-                    }}
-                    className="group flex min-w-0 items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-2 pr-2.5 sm:p-2.5 sm:pr-3 transition-all hover:border-[var(--studio-accent)] hover:shadow-xs"
-                  >
-                    <div className="shrink-0 overflow-visible">
-                      <SocialLinkAvatar
-                        platform={link.platform}
-                        label={link.label}
-                        src={link.avatarUrl}
-                        sizePx={42}
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <span className="block text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-[var(--studio-fg-muted)] leading-none mb-0.5">
-                        {link.platform}
-                      </span>
-                      <h3 className="text-[13.5px] sm:text-[14px] font-bold text-[var(--studio-fg)] truncate leading-snug">
-                        {link.label}
-                      </h3>
-                      <p className="text-[10.5px] sm:text-[11px] text-[var(--studio-fg-secondary)] flex items-center gap-1 truncate">
-                        <span className="truncate">{link.url.replace(/^https?:\/\/(www\.)?/i, "").split("/")[0]}</span>
-                        {link.clicks > 0 && (
-                          <>
-                            <span className="shrink-0">·</span>
-                            <span className="inline-flex shrink-0 items-center gap-0.5 tabular-nums">
-                              <MousePointerClick className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> {link.clicks}
-                            </span>
-                          </>
-                        )}
-                      </p>
-                    </div>
-                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-[var(--studio-accent)] text-[var(--studio-accent)] transition-colors group-hover:bg-[var(--studio-accent)] group-hover:text-white">
-                      <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                    </span>
-                  </a>
-                ))}
-              </div>
-            ) : (
-              <div className="mx-auto max-w-[460px] rounded-2xl border border-dashed border-[var(--studio-border)] bg-[var(--studio-surface)] py-8 px-4 text-center space-y-2">
-                <Link2 className="h-6 w-6 mx-auto text-[var(--studio-fg-muted)]" />
-                <p className="text-sm font-bold text-[var(--studio-fg)]">No social links added yet</p>
-                <p className="text-xs text-[var(--studio-fg-muted)]">
-                  Switch to the Store tab to browse {snapshot.displayName}&apos;s digital products and courses.
-                </p>
-                {allowedOffers.length > 0 && (
+        <main className="mt-4 flex-1 space-y-6 px-5 sm:px-8 lg:px-10" role="tabpanel" aria-label="Creator bio and store">
+          {/* SECTION 1: SOCIAL CHANNELS & LINKS */}
+          {showBioSection && (
+            <section className="space-y-2.5" aria-label="Bio and social links">
+              {activeTab === "all" && (
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-[13px] sm:text-[14px] font-bold text-[var(--studio-fg)] flex items-center gap-1.5">
+                    <Link2 className="h-4 w-4" style={{ color: "var(--studio-accent)" }} />
+                    <span>Social Channels &amp; Links</span>
+                  </h2>
                   <button
                     type="button"
-                    onClick={() => setActiveTab("store")}
-                    className="mt-1 inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white cursor-pointer"
-                    style={{ backgroundColor: "var(--studio-accent)" }}
+                    onClick={() => selectTab("bio")}
+                    className="text-[11px] font-semibold hover:underline cursor-pointer"
+                    style={{ color: "var(--studio-accent)" }}
                   >
-                    <ShoppingBag className="h-3.5 w-3.5" /> Open Store ({allowedOffers.length})
+                    View all ({bioLinks.length})
                   </button>
-                )}
-              </div>
-            )}
-          </main>
-        )}
+                </div>
+              )}
 
-        {/* TAB 2: STORE (Digital Products & Courses only) */}
-        {activeTab === "store" && (
-          <>
-            <div className="mt-4 px-5 sm:px-8 lg:px-10 flex items-center justify-center gap-2 flex-wrap">
-              {[
-                { id: "ALL" as const, label: `All (${allowedOffers.length})` },
-                { id: "DIGITAL_DOWNLOAD" as const, label: `Digital Products (${digitalCount})`, icon: ShoppingBag },
-                { id: "COURSE" as const, label: `Courses (${courseCount})`, icon: GraduationCap },
-              ].map((pill) => (
-                <button
-                  key={pill.id}
-                  type="button"
-                  onClick={() => setStoreFilter(pill.id)}
-                  className={cn(
-                    "h-8 rounded-full px-3.5 text-xs font-bold border transition-colors cursor-pointer",
-                    storeFilter === pill.id
-                      ? "border-transparent text-white"
-                      : "border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-fg-secondary)]"
+              {bioLinks.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-2.5 lg:gap-3">
+                  {bioLinks.map((link) => (
+                    <a
+                      key={link.id}
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => {
+                        if (link.source === "legacy") onLegacyLinkClick?.(link.id);
+                      }}
+                      className="group flex min-w-0 items-center gap-2.5 sm:gap-3 rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-2 pr-2.5 sm:p-2.5 sm:pr-3 transition-all hover:border-[var(--studio-accent)] hover:shadow-xs"
+                    >
+                      <div className="shrink-0 overflow-visible">
+                        <SocialLinkAvatar
+                          platform={link.platform}
+                          label={link.label}
+                          src={link.avatarUrl}
+                          sizePx={42}
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <span className="block text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-[var(--studio-fg-muted)] leading-none mb-0.5">
+                          {link.platform}
+                        </span>
+                        <h3 className="text-[13.5px] sm:text-[14px] font-bold text-[var(--studio-fg)] truncate leading-snug">
+                          {link.label}
+                        </h3>
+                        <p className="text-[10.5px] sm:text-[11px] text-[var(--studio-fg-secondary)] flex items-center gap-1 truncate">
+                          <span className="truncate">{link.url.replace(/^https?:\/\/(www\.)?/i, "").split("/")[0]}</span>
+                          {link.clicks > 0 && (
+                            <>
+                              <span className="shrink-0">·</span>
+                              <span className="inline-flex shrink-0 items-center gap-0.5 tabular-nums">
+                                <MousePointerClick className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> {link.clicks}
+                              </span>
+                            </>
+                          )}
+                        </p>
+                      </div>
+                      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-[var(--studio-accent)] text-[var(--studio-accent)] transition-colors group-hover:bg-[var(--studio-accent)] group-hover:text-white">
+                        <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <div className="mx-auto max-w-[460px] rounded-2xl border border-dashed border-[var(--studio-border)] bg-[var(--studio-surface)] py-8 px-4 text-center space-y-2">
+                  <Link2 className="h-6 w-6 mx-auto text-[var(--studio-fg-muted)]" />
+                  <p className="text-sm font-bold text-[var(--studio-fg)]">No social links added yet</p>
+                  <p className="text-xs text-[var(--studio-fg-muted)]">
+                    Switch to the Store tab to browse {snapshot.displayName}&apos;s digital products and courses.
+                  </p>
+                  {allowedOffers.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => selectTab("store")}
+                      className="mt-1 inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white cursor-pointer"
+                      style={{ backgroundColor: "var(--studio-accent)" }}
+                    >
+                      <ShoppingBag className="h-3.5 w-3.5" /> Open Store ({allowedOffers.length})
+                    </button>
                   )}
-                  style={storeFilter === pill.id ? { backgroundColor: "var(--studio-accent)" } : undefined}
-                >
-                  {pill.label}
-                </button>
-              ))}
-            </div>
+                </div>
+              )}
+            </section>
+          )}
 
-            <main className="mt-3 sm:mt-4 flex-1 space-y-3 px-5 sm:px-8 lg:px-10" role="tabpanel" aria-label="Creator store">
+          {/* SECTION 2: DIGITAL PRODUCTS & COURSES */}
+          {showStoreSection && (
+            <section className="space-y-3" aria-label="Creator store">
+              {activeTab === "all" && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--studio-border)]">
+                  <h2 className="text-[13px] sm:text-[14px] font-bold text-[var(--studio-fg)] flex items-center gap-1.5 pt-3">
+                    <ShoppingBag className="h-4 w-4" style={{ color: "var(--studio-accent)" }} />
+                    <span>Digital Products &amp; Courses</span>
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => selectTab("store")}
+                    className="text-[11px] font-semibold hover:underline cursor-pointer pt-3"
+                    style={{ color: "var(--studio-accent)" }}
+                  >
+                    Open store ({allowedOffers.length})
+                  </button>
+                </div>
+              )}
+
+              {allowedOffers.length > 0 && (
+                <div className="flex items-center justify-center gap-2 flex-wrap">
+                  {[
+                    { id: "ALL" as const, label: `All (${allowedOffers.length})` },
+                    { id: "DIGITAL_DOWNLOAD" as const, label: `Digital Products (${digitalCount})`, icon: ShoppingBag },
+                    { id: "COURSE" as const, label: `Courses (${courseCount})`, icon: GraduationCap },
+                  ].map((pill) => (
+                    <button
+                      key={pill.id}
+                      type="button"
+                      onClick={() => setStoreFilter(pill.id)}
+                      className={cn(
+                        "h-8 rounded-full px-3.5 text-xs font-bold border transition-colors cursor-pointer",
+                        storeFilter === pill.id
+                          ? "border-transparent text-white"
+                          : "border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-fg-secondary)]"
+                      )}
+                      style={storeFilter === pill.id ? { backgroundColor: "var(--studio-accent)" } : undefined}
+                    >
+                      {pill.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               {featuredOffer && (
                 <article className="mx-auto max-w-[680px] overflow-hidden rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)]">
                   {featuredOffer.coverUrl && (
@@ -616,9 +699,9 @@ export function StudioPublicBioView({
                   </p>
                 </div>
               )}
-            </main>
-          </>
-        )}
+            </section>
+          )}
+        </main>
 
         {/* Footer */}
         <footer className="mt-5 pb-6 px-5 sm:px-8 lg:px-10 text-center space-y-3">

@@ -183,13 +183,24 @@ function createId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-export function resolveStoreByHandle(state: StudioState, handle: string): StudioStore | undefined {
-  const norm = handle.trim().toLowerCase();
+export function resolveStoreByHandle(
+  state: StudioState,
+  handle: string,
+  ownerEmailHint?: string | null
+): StudioStore | undefined {
+  const norm = handle.trim().toLowerCase().replace(/^@+/, "");
   const stores = Object.values(state.stores);
-  return (
+  const directMatch =
     stores.find((s) => s.handle.toLowerCase() === norm) ??
-    stores.find((s) => s.aliases.some((a) => a.toLowerCase() === norm))
-  );
+    stores.find((s) => s.aliases.some((a) => a.toLowerCase() === norm)) ??
+    stores.find((s) => (s.legacyBioUsername ?? "").toLowerCase() === norm);
+  if (directMatch) return directMatch;
+
+  if (ownerEmailHint) {
+    const ownerNorm = ownerEmailHint.trim().toLowerCase();
+    return stores.find((s) => s.ownerEmail.toLowerCase() === ownerNorm);
+  }
+  return undefined;
 }
 
 export function resolveStoreForOwner(state: StudioState, ownerEmail?: string | null): StudioStore | undefined {
@@ -293,6 +304,10 @@ export function useCreatorStudioStore() {
               hideBranding: input.hideBranding ?? cur.hideBranding,
               socialLinks: input.socialLinks ?? cur.socialLinks,
               onboardingCompleted: input.onboardingCompleted ?? cur.onboardingCompleted,
+              legacyBioUsername:
+                input.legacyBioUsername !== undefined
+                  ? input.legacyBioUsername
+                  : cur.legacyBioUsername,
               draftVersion: cur.draftVersion + 1,
               hasUnpublishedChanges: true,
               updatedAt: now,

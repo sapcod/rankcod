@@ -3,7 +3,7 @@
 import { use, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Link2 } from "lucide-react";
-import { usePlatformStore } from "@/lib/platform-store";
+import { resolveActiveBioPage, usePlatformStore } from "@/lib/platform-store";
 import { useDemoStore } from "@/lib/demo-store";
 import { useLocalAuth } from "@/lib/client-auth";
 import {
@@ -77,10 +77,28 @@ export default function BioPage({
     }
   }, []);
 
-  // Check if a published Creator Studio Storefront exists for this handle or alias
+  const normalizedHandle = decodeURIComponent(username).trim().toLowerCase().replace(/^@+/, "");
+  const directBio =
+    platform.bioPages[username] ??
+    platform.bioPages[normalizedHandle] ??
+    Object.values(platform.bioPages).find(
+      (b) => b.username.trim().toLowerCase() === normalizedHandle
+    );
+  const listing = state.listings.find(
+    (l) =>
+      l.slug.toLowerCase() === normalizedHandle ||
+      l.handle.replace(/^@+/, "").toLowerCase() === normalizedHandle
+  );
+
+  // Check if a Creator Studio Storefront exists for this handle, alias, legacy bio username, or owner
   const studioStore = useMemo(
-    () => resolveStoreByHandle(studio, username),
-    [studio, username]
+    () =>
+      resolveStoreByHandle(
+        studio,
+        normalizedHandle,
+        directBio?.ownerEmail ?? listing?.ownerEmail
+      ),
+    [studio, normalizedHandle, directBio?.ownerEmail, listing?.ownerEmail]
   );
 
   useEffect(() => {
@@ -90,13 +108,17 @@ export default function BioPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [studioHydrated, studioStore?.id]);
 
-  // Match legacy Bio Page (by exact username or Studio store's legacyBioUsername)
+  // Match legacy Bio Page (by username, alias, store's legacyBioUsername, or ownerEmail)
   const bio =
-    platform.bioPages[username] ??
+    directBio ??
     (studioStore?.legacyBioUsername
       ? platform.bioPages[studioStore.legacyBioUsername]
-      : undefined);
-  const listing = state.listings.find((l) => l.slug === username);
+      : undefined) ??
+    resolveActiveBioPage(
+      platform.bioPages,
+      studioStore?.ownerEmail ?? listing?.ownerEmail,
+      normalizedHandle
+    );
 
   const visibleLinks = useMemo(
     () =>
@@ -201,49 +223,93 @@ export default function BioPage({
     [visibleLinks, fetchedAvatars]
   );
 
-  // Case 1: Live Studio Storefront (merged with legacy Bio social links in 2 matching tabs)
-  if (studioStore && studioStore.status === "LIVE" && studioStore.publishedSnapshot) {
-    const storeOffers = studio.offers.filter(
-      (o) =>
-        o.storeId === studioStore.id &&
-        o.status === "LIVE" &&
-        (o.type === "DIGITAL_DOWNLOAD" || o.type === "COURSE")
-    );
+  // Case 1: Studio Storefront exists and is either LIVE or has LIVE offers on a published Bio page
+  // (merged with legacy Bio social links on ONE single page)
+  const liveStoreOffers = studioStore
+    ? studio.offers.filter(
+        (o) =>
+          o.storeId === studioStore.id &&
+          o.status === "LIVE" &&
+          (o.type === "DIGITAL_DOWNLOAD" || o.type === "COURSE")
+      )
+    : [];
+  const shouldShowMergedStore = Boolean(
+    studioStore &&
+      ((studioStore.status === "LIVE" && studioStore.publishedSnapshot) ||
+        (studioStore.status !== "UNPUBLISHED" &&
+          liveStoreOffers.length > 0 &&
+          (bio?.published || Boolean(buySlug))))
+  );
+
+  if (studioStore && shouldShowMergedStore) {
+    const storeOffers = liveStoreOffers;
     const isOwner =
       Boolean(user?.email) &&
       (user!.email.toLowerCase() === studioStore.ownerEmail.toLowerCase() ||
         user?.role === "ADMIN" ||
         user?.role === "SUPER_ADMIN");
+    const canonicalHandle =
+      bio?.username || studioStore.legacyBioUsername || studioStore.handle || username;
+    const baseSnapshot: StudioPageRevision =
+      studioStore.publishedSnapshot ?? {
+        id: `live_sync_${studioStore.id}`,
+        revisionNumber: Math.max(1, studioStore.publishedVersion || 1),
+        createdAt: studioStore.updatedAt || new Date().toISOString(),
+        publishedAt: studioStore.updatedAt || new Date().toISOString(),
+        status: "PUBLISHED",
+        displayName: studioStore.displayName,
+        bio: studioStore.bio || bio?.bio || bio?.headline || "",
+        avatarUrl: studioStore.avatarUrl,
+        coverUrl: studioStore.coverUrl,
+        template: studioStore.template,
+        themePalette: studioStore.themePalette,
+        themeMode: studioStore.themeMode,
+        buttonShape: studioStore.buttonShape,
+        hideBranding: Boolean(studioStore.hideBranding || bio?.hideBranding),
+        socialLinks: studioStore.socialLinks ?? {},
+        blocks: studioStore.blocks ?? [],
+      };
     const resolvedCreatorName = cleanCreatorName(
       [
-        studioStore.publishedSnapshot.displayName,
-        studioStore.displayName,
         bio?.displayName,
+        baseSnapshot.displayName,
+        studioStore.displayName,
         listing?.displayName,
         isOwner ? user?.displayName : undefined,
       ],
-      studioStore.handle || username
+      canonicalHandle
     );
     const resolvedStudioAvatar =
-      studioStore.publishedSnapshot.avatarUrl ||
-      studioStore.avatarUrl ||
       resolveBioAvatar(bio, platform.creatorMedia, matchedVerifiedListing?.slug).src ||
+      baseSnapshot.avatarUrl ||
+      studioStore.avatarUrl ||
       fetchedHeroAvatar ||
       publicLegacyLinks.find((l) => l.avatarUrl)?.avatarUrl ||
       undefined;
+    const legacyBannerUrl =
+      rawBannerUrl && rawBannerUrl.startsWith("/api/v1/media/banner")
+        ? rawBannerUrl
+        : (rawBannerUrl ?? (bio ? DEFAULT_BIO_BANNERS[bio.username] : undefined));
     const mergedSnapshot: StudioPageRevision = {
-      ...studioStore.publishedSnapshot,
+      ...baseSnapshot,
       displayName: resolvedCreatorName,
+      bio: baseSnapshot.bio || bio?.bio || bio?.headline || "",
       avatarUrl: resolvedStudioAvatar,
+      coverUrl: legacyBannerUrl || baseSnapshot.coverUrl || studioStore.coverUrl || undefined,
       socialLinks: extractSocialLinks(
         publicLegacyLinks,
-        studioStore.publishedSnapshot.socialLinks
+        baseSnapshot.socialLinks
       ),
+    };
+    const displayStore: StudioStore = {
+      ...studioStore,
+      handle: canonicalHandle,
+      isVerified: Boolean(studioStore.isVerified || listing?.isVerified),
     };
 
     return (
       <StudioPublicBioView
-        store={studioStore}
+        store={displayStore}
         snapshot={mergedSnapshot}
         offers={storeOffers}
         legacyLinks={publicLegacyLinks}

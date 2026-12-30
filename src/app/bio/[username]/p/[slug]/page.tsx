@@ -14,6 +14,7 @@ import {
   Tag,
 } from "lucide-react";
 import { sanitizePaymentLinkUrl } from "@/services/creator-studio/security";
+import { usePlatformStore } from "@/lib/platform-store";
 import {
   resolveStoreByHandle,
   useCreatorStudioStore,
@@ -62,9 +63,21 @@ export default function OfferCheckoutPage({
   params: Promise<{ username: string; slug: string }>;
 }) {
   const { username, slug } = use(params);
+  const { platform } = usePlatformStore();
   const { studio, hydrated, recordSandboxOrder } = useCreatorStudioStore();
 
-  const store = useMemo(() => resolveStoreByHandle(studio, username), [studio, username]);
+  const normalizedHandle = decodeURIComponent(username).trim().toLowerCase().replace(/^@+/, "");
+  const bioOwnerEmail =
+    platform.bioPages[username]?.ownerEmail ??
+    platform.bioPages[normalizedHandle]?.ownerEmail ??
+    Object.values(platform.bioPages).find(
+      (b) => b.username.trim().toLowerCase() === normalizedHandle
+    )?.ownerEmail;
+
+  const store = useMemo(
+    () => resolveStoreByHandle(studio, normalizedHandle, bioOwnerEmail),
+    [studio, normalizedHandle, bioOwnerEmail]
+  );
   const offer = useMemo(
     () =>
       store

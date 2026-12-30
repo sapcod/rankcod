@@ -205,11 +205,22 @@ export function NativeCreatorToolkit({
         <button
           type="button"
           onClick={() => {
-            const handle = ownerEmail.split("@")[0].replace(/[^a-z0-9]/gi, "").toLowerCase() || "creator";
-            const res = createOrUpdateStore({ ownerEmail, handle, displayName: handle, onboardingCompleted: true });
+            const existingBio = resolveActiveBioPage(platform.bioPages, ownerEmail);
+            const fallbackHandle = ownerEmail.split("@")[0].replace(/[^a-z0-9]/gi, "").toLowerCase() || "creator";
+            const handle = existingBio?.username || fallbackHandle;
+            const res = createOrUpdateStore({
+              ownerEmail,
+              handle,
+              legacyBioUsername: existingBio?.username,
+              displayName: existingBio?.displayName || handle,
+              bio: existingBio?.bio || existingBio?.headline || "",
+              avatarUrl: existingBio?.avatarUrl,
+              coverUrl: existingBio?.bannerUrl,
+              onboardingCompleted: true,
+            });
             if (res.ok && res.storeId) {
               setTimeout(() => publishStore(res.storeId!, ownerEmail), 80);
-              notify("Your Store is now live!");
+              notify(`Your Store is now live on /bio/${handle}!`);
             }
           }}
           className="inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-bold text-white cursor-pointer"
@@ -331,6 +342,7 @@ export function NativeCreatorToolkit({
       {currentTab === "digital-products" && (
         <DigitalProductsHub
           store={store}
+          publicBioHandle={publicBioHandle}
           offers={storeOffers}
           hasDefaultPayLink={Boolean(studio.automationConfig?.defaultPaymentLinkUrl || studio.automationConfig?.defaultUpiId)}
           onOpenPayments={() => goTab("payments")}
@@ -369,7 +381,7 @@ export function NativeCreatorToolkit({
       {currentTab === "courses" && (
         <CoursesPanel
           offers={courses}
-          storeHandle={store.handle}
+          storeHandle={publicBioHandle}
           onCreate={() => {
             if (!courseLimitCheck.allowed) {
               notify(courseLimitCheck.reason || "Course limit reached for your Bio Plan. Upgrade to create more courses.");
@@ -390,13 +402,15 @@ export function NativeCreatorToolkit({
       {currentTab === "store" && (
         <MergedStorePanel
           store={store}
+          publicBioHandle={publicBioHandle}
           offers={storeOffers}
           publicBaseUrl={publicBaseUrl}
           onUpdateProfile={(patch) => {
             createOrUpdateStore({
               storeId: store.id,
               ownerEmail: store.ownerEmail,
-              handle: patch.handle ?? store.handle,
+              handle: patch.handle ?? publicBioHandle,
+              legacyBioUsername: matchedBioPage?.username ?? store.legacyBioUsername,
               displayName: patch.displayName ?? store.displayName,
               bio: patch.bio ?? store.bio,
               avatarUrl: patch.avatarUrl ?? store.avatarUrl,
@@ -472,8 +486,11 @@ export function NativeCreatorToolkit({
           onClose={() => setModalOffer({ open: false, editing: null, defaultType: "DIGITAL_DOWNLOAD" })}
           onSave={(offer) => {
             upsertOffer(offer, true);
+            if (offer.status === "LIVE" && store.status === "DRAFT") {
+              window.setTimeout(() => publishStore(store.id, ownerEmail), 60);
+            }
             setModalOffer({ open: false, editing: null, defaultType: "DIGITAL_DOWNLOAD" });
-            notify(`Saved course "${offer.title}" & synced to Bio Store!`);
+            notify(`Saved course "${offer.title}" & synced to /bio/${publicBioHandle}!`);
           }}
         />
       )}
@@ -494,8 +511,11 @@ export function NativeCreatorToolkit({
           onClose={() => setModalOffer({ open: false, editing: null, defaultType: "DIGITAL_DOWNLOAD" })}
           onSave={(offer) => {
             upsertOffer(offer, true);
+            if (offer.status === "LIVE" && store.status === "DRAFT") {
+              window.setTimeout(() => publishStore(store.id, ownerEmail), 60);
+            }
             setModalOffer({ open: false, editing: null, defaultType: "DIGITAL_DOWNLOAD" });
-            notify(`Saved "${offer.title}" & synced to Bio Store!`);
+            notify(`Saved "${offer.title}" & synced to /bio/${publicBioHandle}!`);
           }}
         />
       )}
@@ -566,7 +586,7 @@ export function NativeCreatorToolkit({
       headerActions={
         <>
           <Link
-            href={`/bio/${store.handle}`}
+            href={`/bio/${publicBioHandle}`}
             target="_blank"
             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-semibold hover:border-[var(--accent)]"
           >
@@ -603,6 +623,7 @@ export function NativeCreatorToolkit({
 /* -------------------------------------------------------------------------- */
 function DigitalProductsHub({
   store,
+  publicBioHandle,
   offers,
   hasDefaultPayLink,
   onOpenPayments,
@@ -615,6 +636,7 @@ function DigitalProductsHub({
   onNotify,
 }: {
   store: StudioStore;
+  publicBioHandle: string;
   offers: StudioOffer[];
   hasDefaultPayLink: boolean;
   onOpenPayments: () => void;
@@ -654,7 +676,7 @@ function DigitalProductsHub({
   );
 
   function copyShareLink(o: StudioOffer) {
-    const url = `${window.location.origin}/bio/${store.handle}?buy=${encodeURIComponent(o.slug)}`;
+    const url = `${window.location.origin}/bio/${publicBioHandle}?buy=${encodeURIComponent(o.slug)}`;
     void navigator.clipboard?.writeText(url);
     onNotify("Product Bio link copied!");
   }
@@ -700,7 +722,7 @@ function DigitalProductsHub({
         {[
           { done: hasDefaultPayLink || offers.some((o) => Boolean(o.paymentLinkUrl)), label: "1. Add Payment Link / UPI", action: onOpenPayments },
           { done: offers.length > 0, label: "2. Add Product or Course", action: onCreate },
-          { done: store.status === "LIVE", label: `3. Share /bio/${store.handle}`, action: onOpenStore },
+          { done: store.status === "LIVE", label: `3. Share /bio/${publicBioHandle}`, action: onOpenStore },
         ].map((s) => (
           <button
             key={s.label}
@@ -795,7 +817,7 @@ function DigitalProductsHub({
                           )}
                         </div>
                         <div className="min-w-0">
-                          <Link href={`/bio/${store.handle}?buy=${encodeURIComponent(offer.slug)}`} target="_blank" className="font-bold text-[var(--fg)] hover:text-[var(--accent)] truncate block max-w-[260px]">
+                          <Link href={`/bio/${publicBioHandle}?buy=${encodeURIComponent(offer.slug)}`} target="_blank" className="font-bold text-[var(--fg)] hover:text-[var(--accent)] truncate block max-w-[260px]">
                             {offer.title}
                           </Link>
                           <p className="text-[11px] text-[var(--fg-muted)] flex items-center gap-1.5">
@@ -948,6 +970,7 @@ function CoursesPanel({
 /* -------------------------------------------------------------------------- */
 function MergedStorePanel({
   store,
+  publicBioHandle,
   offers,
   publicBaseUrl,
   onUpdateProfile,
@@ -960,6 +983,7 @@ function MergedStorePanel({
   onNotify,
 }: {
   store: StudioStore;
+  publicBioHandle: string;
   offers: StudioOffer[];
   publicBaseUrl: string;
   onUpdateProfile: (patch: Partial<Pick<StudioStore, "handle" | "displayName" | "bio" | "avatarUrl" | "coverUrl" | "socialLinks">>) => void;
@@ -1075,7 +1099,7 @@ function MergedStorePanel({
           {/* Block Order */}
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-5 py-3.5">
-              <h3 className="text-sm font-bold text-[var(--fg)]">Display Order on /bio/{store.handle}</h3>
+              <h3 className="text-sm font-bold text-[var(--fg)]">Display Order on /bio/{publicBioHandle}</h3>
               <div className="flex gap-2">
                 <button type="button" onClick={onAddProduct} className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border)] px-3 text-xs font-semibold cursor-pointer">+ Product</button>
                 <button type="button" onClick={onAddCourse} className="inline-flex h-8 items-center gap-1 rounded-lg px-3 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>+ Course</button>

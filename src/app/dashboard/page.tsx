@@ -625,6 +625,8 @@ function DashboardContent() {
     () => (ownerEmail ? resolveStoreForOwner(studio, ownerEmail) : undefined),
     [studio, ownerEmail]
   );
+  const canonicalBioHandle =
+    myBioPage?.username || myStudioStore?.legacyBioUsername || myStudioStore?.handle;
   const myDigitalProductsCount = useMemo(
     () =>
       myStudioStore
@@ -719,18 +721,18 @@ function DashboardContent() {
       avatarSrc={myMedia?.src}
       primaryAction={
         <div className="space-y-2">
-          {myBioPage?.username && (
+          {canonicalBioHandle && (
             <button
               type="button"
               onClick={() => {
-                const url = `${typeof window !== "undefined" ? window.location.origin : "https://www.degepe.com"}/bio/${myBioPage.username}`;
+                const url = `${typeof window !== "undefined" ? window.location.origin : "https://www.degepe.com"}/bio/${canonicalBioHandle}`;
                 void navigator.clipboard?.writeText(url);
                 setCopiedBioUrl(true);
                 setTimeout(() => setCopiedBioUrl(false), 1800);
               }}
               className="w-full rounded-xl border border-[#e3e9f5] dark:border-[var(--border)] bg-[#f4f6fc] dark:bg-[var(--bg)] py-1.5 px-2.5 text-[11px] font-bold text-slate-700 dark:text-[var(--fg)] hover:border-[#143df5] cursor-pointer truncate"
             >
-              {copiedBioUrl ? "✓ Bio Link Copied!" : `Copy /bio/${myBioPage.username}`}
+              {copiedBioUrl ? "✓ Bio Link Copied!" : `Copy /bio/${canonicalBioHandle}`}
             </button>
           )}
           <button
@@ -1420,6 +1422,15 @@ function DashboardContent() {
                       displayName: profileDisplayName.trim() || myBioPage.displayName,
                     });
                   }
+                  if (cleanUser && myStudioStore) {
+                    createOrUpdateStore({
+                      storeId: myStudioStore.id,
+                      ownerEmail: myStudioStore.ownerEmail,
+                      handle: cleanUser,
+                      legacyBioUsername: cleanUser,
+                      displayName: profileDisplayName.trim() || myStudioStore.displayName,
+                    });
+                  }
                   if (cleanUser) setProfileUsername(cleanUser);
                   saveAccountProfilePrefs(ownerEmail, {
                     displayName: profileDisplayName.trim() || user?.displayName || "Creator",
@@ -1674,9 +1685,9 @@ function DashboardContent() {
                     <span>Store Builder &amp; Products</span>
                   </button>
                 </div>
-                {(myBioPage?.username || myStudioStore?.handle) && (
+                {canonicalBioHandle && (
                   <Link
-                    href={`/bio/${myStudioStore?.handle ?? myBioPage?.username}`}
+                    href={`/bio/${canonicalBioHandle}`}
                     target="_blank"
                     className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-bold text-[var(--fg)] hover:border-[var(--accent)]"
                   >
