@@ -28,6 +28,23 @@ const memoryUsers = new Map<string, StoredAuthUser>();
 const memoryResetTokens = new Map<string, StoredResetToken>();
 
 let authTablesEnsured = false;
+const AUTH_DB_TIMEOUT_MS = 3500;
+
+async function withDbTimeout<T>(promise: Promise<T>, fallback: T, ms = AUTH_DB_TIMEOUT_MS): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<T>((resolve) => {
+        timer = setTimeout(() => resolve(fallback), ms);
+      }),
+    ]);
+  } catch {
+    return fallback;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -45,35 +62,42 @@ export async function ensureAuthTables(): Promise<boolean> {
   if (!isDatabaseConfigured()) return false;
   if (authTablesEnsured) return true;
   try {
-    await prisma.$executeRawUnsafe(`
-      CREATE TABLE IF NOT EXISTS \`degepe_users\` (
-        \`id\` VARCHAR(64) NOT NULL,
-        \`email\` VARCHAR(191) NOT NULL,
-        \`display_name\` VARCHAR(191) NOT NULL,
-        \`role\` VARCHAR(32) NOT NULL DEFAULT 'USER',
-        \`password_hash\` VARCHAR(255) NOT NULL,
-        \`email_verified\` TINYINT(1) NOT NULL DEFAULT 0,
-        \`created_at\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-        \`updated_at\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
-        PRIMARY KEY (\`id\`),
-        UNIQUE KEY \`uq_degepe_users_email\` (\`email\`)
-      ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-    `);
-    await prisma.$executeRawUnsafe(`
-      CREATE TABLE IF NOT EXISTS \`degepe_password_resets\` (
-        \`id\` VARCHAR(64) NOT NULL,
-        \`email\` VARCHAR(191) NOT NULL,
-        \`token_hash\` VARCHAR(128) NOT NULL,
-        \`expires_at\` DATETIME(3) NOT NULL,
-        \`used_at\` DATETIME(3) NULL,
-        \`created_at\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-        PRIMARY KEY (\`id\`),
-        UNIQUE KEY \`uq_degepe_resets_token\` (\`token_hash\`),
-        KEY \`idx_degepe_resets_email\` (\`email\`)
-      ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-    `);
-    authTablesEnsured = true;
-    return true;
+    const ok = await withDbTimeout(
+      (async () => {
+        await prisma.$executeRawUnsafe(`
+          CREATE TABLE IF NOT EXISTS \`degepe_users\` (
+            \`id\` VARCHAR(64) NOT NULL,
+            \`email\` VARCHAR(191) NOT NULL,
+            \`display_name\` VARCHAR(191) NOT NULL,
+            \`role\` VARCHAR(32) NOT NULL DEFAULT 'USER',
+            \`password_hash\` VARCHAR(255) NOT NULL,
+            \`email_verified\` TINYINT(1) NOT NULL DEFAULT 0,
+            \`created_at\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+            \`updated_at\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+            PRIMARY KEY (\`id\`),
+            UNIQUE KEY \`uq_degepe_users_email\` (\`email\`)
+          ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+        `);
+        await prisma.$executeRawUnsafe(`
+          CREATE TABLE IF NOT EXISTS \`degepe_password_resets\` (
+            \`id\` VARCHAR(64) NOT NULL,
+            \`email\` VARCHAR(191) NOT NULL,
+            \`token_hash\` VARCHAR(128) NOT NULL,
+            \`expires_at\` DATETIME(3) NOT NULL,
+            \`used_at\` DATETIME(3) NULL,
+            \`created_at\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+            PRIMARY KEY (\`id\`),
+            UNIQUE KEY \`uq_degepe_resets_token\` (\`token_hash\`),
+            KEY \`idx_degepe_resets_email\` (\`email\`)
+          ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+        `);
+        return true;
+      })(),
+      false,
+      4000
+    );
+    if (ok) authTablesEnsured = true;
+    return ok;
   } catch (err) {
     console.error("[AuthStore] Failed to ensure auth tables:", err);
     return false;
@@ -272,8 +296,22 @@ export async function authenticateUserCredentials(
     return { ok: false, error: "Invalid email or password. Check credentials and try again." };
   }
 
-  // 1. Check degepe_users (includes newly registered accounts and password-reset overrides)
-  const stored = await findRegisteredUserByEmail(normalized);
+  // 1. Check demo accounts immediately if password matches (zero cold-start DB stall on first login!)
+  const demoMatch = DEMO_ACCOUNTS.find((a) => a.email.toLowerCase() === normalized);
+  if (demoMatch && demoMatch.password === password) {
+    return {
+      ok: true,
+      user: {
+        id: `demo-${demoMatch.role.toLowerCase()}`,
+        email: demoMatch.email,
+        displayName: demoMatch.displayName,
+        role: demoMatch.role,
+      },
+    };
+  }
+
+  // 2. Check degepe_users (registered accounts & password-reset overrides) with fast timeout
+  const stored = await withDbTimeout(findRegisteredUserByEmail(normalized), null);
   if (stored) {
     const valid = await bcrypt.compare(password, stored.passwordHash);
     if (valid) {
@@ -287,54 +325,37 @@ export async function authenticateUserCredentials(
         },
       };
     }
-    // If this email is a registered account (not a demo override), fail immediately
-    const demoMatch = DEMO_ACCOUNTS.find((a) => a.email.toLowerCase() === normalized);
     if (!demoMatch) {
       return { ok: false, error: "Invalid email or password. Check credentials and try again." };
     }
   }
 
-  // 2. Check demo accounts
-  const demo = DEMO_ACCOUNTS.find((a) => a.email.toLowerCase() === normalized);
-  if (demo && demo.password === password) {
-    return {
-      ok: true,
-      user: {
-        id: `demo-${demo.role.toLowerCase()}`,
-        email: demo.email,
-        displayName: demo.displayName,
-        role: demo.role,
-      },
-    };
-  }
-
   // 3. Fallback: check prisma.user if migrated
   if (isDatabaseConfigured()) {
-    try {
-      const prismaUser = await prisma.user.findUnique({
+    const prismaUser = await withDbTimeout(
+      prisma.user.findUnique({
         where: { email: normalized },
         include: {
           profile: true,
           roleAssignments: { include: { role: true } },
         },
-      });
-      if (prismaUser && prismaUser.passwordHash && prismaUser.isActive) {
-        const ok = await bcrypt.compare(password, prismaUser.passwordHash);
-        if (ok) {
-          const firstRole = prismaUser.roleAssignments[0]?.role.name as PlatformRole | undefined;
-          return {
-            ok: true,
-            user: {
-              id: prismaUser.id,
-              email: prismaUser.email,
-              displayName: prismaUser.profile?.displayName ?? prismaUser.email.split("@")[0],
-              role: firstRole ?? "USER",
-            },
-          };
-        }
+      }),
+      null
+    );
+    if (prismaUser && prismaUser.passwordHash && prismaUser.isActive) {
+      const ok = await bcrypt.compare(password, prismaUser.passwordHash);
+      if (ok) {
+        const firstRole = prismaUser.roleAssignments[0]?.role.name as PlatformRole | undefined;
+        return {
+          ok: true,
+          user: {
+            id: prismaUser.id,
+            email: prismaUser.email,
+            displayName: prismaUser.profile?.displayName ?? prismaUser.email.split("@")[0],
+            role: firstRole ?? "USER",
+          },
+        };
       }
-    } catch {
-      // ignore if prisma.user table is absent
     }
   }
 

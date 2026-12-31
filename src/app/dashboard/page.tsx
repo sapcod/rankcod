@@ -50,6 +50,7 @@ import {
 } from "lucide-react";
 import { PanelShell } from "@/components/panel-shell";
 import { PanelAreaChart, PanelBarChart, PanelDonutChart, PanelKpiCard } from "@/components/panel-charts";
+import { CreatorDashboardUpgrade } from "@/components/creator-dashboard-upgrade";
 import { CreatorCollabsTab, CreatorMarketplaceTab } from "@/components/creator-ecosystem-tabs";
 import { NativeCreatorToolkit } from "@/components/creator-studio/native-creator-tools";
 import { CreatorAffiliateTab } from "@/components/creator-studio/creator-affiliate-tab";
@@ -789,6 +790,20 @@ function DashboardContent() {
       {/* MOCKUP-ALIGNED CREATOR OVERVIEW */}
       {tab === "overview" && (
         <div className="space-y-5">
+          {/* Upgraded Creator Command Center & Real Pain-Point Rescue Hub */}
+          <CreatorDashboardUpgrade
+            displayName={user?.displayName || "Creator"}
+            bioHandle={myBioPage?.username || myStudioStore?.handle}
+            planName={plan.name}
+            feePct={plan.id === "UNLIMITED" ? 1 : plan.id === "PRO" ? 2 : 5}
+            totalVotesReceived={totalVotesReceived}
+            totalBioClicks={totalBioClicks}
+            digitalProductsCount={myDigitalProductsCount}
+            coursesCount={myCoursesCount}
+            listingsCount={myListings.length}
+            onJump={(next) => setTab(next as DashTab)}
+          />
+
           {/* Top 3 Primary KPI Cards — Exact Creator Mockup Style */}
           <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 sm:grid-cols-3">
             <PanelKpiCard

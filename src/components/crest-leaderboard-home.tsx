@@ -34,7 +34,6 @@ import { useEngagementStore } from "@/lib/engagement-store";
 import { usePlatformStore } from "@/lib/platform-store";
 import { useLocalAuth } from "@/lib/client-auth";
 import { useAuthModal } from "@/components/auth-modal";
-import { HeroFloatingIcons } from "@/components/hero-floating-icons";
 import { CreatorAvatar, CreatorAvatarWithBadge } from "@/components/creator-media";
 import { ShareButton } from "@/components/share-modal";
 import { AVATAR_DISPLAY_SIZES } from "@/services/media";
@@ -249,20 +248,13 @@ export function CrestLeaderboardHome() {
       )}
 
       {/* ============================================================
-          SECTION 3: FULL-WIDTH TRANSPARENT PROMOTION HERO
-          (Above Main Content + Right Sidebar — blends into active theme!)
+          SECTION 3: FULL-WIDTH CLEAN PROMOTION HERO
+          (Icons removed from Home page for faster load & distraction-free UX)
          ============================================================ */}
       <section
         aria-label="Promotion Hero"
-        className="relative mx-auto w-full max-w-[1200px] overflow-hidden py-5 sm:py-14 lg:py-16 px-3.5 sm:px-6"
+        className="relative mx-auto w-full max-w-[1200px] overflow-hidden py-5 sm:py-12 lg:py-14 px-3.5 sm:px-6"
       >
-        <HeroFloatingIcons
-          enabled={hs.heroBgEnabled}
-          density={hs.heroIconDensity}
-          speed={hs.heroAnimationSpeed}
-          opacityPercent={hs.heroIconOpacity}
-          mobileEnabled={hs.heroMobileAnimEnabled}
-        />
 
         <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center gap-3.5 sm:gap-4 rounded-3xl border border-[var(--border)]/80 bg-[var(--surface)]/92 p-4 shadow-[0_14px_40px_-18px_rgba(11,18,33,0.14)] backdrop-blur-md dark:shadow-[0_14px_40px_-18px_rgba(0,0,0,0.5)] sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
               {/* Compact Dual Leaderboard Segmented Switcher */}

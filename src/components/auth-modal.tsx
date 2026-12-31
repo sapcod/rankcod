@@ -80,6 +80,26 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
     setOpen(true);
   }, []);
 
+  // Support reliable direct deep links like /?auth=login or /?auth=register (no race condition!)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const authParam = params.get("auth");
+      if (authParam === "login" || authParam === "register" || authParam === "forgot") {
+        const next = params.get("next") || undefined;
+        openAuthModal(authParam, next);
+        params.delete("auth");
+        params.delete("next");
+        const cleanQuery = params.toString();
+        const cleanUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ""}${window.location.hash}`;
+        window.history.replaceState({}, "", cleanUrl);
+      }
+    } catch {
+      // ignore URL errors
+    }
+  }, [openAuthModal]);
+
   const closeAuthModal = useCallback(() => {
     setOpen(false);
     setError(null);
@@ -116,38 +136,46 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
       returnTo.startsWith("/login") ||
       returnTo.startsWith("/register");
 
-    if (
+    const target =
       !isProtectedPanelReturn &&
       returnTo &&
       returnTo.startsWith("/") &&
       !returnTo.startsWith("//")
-    ) {
-      router.push(returnTo);
-      return;
-    }
-    router.push(roleHome);
+        ? returnTo
+        : roleHome;
+
+    router.push(target);
+    router.refresh();
   }
 
   async function postAuthSession(payload: Record<string, unknown>) {
-    const attempt = async () =>
-      fetch("/api/v1/auth/session", {
-        method: "POST",
-        credentials: "include",
-        cache: "no-store",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+    const attempt = async () => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 12_000);
+      try {
+        return await fetch("/api/v1/auth/session", {
+          method: "POST",
+          credentials: "include",
+          cache: "no-store",
+          signal: controller.signal,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+      } finally {
+        clearTimeout(timeout);
+      }
+    };
 
     let res: Response;
     try {
       res = await attempt();
-      if (res.status === 502 || res.status === 503 || res.status === 504) {
-        await new Promise((r) => setTimeout(r, 500));
+      if (res.status >= 500) {
+        await new Promise((r) => setTimeout(r, 350));
         res = await attempt();
       }
     } catch {
-      // Retry once for transient cold-start connection resets (e.g. LiteSpeed idle wake-up)
-      await new Promise((r) => setTimeout(r, 500));
+      // Retry once for transient cold-start connection resets or timeouts
+      await new Promise((r) => setTimeout(r, 350));
       res = await attempt();
     }
 
@@ -171,10 +199,20 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
     e.preventDefault();
     setError(null);
     setSuccess(null);
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !password) {
+      setError("Please enter both email and password.");
+      return;
+    }
     setSubmitting(true);
     let result: Awaited<ReturnType<typeof postAuthSession>>;
     try {
-      result = await postAuthSession({ mode: "login", email: email.trim(), password });
+      result = await postAuthSession({
+        mode: "login",
+        email: cleanEmail,
+        password,
+        rememberMe,
+      });
     } catch {
       setError("Could not reach the server while signing in. Please try again in a moment.");
       setSubmitting(false);

@@ -14,19 +14,24 @@ import {
 
 const LoginSessionSchema = z.object({
   mode: z.literal("login").optional().default("login"),
-  email: z.string().email(),
+  email: z.string().trim().toLowerCase().email(),
   password: z.string().min(1),
+  rememberMe: z.boolean().optional().default(true),
 });
 
 const RegisterSessionSchema = z.object({
   mode: z.literal("register"),
-  email: z.string().email("Please enter a valid email address."),
+  email: z.string().trim().toLowerCase().email("Please enter a valid email address."),
   password: z.string().min(8, "Password must be at least 8 characters long."),
-  displayName: z.string().min(1).max(120),
+  displayName: z.string().trim().min(1).max(120),
   role: z.enum(["USER", "CREATOR", "BRAND", "AGENCY", "ADVERTISER"]).optional().default("USER"),
 });
 
 function isSecureRequest(req: NextRequest): boolean {
+  const host = req.headers.get("host")?.toLowerCase() ?? "";
+  if (host.startsWith("localhost") || host.startsWith("127.0.0.1")) {
+    return false;
+  }
   const forwardedProto = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
   if (forwardedProto) return forwardedProto === "https";
   return req.nextUrl.protocol === "https:";
@@ -48,7 +53,12 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    let body: Record<string, unknown>;
+    try {
+      body = (await req.json()) as Record<string, unknown>;
+    } catch {
+      return NextResponse.json({ ok: false, error: "Invalid request payload." }, { status: 400 });
+    }
 
     // Server-backed registration with strict duplicate email protection & bcrypt password hashing
     if (body?.mode === "register") {
@@ -124,11 +134,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: auth.error }, { status: 401 });
     }
 
-    const token = createSignedSessionToken({
-      email: auth.user.email,
-      displayName: auth.user.displayName,
-      role: auth.user.role,
-    });
+    const maxAgeSec = parsed.data.rememberMe ? 60 * 60 * 24 * 30 : 60 * 60 * 24;
+    const token = createSignedSessionToken(
+      {
+        email: auth.user.email,
+        displayName: auth.user.displayName,
+        role: auth.user.role,
+      },
+      maxAgeSec
+    );
 
     const res = NextResponse.json(
       {
@@ -147,7 +161,7 @@ export async function POST(req: NextRequest) {
       sameSite: "lax",
       secure: isSecureRequest(req),
       path: "/",
-      maxAge: 60 * 60 * 24 * 7,
+      maxAge: maxAgeSec,
     });
     return res;
   } catch (err) {

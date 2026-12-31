@@ -32,6 +32,7 @@ import {
   type BrandCurrency,
 } from "@/lib/ecosystem-store";
 import { RelatedPagesStrip } from "@/components/related-pages-strip";
+import { EcosystemPainPoints } from "@/components/ecosystem-pain-points";
 import { AgencyDetailModal } from "@/components/agency-detail-modal";
 import { AGENCY_PROBLEM_SOLUTIONS } from "@/components/agency-panel-modules";
 
@@ -607,6 +608,13 @@ export default function AgenciesLandingPage() {
           ))}
         </div>
       </section>
+
+      {/* Real-World Agency Pain Points & Solutions */}
+      <EcosystemPainPoints
+        lockedSegment="AGENCY"
+        title="Real Agency & Talent Management Problems — Solved"
+        subtitle="Eliminate payout black boxes, 90-day delays, scope creep contracts & manual Google Sheet reporting."
+      />
 
       <RelatedPagesStrip currentHref="/agencies" />
 

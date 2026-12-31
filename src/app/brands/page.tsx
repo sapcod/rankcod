@@ -27,6 +27,7 @@ import { useAuthModal } from "@/components/auth-modal";
 import { useLocalAuth } from "@/lib/client-auth";
 import { useEcosystemStore, type BrandCampaign } from "@/lib/ecosystem-store";
 import { RelatedPagesStrip } from "@/components/related-pages-strip";
+import { EcosystemPainPoints } from "@/components/ecosystem-pain-points";
 import { BrandDetailModal } from "@/components/brand-detail-modal";
 import { getEnabledSocialPlatformCount } from "@/services/destination-registry";
 
@@ -407,6 +408,13 @@ export default function BrandsLandingPage() {
           </button>
         </div>
       </section>
+
+      {/* Real-World Business / Brand Pain Points & Solutions */}
+      <EcosystemPainPoints
+        lockedSegment="BUSINESS"
+        title="Solving the 4 Biggest Brand & Influencer Marketing Problems"
+        subtitle="Based on 2025–2026 marketer surveys & Reddit feedback — stop paying for fake followers, vanity metrics & messy spreadsheets."
+      />
 
       <RelatedPagesStrip currentHref="/brands" />
 

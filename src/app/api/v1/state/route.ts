@@ -46,6 +46,43 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    const keysParam = req.nextUrl.searchParams.get("keys");
+    if (keysParam) {
+      const requested = keysParam
+        .split(",")
+        .map((k) => k.trim())
+        .filter((k) => isAllowedStateKey(k));
+      if (requested.length === 0) {
+        return NextResponse.json(
+          { error: "No valid state keys provided", allowedKeys: ALLOWED_STATE_KEYS },
+          { status: 400 }
+        );
+      }
+      const items: Record<string, { value: unknown; version: number; updatedAt: string }> = {};
+      let connected = false;
+      const results = await Promise.all(
+        requested.map(async (k) => ({ key: k, data: await readStateSnapshot(k) }))
+      );
+      for (const { key: k, data } of results) {
+        if (data.connected) connected = true;
+        if (data.found && data.value !== undefined) {
+          items[k] = {
+            value: data.value,
+            version: data.version ?? 1,
+            updatedAt: data.updatedAt ?? new Date().toISOString(),
+          };
+        }
+      }
+      return NextResponse.json(
+        { ok: true, connected, items },
+        {
+          headers: {
+            "Cache-Control": "no-store, no-cache, must-revalidate",
+          },
+        }
+      );
+    }
+
     const result = await readAllStateSnapshots();
     return NextResponse.json(
       { ok: true, ...result },

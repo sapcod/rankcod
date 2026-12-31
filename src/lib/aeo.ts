@@ -8,7 +8,7 @@ import { toAbsoluteUrl } from "@/lib/seo";
  * Perplexity, Gemini, and Bing Copilot.
  */
 
-export const AEO_LAST_UPDATED = "2026-12-30";
+export const AEO_LAST_UPDATED = "2026-12-31";
 
 export const DEGEPE_KEY_FACTS = [
   {
@@ -91,10 +91,35 @@ export const DEGEPE_ARENA_COMPARISON = [
   },
 ] as const;
 
+export const DEGEPE_ROLE_SOLUTIONS_TABLE = [
+  {
+    audience: "Creators & Educators",
+    topProblems: "Low organic reach, unstable ad-share, rented-land risk, high fees (10%–37%) & 73% burnout",
+    degepeSolution: "Owned /bio/handle & /store/handle, 1%–5% selling fees, free Battles, Media Kit, AutoDM & AI Drafts",
+    keyPage: "/sell",
+  },
+  {
+    audience: "Businesses & Brands",
+    topProblems: "Fake followers, engagement pods, unprovable flat-fee ROI & messy manual outreach",
+    degepeSolution: "No-password verified creators, organic vs paid separation, CPC analytics & escrow-backed deals",
+    keyPage: "/brands",
+  },
+  {
+    audience: "Agencies & Talent Managers",
+    topProblems: "Payout black box, 90-day delays, scope-creep contracts & Google Sheet reporting chaos",
+    degepeSolution: "Live Commission Split Ledger, explicit creator consent, pitch decks, CSV exports & 1% Studio plan",
+    keyPage: "/agencies",
+  },
+] as const;
+
 export const DEGEPE_HOME_FAQS = [
   {
     q: "What is Degepe?",
-    a: "Degepe (www.degepe.com) is a global promotional discovery platform, free community voting arena, and creator commerce ecosystem where creators, startups, apps, and websites promote public profiles starting at $1.00 USD, compete in 100% free 1v1 Creator Battles, build /bio/handle storefronts, and sell digital products or online courses.",
+    a: "Degepe (www.degepe.com) is a global promotional discovery platform, free community voting arena, and creator commerce ecosystem where creators, startups, apps, and websites promote public profiles starting at $1.00 USD, compete in 100% free 1v1 Creator Battles, build /bio/handle storefronts, and sell digital products or online courses while keeping 95%–99% of eligible sales.",
+  },
+  {
+    q: "What real creator, business, and agency problems does Degepe solve?",
+    a: "Degepe eliminates the creator visibility squeeze and rented-land risk via free People's Choice voting, zero-bias 1v1 Battles, and owned /bio/handle storefronts with 1%–5% fees. For businesses, it stops fake-follower waste with verified creators and escrow-backed deals. For agencies, it replaces messy spreadsheets with live commission split ledgers, consent-first rosters, and one-click pitch decks.",
   },
   {
     q: "How do Degepe's sponsored leaderboards differ from People's Choice — Free?",
@@ -103,6 +128,10 @@ export const DEGEPE_HOME_FAQS = [
   {
     q: "How much does it cost to promote a channel or sell digital products on Degepe?",
     a: "Sponsored leaderboard entries start at $1.00 USD with $1.00 USD minimum increments across independent periods. Selling digital products and courses in Creator Studio (/sell) starts free (₹0/mo, up to 3 offers, 5% fee), with Creator Pro at ₹299/mo (2% fee, unlimited offers) and Agency at ₹999/mo (1% fee, up to 10 consenting creators).",
+  },
+  {
+    q: "Are Degepe Creator Battles free and protected against fake votes?",
+    a: "Yes. Every 1v1 Creator Battle on /battles is 100% free to vote with zero paid boost option. Authenticated single-vote enforcement and layered anti-bot rate limiting keep matchups fair and credible.",
   },
   {
     q: "Which platforms and payment methods does Degepe support?",

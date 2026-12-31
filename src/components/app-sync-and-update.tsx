@@ -127,9 +127,18 @@ export function AppSyncAndUpdate() {
       // ignore storage errors
     }
 
-    // 1. Hydrate all client stores from Hostinger MySQL on load
-    void hydrateAllStatesFromDb();
-    void checkForUpdate();
+    // 1. Defer initial MySQL sync & version check until after first paint so page loads stay snappy
+    const hasIdle = typeof window !== "undefined" && "requestIdleCallback" in window;
+    const runInitialBgWork = () => {
+      void hydrateAllStatesFromDb();
+      void checkForUpdate();
+    };
+    const idleId = hasIdle
+      ? (window as Window & { requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback(
+          runInitialBgWork,
+          { timeout: 1500 }
+        )
+      : window.setTimeout(runInitialBgWork, 600);
 
     // 2. Listen for sync status events (confirm saves visually + alert on errors)
     const onSyncStatus = (evt: Event) => {
@@ -231,10 +240,12 @@ export function AppSyncAndUpdate() {
         .catch(() => {});
     }
 
-    // 4. Lightweight 8s real-time version poll so Web & Android stay automatically synced
+    // 4. Lightweight 30s real-time version poll (paused when tab is hidden)
     const pollInterval = window.setInterval(() => {
-      void pollRemoteStateChanges();
-    }, 8000);
+      if (document.visibilityState === "visible") {
+        void pollRemoteStateChanges();
+      }
+    }, 30_000);
 
     // 5. Sync with MySQL whenever tab/app returns to foreground or network reconnects
     const onVisible = () => {
@@ -261,6 +272,11 @@ export function AppSyncAndUpdate() {
     document.addEventListener("visibilitychange", onVisible);
 
     return () => {
+      if (hasIdle && "cancelIdleCallback" in window) {
+        (window as Window & { cancelIdleCallback: (id: number) => void }).cancelIdleCallback(idleId);
+      } else {
+        window.clearTimeout(idleId);
+      }
       if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
       if (removeSwListener) removeSwListener();
       window.clearInterval(pollInterval);

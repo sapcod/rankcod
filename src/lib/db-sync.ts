@@ -42,6 +42,8 @@ let lastSavedAt: string | null = null;
 let lastError: string | null = null;
 let hydrateInFlight: Promise<boolean> | null = null;
 let pollInFlight = false;
+let lastHydratedAtMs = 0;
+const HYDRATE_THROTTLE_MS = 20_000;
 
 const pendingTimers = new Map<string, ReturnType<typeof setTimeout>>();
 const pendingPayloads = new Map<string, unknown>();
@@ -404,17 +406,74 @@ export function flushPendingDbSyncs() {
 }
 
 /**
- * Pulls the latest shared live state from Hostinger MySQL and updates local caches + UI.
+ * Pulls only changed state keys from Hostinger MySQL (using a tiny ~250B meta check first)
+ * so page loads and tab switches are fast instead of downloading multi-MB snapshots every time.
  * Never overwrites keys that have unsaved local updates in the retry queue.
  */
-export async function hydrateAllStatesFromDb(): Promise<boolean> {
+export async function hydrateAllStatesFromDb(options?: { force?: boolean }): Promise<boolean> {
   if (typeof window === "undefined") return false;
   ensureFreshSlateCacheReset();
   if (hydrateInFlight) return hydrateInFlight;
 
+  const now = Date.now();
+  if (!options?.force && remoteVersions.size > 0 && now - lastHydratedAtMs < HYDRATE_THROTTLE_MS) {
+    return true;
+  }
+
   hydrateInFlight = (async () => {
     try {
-      const res = await fetch("/api/v1/state", {
+      // Fast delta check when we already have cached local versions
+      let keysToFetch: string[] | null = null;
+      if (!options?.force && remoteVersions.size > 0) {
+        try {
+          const metaRes = await fetch("/api/v1/state?meta=1", {
+            method: "GET",
+            credentials: "include",
+            cache: "no-store",
+          });
+          if (metaRes.ok) {
+            const metaData = (await metaRes.json()) as {
+              connected?: boolean;
+              versions?: Record<string, { version: number; updatedAt: string }>;
+            };
+            if (!metaData.connected) {
+              emitStatus("offline", "MySQL not configured");
+              lastHydratedAtMs = Date.now();
+              return false;
+            }
+            const versions = metaData.versions ?? {};
+            const changed: string[] = [];
+            for (const key of SYNCED_KEYS) {
+              if (pendingPayloads.has(key) || pendingTimers.has(key)) continue;
+              const remoteVer = versions[key]?.version;
+              const hasLocal = Boolean(window.localStorage.getItem(key));
+              const localVer = remoteVersions.get(key) ?? 0;
+              if (remoteVer !== undefined && (!hasLocal || remoteVer > localVer)) {
+                changed.push(key);
+              }
+            }
+            if (changed.length === 0) {
+              lastHydratedAtMs = Date.now();
+              if (pendingPayloads.size > 0) {
+                flushPendingDbSyncs();
+              } else {
+                emitStatus("saved");
+              }
+              return true;
+            }
+            keysToFetch = changed;
+          }
+        } catch {
+          // fall through to full fetch if meta check failed transiently
+        }
+      }
+
+      const fetchUrl =
+        keysToFetch && keysToFetch.length < SYNCED_KEYS.length
+          ? `/api/v1/state?keys=${encodeURIComponent(keysToFetch.join(","))}`
+          : "/api/v1/state";
+
+      const res = await fetch(fetchUrl, {
         method: "GET",
         credentials: "include",
         cache: "no-store",
@@ -447,6 +506,8 @@ export async function hydrateAllStatesFromDb(): Promise<boolean> {
           }
         }
       }
+
+      lastHydratedAtMs = Date.now();
 
       // If we have queued local changes waiting, try pushing them now
       if (pendingPayloads.size > 0) {

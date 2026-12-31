@@ -30,6 +30,7 @@ import { JsonLd } from "@/components/json-ld";
 import { DEFAULT_STUDIO_PLANS, formatStudioMoney } from "@/services/creator-studio/pricing";
 import { HeroFloatingIcons } from "@/components/hero-floating-icons";
 import { SellShowcaseClient } from "@/components/sell-showcase-client";
+import { EcosystemPainPoints } from "@/components/ecosystem-pain-points";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Sell Digital Products & Online Courses",
@@ -255,6 +256,15 @@ export default function SellPage() {
       <div className="mb-14">
         <SellShowcaseClient />
       </div>
+
+      {/* Real-World Creator Pain Points & Solutions */}
+      <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 mb-14">
+        <EcosystemPainPoints
+          lockedSegment="CREATOR"
+          title="Why Creators Switch to Degepe Studio"
+          subtitle="Built to solve the 5 biggest problems reported by creators in 2025–2026: visibility squeeze, income volatility, rented platforms, conversion friction & burnout."
+        />
+      </section>
 
       {/* What You Can Sell Grid */}
       <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 mb-14 space-y-6">

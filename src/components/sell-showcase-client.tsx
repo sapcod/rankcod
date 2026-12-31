@@ -17,8 +17,17 @@ import {
   CalendarClock,
   Lock,
   Maximize2,
+  Bookmark,
+  Calculator,
+  ClipboardCheck,
+  TrendingUp,
+  Store,
+  ShieldCheck,
+  Check,
 } from "lucide-react";
 import { DEFAULT_STUDIO_PLANS } from "@/services/creator-studio/pricing";
+import { useCreatorStudioStore } from "@/services/creator-studio/store";
+import { PLATFORM_FEE_COMPARISON } from "@/data/pain-points";
 import { useEcosystemStore, formatCampaignMoney, type BrandCurrency } from "@/lib/ecosystem-store";
 
 interface ShowcaseProduct {
@@ -34,6 +43,8 @@ interface ShowcaseProduct {
   banner: string;
   desc: string;
   deliverables: string;
+  liveHref?: string;
+  isLiveStore?: boolean;
 }
 
 const SHOWCASE_PRODUCTS: ShowcaseProduct[] = [
@@ -104,25 +115,84 @@ const TYPE_META: Record<ShowcaseProduct["type"], { label: string; icon: typeof F
 
 export function SellShowcaseClient() {
   const { createMarketplaceOrder } = useEcosystemStore();
+  const { studio } = useCreatorStudioStore();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<"ALL" | ShowcaseProduct["type"]>("ALL");
   const [currencyFilter, setCurrencyFilter] = useState<"ALL" | BrandCurrency>("ALL");
-  const [sortBy, setSortBy] = useState<"DEFAULT" | "SALES_DESC" | "PRICE_ASC">("DEFAULT");
+  const [sortBy, setSortBy] = useState<"DEFAULT" | "SALES_DESC" | "PRICE_ASC" | "RATING_DESC">("DEFAULT");
+  const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [savedOnly, setSavedOnly] = useState(false);
 
-  // Interactive Seller Earnings Calculator
+  // Interactive Seller Earnings & Competitor Fee Comparison Calculator
   const [calcCurrency, setCalcCurrency] = useState<BrandCurrency>("INR");
   const [calcPrice, setCalcPrice] = useState(499);
   const [calcSales, setCalcSales] = useState(100);
   const [calcPlanCode, setCalcPlanCode] = useState<"FREE" | "PRO" | "AGENCY">("PRO");
 
+  // Interactive Product Launch Readiness Scorer (solves conversion & traffic friction)
+  const [readinessChecks, setReadinessChecks] = useState<Record<string, boolean>>({
+    niche: true,
+    leadMagnet: true,
+    preview: false,
+    coupon: false,
+    refund: true,
+    promo: false,
+  });
+
   const [detailItem, setDetailItem] = useState<ShowcaseProduct | null>(null);
   const [lightboxItem, setLightboxItem] = useState<ShowcaseProduct | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  const liveCreatorProducts = useMemo<ShowcaseProduct[]>(() => {
+    const storesList = Object.values(studio?.stores ?? {});
+    const offers = studio?.offers ?? [];
+    const orders = studio?.orders ?? [];
+    return offers
+      .filter((o) => o.status === "LIVE" && o.title && o.priceMinor > 0)
+      .slice(0, 8)
+      .map((o) => {
+        const store = storesList.find((s) => s.id === o.storeId);
+        const type: ShowcaseProduct["type"] =
+          o.type === "COURSE"
+            ? "COURSE"
+            : o.type === "BOOKING"
+              ? "COACHING"
+              : o.type === "DIGITAL_DOWNLOAD"
+                ? "TEMPLATE"
+                : "EBOOK";
+        const cur: BrandCurrency = o.currency === "USD" ? "USD" : "INR";
+        const realSales = orders.filter((ord) =>
+          (ord.items ?? []).some((it) => it.offerId === o.id)
+        ).length;
+        return {
+          id: `live-${o.id}`,
+          title: o.title,
+          seller: store?.displayName || store?.handle || "Verified Creator",
+          type,
+          category: store?.bio?.slice(0, 36) || "Creator Store",
+          currency: cur,
+          priceCents: o.priceMinor,
+          sales: realSales,
+          rating: 5.0,
+          banner: o.coverUrl || "/products/saas-starter-kit.jpg",
+          desc: o.subtitle || o.description || "Direct digital product sold from a verified Degepe creator store.",
+          deliverables: "Instant protected delivery via Creator Studio + invoice in /me/purchases",
+          liveHref: store?.handle ? `/store/${encodeURIComponent(store.handle)}/p/${encodeURIComponent(o.slug)}` : undefined,
+          isLiveStore: true,
+        };
+      });
+  }, [studio?.offers, studio?.orders, studio?.stores]);
+
+  const allProducts = useMemo(
+    () => [...liveCreatorProducts, ...SHOWCASE_PRODUCTS],
+    [liveCreatorProducts]
+  );
+
   const visibleProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const list = SHOWCASE_PRODUCTS.filter((p) => {
+    const list = allProducts.filter((p) => {
+      if (savedOnly && !savedIds.includes(p.id)) return false;
       if (typeFilter !== "ALL" && p.type !== typeFilter) return false;
       if (currencyFilter !== "ALL" && p.currency !== currencyFilter) return false;
       if (q && !`${p.title} ${p.seller} ${p.category} ${p.desc}`.toLowerCase().includes(q)) return false;
@@ -130,16 +200,34 @@ export function SellShowcaseClient() {
     });
     if (sortBy === "SALES_DESC") return [...list].sort((a, b) => b.sales - a.sales);
     if (sortBy === "PRICE_ASC") return [...list].sort((a, b) => a.priceCents - b.priceCents);
+    if (sortBy === "RATING_DESC") return [...list].sort((a, b) => b.rating - a.rating);
     return list;
-  }, [searchQuery, typeFilter, currencyFilter, sortBy]);
+  }, [allProducts, savedOnly, savedIds, searchQuery, typeFilter, currencyFilter, sortBy]);
+
+  function toggleSave(id: string) {
+    setSavedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
 
   const activePlan = DEFAULT_STUDIO_PLANS.find((p) => p.code === calcPlanCode) ?? DEFAULT_STUDIO_PLANS[0];
   const feePct = activePlan.platformFeeBps / 100;
   const grossRevenue = calcPrice * calcSales;
   const platformFee = Math.round((grossRevenue * feePct) / 100);
   const netProfit = Math.max(0, grossRevenue - platformFee);
+  const competitorFee10 = Math.round(grossRevenue * 0.1);
+  const annualSavingsVs10 = Math.max(0, (competitorFee10 - platformFee) * 12);
   const sym = calcCurrency === "INR" ? "₹" : "$";
   const loc = calcCurrency === "INR" ? "en-IN" : "en-US";
+
+  const READINESS_ITEMS = [
+    { id: "niche", label: "Hyper-niche outcome (not a generic beginner course)", tip: "Buyers prefer actionable templates & specific outcomes." },
+    { id: "leadMagnet", label: "Free ₹0/$0 lead magnet to capture buyer emails", tip: "Builds an owned audience list safe from algorithm drops." },
+    { id: "preview", label: "Visual preview gallery / sample chapter uploaded", tip: "Increases buyer confidence and cuts refund requests." },
+    { id: "coupon", label: "Launch promo code or bundle discount configured", tip: "Boosts first-week conversion momentum cleanly." },
+    { id: "refund", label: "Clear delivery & refund note shown before checkout", tip: "Required for high trust & global gateway compliance." },
+    { id: "promo", label: "Pinned on /bio/handle + free People's Choice listing", tip: "Pairs owned storefront traffic with free Degepe discovery." },
+  ] as const;
+  const readinessDone = READINESS_ITEMS.filter((r) => readinessChecks[r.id]).length;
+  const readinessScore = Math.round((readinessDone / READINESS_ITEMS.length) * 100);
 
   function handleQuickOrder(item: ShowcaseProduct) {
     createMarketplaceOrder(
@@ -226,39 +314,55 @@ export function SellShowcaseClient() {
           </select>
           <select
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as "DEFAULT" | "SALES_DESC" | "PRICE_ASC")}
+            onChange={(e) => setSortBy(e.target.value as "DEFAULT" | "SALES_DESC" | "PRICE_ASC" | "RATING_DESC")}
             className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs font-semibold text-[var(--fg)]"
           >
             <option value="DEFAULT">Sort: Featured</option>
             <option value="SALES_DESC">Most Sold</option>
+            <option value="RATING_DESC">Top Rated</option>
             <option value="PRICE_ASC">Price: Low to High</option>
           </select>
         </div>
 
-        {/* Quick Category Pills */}
-        <div className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              { id: "ALL", label: "All Formats" },
-              { id: "TEMPLATE", label: "Templates & Kits" },
-              { id: "COURSE", label: "Online Courses" },
-              { id: "EBOOK", label: "eBooks & PDFs" },
-              { id: "COACHING", label: "1:1 Coaching" },
-            ] as const
-          ).map((pill) => (
-            <button
-              key={pill.id}
-              type="button"
-              onClick={() => setTypeFilter(pill.id)}
-              className={`rounded-full px-3.5 py-1.5 text-[11px] font-extrabold cursor-pointer transition-all ${
-                typeFilter === pill.id
-                  ? "bg-[var(--accent)] text-white shadow-xs"
-                  : "border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:border-[var(--accent)] hover:text-[var(--fg)]"
-              }`}
-            >
-              {pill.label}
-            </button>
-          ))}
+        {/* Quick Category Pills + Saved Filter */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                { id: "ALL", label: "All Formats" },
+                { id: "TEMPLATE", label: "Templates & Kits" },
+                { id: "COURSE", label: "Online Courses" },
+                { id: "EBOOK", label: "eBooks & PDFs" },
+                { id: "COACHING", label: "1:1 Coaching" },
+              ] as const
+            ).map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => setTypeFilter(pill.id)}
+                className={`rounded-full px-3.5 py-1.5 text-[11px] font-extrabold cursor-pointer transition-all ${
+                  typeFilter === pill.id
+                    ? "bg-[var(--accent)] text-white shadow-xs"
+                    : "border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:border-[var(--accent)] hover:text-[var(--fg)]"
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setSavedOnly((v) => !v)}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-extrabold cursor-pointer transition-all ${
+              savedOnly
+                ? "bg-amber-500 text-white shadow-xs"
+                : "border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:border-amber-500/60 hover:text-[var(--fg)]"
+            }`}
+          >
+            <Bookmark className="h-3 w-3" />
+            Saved ({savedIds.length})
+          </button>
         </div>
 
         {/* Product Cards Grid */}
@@ -288,12 +392,33 @@ export function SellShowcaseClient() {
                 </button>
                 <div className="p-4 space-y-3 flex-1 flex flex-col">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-bold" style={{ color: "var(--accent)" }}>
-                      <Icon className="h-3 w-3" /> {TYPE_META[item.type].label}
-                    </span>
-                    <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-300">
-                      <Star className="h-2.5 w-2.5 fill-current" /> {item.rating.toFixed(1)}
-                    </span>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-bold" style={{ color: "var(--accent)" }}>
+                        <Icon className="h-3 w-3" /> {TYPE_META[item.type].label}
+                      </span>
+                      {item.isLiveStore && (
+                        <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[9.5px] font-extrabold text-emerald-700 dark:text-emerald-300">
+                          <Store className="h-2.5 w-2.5" /> Live
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-300">
+                        <Star className="h-2.5 w-2.5 fill-current" /> {item.rating.toFixed(1)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => toggleSave(item.id)}
+                        aria-label={savedIds.includes(item.id) ? "Remove from saved" : "Save product"}
+                        className={`rounded-lg p-1 cursor-pointer transition-colors ${
+                          savedIds.includes(item.id)
+                            ? "text-amber-500 bg-amber-500/10"
+                            : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
+                        }`}
+                      >
+                        <Bookmark className={`h-3.5 w-3.5 ${savedIds.includes(item.id) ? "fill-current" : ""}`} />
+                      </button>
+                    </div>
                   </div>
                   <h3 className="text-sm font-extrabold text-[var(--fg)] leading-snug line-clamp-2">
                     {item.title}
@@ -330,6 +455,230 @@ export function SellShowcaseClient() {
               </article>
             );
           })}
+        </div>
+      </section>
+
+      {/* Advanced Seller Toolkit: Profit & Competitor Fee Calculator + Launch Readiness Scorer */}
+      <section id="toolkit" className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Calculator */}
+        <div className="lg:col-span-7 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7 space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider"
+                style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
+              >
+                <Calculator className="h-3 w-3" /> Profit &amp; Fee Savings Calculator
+              </span>
+              <h2 className="text-xl font-extrabold tracking-tight text-[var(--fg)]">
+                See How Much More You Keep vs. 10%–37% Marketplaces
+              </h2>
+            </div>
+            <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--bg)] p-1 text-[11px] font-bold">
+              {(["INR", "USD"] as BrandCurrency[]).map((cur) => (
+                <button
+                  key={cur}
+                  type="button"
+                  onClick={() => {
+                    setCalcCurrency(cur);
+                    setCalcPrice(cur === "INR" ? 499 : 29);
+                  }}
+                  className={`rounded-lg px-3 py-1 cursor-pointer transition-colors ${
+                    calcCurrency === cur ? "bg-[var(--accent)] text-white" : "text-[var(--fg-muted)]"
+                  }`}
+                >
+                  {cur === "INR" ? "₹ INR" : "$ USD"}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5 space-y-1.5">
+              <span className="text-[11px] font-bold text-[var(--fg-muted)]">Price per Sale ({sym})</span>
+              <input
+                type="number"
+                min={1}
+                max={100000}
+                value={calcPrice}
+                onChange={(e) => setCalcPrice(Math.max(1, Number(e.target.value) || 0))}
+                className="w-full bg-transparent text-lg font-black text-[var(--fg)] tabular-nums focus:outline-none"
+              />
+            </label>
+            <label className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5 space-y-1.5">
+              <span className="text-[11px] font-bold text-[var(--fg-muted)]">Monthly Sales</span>
+              <input
+                type="number"
+                min={1}
+                max={100000}
+                value={calcSales}
+                onChange={(e) => setCalcSales(Math.max(1, Number(e.target.value) || 0))}
+                className="w-full bg-transparent text-lg font-black text-[var(--fg)] tabular-nums focus:outline-none"
+              />
+            </label>
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5 space-y-1.5">
+              <span className="text-[11px] font-bold text-[var(--fg-muted)]">Studio Plan</span>
+              <div className="flex gap-1">
+                {(["FREE", "PRO", "AGENCY"] as const).map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => setCalcPlanCode(code)}
+                    className={`flex-1 rounded-lg py-1 text-[10px] font-extrabold cursor-pointer ${
+                      calcPlanCode === code
+                        ? "bg-[var(--accent)] text-white"
+                        : "bg-[var(--surface-muted)] text-[var(--fg-muted)]"
+                    }`}
+                  >
+                    {code === "FREE" ? "5%" : code === "PRO" ? "2%" : "1%"}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2.5 text-center">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
+              <p className="text-[10.5px] font-bold text-[var(--fg-muted)]">Monthly Gross</p>
+              <p className="mt-1 text-base sm:text-xl font-black text-[var(--fg)] tabular-nums">
+                {sym}{grossRevenue.toLocaleString(loc)}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
+              <p className="text-[10.5px] font-bold text-[var(--fg-muted)]">Degepe Fee ({feePct}%)</p>
+              <p className="mt-1 text-base sm:text-xl font-black text-rose-500 tabular-nums">
+                -{sym}{platformFee.toLocaleString(loc)}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3.5">
+              <p className="text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">You Keep</p>
+              <p className="mt-1 text-base sm:text-xl font-black text-emerald-700 dark:text-emerald-300 tabular-nums">
+                {sym}{netProfit.toLocaleString(loc)}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--accent)]/25 bg-[var(--accent-soft)]/50 px-4 py-3 text-xs">
+            <span className="inline-flex items-center gap-2 font-bold text-[var(--fg)]">
+              <TrendingUp className="h-4 w-4 shrink-0" style={{ color: "var(--accent)" }} />
+              You save <span style={{ color: "var(--accent)" }}>{sym}{annualSavingsVs10.toLocaleString(loc)}/year</span> vs. a 10% platform fee
+            </span>
+            <Link href="/studio" className="font-extrabold hover:underline" style={{ color: "var(--accent)" }}>
+              Start Selling →
+            </Link>
+          </div>
+
+          {/* Comparison Bars */}
+          <div className="space-y-2 pt-1">
+            {PLATFORM_FEE_COMPARISON.map((row) => {
+              const keepPct = 100 - row.feePct;
+              return (
+                <div key={row.platform} className="space-y-1 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`font-semibold ${row.isDegepe ? "text-[var(--fg)]" : "text-[var(--fg-muted)]"}`}>
+                      {row.platform} <span className="text-[10.5px] opacity-75">({row.monthly})</span>
+                    </span>
+                    <span className={`font-extrabold tabular-nums ${row.isDegepe ? "text-emerald-600 dark:text-emerald-400" : "text-rose-500"}`}>
+                      Keep {keepPct}% ({row.feePct}% fee)
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
+                    <div
+                      className="h-full rounded-full transition-all duration-500"
+                      style={{
+                        width: `${keepPct}%`,
+                        backgroundColor: row.isDegepe ? "#10b981" : "#f43f5e",
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Product Launch & Conversion Readiness Scorer */}
+        <div className="lg:col-span-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7 flex flex-col gap-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-1">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                <ClipboardCheck className="h-3 w-3" /> Launch Readiness Scorer
+              </span>
+              <h2 className="text-lg font-extrabold text-[var(--fg)]">
+                Will Your Product Convert?
+              </h2>
+            </div>
+            <div className="text-right shrink-0">
+              <p className="text-2xl font-black tabular-nums" style={{ color: readinessScore >= 80 ? "#059669" : "var(--accent)" }}>
+                {readinessScore}%
+              </p>
+              <p className="text-[10px] font-bold text-[var(--fg-muted)]">{readinessDone}/{READINESS_ITEMS.length} ready</p>
+            </div>
+          </div>
+
+          <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
+            <div
+              className="h-full rounded-full transition-all duration-300"
+              style={{
+                width: `${readinessScore}%`,
+                backgroundColor: readinessScore >= 80 ? "#10b981" : "var(--accent)",
+              }}
+            />
+          </div>
+
+          <div className="space-y-2 flex-1">
+            {READINESS_ITEMS.map((item) => {
+              const checked = Boolean(readinessChecks[item.id]);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() =>
+                    setReadinessChecks((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
+                  }
+                  className={`flex w-full items-start gap-2.5 rounded-xl border p-3 text-left transition-colors cursor-pointer ${
+                    checked
+                      ? "border-emerald-500/35 bg-emerald-500/5"
+                      : "border-[var(--border)] bg-[var(--bg)] hover:border-[var(--accent)]/50"
+                  }`}
+                >
+                  <span
+                    className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md border ${
+                      checked
+                        ? "border-emerald-500 bg-emerald-500 text-white"
+                        : "border-[var(--border)] bg-[var(--surface)]"
+                    }`}
+                  >
+                    {checked && <Check className="h-3 w-3" />}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-xs font-bold text-[var(--fg)] leading-snug">
+                      {item.label}
+                    </span>
+                    <span className="block text-[10.5px] text-[var(--fg-muted)] mt-0.5">
+                      {item.tip}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5 flex items-center justify-between gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--fg-muted)]">
+              <ShieldCheck className="h-4 w-4 text-emerald-500 shrink-0" />
+              {readinessScore >= 80
+                ? "Ready to launch & convert!"
+                : "Tick more boxes to maximize sales."}
+            </span>
+            <Link
+              href="/studio"
+              className="shrink-0 rounded-xl px-3.5 py-2 text-[11px] font-bold text-white hover:opacity-90"
+              style={{ backgroundColor: "var(--accent)" }}
+            >
+              Launch Now
+            </Link>
+          </div>
         </div>
       </section>
 

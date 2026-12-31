@@ -70,6 +70,7 @@ import {
 } from "@/components/creator-studio/admin-layout-shell";
 import { AdminPaymentsGatewayManager } from "@/components/creator-studio/admin-payments-manager";
 import { PanelAreaChart, PanelBarChart, PanelDonutChart, PanelKpiCard } from "@/components/panel-charts";
+import { AdminDashboardUpgrade } from "@/components/admin-dashboard-upgrade";
 import {
   isListingActivelySponsored,
   isListingSponsorshipExpired,
@@ -737,6 +738,20 @@ function AdminPanelContent() {
 
       {tab === "overview" && (
         <div className="space-y-5">
+          {/* Executive Control Center, Priority Action Queue & Pain-Point Resolution Scorecard */}
+          <AdminDashboardUpgrade
+            pendingListings={pendingCount}
+            pendingTx={pendingTxCount}
+            activeListings={activeListingsCount}
+            verifiedListings={state.listings.filter((l) => l.isVerified).length}
+            totalVotes={totalVotes}
+            totalBattleVotes={totalBattleVotes}
+            battleCount={engagement.battles.length}
+            bioCount={Object.keys(platform.bioPages).length}
+            cpcCount={platform.cpcCampaigns.length}
+            onJump={(next) => setTab(next as AdminTab)}
+          />
+
           {/* Top 4 KPI Stat Cards — Matching Super Admin / Admin Mockup */}
           <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 xl:grid-cols-4">
             <PanelKpiCard
