@@ -5,7 +5,10 @@ import {
   calculateStudioOrderBreakdown,
   comparePlanSavingsMinor,
   computeProportionalFeeReversal,
+  findMatchingCoupon,
+  validateCouponForCheckout,
 } from "../src/services/creator-studio/pricing";
+import { mergeCoupons } from "../src/services/creator-studio/merge-state";
 import {
   buildSafeContactsCsv,
   detectStudioFileSignature,
@@ -399,5 +402,124 @@ describe("Creator Studio — Workflow, Concurrency, Automation & RBAC", () => {
     ).toBe(true);
     expect(isSelfReferral("a@degepe.com", "A@degepe.com")).toBe(true);
     expect(isSelfReferral("a@degepe.com", "b@degepe.com")).toBe(false);
+  });
+
+  it("validates admin GLOBAL coupons across categories/plans and merges coupon edits safely", () => {
+    const brandOnly = {
+      id: "cpn-brand",
+      storeId: "GLOBAL",
+      code: "BRAND25",
+      discountType: "PERCENT" as const,
+      discountValue: 25,
+      maxRedemptions: 10,
+      perCustomerLimit: 1,
+      redeemedCount: 0,
+      isActive: true,
+      applicableCategories: ["BRAND"],
+      applicablePlanIds: ["brand-growth"],
+      updatedAt: "2026-12-30T10:00:00.000Z",
+    };
+    const storeOnly = {
+      id: "cpn-store",
+      storeId: "GLOBAL",
+      code: "STORE10",
+      discountType: "PERCENT" as const,
+      discountValue: 10,
+      maxRedemptions: null,
+      perCustomerLimit: 1,
+      redeemedCount: 0,
+      isActive: true,
+      applicableCategories: ["STORE"],
+      updatedAt: "2026-12-30T10:00:00.000Z",
+    };
+    const promoOnly = {
+      id: "cpn-promo",
+      storeId: "GLOBAL",
+      code: "PROMO50",
+      discountType: "PERCENT" as const,
+      discountValue: 50,
+      maxRedemptions: null,
+      perCustomerLimit: 1,
+      redeemedCount: 0,
+      isActive: true,
+      applicableCategories: ["PROMOTION"],
+      applicablePlanIds: ["promo-quarterly"],
+      updatedAt: "2026-12-30T10:00:00.000Z",
+    };
+    const list = [brandOnly, storeOnly, promoOnly];
+
+    // BRAND coupon works for brand-growth, rejected for BIO or brand-enterprise
+    expect(
+      validateCouponForCheckout(10000, list, "brand25", {
+        planCategory: "BRAND",
+        planId: "brand-growth",
+      }).discountMinor
+    ).toBe(2500);
+    expect(
+      validateCouponForCheckout(10000, list, "BRAND25", {
+        planCategory: "BIO",
+        planId: "bio-pro",
+      }).valid
+    ).toBe(false);
+    expect(
+      validateCouponForCheckout(10000, list, "BRAND25", {
+        planCategory: "BRAND",
+        planId: "brand-enterprise",
+      }).valid
+    ).toBe(false);
+
+    // STORE-only coupon works in store checkout, rejected on PROMOTION leaderboard checkout
+    expect(
+      validateCouponForCheckout(50000, list, "STORE10", {
+        storeId: "store-1",
+        planCategory: "STORE",
+      }).discountMinor
+    ).toBe(5000);
+    expect(
+      validateCouponForCheckout(50000, list, "STORE10", {
+        planCategory: "PROMOTION",
+        planId: "promo-quarterly",
+      }).valid
+    ).toBe(false);
+
+    // PROMOTION coupon works for promo-quarterly, rejected for promo-daily
+    expect(
+      validateCouponForCheckout(2000, list, "PROMO50", {
+        planCategory: "PROMOTION",
+        planId: "promo-quarterly",
+      }).discountMinor
+    ).toBe(1000);
+    expect(
+      validateCouponForCheckout(2000, list, "PROMO50", {
+        planCategory: "PROMOTION",
+        planId: "promo-daily",
+      }).valid
+    ).toBe(false);
+
+    // Prefers active matching coupon when duplicate codes exist
+    const inactiveDup = { ...brandOnly, id: "cpn-old", isActive: false, updatedAt: "2026-12-29T00:00:00.000Z" };
+    expect(
+      findMatchingCoupon([inactiveDup, brandOnly], "BRAND25", {
+        planCategory: "BRAND",
+        planId: "brand-growth",
+      })?.id
+    ).toBe("cpn-brand");
+
+    // mergeCoupons preserves edited coupons with same array length, keeps max redeemedCount, respects deletions
+    const editedLocal = {
+      ...brandOnly,
+      discountValue: 30,
+      redeemedCount: 2,
+      updatedAt: "2026-12-31T00:00:00.000Z",
+    };
+    const { mergedCoupons, changedFromRemote } = mergeCoupons(
+      [editedLocal],
+      [brandOnly, storeOnly],
+      new Set(["cpn-store"])
+    );
+    expect(changedFromRemote).toBe(true);
+    expect(mergedCoupons.length).toBe(1);
+    expect(mergedCoupons[0].discountValue).toBe(30);
+    expect(mergedCoupons[0].redeemedCount).toBe(2);
   });
 });

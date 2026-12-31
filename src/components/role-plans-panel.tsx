@@ -413,6 +413,7 @@ export function RolePlansPanel({
       category === "CPC"
         ? {
             kind: "CPC_CAMPAIGN",
+            planCategory: category,
             id: plan.id,
             name: `${plan.name} (${meta.shortLabel})`,
             priceUsdCents,
@@ -423,6 +424,7 @@ export function RolePlansPanel({
           }
         : {
             kind: "BIO_PLAN",
+            planCategory: category,
             id: plan.id,
             tier: resolveTierFromSlug(plan.slug),
             name: `${plan.name} (${meta.shortLabel})`,

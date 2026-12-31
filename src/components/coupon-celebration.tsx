@@ -1,15 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Tag, Sparkles, X, CheckCircle2 } from "lucide-react";
+import { Tag, Sparkles, X, CheckCircle2, Loader2 } from "lucide-react";
 import { useCreatorStudioStore } from "@/services/creator-studio/store";
-import { applyCouponDiscount } from "@/services/creator-studio/pricing";
+import {
+  applyCouponDiscount,
+  validateCouponForCheckout,
+} from "@/services/creator-studio/pricing";
+import type { StudioCoupon } from "@/services/creator-studio/types";
 
 export interface AppliedCouponInfo {
   id: string;
   code: string;
   discountMinor: number;
   discountLabel: string;
+  discountType?: "PERCENT" | "FIXED_MINOR";
+  discountValue?: number;
 }
 
 const CONFETTI_COLORS = [
@@ -128,54 +134,155 @@ export function CouponInputBox({
   const { studio } = useCreatorStudioStore();
   const [input, setInput] = useState("");
   const [err, setErr] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
+  const [serverCoupon, setServerCoupon] = useState<StudioCoupon | null>(null);
 
-  function handleApply() {
-    setErr(null);
-    const code = input.trim().toUpperCase();
-    if (!code) return;
-
-    const match = studio.coupons.find(
-      (c) =>
-        c.code.toUpperCase() === code &&
-        (c.storeId === "GLOBAL" || c.storeId === "ALL" || (storeId && c.storeId === storeId))
-    );
-
-    const res = applyCouponDiscount(subtotalMinor, match);
-    if (!res.valid || !match) {
-      setErr(res.reason || "Invalid or expired coupon code.");
+  // Keep discount amount & label fresh if user changes bid / subtotal / plan / arena after applying
+  useEffect(() => {
+    if (!applied) return;
+    const localCoupon =
+      studio.coupons.find((c) => c.id === applied.id) ||
+      (serverCoupon?.id === applied.id ? serverCoupon : undefined);
+    if (localCoupon) {
+      const check = validateCouponForCheckout(
+        subtotalMinor,
+        [localCoupon],
+        applied.code,
+        { storeId, planCategory, planId }
+      );
+      if (!check.valid) {
+        onClear();
+        setErr(check.reason || "Coupon is no longer valid for this selection.");
+        return;
+      }
+      const nextLabel =
+        localCoupon.discountType === "PERCENT"
+          ? `${localCoupon.discountValue}% (${currencySymbol}${(check.discountMinor / 100).toFixed(2)})`
+          : `${currencySymbol}${(check.discountMinor / 100).toFixed(2)}`;
+      if (
+        check.discountMinor !== applied.discountMinor ||
+        nextLabel !== applied.discountLabel
+      ) {
+        onApply({
+          ...applied,
+          discountMinor: check.discountMinor,
+          discountLabel: nextLabel,
+          discountType: localCoupon.discountType,
+          discountValue: localCoupon.discountValue,
+        });
+      }
       return;
     }
 
-    // Check plan category / specific plan eligibility
-    const cats = (match.applicableCategories || []).map((x) => x.toUpperCase());
-    if (cats.length > 0 && !cats.includes("ALL")) {
-      const targetCat = (planCategory || (storeId ? "STORE" : "")).toUpperCase();
-      if (targetCat && !cats.includes(targetCat)) {
-        setErr(`Coupon ${match.code} is not valid for this plan category (${targetCat}).`);
-        return;
+    if (applied.discountType && typeof applied.discountValue === "number") {
+      const recomputed = applyCouponDiscount(subtotalMinor, {
+        id: applied.id,
+        storeId: storeId || "GLOBAL",
+        code: applied.code,
+        discountType: applied.discountType,
+        discountValue: applied.discountValue,
+        maxRedemptions: null,
+        perCustomerLimit: 1,
+        redeemedCount: 0,
+        isActive: true,
+      });
+      if (recomputed.valid) {
+        const nextLabel =
+          applied.discountType === "PERCENT"
+            ? `${applied.discountValue}% (${currencySymbol}${(recomputed.discountMinor / 100).toFixed(2)})`
+            : `${currencySymbol}${(recomputed.discountMinor / 100).toFixed(2)}`;
+        if (
+          recomputed.discountMinor !== applied.discountMinor ||
+          nextLabel !== applied.discountLabel
+        ) {
+          onApply({
+            ...applied,
+            discountMinor: recomputed.discountMinor,
+            discountLabel: nextLabel,
+          });
+        }
       }
     }
-    if (match.applicablePlanIds && match.applicablePlanIds.length > 0 && planId) {
-      if (!match.applicablePlanIds.includes(planId)) {
-        setErr(`Coupon ${match.code} is not valid for the selected plan.`);
-        return;
-      }
-    }
+  }, [applied, subtotalMinor, currencySymbol, storeId, planCategory, planId, studio.coupons, serverCoupon, onApply, onClear]);
 
+  function finishApply(match: StudioCoupon, discountMinor: number) {
     const discountLabel =
       match.discountType === "PERCENT"
-        ? `${match.discountValue}% (${currencySymbol}${(res.discountMinor / 100).toFixed(2)})`
-        : `${currencySymbol}${(res.discountMinor / 100).toFixed(2)}`;
+        ? `${match.discountValue}% (${currencySymbol}${(discountMinor / 100).toFixed(2)})`
+        : `${currencySymbol}${(discountMinor / 100).toFixed(2)}`;
 
     onApply({
       id: match.id,
       code: match.code,
-      discountMinor: res.discountMinor,
+      discountMinor,
       discountLabel,
+      discountType: match.discountType,
+      discountValue: match.discountValue,
     });
     setInput("");
     setCelebrate(true);
+  }
+
+  async function handleApply() {
+    setErr(null);
+    const code = input.trim().toUpperCase();
+    if (!code) return;
+
+    // 1. Validate against local studio store first for instant response
+    const localRes = validateCouponForCheckout(
+      subtotalMinor,
+      studio.coupons,
+      code,
+      { storeId, planCategory, planId }
+    );
+
+    if (localRes.valid && localRes.coupon) {
+      finishApply(localRes.coupon, localRes.discountMinor);
+      return;
+    }
+
+    // If local store already has this code and rejected it for a specific rule (expired/category/plan/paused),
+    // still double-check server once in case Admin just edited/reactivated it on another tab/device.
+    setChecking(true);
+    try {
+      const resp = await fetch("/api/v1/coupons/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({
+          code,
+          subtotalMinor: Math.max(0, Math.round(subtotalMinor)),
+          storeId,
+          planCategory,
+          planId,
+        }),
+      });
+      if (resp.ok) {
+        const data = (await resp.json()) as {
+          ok?: boolean;
+          valid?: boolean;
+          discountMinor?: number;
+          coupon?: StudioCoupon;
+          reason?: string;
+        };
+        if (data.valid && data.coupon && typeof data.discountMinor === "number") {
+          setServerCoupon(data.coupon);
+          finishApply(data.coupon, data.discountMinor);
+          return;
+        }
+        if (data.reason && data.reason !== "Coupon code not found.") {
+          setErr(data.reason);
+          return;
+        }
+      }
+    } catch {
+      // fall back to local reason when offline
+    } finally {
+      setChecking(false);
+    }
+
+    setErr(localRes.reason || "Invalid or expired coupon code.");
   }
 
   return (
@@ -200,7 +307,10 @@ export function CouponInputBox({
             </span>
             <button
               type="button"
-              onClick={onClear}
+              onClick={() => {
+                setServerCoupon(null);
+                onClear();
+              }}
               aria-label="Remove coupon"
               className="rounded-lg p-1 text-[var(--fg-muted)] hover:bg-black/5 cursor-pointer"
             >
@@ -215,7 +325,7 @@ export function CouponInputBox({
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
-                  handleApply();
+                  void handleApply();
                 }
               }}
               placeholder="Enter coupon code (e.g. SAVE20)"
@@ -223,10 +333,12 @@ export function CouponInputBox({
             />
             <button
               type="button"
-              onClick={handleApply}
-              className="h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-bold text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition cursor-pointer"
+              disabled={checking}
+              onClick={() => void handleApply()}
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-bold text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-60 transition cursor-pointer"
             >
-              Apply
+              {checking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+              {checking ? "Checking" : "Apply"}
             </button>
           </div>
         )}

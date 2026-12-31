@@ -32,11 +32,12 @@ import {
   useCreatorStudioStore,
 } from "@/services/creator-studio/store";
 import {
-  applyCouponDiscount,
   calculateStudioOrderBreakdown,
   formatStudioMoney,
   resolveActiveStudioPlan,
+  validateCouponForCheckout,
 } from "@/services/creator-studio/pricing";
+import type { StudioCoupon } from "@/services/creator-studio/types";
 import {
   formatBytesLabel,
   getFileBadgeLabel,
@@ -168,6 +169,8 @@ export function OfferCheckoutView({
   const [buyerPhone, setBuyerPhone] = useState("");
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
+  const [appliedCouponObj, setAppliedCouponObj] = useState<StudioCoupon | null>(null);
+  const [checkingCoupon, setCheckingCoupon] = useState(false);
   const [couponError, setCouponError] = useState<string | null>(null);
   const [celebrateCoupon, setCelebrateCoupon] = useState(false);
   const [marketingOptIn, setMarketingOptIn] = useState(false);
@@ -234,17 +237,14 @@ export function OfferCheckoutView({
   const sub = studio.subscriptions[store.ownerEmail.toLowerCase()];
   const plan = resolveActiveStudioPlan(sub?.planCode ?? "FREE", studio.planVersions);
 
-  // Match creator-store coupons OR admin GLOBAL/ALL coupons
-  const findCoupon = (code: string) =>
-    studio.coupons.find(
-      (c) =>
-        (c.storeId === store.id || c.storeId === "GLOBAL" || c.storeId === "ALL") &&
-        c.code.toUpperCase() === code.trim().toUpperCase()
-    );
-
-  const activeCouponObj = appliedCoupon ? findCoupon(appliedCoupon) : undefined;
-  const couponResult = activeCouponObj
-    ? applyCouponDiscount(offer.priceMinor, activeCouponObj)
+  // Match creator-store coupons OR admin GLOBAL/ALL coupons (respecting STORE category scope)
+  const couponResult = appliedCoupon
+    ? validateCouponForCheckout(
+        offer.priceMinor,
+        appliedCouponObj ? [appliedCouponObj, ...studio.coupons] : studio.coupons,
+        appliedCoupon,
+        { storeId: store.id, planCategory: "STORE" }
+      )
     : { valid: false, discountMinor: 0 };
 
   const breakdown = calculateStudioOrderBreakdown({
@@ -268,26 +268,74 @@ export function OfferCheckoutView({
 
   const purposeCode = isCourse ? "BIO_COURSE" : "BIO_PRODUCT";
 
-  function handleApplyCoupon() {
+  async function handleApplyCoupon() {
     setCouponError(null);
     const code = couponInput.trim().toUpperCase();
     if (!code) {
       setCouponError("Enter a coupon code to apply.");
       return;
     }
-    const match = findCoupon(code);
-    const res = applyCouponDiscount(offer!.priceMinor, match);
-    if (!res.valid) {
-      setCouponError(res.reason ?? "Invalid or expired coupon code.");
-      setAppliedCoupon(null);
+
+    const localRes = validateCouponForCheckout(
+      offer!.priceMinor,
+      studio.coupons,
+      code,
+      { storeId: store!.id, planCategory: "STORE" }
+    );
+    if (localRes.valid && localRes.coupon) {
+      setAppliedCoupon(localRes.coupon.code);
+      setAppliedCouponObj(localRes.coupon);
+      setCelebrateCoupon(true);
       return;
     }
-    setAppliedCoupon(match!.code);
-    setCelebrateCoupon(true);
+
+    // Fallback to live server-side validation for newly created/synced admin coupons
+    setCheckingCoupon(true);
+    try {
+      const resp = await fetch("/api/v1/coupons/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({
+          code,
+          subtotalMinor: offer!.priceMinor,
+          storeId: store!.id,
+          planCategory: "STORE",
+        }),
+      });
+      if (resp.ok) {
+        const data = (await resp.json()) as {
+          valid?: boolean;
+          coupon?: StudioCoupon;
+          reason?: string;
+        };
+        if (data.valid && data.coupon) {
+          setAppliedCoupon(data.coupon.code);
+          setAppliedCouponObj(data.coupon);
+          setCelebrateCoupon(true);
+          return;
+        }
+        if (data.reason && data.reason !== "Coupon code not found.") {
+          setCouponError(data.reason);
+          setAppliedCoupon(null);
+          setAppliedCouponObj(null);
+          return;
+        }
+      }
+    } catch {
+      // fall through to local error message
+    } finally {
+      setCheckingCoupon(false);
+    }
+
+    setCouponError(localRes.reason ?? "Invalid or expired coupon code.");
+    setAppliedCoupon(null);
+    setAppliedCouponObj(null);
   }
 
   function handleRemoveCoupon() {
     setAppliedCoupon(null);
+    setAppliedCouponObj(null);
     setCouponInput("");
     setCouponError(null);
   }
@@ -766,15 +814,23 @@ export function OfferCheckoutView({
                         aria-label="Coupon code"
                         value={couponInput}
                         onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            void handleApplyCoupon();
+                          }
+                        }}
                         placeholder="Enter coupon code"
                         className="h-10 flex-1 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 text-xs font-mono uppercase outline-none focus:border-[var(--studio-accent)]"
                       />
                       <button
                         type="button"
-                        onClick={handleApplyCoupon}
-                        className="h-10 rounded-xl border border-[var(--studio-accent)] px-4 text-xs font-bold text-[var(--studio-accent)] hover:bg-[var(--studio-accent)] hover:text-white transition-colors cursor-pointer"
+                        disabled={checkingCoupon}
+                        onClick={() => void handleApplyCoupon()}
+                        className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--studio-accent)] px-4 text-xs font-bold text-[var(--studio-accent)] hover:bg-[var(--studio-accent)] hover:text-white disabled:opacity-60 transition-colors cursor-pointer"
                       >
-                        Apply
+                        {checkingCoupon ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                        {checkingCoupon ? "Checking" : "Apply"}
                       </button>
                     </div>
                   )}

@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { loadStudioServerState, saveStudioServerState } from "@/services/creator-studio/server-state";
-import { applyCouponDiscount, calculateStudioOrderBreakdown, resolveActiveStudioPlan } from "@/services/creator-studio/pricing";
+import {
+  calculateStudioOrderBreakdown,
+  resolveActiveStudioPlan,
+  validateCouponForCheckout,
+} from "@/services/creator-studio/pricing";
 import { canHoldBookingSlot } from "@/services/creator-studio/workflow";
 import { sendOrderReceiptAndDeliveryEmail } from "@/lib/mailer";
 
@@ -70,17 +74,21 @@ export async function POST(req: NextRequest) {
 
   const subtotalMinor = offer.priceMinor + (addOn?.priceMinor ?? 0);
   let discountMinor = 0;
+  let appliedCouponId: string | undefined;
   let appliedCouponCode: string | undefined;
   if (parsed.data.couponCode) {
-    const coupon = state.coupons.find(
-      (c) => c.storeId === store.id && c.code.toUpperCase() === parsed.data.couponCode!.toUpperCase()
+    const applied = validateCouponForCheckout(
+      subtotalMinor,
+      state.coupons,
+      parsed.data.couponCode,
+      { storeId: store.id, planCategory: "STORE" }
     );
-    const applied = applyCouponDiscount(subtotalMinor, coupon);
-    if (!applied.valid) {
+    if (!applied.valid || !applied.coupon) {
       return NextResponse.json({ ok: false, error: applied.reason }, { status: 400 });
     }
     discountMinor = applied.discountMinor;
-    appliedCouponCode = coupon?.code;
+    appliedCouponId = applied.coupon.id;
+    appliedCouponCode = applied.coupon.code;
   }
 
   const sub = state.subscriptions[store.ownerEmail.toLowerCase()];
@@ -153,6 +161,14 @@ export async function POST(req: NextRequest) {
   await saveStudioServerState({
     ...state,
     orders: [order, ...state.orders],
+    coupons:
+      order.status === "SUCCEEDED" && appliedCouponId
+        ? state.coupons.map((c) =>
+            c.id === appliedCouponId
+              ? { ...c, redeemedCount: (c.redeemedCount || 0) + 1, updatedAt: now }
+              : c
+          )
+        : state.coupons,
   });
 
   if (order.status === "SUCCEEDED") {

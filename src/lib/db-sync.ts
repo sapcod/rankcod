@@ -2,6 +2,7 @@
 
 import {
   mergeStudioStates,
+  readDeletedCouponIds,
   readDeletedOfferIds,
   readOffersBackup,
   writeOffersBackup,
@@ -210,11 +211,17 @@ function applyRemoteSnapshot(key: string, value: unknown, version?: number) {
   if (key === "degepe_creator_studio_v1") {
     try {
       const deletedIds = readDeletedOfferIds();
+      const deletedCouponIds = readDeletedCouponIds();
       const rawLocal = window.localStorage.getItem(key);
       const remoteState = value as StudioState;
       if (rawLocal) {
         const localState = JSON.parse(rawLocal) as StudioState;
-        const { merged, hasLocalOnlyChanges } = mergeStudioStates(localState, remoteState, deletedIds);
+        const { merged, hasLocalOnlyChanges } = mergeStudioStates(
+          localState,
+          remoteState,
+          deletedIds,
+          deletedCouponIds
+        );
         nextValue = merged;
         shouldPushMergedBack = hasLocalOnlyChanges;
         writeOffersBackup(merged.offers);
@@ -222,7 +229,12 @@ function applyRemoteSnapshot(key: string, value: unknown, version?: number) {
         const backupOffers = readOffersBackup();
         if (backupOffers.length > 0) {
           const fakeLocal: StudioState = { ...remoteState, offers: backupOffers };
-          const { merged, hasLocalOnlyChanges } = mergeStudioStates(fakeLocal, remoteState, deletedIds);
+          const { merged, hasLocalOnlyChanges } = mergeStudioStates(
+            fakeLocal,
+            remoteState,
+            deletedIds,
+            deletedCouponIds
+          );
           nextValue = merged;
           shouldPushMergedBack = hasLocalOnlyChanges;
         }
@@ -294,10 +306,12 @@ async function pushKeyToMySql(key: string, value: unknown, retryCount = 0): Prom
       // For Creator Studio, automatically merge & retry so products/courses are NEVER lost!
       if (key === "degepe_creator_studio_v1" && data.currentValue && retryCount < 2) {
         const deletedIds = readDeletedOfferIds();
+        const deletedCouponIds = readDeletedCouponIds();
         const { merged } = mergeStudioStates(
           value as StudioState,
           data.currentValue as StudioState,
-          deletedIds
+          deletedIds,
+          deletedCouponIds
         );
         try {
           writeOffersBackup(merged.offers);

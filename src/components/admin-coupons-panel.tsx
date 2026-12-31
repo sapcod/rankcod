@@ -208,6 +208,7 @@ export function AdminCouponsPanel() {
       isActive: editingId ? editingIsActive : true,
       applicableCategories: categories,
       applicablePlanIds: validPlanIds.length > 0 ? validPlanIds : undefined,
+      updatedAt: new Date().toISOString(),
     });
 
     setNotice(

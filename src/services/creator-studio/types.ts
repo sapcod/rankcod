@@ -260,6 +260,7 @@ export interface StudioCoupon {
   applicableCategories?: string[];
   /** Optional specific unified plan IDs; empty/omitted means all plans in selected categories */
   applicablePlanIds?: string[];
+  updatedAt?: string;
 }
 
 export interface StudioPageRevision {

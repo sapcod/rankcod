@@ -27,6 +27,7 @@ import { useDemoStore } from "@/lib/demo-store";
 import { usePlatformStore } from "@/lib/platform-store";
 import { useLocalAuth } from "@/lib/client-auth";
 import { openRazorpayCheckout } from "@/lib/razorpay-client";
+import { useCreatorStudioStore } from "@/services/creator-studio/store";
 import { CouponInputBox, type AppliedCouponInfo } from "@/components/coupon-celebration";
 import { CreatorAvatar, CreatorAvatarWithBadge } from "@/components/creator-media";
 import { EXCHANGE_RATES, type ArenaKey, type PaymentGateway } from "@/data/demo-data";
@@ -80,6 +81,7 @@ function CheckoutContent() {
   const { user } = useLocalAuth();
   const { state, hydrated, addListing, completeBidCheckout } = useDemoStore();
   const { platform, setCreatorMedia } = usePlatformStore();
+  const { incrementCouponRedemption } = useCreatorStudioStore();
 
   const paramListingId = searchParams.get("listing");
   const paramPlatform = searchParams.get("platform");
@@ -668,6 +670,9 @@ function CheckoutContent() {
       forceConfirmed: isRazorpayConfirmed,
     });
     const invoiceNum = rzpInvoice ?? tx?.invoiceNumber ?? fallbackInvoice;
+    if (appliedCoupon) {
+      incrementCouponRedemption(appliedCoupon.id, appliedCoupon.code);
+    }
     const isPending = isRazorpayConfirmed ? false : (tx?.status === "PENDING" || requireApproval);
 
     if (isPending && payerEmail.includes("@")) {
@@ -1656,6 +1661,8 @@ function CheckoutContent() {
             <CouponInputBox
               subtotalMinor={additionalUsdCents}
               currencySymbol="$"
+              planCategory="PROMOTION"
+              planId={`promo-${arena.toLowerCase()}`}
               applied={appliedCoupon}
               onApply={setAppliedCoupon}
               onClear={() => setAppliedCoupon(null)}

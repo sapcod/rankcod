@@ -188,6 +188,7 @@ export function AppSyncAndUpdate() {
     window.addEventListener(GLOBAL_NOTICE_EVENT, onGlobalNotice);
 
     // 3. Register Service Worker for Web/PWA/Android Home Screen updates
+    let removeSwListener: (() => void) | null = null;
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
       const maybeShowWaiting = (worker: ServiceWorker | null) => {
         if (!worker || updatingRef.current) return;
@@ -206,6 +207,9 @@ export function AppSyncAndUpdate() {
         window.location.reload();
       };
       navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
+      removeSwListener = () => {
+        navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
+      };
 
       navigator.serviceWorker
         .register("/sw.js", { scope: "/" })
@@ -225,13 +229,6 @@ export function AppSyncAndUpdate() {
           void reg.update();
         })
         .catch(() => {});
-
-      return () => {
-        if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
-        navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
-        window.removeEventListener(SYNC_STATUS_EVENT, onSyncStatus);
-        window.removeEventListener(GLOBAL_NOTICE_EVENT, onGlobalNotice);
-      };
     }
 
     // 4. Lightweight 8s real-time version poll so Web & Android stay automatically synced
@@ -265,6 +262,7 @@ export function AppSyncAndUpdate() {
 
     return () => {
       if (popupTimerRef.current) clearTimeout(popupTimerRef.current);
+      if (removeSwListener) removeSwListener();
       window.clearInterval(pollInterval);
       window.removeEventListener(SYNC_STATUS_EVENT, onSyncStatus);
       window.removeEventListener(GLOBAL_NOTICE_EVENT, onGlobalNotice);

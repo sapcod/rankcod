@@ -210,6 +210,150 @@ export function applyCouponDiscount(
   };
 }
 
+const COUPON_CATEGORY_LABELS: Record<string, string> = {
+  ALL: "All Plans & Store",
+  BIO: "Bio Plans",
+  CPC: "CPC Campaigns",
+  PROMOTION: "Promotions",
+  BRAND: "Brand Deals",
+  AGENCY: "Agency Plans",
+  ADVERTISER: "Paid Ads Add-ons",
+  STORE: "Bio Store (Products/Courses)",
+};
+
+export interface CouponCheckoutContext {
+  storeId?: string;
+  planCategory?: string;
+  planId?: string;
+  now?: Date;
+  customerPreviousUses?: number;
+}
+
+function isGlobalCouponStoreId(storeId?: string | null): boolean {
+  const norm = (storeId || "").trim().toUpperCase();
+  return norm === "GLOBAL" || norm === "ALL";
+}
+
+function isCouponAllowedForCategory(
+  coupon: StudioCoupon,
+  targetCategory: string
+): boolean {
+  const cats = (coupon.applicableCategories || [])
+    .map((x) => x.trim().toUpperCase())
+    .filter(Boolean);
+  if (cats.length === 0 || cats.includes("ALL")) return true;
+  if (!targetCategory) return false;
+  return cats.includes(targetCategory);
+}
+
+function isCouponAllowedForPlan(
+  coupon: StudioCoupon,
+  targetCategory: string,
+  planId?: string
+): boolean {
+  const ids = (coupon.applicablePlanIds || []).map((x) => x.trim()).filter(Boolean);
+  if (ids.length === 0) return true;
+  if (planId) {
+    return ids.some((id) => id.toLowerCase() === planId.trim().toLowerCase());
+  }
+  // Store products/courses aren't in unifiedPlans; allow if STORE is explicitly covered.
+  if (targetCategory === "STORE") {
+    const cats = (coupon.applicableCategories || []).map((x) => x.trim().toUpperCase());
+    return cats.length === 0 || cats.includes("ALL") || cats.includes("STORE");
+  }
+  return false;
+}
+
+/**
+ * Finds the best matching coupon for a given checkout code and scope.
+ * Prefers store-specific over global, active over inactive, category-matching over mismatched,
+ * and most recently updated when duplicates exist.
+ */
+export function findMatchingCoupon(
+  coupons: StudioCoupon[] | undefined | null,
+  rawCode: string,
+  ctx: CouponCheckoutContext = {}
+): StudioCoupon | undefined {
+  const code = rawCode.trim().toUpperCase();
+  if (!code || !Array.isArray(coupons) || coupons.length === 0) return undefined;
+
+  const targetCat = (ctx.planCategory || (ctx.storeId ? "STORE" : "")).trim().toUpperCase();
+  const candidates = coupons.filter((c) => {
+    if (!c || typeof c.code !== "string") return false;
+    if (c.code.trim().toUpperCase() !== code) return false;
+    if (isGlobalCouponStoreId(c.storeId)) return true;
+    return Boolean(ctx.storeId && c.storeId === ctx.storeId);
+  });
+
+  if (candidates.length === 0) return undefined;
+
+  return [...candidates].sort((a, b) => {
+    const aCatOk = isCouponAllowedForCategory(a, targetCat) && isCouponAllowedForPlan(a, targetCat, ctx.planId) ? 1 : 0;
+    const bCatOk = isCouponAllowedForCategory(b, targetCat) && isCouponAllowedForPlan(b, targetCat, ctx.planId) ? 1 : 0;
+    if (bCatOk !== aCatOk) return bCatOk - aCatOk;
+
+    const aActive = a.isActive ? 1 : 0;
+    const bActive = b.isActive ? 1 : 0;
+    if (bActive !== aActive) return bActive - aActive;
+
+    const aStoreMatch = ctx.storeId && a.storeId === ctx.storeId ? 1 : 0;
+    const bStoreMatch = ctx.storeId && b.storeId === ctx.storeId ? 1 : 0;
+    if (bStoreMatch !== aStoreMatch) return bStoreMatch - aStoreMatch;
+
+    const aTime = a.updatedAt ? Date.parse(a.updatedAt) : 0;
+    const bTime = b.updatedAt ? Date.parse(b.updatedAt) : 0;
+    return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0);
+  })[0];
+}
+
+/**
+ * Full checkout validation for both creator-store and admin global coupons.
+ */
+export function validateCouponForCheckout(
+  subtotalMinor: number,
+  coupons: StudioCoupon[] | undefined | null,
+  rawCode: string,
+  ctx: CouponCheckoutContext = {}
+): { valid: boolean; coupon?: StudioCoupon; discountMinor: number; reason?: string } {
+  const match = findMatchingCoupon(coupons, rawCode, ctx);
+  const base = applyCouponDiscount(subtotalMinor, match, {
+    now: ctx.now,
+    customerPreviousUses: ctx.customerPreviousUses,
+  });
+  if (!base.valid || !match) {
+    return { valid: false, discountMinor: 0, reason: base.reason || "Invalid or expired coupon code." };
+  }
+
+  const targetCat = (ctx.planCategory || (ctx.storeId ? "STORE" : "")).trim().toUpperCase();
+  if (!isCouponAllowedForCategory(match, targetCat)) {
+    const allowedLabels = (match.applicableCategories || [])
+      .map((x) => COUPON_CATEGORY_LABELS[x.trim().toUpperCase()] || x)
+      .join(", ");
+    const targetLabel = COUPON_CATEGORY_LABELS[targetCat] || targetCat || "this checkout";
+    return {
+      valid: false,
+      discountMinor: 0,
+      reason: allowedLabels
+        ? `Coupon ${match.code} is not valid for ${targetLabel} (valid for: ${allowedLabels}).`
+        : `Coupon ${match.code} is not valid for ${targetLabel}.`,
+    };
+  }
+
+  if (!isCouponAllowedForPlan(match, targetCat, ctx.planId)) {
+    return {
+      valid: false,
+      discountMinor: 0,
+      reason: `Coupon ${match.code} is not valid for the selected plan.`,
+    };
+  }
+
+  return {
+    valid: true,
+    coupon: match,
+    discountMinor: base.discountMinor,
+  };
+}
+
 /**
  * Computes proportional platform fee reversal with final cumulative rounding correction
  * so repeated partial refunds sum to the exact original platform fee.

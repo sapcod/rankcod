@@ -3,9 +3,12 @@
 import { useState, useEffect, useCallback } from "react";
 import { flushPendingDbSyncs, scheduleDbSync } from "@/lib/db-sync";
 import {
+  markCouponDeleted,
   markOfferDeleted,
+  readDeletedCouponIds,
   readDeletedOfferIds,
   readOffersBackup,
+  unmarkCouponDeleted,
   unmarkOfferDeleted,
   writeOffersBackup,
 } from "./merge-state";
@@ -118,10 +121,15 @@ function readLocalState(): StudioState {
       }
     }
     const seedForRef = isDevFixtureEnabled() ? buildAnanyaFixtureState() : null;
+    const deletedCouponIds = readDeletedCouponIds();
+    const coupons = Array.isArray(parsed.coupons)
+      ? parsed.coupons.filter((c) => c && c.id && !deletedCouponIds.has(c.id))
+      : [];
     const normalized: StudioState = {
       ...parsed,
       schemaVersion: 3,
       offers,
+      coupons,
       referralSettings: parsed.referralSettings ?? { ...DEFAULT_REFERRAL_SETTINGS },
       referralCampaigns:
         parsed.referralCampaigns && parsed.referralCampaigns.length > 0
@@ -868,11 +876,20 @@ export function useCreatorStudioStore() {
             o.id === input.offer.id ? { ...o, salesCount: o.salesCount + 1 } : o
           ),
           coupons: input.couponCode
-            ? prev.coupons.map((c) =>
-                c.storeId === input.storeId && c.code.toUpperCase() === input.couponCode!.toUpperCase()
-                  ? { ...c, redeemedCount: c.redeemedCount + 1 }
-                  : c
-              )
+            ? prev.coupons.map((c) => {
+                const matchesStore =
+                  c.storeId === input.storeId ||
+                  c.storeId === "GLOBAL" ||
+                  c.storeId === "ALL";
+                if (!matchesStore || c.code.toUpperCase() !== input.couponCode!.toUpperCase()) {
+                  return c;
+                }
+                return {
+                  ...c,
+                  redeemedCount: (c.redeemedCount || 0) + 1,
+                  updatedAt: now,
+                };
+              })
             : prev.coupons,
           outboxJobs: [
             {
@@ -951,37 +968,69 @@ export function useCreatorStudioStore() {
 
   const upsertCoupon = useCallback(
     (coupon: StudioCoupon) => {
+      const now = new Date().toISOString();
+      unmarkCouponDeleted(coupon.id);
+      const stamped: StudioCoupon = {
+        ...coupon,
+        code: coupon.code.trim().toUpperCase(),
+        updatedAt: now,
+      };
       commit((prev) => {
-        const exists = prev.coupons.some((c) => c.id === coupon.id);
+        const exists = prev.coupons.some((c) => c.id === stamped.id);
         return {
           ...prev,
           coupons: exists
-            ? prev.coupons.map((c) => (c.id === coupon.id ? coupon : c))
-            : [coupon, ...prev.coupons],
+            ? prev.coupons.map((c) => (c.id === stamped.id ? stamped : c))
+            : [stamped, ...prev.coupons],
         };
-      });
+      }, true);
     },
     [commit]
   );
 
   const deleteCoupon = useCallback(
     (couponId: string) => {
+      markCouponDeleted(couponId);
       commit((prev) => ({
         ...prev,
         coupons: prev.coupons.filter((c) => c.id !== couponId),
-      }));
+      }), true);
     },
     [commit]
   );
 
   const toggleCouponActive = useCallback(
     (couponId: string) => {
+      const now = new Date().toISOString();
       commit((prev) => ({
         ...prev,
         coupons: prev.coupons.map((c) =>
-          c.id === couponId ? { ...c, isActive: !c.isActive } : c
+          c.id === couponId ? { ...c, isActive: !c.isActive, updatedAt: now } : c
         ),
-      }));
+      }), true);
+    },
+    [commit]
+  );
+
+  const incrementCouponRedemption = useCallback(
+    (couponId?: string, couponCode?: string) => {
+      if (!couponId && !couponCode) return;
+      const now = new Date().toISOString();
+      const targetCode = couponCode?.trim().toUpperCase();
+      commit((prev) => ({
+        ...prev,
+        coupons: prev.coupons.map((c) => {
+          const match = couponId
+            ? c.id === couponId
+            : Boolean(targetCode && c.code.trim().toUpperCase() === targetCode);
+          if (!match) return c;
+          return {
+            ...c,
+            redeemedCount: (c.redeemedCount || 0) + 1,
+            updatedAt: now,
+          };
+        }),
+      }), true);
     },
     [commit]
   );
@@ -1544,6 +1593,7 @@ export function useCreatorStudioStore() {
     upsertCoupon,
     deleteCoupon,
     toggleCouponActive,
+    incrementCouponRedemption,
     switchStudioPlan,
     addPlanVersion,
     toggleFlag,

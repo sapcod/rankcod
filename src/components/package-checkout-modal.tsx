@@ -23,7 +23,9 @@ import { usePlatformStore } from "@/lib/platform-store";
 import { useLocalAuth } from "@/lib/client-auth";
 import { openRazorpayCheckout } from "@/lib/razorpay-client";
 import { RazorpayLogo } from "@/components/razorpay-logo";
+import { useCreatorStudioStore } from "@/services/creator-studio/store";
 import { CouponInputBox, type AppliedCouponInfo } from "@/components/coupon-celebration";
+import type { PlanCategory } from "@/lib/unified-plans";
 import { evaluateCampaignAutoApproval } from "@/services/cpc";
 import type { DemoTransaction, PaymentGateway } from "@/data/demo-data";
 import { downloadInvoiceFile, printInvoiceDocument } from "@/lib/invoice";
@@ -41,6 +43,7 @@ const FX_RATES: Record<string, number> = {
 export type CheckoutPackageItem =
   | {
       kind: "BIO_PLAN";
+      planCategory?: PlanCategory;
       id: string;
       tier: "FREE" | "STARTER" | "PRO" | "UNLIMITED";
       name: string;
@@ -51,6 +54,7 @@ export type CheckoutPackageItem =
     }
   | {
       kind: "CPC_CAMPAIGN";
+      planCategory?: PlanCategory;
       id: string;
       name: string;
       priceUsdCents: number;
@@ -87,6 +91,7 @@ export function PackageCheckoutModal({
     createCpcCampaign,
     requestCampaignApproval,
   } = usePlatformStore();
+  const { incrementCouponRedemption } = useCreatorStudioStore();
 
   const ownerEmail = user?.email ?? state.currentUserEmail ?? "creator@degepe.com";
   const isPrivilegedUser =
@@ -267,6 +272,7 @@ export function PackageCheckoutModal({
           description: item.description,
           metadata: {
             couponCode: appliedCoupon?.code,
+            discountUsdCents: appliedCoupon?.discountMinor ?? 0,
             gstin: gstin.trim() || undefined,
           },
         });
@@ -285,6 +291,9 @@ export function PackageCheckoutModal({
 
       setGatewayRef(refLabel);
       setVerifyStage(4);
+      if (appliedCoupon) {
+        incrementCouponRedemption(appliedCoupon.id, appliedCoupon.code);
+      }
 
       if (item.kind === "BIO_PLAN") {
         const tx = recordOrderTransaction({
@@ -422,18 +431,22 @@ export function PackageCheckoutModal({
       setCardCvc("");
       setSkrillPin("");
 
+      if (appliedCoupon) {
+        incrementCouponRedemption(appliedCoupon.id, appliedCoupon.code);
+      }
+
       if (item.kind === "BIO_PLAN") {
-        const requireApproval = state.requirePaymentApproval !== false && item.priceUsdCents > 0;
+        const requireApproval = state.requirePaymentApproval !== false && discountedSubtotalUsdCents > 0;
         const tx = recordOrderTransaction({
           userEmail: ownerEmail,
           listingId: `plan-${item.tier.toLowerCase()}`,
           listingName: `${item.name} (${item.billingLabel})`,
           platform: "Bio Plan",
-          amountUsdCents: item.priceUsdCents,
+          amountUsdCents: discountedSubtotalUsdCents,
           gateway,
           currency,
           label: `Bio Subscription: ${item.name}`,
-          note: `${requireApproval ? "Awaiting admin approval · " : ""}${note.trim() ? `${note.trim()} · ` : ""}Gateway Ref: ${refLabel}`,
+          note: `${appliedCoupon ? `Coupon: ${appliedCoupon.code} (-${formatUsdCents(appliedCoupon.discountMinor)}) · ` : ""}${requireApproval ? "Awaiting admin approval · " : ""}${note.trim() ? `${note.trim()} · ` : ""}Gateway Ref: ${refLabel}`,
           status: requireApproval ? "PENDING" : "SUCCEEDED",
         });
 
@@ -473,11 +486,11 @@ export function PackageCheckoutModal({
         listingId: selectedListing.id,
         listingName: `${selectedListing.displayName} — ${item.name}`,
         platform: selectedListing.platform,
-        amountUsdCents: item.priceUsdCents,
+        amountUsdCents: discountedSubtotalUsdCents,
         gateway,
         currency,
         label: `CPC Package: ${item.name} (${item.clickCredits.toLocaleString()} credits)`,
-        note: `${pendingApproval ? "Awaiting admin approval" : "Gateway verified & active"} · Ref: ${refLabel}${note.trim() ? ` · ${note.trim()}` : ""}`,
+        note: `${appliedCoupon ? `Coupon: ${appliedCoupon.code} (-${formatUsdCents(appliedCoupon.discountMinor)}) · ` : ""}${pendingApproval ? "Awaiting admin approval" : "Gateway verified & active"} · Ref: ${refLabel}${note.trim() ? ` · ${note.trim()}` : ""}`,
         status: pendingApproval ? "PENDING" : "SUCCEEDED",
       });
 
@@ -745,8 +758,8 @@ export function PackageCheckoutModal({
             <CouponInputBox
               subtotalMinor={item.priceUsdCents}
               currencySymbol="$"
-              planCategory={item.kind === "BIO_PLAN" ? "BIO" : "CPC"}
-              planId={item.kind === "BIO_PLAN" ? `bio-${item.tier.toLowerCase()}` : item.id}
+              planCategory={item.planCategory ?? (item.kind === "BIO_PLAN" ? "BIO" : "CPC")}
+              planId={item.id}
               applied={appliedCoupon}
               onApply={setAppliedCoupon}
               onClear={() => setAppliedCoupon(null)}
