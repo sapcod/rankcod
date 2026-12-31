@@ -1,4 +1,4 @@
-const SW_CACHE_VERSION = "degepe-shell-v6";
+const SW_CACHE_VERSION = "degepe-shell-v7";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
@@ -52,7 +52,7 @@ self.addEventListener("push", (event) => {
   let payload = {
     title: "Degepe",
     body: "You have a new update!",
-    icon: "/icon-192.png",
+    icon: "/degepe-notification-icon.png",
     badge: "/notification-badge.png",
     url: "/",
     tag: "degepe-notification",
@@ -97,7 +97,7 @@ self.addEventListener("push", (event) => {
 
   const options = {
     body: payload.body,
-    icon: payload.icon || "/icon-192.png",
+    icon: payload.icon || "/degepe-notification-icon.png",
     badge: "/notification-badge.png",
     tag: payload.tag || "degepe-notification",
     renotify: true,

@@ -12,11 +12,11 @@ android {
         applicationId = "com.degepe.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 5
+        versionName = "1.4.0"
 
         buildConfigField("String", "DEGEPE_BASE_URL", "\"https://www.degepe.com\"")
-        buildConfigField("int", "DEGEPE_APP_BUILD", "4")
+        buildConfigField("int", "DEGEPE_APP_BUILD", "5")
     }
 
     buildTypes {
@@ -47,6 +47,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.activity:activity-ktx:1.9.3")
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     implementation("androidx.webkit:webkit:1.12.1")
 
     // Firebase Cloud Messaging (FCM)

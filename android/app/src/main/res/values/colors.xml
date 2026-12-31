@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="degepe_brand">#1818F5</color>
+    <color name="degepe_brand">#7B30CF</color>
+    <color name="degepe_brand_dark">#4C1491</color>
+    <color name="degepe_brand_accent">#A855F7</color>
+    <color name="degepe_surface">#FFFFFF</color>
 </resources>

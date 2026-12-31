@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Degepe" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/degepe_brand</item>
+        <item name="android:statusBarColor">@color/degepe_brand_dark</item>
+        <item name="android:navigationBarColor">@color/degepe_brand_dark</item>
+        <item name="colorPrimary">@color/degepe_brand</item>
+        <item name="colorPrimaryDark">@color/degepe_brand_dark</item>
+        <item name="colorAccent">@color/degepe_brand_accent</item>
+    </style>
+</resources>

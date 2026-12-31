@@ -145,7 +145,7 @@ async function sendToWebSubscription(
   const notificationPayload = JSON.stringify({
     title: payload.title,
     body: payload.body,
-    icon: payload.iconUrl || settings.defaultIconUrl || "/icon-192.png",
+    icon: payload.iconUrl || settings.defaultIconUrl || "/degepe-notification-icon.png",
     badge: "/notification-badge.png",
     image: resolvedImage,
     mediaUrl: safeMediaUrl || undefined,
@@ -232,7 +232,7 @@ async function sendToFcmToken(
       notification: {
         channel_id: "degepe_offers",
         icon: "ic_stat_degepe",
-        color: "#1818F5",
+        color: "#7B30CF",
         sound: "default",
         ...(resolvedImage ? { image: resolvedImage } : {}),
       },

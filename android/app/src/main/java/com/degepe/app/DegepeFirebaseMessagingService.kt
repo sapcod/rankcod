@@ -78,6 +78,12 @@ class DegepeFirebaseMessagingService : FirebaseMessagingService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val largeLogo = try {
+            BitmapFactory.decodeResource(resources, R.drawable.degepe_splash_logo)
+        } catch (_: Exception) {
+            null
+        }
+
         val builder = NotificationCompat.Builder(this, DegepeApplication.OFFERS_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_degepe)
             .setColor(ContextCompat.getColor(this, R.color.degepe_brand))
@@ -87,6 +93,10 @@ class DegepeFirebaseMessagingService : FirebaseMessagingService() {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
+
+        if (largeLogo != null) {
+            builder.setLargeIcon(largeLogo)
+        }
 
         // Optional action button for extra URL or attached PDF (opens directly in browser/viewer)
         val secondaryRaw = when {

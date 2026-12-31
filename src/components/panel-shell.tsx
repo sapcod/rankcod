@@ -26,6 +26,11 @@ import {
 import { BrandLogo } from "@/components/brand-logo";
 import { CreatorAvatar } from "@/components/creator-media";
 import { ThemeToggle } from "@/components/theme-toggle";
+import {
+  PanelAccountDrawer,
+  PanelNotificationsDrawer,
+  usePanelNotificationCount,
+} from "@/components/panel-inline-drawers";
 import { useLocalAuth } from "@/lib/client-auth";
 import { usePlatformStore } from "@/lib/platform-store";
 import { normalizeUsername } from "@/services/username";
@@ -176,6 +181,10 @@ export function PanelShell<T extends string>({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [accountDrawerOpen, setAccountDrawerOpen] = useState(false);
+  const [accountDrawerTab, setAccountDrawerTab] = useState<"profile" | "security">("profile");
+  const { unreadCount, markAllRead } = usePanelNotificationCount();
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -391,19 +400,18 @@ export function PanelShell<T extends string>({
           </div>
 
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-            <span className="hidden md:inline-flex h-9 items-center gap-1 rounded-xl border border-[#e3e9f5] dark:border-[var(--border)] bg-white dark:bg-[var(--bg)] px-2.5 text-xs font-bold text-slate-700 dark:text-[var(--fg)]">
-              EN
-              <ChevronDown className="h-3 w-3 text-slate-400" />
-            </span>
             <ThemeToggle />
-            <Link
-              href="/activity"
+            <button
+              type="button"
+              onClick={() => setNotifOpen(true)}
               aria-label="Notifications"
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#e3e9f5] dark:border-[var(--border)] bg-white dark:bg-[var(--bg)] text-slate-600 dark:text-[var(--fg)] hover:border-[#143df5]/45 transition-colors"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#e3e9f5] dark:border-[var(--border)] bg-white dark:bg-[var(--bg)] text-slate-600 dark:text-[var(--fg)] hover:border-[#143df5]/45 transition-colors cursor-pointer"
             >
               <Bell className="h-4 w-4" />
-              <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-violet-500 ring-2 ring-white dark:ring-[var(--bg)]" />
-            </Link>
+              {unreadCount > 0 && (
+                <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-violet-500 ring-2 ring-white dark:ring-[var(--bg)]" />
+              )}
+            </button>
             <div ref={profileMenuRef} className="relative">
               <button
                 type="button"
@@ -458,51 +466,39 @@ export function PanelShell<T extends string>({
                   </div>
 
                   <div className="pt-1 space-y-0.5">
-                    {onProfileClick ? (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setProfileMenuOpen(false);
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        if (onProfileClick) {
                           onProfileClick();
-                        }}
-                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 dark:text-[var(--fg-secondary)] hover:bg-[#f4f6fc] dark:hover:bg-[var(--surface-muted)] cursor-pointer text-left"
-                      >
-                        <User className="h-4 w-4 text-slate-500" /> Profile &amp; Password
-                      </button>
-                    ) : (
-                      <Link
-                        href="/account/profile"
-                        role="menuitem"
-                        onClick={() => setProfileMenuOpen(false)}
-                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 dark:text-[var(--fg-secondary)] hover:bg-[#f4f6fc] dark:hover:bg-[var(--surface-muted)]"
-                      >
-                        <User className="h-4 w-4 text-slate-500" /> Profile &amp; Password
-                      </Link>
-                    )}
+                        } else {
+                          setAccountDrawerTab("profile");
+                          setAccountDrawerOpen(true);
+                        }
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 dark:text-[var(--fg-secondary)] hover:bg-[#f4f6fc] dark:hover:bg-[var(--surface-muted)] cursor-pointer text-left"
+                    >
+                      <User className="h-4 w-4 text-slate-500" /> Profile &amp; Password
+                    </button>
 
-                    {onSecurityClick ? (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setProfileMenuOpen(false);
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        if (onSecurityClick) {
                           onSecurityClick();
-                        }}
-                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 dark:text-[var(--fg-secondary)] hover:bg-[#f4f6fc] dark:hover:bg-[var(--surface-muted)] cursor-pointer text-left"
-                      >
-                        <ShieldCheck className="h-4 w-4 text-emerald-500" /> Security &amp; 2FA
-                      </button>
-                    ) : (
-                      <Link
-                        href="/account/security"
-                        role="menuitem"
-                        onClick={() => setProfileMenuOpen(false)}
-                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 dark:text-[var(--fg-secondary)] hover:bg-[#f4f6fc] dark:hover:bg-[var(--surface-muted)]"
-                      >
-                        <ShieldCheck className="h-4 w-4 text-emerald-500" /> Security &amp; 2FA
-                      </Link>
-                    )}
+                        } else {
+                          setAccountDrawerTab("security");
+                          setAccountDrawerOpen(true);
+                        }
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 dark:text-[var(--fg-secondary)] hover:bg-[#f4f6fc] dark:hover:bg-[var(--surface-muted)] cursor-pointer text-left"
+                    >
+                      <ShieldCheck className="h-4 w-4 text-emerald-500" /> Security &amp; 2FA
+                    </button>
                   </div>
 
                   <div className="my-1 border-t border-[#edf1f9] dark:border-[var(--border)]" />
@@ -517,7 +513,7 @@ export function PanelShell<T extends string>({
                     }}
                     className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer text-left"
                   >
-                    <LogOut className="h-4 w-4" /> Logout / Sign Out
+                    <LogOut className="h-4 w-4" /> Logout
                   </button>
                 </div>
               )}
@@ -582,6 +578,20 @@ export function PanelShell<T extends string>({
           <span>More</span>
         </button>
       </nav>
+
+      {/* In-Panel Notifications & Account Drawers */}
+      <PanelNotificationsDrawer
+        open={notifOpen}
+        onClose={() => setNotifOpen(false)}
+        roleLabel={roleLabel}
+        onMarkedRead={markAllRead}
+      />
+      <PanelAccountDrawer
+        open={accountDrawerOpen}
+        initialTab={accountDrawerTab}
+        onClose={() => setAccountDrawerOpen(false)}
+        roleLabel={roleLabel}
+      />
     </div>
   );
 }
