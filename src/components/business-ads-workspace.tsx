@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useMemo, useRef } from "react";
-import Link from "next/link";
+import { useState, useMemo, useRef, useEffect } from "react";
 import {
   Megaphone,
   MousePointerClick,
@@ -142,11 +141,15 @@ export function BusinessAdsWorkspace({
 
   const [subTab, setSubTab] = useState<AdsSubTab>(initialSubTab);
 
+  useEffect(() => {
+    setSubTab(initialSubTab);
+  }, [initialSubTab]);
+
   // Campaign launcher state
   const [title, setTitle] = useState("");
   const [format, setFormat] = useState<AdvertiserFormat>("CPC_FEATURED");
   const [placement, setPlacement] = useState(PLACEMENT_OPTIONS[0].name);
-  const [targetUrl, setTargetUrl] = useState("https://degepe.com/advertise");
+  const [targetUrl, setTargetUrl] = useState("");
   const [currency, setCurrency] = useState<BrandCurrency>("USD");
   const [budgetAmount, setBudgetAmount] = useState(50);
   const [creditAlloc, setCreditAlloc] = useState(250);
@@ -195,11 +198,17 @@ export function BusinessAdsWorkspace({
   }, [adCampaigns, campSearch, campFormatFilter, campStatusFilter]);
 
   const clicksSeries = useMemo(() => {
-    const base = Math.max(120, totalValidClicks);
+    if (totalValidClicks === 0 && totalBlocked === 0) {
+      return ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label) => ({
+        label,
+        value: 0,
+        secondary: 0,
+      }));
+    }
     const ratios = [0.62, 0.71, 0.68, 0.85, 0.91, 0.96, 1.0];
     return ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label, idx) => ({
       label,
-      value: Math.round((base / 7) * ratios[idx] * (1 + idx * 0.04)),
+      value: Math.round((totalValidClicks / 7) * ratios[idx]),
       secondary: Math.round((totalBlocked / 7) * ratios[idx]),
     }));
   }, [totalValidClicks, totalBlocked]);
@@ -207,22 +216,27 @@ export function BusinessAdsWorkspace({
   async function handleBannerUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      onToast("Please select a valid image file (PNG, JPG, WebP).");
+    if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
+      onToast("Please select a valid JPEG, PNG, WebP, or AVIF image (SVG blocked).");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      onToast("Image exceeds 5 MB upload limit.");
       return;
     }
     setUploadingBanner(true);
     try {
       const fd = new FormData();
       fd.append("file", file);
-      fd.append("variant", "banner");
+      fd.append("purpose", "BANNER");
       const res = await fetch("/api/v1/media/upload", { method: "POST", body: fd });
       const data = await res.json();
-      if (!res.ok || !data?.url) {
+      const uploadedUrl = data?.asset?.dataUrl || data?.url;
+      if (!res.ok || !uploadedUrl) {
         onToast(data?.error || "Banner upload failed.");
       } else {
-        setBannerImage(data.url);
-        onToast("Ad creative uploaded!");
+        setBannerImage(uploadedUrl);
+        onToast("Ad creative uploaded & optimized!");
       }
     } catch {
       onToast("Banner upload failed. Please try again.");
@@ -374,13 +388,14 @@ export function BusinessAdsWorkspace({
           >
             <Download className="h-3.5 w-3.5" /> Export CSV
           </button>
-          <Link
-            href="/advertise"
-            className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-white hover:opacity-90"
+          <button
+            type="button"
+            onClick={() => setSubTab("placements")}
+            className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-white hover:opacity-90 cursor-pointer"
             style={{ backgroundColor: "var(--accent)" }}
           >
-            <ExternalLink className="h-3.5 w-3.5" /> Public /advertise
-          </Link>
+            <Layers className="h-3.5 w-3.5" /> View Ad Slots
+          </button>
         </div>
       </div>
 

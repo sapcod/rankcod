@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -13,12 +13,16 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Search,
-  Settings,
+  ShieldCheck,
+  User,
   X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
+import { CreatorAvatar } from "@/components/creator-media";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useLocalAuth } from "@/lib/client-auth";
+import { usePlatformStore } from "@/lib/platform-store";
+import { normalizeUsername } from "@/services/username";
 import { cn } from "@/lib/utils";
 
 export interface SidebarNavItem {
@@ -69,11 +73,39 @@ export function AdminStyleFullScreenShell({
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useLocalAuth();
+  const { platform } = usePlatformStore();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [navQuery, setNavQuery] = useState("");
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleOutside(e: MouseEvent) {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
+        setProfileOpen(false);
+      }
+    }
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setProfileOpen(false);
+    }
+    if (profileOpen) {
+      document.addEventListener("mousedown", handleOutside);
+      document.addEventListener("keydown", handleKey);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [profileOpen]);
+
+  const accountSlug = user?.email
+    ? `acct-${normalizeUsername(user.email.replace("@", "-"))}`
+    : "";
+  const media =
+    (accountSlug ? platform.creatorMedia[accountSlug] : undefined) ??
+    platform.creatorMedia["admin-profile"];
 
   const isAdminChrome = pathname === "/admin" || pathname?.startsWith("/admin/");
   const roleLabel =
@@ -296,100 +328,10 @@ export function AdminStyleFullScreenShell({
           </div>
         </div>
 
-        {/* Scrollable Nav List */}
-        <div className={cn("flex-1 overflow-y-auto overscroll-contain", collapsed ? "px-2 py-2" : "px-3 py-1")}>
+        {/* Scrollable Nav List (Clean workspace navigation — profile, security & logout live in top-right avatar menu) */}
+        <div className={cn("flex-1 overflow-y-auto overscroll-contain", collapsed ? "px-2 py-2" : "px-3 py-1 pb-4")}>
           {renderNavContent(collapsed)}
         </div>
-
-        {/* Sidebar Footer */}
-        {collapsed ? (
-          <div className="shrink-0 border-t border-[#edf1f9] dark:border-[var(--border)] p-2.5 flex flex-col items-center gap-1.5">
-            <Link
-              href="/account/profile"
-              title="Settings"
-              aria-label="Settings"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-[#f4f6fc] dark:hover:bg-[var(--surface-muted)] hover:text-slate-950 dark:hover:text-[var(--fg)]"
-            >
-              <Settings className="h-4 w-4" />
-            </Link>
-            <button
-              type="button"
-              title="Logout"
-              aria-label="Logout"
-              onClick={() => {
-                logout();
-                router.push("/");
-              }}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
-          </div>
-        ) : (
-          <div className="shrink-0 border-t border-[#edf1f9] dark:border-[var(--border)] p-3 space-y-1">
-            <Link
-              href="/account/profile"
-              className="flex h-9 items-center gap-2.5 rounded-xl px-3 text-[12.5px] font-semibold text-slate-600 dark:text-[var(--fg-secondary)] hover:bg-[#f4f6fc] dark:hover:bg-[var(--surface-muted)] hover:text-slate-950 dark:hover:text-[var(--fg)]"
-            >
-              <Settings className="h-4 w-4 shrink-0 text-slate-500 dark:text-[var(--fg-muted)]" />
-              <span>Settings</span>
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => {
-                setProfileOpen(false);
-                logout();
-                router.push("/");
-              }}
-              className="flex h-9 w-full items-center gap-2.5 rounded-xl px-3 text-[12.5px] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
-            >
-              <LogOut className="h-4 w-4 shrink-0" />
-              <span>Logout</span>
-            </button>
-
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setProfileOpen((v) => !v)}
-                className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left hover:bg-[#f4f6fc] dark:hover:bg-[var(--surface-muted)] transition-colors cursor-pointer"
-              >
-                <div className="relative shrink-0">
-                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#143df5] text-[11px] font-extrabold text-white">
-                    {getInitials(user?.displayName)}
-                  </span>
-                  <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[var(--surface)]" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-extrabold text-slate-900 dark:text-[var(--fg)] leading-tight">
-                    {user?.displayName ?? "Administrator"}
-                  </p>
-                  <p className="truncate text-[10.5px] font-medium text-slate-500 dark:text-[var(--fg-muted)]">
-                    {user?.email ?? "admin@degepe.com"}
-                  </p>
-                </div>
-                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-              </button>
-
-              {profileOpen && (
-                <div className="absolute bottom-[calc(100%+6px)] left-0 right-0 z-50 rounded-2xl border border-[#e3e9f5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-1.5 shadow-xl space-y-0.5">
-                  {sidebarFooter}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setProfileOpen(false);
-                      logout();
-                      router.push("/");
-                    }}
-                    className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer"
-                  >
-                    <LogOut className="h-3.5 w-3.5" /> Sign Out
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
       </aside>
 
       {/* Mobile Slide-Over Sidebar Drawer */}
@@ -445,21 +387,6 @@ export function AdminStyleFullScreenShell({
             </div>
 
             <div className="flex-1 overflow-y-auto px-3 py-3">{renderNavContent(false)}</div>
-
-            <div className="shrink-0 border-t border-[#edf1f9] dark:border-[var(--border)] p-3 space-y-2">
-              {sidebarFooter}
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileOpen(false);
-                  logout();
-                  router.push("/");
-                }}
-                className="flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-rose-500/25 bg-rose-500/10 text-xs font-bold text-rose-600 dark:text-rose-400 cursor-pointer"
-              >
-                <LogOut className="h-3.5 w-3.5" /> Logout
-              </button>
-            </div>
           </div>
         </div>
       )}
@@ -529,16 +456,109 @@ export function AdminStyleFullScreenShell({
               <Bell className="h-4 w-4" />
               <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-violet-500 ring-2 ring-white dark:ring-[var(--bg)]" />
             </Link>
-            <Link
-              href="/account/profile"
-              className="relative inline-flex shrink-0"
-              title={user?.displayName ?? "Admin"}
-            >
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#143df5] text-[11px] font-extrabold text-white ring-2 ring-white dark:ring-[var(--border)]">
-                {getInitials(user?.displayName)}
-              </span>
-              <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[var(--surface)]" />
-            </Link>
+            <div ref={profileRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setProfileOpen((v) => !v)}
+                aria-haspopup="menu"
+                aria-expanded={profileOpen}
+                aria-label="Open account menu"
+                title={user?.displayName ?? "Admin"}
+                className="relative inline-flex shrink-0 items-center rounded-full p-0.5 ring-2 ring-[#e6ebf5] dark:ring-[var(--border)] hover:ring-[#143df5]/60 transition-all cursor-pointer"
+              >
+                {media?.src ? (
+                  <CreatorAvatar
+                    name={user?.displayName ?? roleLabel}
+                    src={media.src}
+                    imageType={media.imageType ?? "PHOTO"}
+                    cropZoom={media.cropZoom}
+                    cropX={media.cropX}
+                    cropY={media.cropY}
+                    rotation={media.rotation}
+                    sizePx={34}
+                    roundedClass="rounded-full"
+                  />
+                ) : (
+                  <span className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-full bg-[#143df5] text-[11px] font-extrabold text-white">
+                    {getInitials(user?.displayName)}
+                  </span>
+                )}
+                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[var(--surface)]" />
+              </button>
+
+              {profileOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-[calc(100%+10px)] z-50 w-64 rounded-2xl border border-[#e3e9f5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-2 shadow-2xl space-y-1"
+                >
+                  <div className="flex items-center gap-3 rounded-xl bg-[#f4f6fc] dark:bg-[var(--bg)] p-2.5">
+                    {media?.src ? (
+                      <CreatorAvatar
+                        name={user?.displayName ?? roleLabel}
+                        src={media.src}
+                        imageType={media.imageType ?? "PHOTO"}
+                        cropZoom={media.cropZoom}
+                        cropX={media.cropX}
+                        cropY={media.cropY}
+                        rotation={media.rotation}
+                        sizePx={40}
+                        roundedClass="rounded-full"
+                      />
+                    ) : (
+                      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#143df5] text-xs font-extrabold text-white">
+                        {getInitials(user?.displayName)}
+                      </span>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-extrabold text-slate-900 dark:text-[var(--fg)]">
+                        {user?.displayName ?? "Administrator"}
+                      </p>
+                      <p className="truncate text-[10.5px] font-medium text-slate-500 dark:text-[var(--fg-muted)]">
+                        {user?.email ?? ""}
+                      </p>
+                      <span className="mt-1 inline-flex items-center rounded-md bg-[#e9efff] dark:bg-[#143df5]/20 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-[#143df5] dark:text-[#86a8ff]">
+                        {roleLabel}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="pt-1 space-y-0.5">
+                    <Link
+                      href="/account/profile"
+                      role="menuitem"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 dark:text-[var(--fg-secondary)] hover:bg-[#f4f6fc] dark:hover:bg-[var(--surface-muted)]"
+                    >
+                      <User className="h-4 w-4 text-slate-500" /> Profile &amp; Password
+                    </Link>
+                    <Link
+                      href="/account/security"
+                      role="menuitem"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 dark:text-[var(--fg-secondary)] hover:bg-[#f4f6fc] dark:hover:bg-[var(--surface-muted)]"
+                    >
+                      <ShieldCheck className="h-4 w-4 text-emerald-500" /> Security &amp; 2FA
+                    </Link>
+                    {sidebarFooter}
+                  </div>
+
+                  <div className="my-1 border-t border-[#edf1f9] dark:border-[var(--border)]" />
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      logout();
+                      router.push("/");
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer text-left"
+                  >
+                    <LogOut className="h-4 w-4" /> Logout / Sign Out
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 

@@ -666,7 +666,6 @@ function DashboardContent() {
     { id: "plans", label: "Plans & Promotions", icon: Sparkles },
     { id: "following", label: "Following & Votes", icon: Heart, badge: String(followedListings.length) },
     { id: "transactions", label: "Invoices & Billing", icon: Receipt, badge: String(myTransactions.length) },
-    { id: "profile", label: "Profile Settings", icon: Settings },
   ];
 
   const checklist = [
@@ -718,6 +717,7 @@ function DashboardContent() {
       navItems={navItems}
       activeTab={tab}
       onTabChange={setTab}
+      onProfileClick={() => setTab("profile")}
       avatarSrc={myMedia?.src}
       primaryAction={
         <div className="space-y-2">

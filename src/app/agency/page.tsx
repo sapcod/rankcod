@@ -56,6 +56,8 @@ import {
   readAccountProfilePrefs,
   saveAccountProfilePrefs,
 } from "@/lib/client-auth";
+import { usePlatformStore } from "@/lib/platform-store";
+import { normalizeUsername } from "@/services/username";
 import { snapshotAgencyCommissionSplit } from "@/services/marketplace-engine";
 
 type AgencyTab =
@@ -136,7 +138,9 @@ function AgencyPanelInner() {
   } = useEcosystemStore();
 
   const logoInputRef = useRef<HTMLInputElement>(null);
+  const { setCreatorMedia } = usePlatformStore();
   const ownerEmail = user?.email ?? "agency@degepe.com";
+  const profileSlug = `acct-${normalizeUsername(ownerEmail.replace("@", "-"))}`;
   const initialPrefs = useMemo(() => readAccountProfilePrefs(ownerEmail), [ownerEmail]);
 
   const storedAgencyMeta = useMemo(() => {
@@ -420,7 +424,18 @@ function AgencyPanelInner() {
         return;
       }
       setAgencyLogoUrl(data.asset.dataUrl);
-      showToast("Agency logo uploaded! Click Save Agency Profile to publish.");
+      setCreatorMedia(profileSlug, {
+        imageType: "PHOTO",
+        src: data.asset.dataUrl,
+        thumbnailSrc: data.asset.thumbnailDataUrl,
+        cropZoom: 1,
+        cropX: 50,
+        cropY: 50,
+        rotation: 0,
+        orientation: data.asset.orientation,
+        updatedAt: new Date().toISOString(),
+      });
+      showToast("Agency profile picture uploaded & synced across your account!");
     } catch {
       showToast("Network error while uploading logo.");
     } finally {
@@ -573,6 +588,8 @@ function AgencyPanelInner() {
       subtitle="Manage consent-first creator rosters, handle brand inquiries, run multi-creator deals, and audit transparent commission splits."
       activeTab={tab}
       onTabChange={setTab}
+      onProfileClick={() => setTab("profile")}
+      onSecurityClick={() => setTab("security")}
       hideUtilityLinks
       avatarSrc={agencyLogoUrl || undefined}
       navItems={[
@@ -588,8 +605,6 @@ function AgencyPanelInner() {
         { id: "commissions", label: "Commissions", icon: DollarSign },
         { id: "campaigns", label: "Business Briefs", icon: Briefcase, badge: ecosystem.campaigns.length },
         { id: "plans", label: "Agency Plans", icon: FileBadge2 },
-        { id: "profile", label: "Profile & Password", icon: User },
-        { id: "security", label: "Security & 2FA", icon: ShieldCheck },
         { id: "ecosystem", label: "Ecosystem Hub", icon: Compass },
       ]}
       headerActions={

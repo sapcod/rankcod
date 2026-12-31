@@ -687,14 +687,6 @@ function AdminPanelContent() {
           </Link>
         </div>
       }
-      sidebarFooter={
-        <Link
-          href="/account/profile"
-          className="flex h-9 items-center justify-center rounded-xl border border-[var(--border)] text-xs font-semibold text-[var(--fg)] hover:border-[var(--accent)]"
-        >
-          My Profile
-        </Link>
-      }
     >
       {/* UNIFIED CREATOR STUDIO SECTIONS */}
       {activeStudioSection && (
