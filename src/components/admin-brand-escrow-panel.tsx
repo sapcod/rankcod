@@ -72,7 +72,9 @@ export function AdminBrandEscrowPanel() {
     updateOrderStatus,
     deleteService,
     toggleAgencyConsent,
+    updateAgencyDeal,
     updateAgencyDealStatus,
+    updateAgencyPlatformFeePct,
     toggleAdCampaignStatus,
     deleteAdCampaign,
   } = useEcosystemStore();
@@ -82,6 +84,7 @@ export function AdminBrandEscrowPanel() {
   >("ESCROW");
   const [filter, setFilter] = useState<"ALL" | BrandDealStatus>("ALL");
   const [feeInput, setFeeInput] = useState(String(ecosystem.brandPlatformFeePct ?? 10));
+  const [agencyFeeInput, setAgencyFeeInput] = useState(String(ecosystem.agencyPlatformFeePct ?? 3));
   const [adminNotes, setAdminNotes] = useState<Record<string, string>>({});
   const [toast, setToast] = useState<string | null>(null);
 
@@ -216,35 +219,97 @@ export function AdminBrandEscrowPanel() {
 
       {viewMode === "AGENCIES" && (
         <div className="space-y-4">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-extrabold text-[var(--fg)]">Agency Escrow Settlement Revenue</h3>
+              <p className="text-[11px] text-[var(--fg-muted)]">
+                Platform fee collected on every agency-managed deal settled through Degepe Escrow.
+              </p>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const num = Number(agencyFeeInput);
+                if (!Number.isFinite(num)) return;
+                updateAgencyPlatformFeePct(num);
+                showToast(`Agency settlement fee updated to ${Math.max(0, Math.min(20, num))}%.`);
+              }}
+              className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2"
+            >
+              <Percent className="h-3.5 w-3.5 text-[var(--fg-muted)]" />
+              <label htmlFor="admin-agency-fee-pct" className="text-xs font-bold text-[var(--fg)] whitespace-nowrap">
+                Agency Fee %
+              </label>
+              <input
+                id="admin-agency-fee-pct"
+                type="number"
+                min={0}
+                max={20}
+                step={0.5}
+                value={agencyFeeInput}
+                onChange={(e) => setAgencyFeeInput(e.target.value)}
+                className="w-16 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs font-extrabold text-[var(--fg)] text-center"
+              />
+              <button
+                type="submit"
+                className="rounded-lg px-3 py-1 text-xs font-bold text-white cursor-pointer hover:opacity-90"
+                style={{ backgroundColor: "var(--accent)" }}
+              >
+                Save
+              </button>
+            </form>
+          </div>
+
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 text-xs">
             <h3 className="text-sm font-extrabold text-[var(--fg)]">Agency Client Deals ({(ecosystem.agencyDeals ?? []).length})</h3>
-            {(ecosystem.agencyDeals ?? []).map((d) => (
-              <div key={d.id} className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="font-extrabold text-[var(--fg)]">{d.campaignTitle}</p>
-                  <p className="text-[11px] text-[var(--fg-muted)]">
-                    {d.brandName} · {d.platform} · Creators: {d.rosterMemberNames.join(", ")} · Gross {formatCampaignMoney(d.grossBudgetCents, d.currency)} · Agency Fee {formatCampaignMoney(d.agencyShareCents, d.currency)} ({d.agencyCommissionPct}%)
-                  </p>
+            {(ecosystem.agencyDeals ?? []).length === 0 ? (
+              <p className="text-[var(--fg-muted)]">No agency deals created yet.</p>
+            ) : (
+              (ecosystem.agencyDeals ?? []).map((d) => (
+                <div key={d.id} className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="font-extrabold text-[var(--fg)]">{d.campaignTitle}</p>
+                    <p className="text-[11px] text-[var(--fg-muted)]">
+                      {d.brandName} · {d.platform} · Creators: {d.rosterMemberNames.join(", ")} · Gross {formatCampaignMoney(d.grossBudgetCents, d.currency)} ·{" "}
+                      <span className="font-bold text-[var(--fg)]">
+                        Degepe Fee {formatCampaignMoney(d.platformFeeCents ?? 0, d.currency)} ({d.platformFeePct ?? ecosystem.agencyPlatformFeePct ?? 3}%)
+                      </span>{" "}
+                      · Agency Cut {formatCampaignMoney(d.agencyShareCents, d.currency)} ({d.agencyCommissionPct}%)
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[10px] font-bold" style={{ color: "var(--accent)" }}>
+                      {d.escrowStatus || "UNFUNDED"} · {d.status}
+                    </span>
+                    {d.escrowStatus !== "FUNDED_IN_ESCROW" && d.escrowStatus !== "RELEASED" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updateAgencyDeal(d.id, { escrowStatus: "FUNDED_IN_ESCROW" });
+                          showToast(`Verified escrow deposit for "${d.campaignTitle}".`);
+                        }}
+                        className="rounded-lg bg-blue-600 px-3 py-1 font-bold text-white cursor-pointer"
+                      >
+                        Verify Escrow
+                      </button>
+                    )}
+                    {d.status !== "SETTLED" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updateAgencyDeal(d.id, { escrowStatus: "RELEASED" });
+                          updateAgencyDealStatus(d.id, "SETTLED");
+                          showToast(`Released escrow & settled "${d.campaignTitle}".`);
+                        }}
+                        className="rounded-lg bg-emerald-600 px-3 py-1 font-bold text-white cursor-pointer"
+                      >
+                        Release &amp; Settle
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[10px] font-bold" style={{ color: "var(--accent)" }}>
-                    {d.status}
-                  </span>
-                  {d.status !== "SETTLED" && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        updateAgencyDealStatus(d.id, "SETTLED");
-                        showToast(`Marked agency deal "${d.campaignTitle}" as SETTLED.`);
-                      }}
-                      className="rounded-lg bg-emerald-600 px-3 py-1 font-bold text-white cursor-pointer"
-                    >
-                      Mark Settled
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
 
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 text-xs">
@@ -339,12 +404,12 @@ export function AdminBrandEscrowPanel() {
           })),
           ...(ecosystem.agencyDeals ?? []).map((d) => ({
             id: d.id,
-            source: "Agency Deal",
+            source: "Agency Deal (Escrow)",
             party: `${d.brandName} → ${d.rosterMemberNames.join(", ")}`,
             title: d.campaignTitle,
             currency: d.currency,
             gross: d.grossBudgetCents,
-            fee: d.agencyShareCents,
+            fee: d.platformFeeCents ?? Math.round((d.grossBudgetCents * (ecosystem.agencyPlatformFeePct ?? 3)) / 100),
             status: d.status,
             date: d.createdAt.slice(0, 10),
           })),

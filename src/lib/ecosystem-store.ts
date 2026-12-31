@@ -256,6 +256,46 @@ export type AgencyDealStatus =
   | "SETTLED"
   | "DISPUTED";
 
+export interface AgencyContractTerms {
+  usageRightsDays?: number;
+  whitelistingIncluded?: boolean;
+  exclusivityCategory?: string;
+  exclusivityDays?: number;
+  revisionLimit?: number;
+  adDisclosureRequired?: boolean;
+  paymentNetDays?: number;
+}
+
+export interface AgencyDeliverableItem {
+  id: string;
+  label: string;
+  done: boolean;
+}
+
+export interface AgencyCreatorSplit {
+  rosterMemberId: string;
+  creatorName: string;
+  sharePct: number;
+  amountCents: number;
+  paid?: boolean;
+}
+
+export interface AgencyPitchDeck {
+  id: string;
+  title: string;
+  targetBrand: string;
+  campaignGoal: string;
+  platform: string;
+  currency: BrandCurrency;
+  totalEstimateCents: number;
+  memberIds: string[];
+  memberNames: string[];
+  notes?: string;
+  shareCode: string;
+  status: "DRAFT" | "SENT" | "ACCEPTED";
+  createdAt: string;
+}
+
 export interface AgencyDeal {
   id: string;
   brandName: string;
@@ -268,6 +308,16 @@ export interface AgencyDeal {
   agencyCommissionPct: number;
   agencyShareCents: number;
   creatorPoolCents: number;
+  platformFeePct?: number;
+  platformFeeCents?: number;
+  escrowStatus?: "UNFUNDED" | "FUNDED_IN_ESCROW" | "RELEASED" | "REFUNDED";
+  paymentMethod?: BrandPaymentMethod;
+  paymentReference?: string;
+  invoiceNumber?: string;
+  revisionsUsed?: number;
+  contractTerms?: AgencyContractTerms;
+  deliverableChecklist?: AgencyDeliverableItem[];
+  creatorSplits?: AgencyCreatorSplit[];
   deadlineLabel: string;
   deliverables?: string;
   proofUrl?: string;
@@ -393,6 +443,8 @@ export interface EcosystemState {
   agencyProfiles: AgencyProfile[];
   agencyInquiries: AgencyInquiry[];
   agencyDeals: AgencyDeal[];
+  agencyPitchDecks?: AgencyPitchDeck[];
+  agencyPlatformFeePct?: number;
   adCampaigns: AdvertiserCampaign[];
   advertiserCredits: number;
   collaborations: CollaborationPost[];
@@ -431,6 +483,8 @@ export const INITIAL_ECOSYSTEM_STATE: EcosystemState = {
   agencyProfiles: [],
   agencyInquiries: [],
   agencyDeals: [],
+  agencyPitchDecks: [],
+  agencyPlatformFeePct: 3,
   adCampaigns: [],
   advertiserCredits: 0,
   collaborations: [],
@@ -526,6 +580,9 @@ function loadState(): EcosystemState {
       agencyProfiles: (Array.isArray(parsed.agencyProfiles) ? parsed.agencyProfiles : []).filter((a) => !isDummyId(a.id)),
       agencyInquiries: (Array.isArray(parsed.agencyInquiries) ? parsed.agencyInquiries : []).filter((i) => !isDummyId(i.id)),
       agencyDeals: (Array.isArray(parsed.agencyDeals) ? parsed.agencyDeals : []).filter((d) => !isDummyId(d.id)),
+      agencyPitchDecks: (Array.isArray(parsed.agencyPitchDecks) ? parsed.agencyPitchDecks : []).filter((p) => !isDummyId(p.id)),
+      agencyPlatformFeePct:
+        typeof parsed.agencyPlatformFeePct === "number" ? parsed.agencyPlatformFeePct : 3,
       adCampaigns: (Array.isArray(parsed.adCampaigns) ? parsed.adCampaigns : []).filter((c) => !isDummyId(c.id)),
       advertiserCredits:
         typeof parsed.advertiserCredits === "number"
@@ -1470,30 +1527,205 @@ export function useEcosystemStore() {
       deliverables?: string;
       notes?: string;
       status?: AgencyDealStatus;
+      contractTerms?: AgencyContractTerms;
+      deliverableChecklist?: AgencyDeliverableItem[];
     }) => {
-      const pct = Math.max(0, Math.min(50, Math.round(input.agencyCommissionPct)));
-      const agencyShareCents = Math.round((input.grossBudgetCents * pct) / 100);
-      const creatorPoolCents = Math.max(0, input.grossBudgetCents - agencyShareCents);
-      const deal: AgencyDeal = {
-        id: `agd-${Date.now()}`,
-        brandName: input.brandName,
-        campaignTitle: input.campaignTitle,
-        platform: input.platform,
-        rosterMemberIds: input.rosterMemberIds,
-        rosterMemberNames: input.rosterMemberNames,
-        currency: input.currency,
-        grossBudgetCents: input.grossBudgetCents,
-        agencyCommissionPct: pct,
-        agencyShareCents,
-        creatorPoolCents,
-        deadlineLabel: input.deadlineLabel,
-        deliverables: input.deliverables,
-        notes: input.notes,
-        status: input.status ?? "PROPOSAL",
+      let created: AgencyDeal | null = null;
+      update((prev) => {
+        const pct = Math.max(0, Math.min(50, Math.round(input.agencyCommissionPct)));
+        const platPct = Math.max(0, Math.min(20, prev.agencyPlatformFeePct ?? 3));
+        const platformFeeCents = Math.round((input.grossBudgetCents * platPct) / 100);
+        const afterPlatform = Math.max(0, input.grossBudgetCents - platformFeeCents);
+        const agencyShareCents = Math.round((afterPlatform * pct) / 100);
+        const creatorPoolCents = Math.max(0, afterPlatform - agencyShareCents);
+        const memberCount = Math.max(1, input.rosterMemberIds.length);
+        const baseSplitPct = Math.floor(100 / memberCount);
+        const creatorSplits: AgencyCreatorSplit[] =
+          input.rosterMemberIds.length > 0
+            ? input.rosterMemberIds.map((rid, idx) => {
+                const sharePct =
+                  idx === input.rosterMemberIds.length - 1
+                    ? 100 - baseSplitPct * (input.rosterMemberIds.length - 1)
+                    : baseSplitPct;
+                const amountCents = Math.round((creatorPoolCents * sharePct) / 100);
+                return {
+                  rosterMemberId: rid,
+                  creatorName: input.rosterMemberNames[idx] || "Creator",
+                  sharePct,
+                  amountCents,
+                  paid: false,
+                };
+              })
+            : [];
+        const defaultChecklist: AgencyDeliverableItem[] =
+          input.deliverableChecklist && input.deliverableChecklist.length > 0
+            ? input.deliverableChecklist
+            : [
+                { id: `chk-1-${Date.now()}`, label: "Signed brief & usage rights confirmed", done: false },
+                { id: `chk-2-${Date.now()}`, label: "Draft script / creative approved by brand", done: false },
+                { id: `chk-3-${Date.now()}`, label: "#ad / #sponsored disclosure verified", done: false },
+                { id: `chk-4-${Date.now()}`, label: "Live link submitted & tracking checked", done: false },
+              ];
+        const deal: AgencyDeal = {
+          id: `agd-${Date.now()}`,
+          brandName: input.brandName,
+          campaignTitle: input.campaignTitle,
+          platform: input.platform,
+          rosterMemberIds: input.rosterMemberIds,
+          rosterMemberNames: input.rosterMemberNames,
+          currency: input.currency,
+          grossBudgetCents: input.grossBudgetCents,
+          agencyCommissionPct: pct,
+          agencyShareCents,
+          creatorPoolCents,
+          platformFeePct: platPct,
+          platformFeeCents,
+          escrowStatus: "UNFUNDED",
+          invoiceNumber: `DGP-AG-${Date.now().toString().slice(-6)}`,
+          revisionsUsed: 0,
+          contractTerms: input.contractTerms ?? {
+            usageRightsDays: 30,
+            whitelistingIncluded: false,
+            exclusivityCategory: "",
+            exclusivityDays: 30,
+            revisionLimit: 2,
+            adDisclosureRequired: true,
+            paymentNetDays: 7,
+          },
+          deliverableChecklist: defaultChecklist,
+          creatorSplits,
+          deadlineLabel: input.deadlineLabel,
+          deliverables: input.deliverables,
+          notes: input.notes,
+          status: input.status ?? "PROPOSAL",
+          createdAt: new Date().toISOString().slice(0, 10),
+        };
+        created = deal;
+        return { ...prev, agencyDeals: [deal, ...(prev.agencyDeals ?? [])] };
+      });
+      return created!;
+    },
+    [update]
+  );
+
+  const updateAgencyDeal = useCallback(
+    (id: string, patch: Partial<Omit<AgencyDeal, "id">>) => {
+      update((prev) => ({
+        ...prev,
+        agencyDeals: (prev.agencyDeals ?? []).map((d) =>
+          d.id === id
+            ? { ...d, ...patch, updatedAt: new Date().toISOString().slice(0, 10) }
+            : d
+        ),
+      }));
+    },
+    [update]
+  );
+
+  const fundAgencyDealEscrow = useCallback(
+    (id: string, paymentMethod: BrandPaymentMethod, paymentReference?: string) => {
+      update((prev) => ({
+        ...prev,
+        agencyDeals: (prev.agencyDeals ?? []).map((d) =>
+          d.id === id
+            ? {
+                ...d,
+                escrowStatus: "FUNDED_IN_ESCROW",
+                paymentMethod,
+                paymentReference:
+                  paymentReference?.trim() || `AG-ESC-${Date.now().toString().slice(-6)}`,
+                status: d.status === "PROPOSAL" ? "ACTIVE" : d.status,
+                updatedAt: new Date().toISOString().slice(0, 10),
+              }
+            : d
+        ),
+        notifications: [
+          {
+            id: `ntf-${Date.now()}`,
+            title: "Agency Deal Funded in Escrow",
+            body: `Escrow deposit verified for deal ${id}.`,
+            read: false,
+            createdAt: "Just now",
+          },
+          ...prev.notifications,
+        ],
+      }));
+    },
+    [update]
+  );
+
+  const updateAgencyPlatformFeePct = useCallback(
+    (pct: number) => {
+      const clamped = Math.max(0, Math.min(20, Math.round(pct * 10) / 10));
+      update((prev) => ({ ...prev, agencyPlatformFeePct: clamped }));
+    },
+    [update]
+  );
+
+  const respondToAgencyInvite = useCallback(
+    (id: string, decision: "AUTHORIZED" | "DECLINED") => {
+      update((prev) => ({
+        ...prev,
+        agencyRoster:
+          decision === "DECLINED"
+            ? prev.agencyRoster.filter((m) => m.id !== id)
+            : prev.agencyRoster.map((m) =>
+                m.id === id ? { ...m, consentStatus: "AUTHORIZED" } : m
+              ),
+        notifications: [
+          {
+            id: `ntf-${Date.now()}`,
+            title: decision === "AUTHORIZED" ? "Creator Authorized Roster" : "Roster Invite Declined",
+            body:
+              decision === "AUTHORIZED"
+                ? "Creator explicitly authorized agency representation."
+                : "Creator declined the pending agency roster invitation.",
+            read: false,
+            createdAt: "Just now",
+          },
+          ...prev.notifications,
+        ],
+      }));
+    },
+    [update]
+  );
+
+  const addAgencyPitchDeck = useCallback(
+    (input: Omit<AgencyPitchDeck, "id" | "shareCode" | "status" | "createdAt">) => {
+      const deck: AgencyPitchDeck = {
+        ...input,
+        id: `deck-${Date.now()}`,
+        shareCode: `DGP-${Math.random().toString(36).slice(2, 7).toUpperCase()}`,
+        status: "DRAFT",
         createdAt: new Date().toISOString().slice(0, 10),
       };
-      update((prev) => ({ ...prev, agencyDeals: [deal, ...(prev.agencyDeals ?? [])] }));
-      return deal;
+      update((prev) => ({
+        ...prev,
+        agencyPitchDecks: [deck, ...(prev.agencyPitchDecks ?? [])],
+      }));
+      return deck;
+    },
+    [update]
+  );
+
+  const updateAgencyPitchDeck = useCallback(
+    (id: string, patch: Partial<Omit<AgencyPitchDeck, "id">>) => {
+      update((prev) => ({
+        ...prev,
+        agencyPitchDecks: (prev.agencyPitchDecks ?? []).map((d) =>
+          d.id === id ? { ...d, ...patch } : d
+        ),
+      }));
+    },
+    [update]
+  );
+
+  const deleteAgencyPitchDeck = useCallback(
+    (id: string) => {
+      update((prev) => ({
+        ...prev,
+        agencyPitchDecks: (prev.agencyPitchDecks ?? []).filter((d) => d.id !== id),
+      }));
     },
     [update]
   );
@@ -1669,6 +1901,13 @@ export function useEcosystemStore() {
     submitAgencyInquiry,
     updateAgencyInquiryStatus,
     addAgencyDeal,
+    updateAgencyDeal,
+    fundAgencyDealEscrow,
+    updateAgencyPlatformFeePct,
+    respondToAgencyInvite,
+    addAgencyPitchDeck,
+    updateAgencyPitchDeck,
+    deleteAgencyPitchDeck,
     updateAgencyDealStatus,
     deleteAgencyDeal,
     addAdCampaign,

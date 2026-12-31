@@ -2362,7 +2362,7 @@ function DashboardContent() {
 
 function CreatorBrandDealsTab() {
   const { user } = useLocalAuth();
-  const { ecosystem, applyToBrandCampaign, submitBrandDealProof } = useEcosystemStore();
+  const { ecosystem, applyToBrandCampaign, submitBrandDealProof, respondToAgencyInvite } = useEcosystemStore();
   const [detailCampaign, setDetailCampaign] = useState<BrandCampaign | null>(null);
   const [applyCampaign, setApplyCampaign] = useState<BrandCampaign | null>(null);
   const [proofDealId, setProofDealId] = useState<string | null>(null);
@@ -2374,6 +2374,14 @@ function CreatorBrandDealsTab() {
   const openCampaigns = ecosystem.campaigns.filter((c) => c.status !== "CLOSED");
   const allDeals = ecosystem.brandDeals ?? [];
   const proofDeal = allDeals.find((d) => d.id === proofDealId) ?? null;
+  const myAgencyInvites = (ecosystem.agencyRoster ?? []).filter((m) => {
+    if (!user) return false;
+    const matchEmail = m.email && m.email.toLowerCase() === user.email.toLowerCase();
+    const matchHandle =
+      user.displayName &&
+      m.handle.toLowerCase().includes(user.displayName.toLowerCase().replace(/\s+/g, ""));
+    return matchEmail || matchHandle;
+  });
 
   function formatDealMoney(cents: number, currency: "USD" | "INR" = "USD") {
     const whole = Math.round(cents / 100);
@@ -2436,6 +2444,68 @@ function CreatorBrandDealsTab() {
       {toast && (
         <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
           {toast}
+        </div>
+      )}
+
+      {/* CONSENT-FIRST AGENCY REPRESENTATION INVITES */}
+      {myAgencyInvites.length > 0 && (
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-extrabold text-[var(--fg)]">
+              Agency Representation Requests ({myAgencyInvites.length})
+            </h3>
+            <span className="text-[10.5px] font-bold text-emerald-600">
+              Consent-First Protected
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            {myAgencyInvites.map((inv) => (
+              <div
+                key={inv.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-xs"
+              >
+                <div>
+                  <p className="font-bold text-[var(--fg)]">
+                    {inv.creatorName} · {inv.platform}
+                  </p>
+                  <p className="text-[11px] text-[var(--fg-muted)]">
+                    Proposed Split: <strong>{inv.commissionPct}% Agency</strong> · Status:{" "}
+                    <strong>{inv.consentStatus}</strong>
+                  </p>
+                </div>
+                {inv.consentStatus === "PENDING_CONSENT" ? (
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        respondToAgencyInvite(inv.id, "AUTHORIZED");
+                        setToast("Agency representation authorized!");
+                        setTimeout(() => setToast(null), 3500);
+                      }}
+                      className="rounded-lg bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white cursor-pointer"
+                    >
+                      Authorize
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        respondToAgencyInvite(inv.id, "DECLINED");
+                        setToast("Agency invitation declined.");
+                        setTimeout(() => setToast(null), 3500);
+                      }}
+                      className="rounded-lg border border-rose-500/30 px-2.5 py-1 text-[11px] font-bold text-rose-600 cursor-pointer"
+                    >
+                      Decline
+                    </button>
+                  </div>
+                ) : (
+                  <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                    Authorized ✓
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
