@@ -91,35 +91,10 @@ export const DEGEPE_ARENA_COMPARISON = [
   },
 ] as const;
 
-export const DEGEPE_ROLE_SOLUTIONS_TABLE = [
-  {
-    audience: "Creators & Educators",
-    topProblems: "Low organic reach, unstable ad-share, rented-land risk, high fees (10%–37%) & 73% burnout",
-    degepeSolution: "Owned /bio/handle & /store/handle, 1%–5% selling fees, free Battles, Media Kit, AutoDM & AI Drafts",
-    keyPage: "/sell",
-  },
-  {
-    audience: "Businesses & Brands",
-    topProblems: "Fake followers, engagement pods, unprovable flat-fee ROI & messy manual outreach",
-    degepeSolution: "No-password verified creators, organic vs paid separation, CPC analytics & escrow-backed deals",
-    keyPage: "/brands",
-  },
-  {
-    audience: "Agencies & Talent Managers",
-    topProblems: "Payout black box, 90-day delays, scope-creep contracts & Google Sheet reporting chaos",
-    degepeSolution: "Live Commission Split Ledger, explicit creator consent, pitch decks, CSV exports & 1% Studio plan",
-    keyPage: "/agencies",
-  },
-] as const;
-
 export const DEGEPE_HOME_FAQS = [
   {
     q: "What is Degepe?",
     a: "Degepe (www.degepe.com) is a global promotional discovery platform, free community voting arena, and creator commerce ecosystem where creators, startups, apps, and websites promote public profiles starting at $1.00 USD, compete in 100% free 1v1 Creator Battles, build /bio/handle storefronts, and sell digital products or online courses while keeping 95%–99% of eligible sales.",
-  },
-  {
-    q: "What real creator, business, and agency problems does Degepe solve?",
-    a: "Degepe eliminates the creator visibility squeeze and rented-land risk via free People's Choice voting, zero-bias 1v1 Battles, and owned /bio/handle storefronts with 1%–5% fees. For businesses, it stops fake-follower waste with verified creators and escrow-backed deals. For agencies, it replaces messy spreadsheets with live commission split ledgers, consent-first rosters, and one-click pitch decks.",
   },
   {
     q: "How do Degepe's sponsored leaderboards differ from People's Choice — Free?",

@@ -4,22 +4,17 @@ import {
   AEO_LAST_UPDATED,
   DEGEPE_ARENA_COMPARISON,
   DEGEPE_HOME_FAQS,
-  DEGEPE_ROLE_SOLUTIONS_TABLE,
   buildFaqJsonLd,
 } from "@/lib/aeo";
 import { JsonLd } from "@/components/json-ld";
-import { EcosystemPainPoints } from "@/components/ecosystem-pain-points";
 
 export function HomeAeoSection() {
   return (
     <section
-      aria-label={`About ${BRAND.name}, Real-World Solutions & Frequently Asked Questions`}
+      aria-label={`About ${BRAND.name} & Frequently Asked Questions`}
       className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 pb-14 pt-4 space-y-8"
     >
       <JsonLd data={buildFaqJsonLd(DEGEPE_HOME_FAQS)} />
-
-      {/* Interactive Real-World Pain Points Solved (Creators · Businesses · Agencies) */}
-      <EcosystemPainPoints />
 
       {/* Direct Answer / Inverted-Pyramid Block for Google AI Overviews, ChatGPT & Perplexity */}
       <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8 space-y-6">
@@ -37,45 +32,6 @@ export function HomeAeoSection() {
           <code className="rounded bg-[var(--surface-muted)] px-1.5 py-0.5 text-xs">/bio/handle</code> and{" "}
           <code className="rounded bg-[var(--surface-muted)] px-1.5 py-0.5 text-xs">/store/handle</code> while keeping <strong className="text-[var(--fg)]">95%–99%</strong> of eligible sales.
         </p>
-
-        {/* Creator / Business / Agency Problem→Solution Semantic Table */}
-        <div className="space-y-2">
-          <h3 className="text-sm font-extrabold text-[var(--fg)]">
-            Who {BRAND.name} Helps &amp; What It Fixes
-          </h3>
-          <div className="overflow-x-auto rounded-2xl border border-[var(--border)]">
-            <table className="w-full min-w-[620px] border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-[var(--border)] bg-[var(--surface-muted)]/60 text-[var(--fg)]">
-                  <th className="px-4 py-2.5 font-bold">Audience</th>
-                  <th className="px-4 py-2.5 font-bold">Core Problems Solved</th>
-                  <th className="px-4 py-2.5 font-bold">Degepe Feature</th>
-                  <th className="px-4 py-2.5 font-bold">Explore</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border)] text-[var(--fg-muted)]">
-                {DEGEPE_ROLE_SOLUTIONS_TABLE.map((row) => (
-                  <tr key={row.audience} className="hover:bg-[var(--surface-muted)]/30">
-                    <td className="px-4 py-2.5 font-bold text-[var(--fg)] whitespace-nowrap">
-                      {row.audience}
-                    </td>
-                    <td className="px-4 py-2.5">{row.topProblems}</td>
-                    <td className="px-4 py-2.5 text-[var(--fg)]">{row.degepeSolution}</td>
-                    <td className="px-4 py-2.5 whitespace-nowrap">
-                      <Link
-                        href={row.keyPage}
-                        className="font-bold hover:underline"
-                        style={{ color: "var(--accent)" }}
-                      >
-                        {row.keyPage} →
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
 
         {/* Structured Arena Comparison Table for Google Featured Snippets & AI Engines */}
         <div className="space-y-2">

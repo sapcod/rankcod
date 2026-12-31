@@ -9,7 +9,6 @@ import {
   Layers,
   LogIn,
   LogOut,
-  Home,
   Users,
   Swords,
   Handshake,
@@ -51,7 +50,6 @@ const QUICK_CATEGORIES = [
 ];
 
 const NAV_ITEMS = [
-  { label: "Home", subtitle: "Leaderboards & trends", icon: Home, href: "/", match: (p: string) => p === "/" },
   {
     label: "Creators",
     subtitle: "Discover verified profiles",
@@ -92,7 +90,7 @@ const NAV_ITEMS = [
     match: (p: string) => p.startsWith("/agencies"),
   },
   {
-    label: "Sell",
+    label: "Store",
     subtitle: "Digital products & courses",
     icon: ShoppingBag,
     href: "/sell",
@@ -210,8 +208,6 @@ export function SiteHeader() {
           >
             {NAV_ITEMS.map((item) => {
               const active = item.match(pathname);
-              const Icon = item.icon;
-              const isHome = item.href === "/";
               return (
                 <Link
                   key={item.href}
@@ -225,7 +221,7 @@ export function SiteHeader() {
                       : "text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--surface-muted)]"
                   )}
                 >
-                  {isHome ? <Icon className="h-4 w-4" /> : <span>{item.label}</span>}
+                  <span>{item.label}</span>
                 </Link>
               );
             })}

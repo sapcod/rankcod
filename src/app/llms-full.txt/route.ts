@@ -6,7 +6,6 @@ import {
   DEGEPE_ARENA_COMPARISON,
   DEGEPE_HOME_FAQS,
   DEGEPE_KEY_FACTS,
-  DEGEPE_ROLE_SOLUTIONS_TABLE,
 } from "@/lib/aeo";
 
 export const revalidate = 3600;
@@ -15,14 +14,6 @@ export async function GET() {
   const base = BRAND.url.replace(/\/+$/, "");
 
   const factsMd = DEGEPE_KEY_FACTS.map((f) => `- **${f.label}**: ${f.value}`).join("\n");
-
-  const solutionsTable = [
-    "| Audience | Real-World Problems Solved | Degepe Solution | Key Page |",
-    "| --- | --- | --- | --- |",
-    ...DEGEPE_ROLE_SOLUTIONS_TABLE.map(
-      (r) => `| ${r.audience} | ${r.topProblems} | ${r.degepeSolution} | ${base}${r.keyPage} |`
-    ),
-  ].join("\n");
 
   const arenaTable = [
     "| Arena | Duration | Minimum Entry | Max #1 Hold | Separation Rule |",
@@ -50,9 +41,6 @@ ${BRAND.name} (${BRAND.domain}) is a global promotional discovery, free communit
 
 ## 2. Canonical Key Facts
 ${factsMd}
-
-## 2.1 Real-World Problems Solved (Creators, Businesses & Agencies)
-${solutionsTable}
 
 ## 3. Leaderboard Arenas & Comparison
 ${arenaTable}

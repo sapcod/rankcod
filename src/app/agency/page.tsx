@@ -64,7 +64,6 @@ import {
   AgencyDealDetailModal,
   AgencyPitchDeckBuilder,
   AgencyPublicPreviewPanel,
-  AgencySolutionsBlueprint,
   exportAgencyCsv,
   type AgencyCreatorSubTab,
 } from "@/components/agency-panel-modules";
@@ -1044,7 +1043,6 @@ function AgencyPanelInner() {
       avatarSrc={resolvedAvatarSrc}
       navItems={[
         { id: "overview", label: "Overview", icon: LayoutDashboard },
-        { id: "solutions", label: "Why Degepe", icon: Sparkles },
         { id: "roster", label: "Creator Roster", icon: Building2, badge: roster.length || undefined },
         { id: "creators", label: "Discover & Compare", icon: Users, badge: publicCreators.length || undefined },
         { id: "pitches", label: "Pitch Builder", icon: FileText, badge: pitchDecks.length || undefined },
@@ -1339,83 +1337,40 @@ function AgencyPanelInner() {
             </div>
           </div>
 
-          {/* Priority Action Queue + Why Top Agencies Use Degepe */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            <div className="lg:col-span-5 rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3">
-              <h2 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-1.5">
-                <Sparkles className="h-4 w-4 text-[#143df5]" /> Priority Action Queue
-              </h2>
-              <div className="space-y-2 text-xs">
-                {[
-                  { label: "Creators Pending Consent", count: pendingConsentCount, cta: "Review", onClick: () => { setRosterConsentFilter("PENDING_CONSENT"); setTab("roster"); } },
-                  { label: "Inbound Brand Inquiries", count: pendingInquiriesCount, cta: "Reply", onClick: () => { setInqFilter("PENDING"); setTab("inquiries"); } },
-                  { label: "Unfunded Client Deals", count: unfundedDealsCount, cta: "Escrow", onClick: () => setTab("deals") },
-                  { label: "Open Brand Briefs to Pitch", count: ecosystem.campaigns.length, cta: "Pitch", onClick: () => setTab("campaigns") },
-                ].map((row) => (
-                  <div
-                    key={row.label}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-[#edf1f9] dark:border-[var(--border)] bg-[#f9fbff] dark:bg-[var(--bg)] px-3.5 py-2.5"
-                  >
-                    <span className="font-semibold text-[var(--fg)]">{row.label}</span>
-                    <div className="flex items-center gap-2">
-                      <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-extrabold tabular-nums ${row.count > 0 ? "bg-[#e9efff] text-[#143df5] dark:bg-[#143df5]/20 dark:text-[#86a8ff]" : "bg-slate-500/10 text-[var(--fg-muted)]"}`}>
-                        {row.count}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={row.onClick}
-                        className="text-[11px] font-bold text-[#143df5] dark:text-[#86a8ff] hover:underline cursor-pointer"
-                      >
-                        {row.cta} →
-                      </button>
-                    </div>
+          {/* Priority Action Queue */}
+          <div className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3">
+            <h2 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-1.5">
+              <Sparkles className="h-4 w-4 text-[#143df5]" /> Priority Action Queue
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              {[
+                { label: "Creators Pending Consent", count: pendingConsentCount, cta: "Review", onClick: () => { setRosterConsentFilter("PENDING_CONSENT"); setTab("roster"); } },
+                { label: "Inbound Brand Inquiries", count: pendingInquiriesCount, cta: "Reply", onClick: () => { setInqFilter("PENDING"); setTab("inquiries"); } },
+                { label: "Unfunded Client Deals", count: unfundedDealsCount, cta: "Escrow", onClick: () => setTab("deals") },
+                { label: "Open Brand Briefs to Pitch", count: ecosystem.campaigns.length, cta: "Pitch", onClick: () => setTab("campaigns") },
+              ].map((row) => (
+                <div
+                  key={row.label}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-[#edf1f9] dark:border-[var(--border)] bg-[#f9fbff] dark:bg-[var(--bg)] px-3.5 py-2.5"
+                >
+                  <span className="font-semibold text-[var(--fg)]">{row.label}</span>
+                  <div className="flex items-center gap-2">
+                    <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-extrabold tabular-nums ${row.count > 0 ? "bg-[#e9efff] text-[#143df5] dark:bg-[#143df5]/20 dark:text-[#86a8ff]" : "bg-slate-500/10 text-[var(--fg-muted)]"}`}>
+                      {row.count}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={row.onClick}
+                      className="text-[11px] font-bold text-[#143df5] dark:text-[#86a8ff] hover:underline cursor-pointer"
+                    >
+                      {row.cta} →
+                    </button>
                   </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="lg:col-span-7 rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-gradient-to-br from-[#0f172a] via-[#172554] to-[#1e1b4b] p-5 text-white flex flex-col justify-between gap-4">
-              <div className="space-y-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider">
-                  <ShieldCheck className="h-3 w-3 text-emerald-300" /> Enterprise Advantage
-                </span>
-                <h3 className="text-lg font-extrabold leading-snug">
-                  5 Costly Agency Problems — Solved in One Connected OS
-                </h3>
-                <p className="text-xs text-white/75 leading-relaxed">
-                  Consent-first representation locks, exclusivity conflict alerts, revision scope-creep guards, 1-click client pitch builder, and multi-creator escrow splits ({agencyPlatformFeePct}% settlement fee) — zero spreadsheets needed.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setTab("solutions")}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-extrabold text-[#143df5] cursor-pointer hover:bg-blue-50"
-                >
-                  Explore Solutions Blueprint <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTab("plans")}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold text-white cursor-pointer hover:bg-white/20"
-                >
-                  View Agency Plans
-                </button>
-              </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
-      )}
-
-      {/* SOLUTIONS BLUEPRINT */}
-      {tab === "solutions" && (
-        <AgencySolutionsBlueprint
-          platformFeePct={agencyPlatformFeePct}
-          onNavigateTab={(target) => {
-            if (target === "ads") setAdsInitialSubTab("campaigns");
-            setTab(target);
-          }}
-        />
       )}
 
       {/* CREATOR ROSTER CRM */}

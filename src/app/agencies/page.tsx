@@ -32,9 +32,7 @@ import {
   type BrandCurrency,
 } from "@/lib/ecosystem-store";
 import { RelatedPagesStrip } from "@/components/related-pages-strip";
-import { EcosystemPainPoints } from "@/components/ecosystem-pain-points";
 import { AgencyDetailModal } from "@/components/agency-detail-modal";
-import { AGENCY_PROBLEM_SOLUTIONS } from "@/components/agency-panel-modules";
 
 export default function AgenciesLandingPage() {
   const { openAuthModal } = useAuthModal();
@@ -560,61 +558,6 @@ export default function AgenciesLandingPage() {
           );
         })}
       </section>
-
-      {/* 5 Big Agency Problems → Unique Degepe Solutions */}
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider mb-1.5"
-              style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
-            >
-              <Sparkles className="h-3 w-3" /> Built for Enterprise Scale
-            </span>
-            <h2 className="text-2xl font-extrabold tracking-tight text-[var(--fg)]">
-              Real Agency Problems. Unique Degepe Solutions.
-            </h2>
-            <p className="text-xs text-[var(--fg-muted)] mt-0.5">
-              Why growing talent &amp; creator marketing agencies migrate from spreadsheets to Degepe Agency OS.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={openAgencyPanel}
-            className="inline-flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-bold cursor-pointer hover:border-[var(--accent)]"
-            style={{ color: "var(--accent)" }}
-          >
-            Launch Agency OS <ArrowUpRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {AGENCY_PROBLEM_SOLUTIONS.map((item) => (
-            <div
-              key={item.id}
-              className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-2.5 flex flex-col"
-            >
-              <span
-                className="self-start rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white"
-                style={{ backgroundColor: item.accent }}
-              >
-                {item.tag}
-              </span>
-              <p className="text-[11px] font-bold text-rose-600 dark:text-rose-400">
-                Problem: {item.problemTitle}
-              </p>
-              <h3 className="text-sm font-extrabold text-[var(--fg)]">{item.solutionTitle}</h3>
-              <p className="text-xs text-[var(--fg-muted)] leading-relaxed flex-1">{item.solutionDetail}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Real-World Agency Pain Points & Solutions */}
-      <EcosystemPainPoints
-        lockedSegment="AGENCY"
-        title="Real Agency & Talent Management Problems — Solved"
-        subtitle="Eliminate payout black boxes, 90-day delays, scope creep contracts & manual Google Sheet reporting."
-      />
 
       <RelatedPagesStrip currentHref="/agencies" />
 

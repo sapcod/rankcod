@@ -24,10 +24,6 @@ Support: ${BRAND.supportEmail}
 
 ## Key Facts (Canonical · 2026)
 - **What it is**: Transparent paid promotional discovery platform, 100% free People's Choice community voting arena, anti-bot 1v1 Creator Battles, owned link-in-bio builder, digital product/course storefront, and escrow-backed Brand & Agency collaboration OS.
-- **Core Problems Solved**:
-  - *Creators*: Beats visibility squeeze (free Battles & People's Choice), cuts fees to 1%–5% (keep 95%–99%), eliminates rented-land risk (/bio/handle + /store/handle + CSV exports), and reduces burnout (Media Kit, AutoDM, AI drafts).
-  - *Businesses*: Stops fake-follower waste (no-password verified profiles & organic vs paid separation) and unprovable flat-fee ROI (escrow brand deals, CPC click logs & micro-creator discovery).
-  - *Agencies*: Eliminates payout black boxes (live Commission Split Ledger), scope-creep contracts (explicit creator consent), and spreadsheet chaos (pitch decks & 1-click CSV exports).
 - **Sponsored Arenas**: Daily (24h UTC), Weekly (Mon–Sun UTC), Monthly (UTC month), and 3 Months (90 days). Minimum bid: $1.00 USD ($1.00 increments). Max #1 hold per Daily cycle: 1 day.
 - **Strict Separation**: Active sponsored listings never appear in People's Choice — Free. Expired sponsored channels automatically shift to People's Choice — Free with profile data and votes preserved.
 - **Creator Commerce Fees (/sell)**: Free plan ₹0/mo (3 offers, 5% fee), Creator Pro ₹299/mo or ₹2,990/yr (unlimited offers, 2% fee), Agency ₹999/mo (up to 10 consenting creators, 1% fee). Includes live fee comparison calculator & product conversion readiness scorer.
