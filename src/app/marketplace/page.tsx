@@ -322,7 +322,7 @@ export default function MarketplacePage() {
             return (
               <article
                 key={srv.id}
-                className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 flex flex-col gap-3 shadow-xs hover:border-[var(--accent)]/60 transition-colors"
+                className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 flex flex-col gap-3 shadow-xs hover:border-[var(--accent)]/60 transition-colors"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
@@ -495,7 +495,7 @@ export default function MarketplacePage() {
       {/* Order Modal */}
       {selected && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/55 px-4 backdrop-blur-xs" onClick={() => setSelected(null)}>
-          <div className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h3 className="text-base font-extrabold text-[var(--fg)]">Order Inquiry</h3>
@@ -552,7 +552,7 @@ export default function MarketplacePage() {
           <form
             onSubmit={handlePublishService}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3 shadow-2xl"
+            className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3 shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-extrabold text-[var(--fg)] flex items-center gap-1.5">

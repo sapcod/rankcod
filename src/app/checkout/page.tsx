@@ -1576,7 +1576,7 @@ function CheckoutContent() {
                   id="pp-email"
                   type="email"
                   required
-                  placeholder="you@example.com"
+                  placeholder="arjun.sharma@gmail.com"
                   value={walletEmail}
                   onChange={(e) => setWalletEmail(e.target.value)}
                   className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--fg)]"

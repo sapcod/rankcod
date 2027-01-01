@@ -145,7 +145,7 @@ export function AdminRazorpayConfigPanel() {
   }
 
   return (
-    <div className="rounded-3xl border-2 border-[#EB5000]/35 bg-[var(--surface)] p-5 sm:p-6 space-y-5">
+    <div className="rounded-2xl border-2 border-[#EB5000]/35 bg-[var(--surface)] p-5 sm:p-6 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">

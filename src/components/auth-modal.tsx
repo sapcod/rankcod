@@ -866,7 +866,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
               <X className="h-5 w-5" />
             </button>
 
-            <div className="mb-5 flex flex-col items-center text-center gap-1.5 pt-1">
+            <div className="mb-5 flex flex-col items-start text-left gap-1.5 pt-1 pr-8">
               <BrandLogo />
               <h2 className="font-display-hero mt-1 text-[1.45rem] sm:text-[1.65rem] text-[var(--fg)] leading-tight">
                 {mode === "login"
@@ -1017,7 +1017,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                       required
                       value={loginIdentifier}
                       onChange={(e) => setLoginIdentifier(e.target.value)}
-                      placeholder="you@example.com or +91 98765 43210"
+                      placeholder="arjun.sharma@gmail.com or +91 98765 43210"
                       className="h-11.5 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] pl-10 pr-3.5 text-sm text-[var(--fg)] focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/15"
                     />
                   </div>
@@ -1163,7 +1163,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
                         setEmail(e.target.value);
                         setOtpToken(null);
                       }}
-                      placeholder="you@example.com"
+                      placeholder="arjun.sharma@gmail.com"
                       className={cn(
                         "h-11 w-full rounded-xl border bg-[var(--bg)] pl-10 pr-9 text-sm text-[var(--fg)] focus:outline-none focus:ring-2",
                         emailAvail.status === "available"
@@ -1623,7 +1623,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
           aria-label="Welcome to Degepe"
           className="fixed inset-0 z-[130] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm cr-backdrop-in"
         >
-          <div className="relative w-full max-w-[440px] overflow-hidden rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7 text-center shadow-[0_30px_80px_-20px_rgba(0,0,0,0.5)] cr-modal-pop">
+          <div className="relative w-full max-w-[440px] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 text-center shadow-[0_30px_80px_-20px_rgba(0,0,0,0.45)] cr-modal-pop">
             <div
               className="pointer-events-none absolute inset-x-0 top-0 h-1.5"
               style={{ backgroundColor: "var(--accent)" }}
@@ -1632,7 +1632,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
             <div className="relative mx-auto mb-4 w-fit">
               <div
                 className="rounded-full p-1 shadow-lg"
-                style={{ background: "linear-gradient(135deg, var(--accent), #f59e0b)" }}
+                style={{ backgroundColor: "var(--accent)" }}
               >
                 <div className="rounded-full bg-[var(--surface)] p-0.5">
                   {renderProfileAvatarForUser(welcomeModal.user, 80)}
@@ -1716,7 +1716,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-[420px] overflow-hidden rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7 text-center shadow-[0_30px_80px_-20px_rgba(0,0,0,0.5)] cr-modal-pop"
+            className="relative w-full max-w-[420px] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 text-center shadow-[0_30px_80px_-20px_rgba(0,0,0,0.45)] cr-modal-pop"
           >
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">
               {goodbyeModal.sayingBye ? (

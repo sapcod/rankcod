@@ -58,7 +58,7 @@ export default function MediaKitPage() {
         </button>
       </div>
 
-      <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8 space-y-6">
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div className="flex items-center gap-4">
             <CreatorAvatar
@@ -117,7 +117,7 @@ export default function MediaKitPage() {
 
         {/* Growth Score Breakdown */}
         <div className="space-y-2.5">
-          <h2 className="text-sm font-bold text-[var(--fg)]">Transparent Growth Score Breakdown (Paid spend excluded)</h2>
+          <h2 className="text-sm font-bold text-[var(--fg)]">Growth Score Breakdown</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {gs.breakdown.map((row) => (
               <div key={row.key} className="space-y-1">

@@ -49,7 +49,7 @@ export function LeaderboardView({
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--fg-muted)]">
-            <Clock className="h-3.5 w-3.5 text-[#2563EB]" />
+            <Clock className="h-3.5 w-3.5 text-[var(--accent)]" />
             <span>UTC Period: {periodKey}</span>
             <span>·</span>
             <span className="text-[var(--fg)] font-semibold">
@@ -66,9 +66,9 @@ export function LeaderboardView({
 
         <Link
           href="/promote"
-          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 transition-colors"
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--accent-hover)] active:scale-[0.98] transition-all"
         >
-          Claim Your Rank (From $1)
+          Claim Rank (From $1)
           <ArrowUpRight className="h-4 w-4" />
         </Link>
       </div>
@@ -98,32 +98,32 @@ export function LeaderboardView({
       </div>
 
       {/* Sponsored Disclosure Banner */}
-      <div className="flex items-start gap-2.5 rounded-xl border border-blue-200/70 bg-blue-50/70 px-4 py-3 text-xs text-blue-950 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-200">
-        <Info className="h-4 w-4 mt-0.5 shrink-0 text-[#2563EB]" />
+      <div className="flex items-start gap-2.5 rounded-xl border border-[var(--accent)]/20 bg-[var(--accent-soft)]/60 px-4 py-3 text-xs text-[var(--fg-secondary)]">
+        <Info className="h-4 w-4 mt-0.5 shrink-0 text-[var(--accent)]" />
         <p>
           <strong>Sponsored Disclosure:</strong> Positions on this leaderboard are ordered strictly by confirmed paid promotional bid amount (DESC), then earliest confirmed payment (ASC). Every sponsored channel stays listed for <strong>3 months ($1+ USD)</strong>, is excluded from People&apos;s Choice — Free while active, and automatically shifts to Free once expired. Maximum #1 hold per cycle is <strong>1 day (24 hours)</strong>; rankings are never permanent or independent quality endorsements.
         </p>
       </div>
 
       {entries.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-12 text-center">
-          <div className="mx-auto mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-blue-500/10 text-[#2563EB]">
+        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center">
+          <div className="mx-auto mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
             <Award className="h-6 w-6" />
           </div>
-          <h2 className="text-lg font-semibold">No confirmed bids in this period yet</h2>
+          <h2 className="text-lg font-semibold">No bids yet</h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-[var(--fg-muted)]">
-            We never fabricate listings or bid totals. Be the first approved brand to claim the #1 spot in this independent {meta.shortTitle} competition starting at $1.00 USD.
+            We never fabricate listings or bid totals. Be the first approved brand to claim #1 in this {meta.shortTitle} competition starting at $1.00 USD.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link
               href="/promote"
-              className="rounded-lg bg-gradient-to-r from-[#2563EB] to-[#7C3AED] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-95"
+              className="rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] active:scale-[0.98] transition-all"
             >
               Submit & Bid From $1
             </Link>
             <Link
               href="/how-it-works"
-              className="rounded-lg border border-[var(--border)] px-5 py-2.5 text-sm font-medium hover:bg-[var(--surface-muted)]"
+              className="rounded-xl border border-[var(--border)] px-5 py-2.5 text-sm font-medium hover:bg-[var(--surface-muted)] active:scale-[0.98] transition-all"
             >
               How Bidding Works
             </Link>
@@ -136,9 +136,9 @@ export function LeaderboardView({
             {top3.map((entry, i) => (
               <div
                 key={entry.id}
-                className={`relative rounded-2xl border p-6 bg-[var(--surface)] shadow-sm ${
+                className={`relative rounded-2xl border p-5 sm:p-6 bg-[var(--surface)] shadow-sm transition-shadow hover:shadow-md ${
                   i === 0
-                    ? "border-[#2563EB]/60 ring-2 ring-[#2563EB]/15"
+                    ? "border-[var(--accent)]/60 ring-2 ring-[var(--accent)]/15"
                     : "border-[var(--border)]"
                 }`}
               >
@@ -158,14 +158,14 @@ export function LeaderboardView({
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-[#2563EB]/15 to-[#7C3AED]/15 flex items-center justify-center font-bold text-[#2563EB]">
+                  <div className="h-12 w-12 shrink-0 rounded-xl bg-[var(--accent-soft)] flex items-center justify-center font-bold text-[var(--accent)]">
                     {entry.listing.displayName.slice(0, 2).toUpperCase()}
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <Link
                         href={`/listings/${entry.listing.slug}`}
-                        className="truncate font-semibold hover:text-[#2563EB]"
+                        className="truncate font-semibold hover:text-[var(--accent)] transition-colors"
                       >
                         {entry.listing.displayName}
                       </Link>
@@ -230,7 +230,7 @@ export function LeaderboardView({
                       <tr key={entry.id} className="hover:bg-[var(--surface-muted)]/40 transition-colors">
                         <td className="px-5 py-3.5 font-semibold text-[var(--fg-muted)]">#{entry.rank}</td>
                         <td className="px-5 py-3.5">
-                          <Link href={`/listings/${entry.listing.slug}`} className="font-semibold hover:text-[#2563EB]">
+                          <Link href={`/listings/${entry.listing.slug}`} className="font-semibold hover:text-[var(--accent)] transition-colors">
                             {entry.listing.displayName}
                           </Link>
                           <span className="ml-2 rounded border border-[var(--border)] px-1.5 py-0.5 text-[10px] text-[var(--fg-muted)]">
@@ -248,7 +248,7 @@ export function LeaderboardView({
                             href={entry.listing.publicUrl}
                             target="_blank"
                             rel="noopener noreferrer sponsored"
-                            className="inline-flex items-center gap-1 text-xs font-medium text-[#2563EB] hover:underline"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline"
                           >
                             Visit <ExternalLink className="h-3 w-3" />
                           </a>

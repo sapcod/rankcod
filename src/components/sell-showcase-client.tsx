@@ -315,7 +315,7 @@ export function SellShowcaseClient() {
             return (
               <article
                 key={item.id}
-                className="group overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] flex flex-col shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-[var(--accent)]/70 hover:shadow-xl"
+                className="group overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] flex flex-col shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-[var(--accent)]/70 hover:shadow-xl"
               >
                 <button
                   type="button"
@@ -404,7 +404,7 @@ export function SellShowcaseClient() {
       {/* Advanced Seller Toolkit: Profit & Competitor Fee Calculator + Launch Readiness Scorer */}
       <section id="toolkit" className="mx-auto w-full max-w-[1360px] px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Calculator */}
-        <div className="lg:col-span-7 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7 space-y-5">
+        <div className="lg:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7 space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
               <span
@@ -414,7 +414,7 @@ export function SellShowcaseClient() {
                 <Calculator className="h-3 w-3" /> Profit &amp; Fee Savings Calculator
               </span>
               <h2 className="text-xl font-extrabold tracking-tight text-[var(--fg)]">
-                See How Much More You Keep vs. 10%–37% Marketplaces
+                Compare Creator Payouts
               </h2>
             </div>
             <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--bg)] p-1 text-[11px] font-bold">
@@ -541,7 +541,7 @@ export function SellShowcaseClient() {
         </div>
 
         {/* Product Launch & Conversion Readiness Scorer */}
-        <div className="lg:col-span-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7 flex flex-col gap-4">
+        <div className="lg:col-span-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7 flex flex-col gap-4">
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-1">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
@@ -632,7 +632,7 @@ export function SellShowcaseClient() {
           onClick={() => setDetailItem(null)}
         >
           <div
-            className="w-full max-w-lg rounded-3xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-2xl"
+            className="w-full max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="relative aspect-[16/8] w-full bg-[#0B1221]">
@@ -696,7 +696,7 @@ export function SellShowcaseClient() {
           onClick={() => setLightboxItem(null)}
         >
           <div
-            className="relative w-full max-w-4xl overflow-hidden rounded-3xl border border-white/15 bg-[#0B1221] shadow-2xl"
+            className="relative w-full max-w-4xl overflow-hidden rounded-2xl border border-white/15 bg-[#0B1221] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}

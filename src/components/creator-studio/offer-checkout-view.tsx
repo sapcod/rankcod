@@ -590,7 +590,7 @@ export function OfferCheckoutView({
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
           <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
             {/* LEFT: Complete Product / Course / Service Summary */}
-            <article className="lg:col-span-6 overflow-hidden rounded-3xl border border-[var(--studio-border)] bg-[var(--studio-surface)] shadow-xs">
+            <article className="lg:col-span-6 overflow-hidden rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] shadow-xs">
               {offer.coverUrl && (
                 <div className="relative h-[150px] sm:h-[185px] w-full overflow-hidden bg-[var(--studio-bg)]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -712,7 +712,7 @@ export function OfferCheckoutView({
             {/* RIGHT: Proper Checkout Form + Coupon + Razorpay Payment */}
             <form
               onSubmit={handleCheckout}
-              className="lg:col-span-6 rounded-3xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-5 sm:p-6 space-y-4 shadow-sm lg:sticky lg:top-6"
+              className="lg:col-span-6 rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-5 sm:p-6 space-y-4 shadow-sm lg:sticky lg:top-6"
             >
               <div className="border-b border-[var(--studio-border)] pb-3">
                 <h2 className="text-lg font-extrabold text-[var(--studio-fg)]">
@@ -793,7 +793,7 @@ export function OfferCheckoutView({
                   autoComplete="email"
                   value={buyerEmail}
                   onChange={(e) => setBuyerEmail(e.target.value)}
-                  placeholder="you@example.com"
+                  placeholder="arjun.sharma@gmail.com"
                   className="h-11 w-full rounded-xl border border-[var(--studio-border)] bg-[var(--studio-bg)] px-3.5 text-sm outline-none focus:border-[var(--studio-accent)]"
                 />
               </label>

@@ -17,6 +17,7 @@ import { PushNotificationManager } from "@/components/push-notification-manager"
 import { AppLaunchSplash } from "@/components/app-launch-splash";
 import { WelcomeGuideModal } from "@/components/welcome-guide-modal";
 import { PromoPopupModal } from "@/components/promo-popup-modal";
+import { KeyboardViewportGuard } from "@/components/keyboard-viewport-guard";
 import { HideOnStudioChrome } from "@/components/creator-studio/studio-chrome-guard";
 import "./globals.css";
 
@@ -31,6 +32,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   viewportFit: "cover",
+  interactiveWidget: "resizes-content",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#1818F5" },
     { media: "(prefers-color-scheme: dark)", color: "#0b1221" },
@@ -169,6 +171,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider>
           <AuthModalProvider>
             <GlobalThemeApplier />
+            <KeyboardViewportGuard />
             <SiteBackgroundLayer />
             <HideOnStudioChrome>
               <AppLaunchSplash />

@@ -34,7 +34,7 @@ export function EcosystemPainPoints({
     <section
       aria-label={title}
       className={cn(
-        "rounded-3xl border border-[var(--border)] bg-[var(--surface)] space-y-5",
+        "rounded-2xl border border-[var(--border)] bg-[var(--surface)] space-y-5",
         compact ? "p-5" : "p-6 sm:p-8"
       )}
     >

@@ -772,7 +772,7 @@ function AdminPlansInner() {
           <form
             onSubmit={handleSaveModal}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 shadow-2xl space-y-5"
+            className="w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 shadow-2xl space-y-5"
           >
             {/* Modal Header */}
             <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] pb-3">

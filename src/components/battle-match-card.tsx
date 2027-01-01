@@ -39,11 +39,11 @@ export function BattleMatchCard({
           <img
             src={b.bannerUrl}
             alt={b.title}
-            className="block w-full h-auto object-contain"
+            className="block aspect-[16/9] w-full object-cover"
           />
         </div>
       ) : (
-        <div className="relative h-28 w-full bg-gradient-to-br from-[#0B1221] via-[#1E293B] to-[var(--accent)]/70 flex flex-col justify-between p-3.5 text-white">
+        <div className="relative h-28 w-full bg-[#0b1221] flex flex-col justify-between p-3.5 text-white">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur px-2 py-0.5 text-[10px] font-bold truncate max-w-[68%]">
               <Crown className="h-2.5 w-2.5 shrink-0 text-amber-300" />

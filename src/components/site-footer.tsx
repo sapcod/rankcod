@@ -617,14 +617,10 @@ export function SiteFooter() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative flex h-[calc(100dvh-16px)] md:h-auto max-h-[calc(100dvh-16px)] md:max-h-[92vh] w-full max-w-[1060px] flex-col justify-between overflow-hidden rounded-2xl md:rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl"
+            className="relative flex h-[calc(var(--vvh,100dvh)-16px)] md:h-auto max-h-[calc(var(--vvh,100dvh)-16px)] md:max-h-[92dvh] w-full max-w-[1060px] flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl cr-modal-pop"
           >
             <div
-              className="shrink-0 flex items-center justify-between gap-2 border-b border-[var(--border)] px-3.5 py-2 md:px-5 md:py-3"
-              style={{
-                background:
-                  "linear-gradient(90deg, var(--accent-soft) 0%, var(--surface) 70%)",
-              }}
+              className="shrink-0 flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-muted)] px-3.5 py-2.5 md:px-5 md:py-3"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <span

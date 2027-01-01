@@ -1834,10 +1834,10 @@ function AdminPanelContent() {
                   {b.bannerUrl ? (
                     <div className="w-full overflow-hidden border-b border-[var(--border)] bg-[var(--bg)]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={b.bannerUrl} alt={b.title} className="block w-full h-auto object-contain" />
+                      <img src={b.bannerUrl} alt={b.title} className="block aspect-[16/9] w-full object-cover" />
                     </div>
                   ) : (
-                    <div className="relative h-28 w-full bg-gradient-to-br from-[#0B1221] via-[#1E293B] to-[var(--accent)]/70 flex items-end p-4 text-white">
+                    <div className="relative h-28 w-full bg-[#0b1221] flex items-end p-4 text-white">
                       <div className="flex w-full items-end justify-between gap-2">
                         <div className="min-w-0">
                           <span className="inline-flex items-center gap-1 rounded-full bg-white/20 backdrop-blur px-2 py-0.5 text-[10px] font-bold">
@@ -2713,7 +2713,7 @@ function AdminPanelContent() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl border border-rose-500/40 bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-md rounded-2xl border border-rose-500/40 bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
           >
             <h3 className="text-lg font-extrabold text-rose-600">
               Delete Listing &ldquo;{listingToDelete.displayName}&rdquo;?

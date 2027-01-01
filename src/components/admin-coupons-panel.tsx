@@ -253,7 +253,7 @@ export function AdminCouponsPanel() {
       <form
         onSubmit={handleSubmit}
         className={cn(
-          "rounded-3xl border bg-[var(--surface)] p-5 sm:p-6 space-y-5",
+          "rounded-2xl border bg-[var(--surface)] p-5 sm:p-6 space-y-5",
           editingId ? "border-[#EB5000] ring-1 ring-[#EB5000]/30" : "border-[var(--border)]"
         )}
       >

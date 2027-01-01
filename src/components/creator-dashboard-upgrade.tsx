@@ -101,19 +101,18 @@ export function CreatorDashboardUpgrade({
 
   return (
     <div className="space-y-4">
-      {/* Attractive Creator Welcome Command Strip */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f172a] via-[#172554] to-[#143df5] p-5 sm:p-6 text-white shadow-[0_14px_34px_rgba(20,61,245,0.22)]">
-        <div className="pointer-events-none absolute -right-14 -bottom-14 h-52 w-52 rounded-full bg-white/10 blur-3xl" />
+      {/* Creator Welcome Command Strip */}
+      <div className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[#0b1221] p-5 sm:p-6 text-white shadow-sm">
         <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-1.5 min-w-0">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider">
-              <Sparkles className="h-3 w-3 text-amber-300" /> Creator Command Center · {100 - feePct}% Net Share
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[10.5px] font-bold uppercase tracking-wider text-white/90">
+              <Sparkles className="h-3 w-3 text-amber-300" /> Creator Hub · {100 - feePct}% Net Share
             </span>
-            <h2 className="text-xl sm:text-2xl font-black tracking-tight truncate">
-              Welcome back, {displayName.split(" ")[0]} 👋
+            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight truncate">
+              Welcome back, {displayName.split(" ")[0]}
             </h2>
-            <p className="text-xs text-white/80 max-w-2xl leading-relaxed">
-              Everything you need to beat low organic reach, own your audience list, launch digital products &amp; courses, and avoid burnout — in one fast workspace.
+            <p className="text-xs text-white/75 max-w-2xl leading-relaxed">
+              Manage your bio store, digital products, brand deals, and analytics from one workspace.
             </p>
           </div>
 

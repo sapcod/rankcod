@@ -119,7 +119,7 @@ export function GrievanceAppealForm() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
+                placeholder="arjun.sharma@gmail.com"
                 className="w-full h-10 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-[var(--fg)]"
               />
             </label>

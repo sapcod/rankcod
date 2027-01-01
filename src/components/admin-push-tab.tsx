@@ -793,7 +793,7 @@ export function AdminPushNotificationsTab() {
                   type="email"
                   value={targetEmail}
                   onChange={(e) => setTargetEmail(e.target.value)}
-                  placeholder="user@example.com"
+                  placeholder="rohan.mehta@gmail.com"
                   className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs outline-none focus:border-blue-500"
                 />
               </div>
@@ -930,7 +930,7 @@ export function AdminPushNotificationsTab() {
                   type="text"
                   value={extraUrl}
                   onChange={(e) => setExtraUrl(e.target.value)}
-                  placeholder="https://example.com/offer or /campaigns"
+                  placeholder="https://degepe.com/sell or /battles"
                   className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs outline-none focus:border-blue-500"
                 />
               </div>

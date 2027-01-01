@@ -481,7 +481,7 @@ function GalleryPageInner() {
 
       {/* Gallery Wall */}
       {displayedItems.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-[var(--border)] bg-[var(--surface)]/95 py-20 px-6 text-center space-y-3">
+        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)]/95 py-20 px-6 text-center space-y-3">
           <div
             className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl"
             style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
@@ -693,7 +693,7 @@ function GalleryPageInner() {
 
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative grid w-full max-w-6xl max-h-[82vh] grid-cols-1 lg:grid-cols-12 overflow-hidden rounded-3xl border border-white/12 bg-[var(--surface)] shadow-2xl"
+            className="relative grid w-full max-w-6xl max-h-[82vh] grid-cols-1 lg:grid-cols-12 overflow-hidden rounded-2xl border border-white/12 bg-[var(--surface)] shadow-2xl"
           >
             {/* Top Controls */}
             <div className="absolute right-3 top-3 z-20 flex items-center gap-1.5">

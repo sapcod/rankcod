@@ -47,13 +47,12 @@ export function BrandDetailModal({
       style={{ animation: "fadeIn 180ms ease-out" }}
     >
       <div
-        className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5 shadow-2xl transition-all duration-200"
-        style={{ animation: "scaleIn 200ms cubic-bezier(0.16, 1, 0.3, 1)" }}
+        className="w-full max-w-2xl max-h-[calc(var(--vvh,100dvh)-1.5rem)] overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-5 shadow-2xl cr-modal-pop"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3.5">
-            <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[var(--border)] bg-gradient-to-br from-[#0B1221] to-[#2563EB] shadow-xs">
+            <div className="relative flex h-14 w-14 aspect-square shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border)] bg-[#0b1221] shadow-xs">
               {campaign.bannerImage ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img

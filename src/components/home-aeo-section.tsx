@@ -17,10 +17,10 @@ export function HomeAeoSection() {
       <JsonLd data={buildFaqJsonLd(DEGEPE_HOME_FAQS)} />
 
       {/* Direct Answer / Inverted-Pyramid Block for Google AI Overviews, ChatGPT & Perplexity */}
-      <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8 space-y-6">
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8 space-y-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-[var(--fg)]">
-            What is {BRAND.name}? — Practical Overview &amp; Arena Guide
+            About {BRAND.name}
           </h2>
           <span className="text-[11px] font-medium text-[var(--fg-muted)]">
             Last verified <time dateTime={AEO_LAST_UPDATED}>{AEO_LAST_UPDATED}</time>

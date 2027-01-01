@@ -56,7 +56,7 @@ function PlansCenterInner() {
       </div>
 
       {/* Live Admin-Managed Bio, CPC & Promotion Plans */}
-      <div className="space-y-8 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+      <div className="space-y-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
         <RolePlansPanel
           category="BIO"
           ownerEmail={ownerEmail}

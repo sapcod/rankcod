@@ -1941,7 +1941,7 @@ export default function CommunityPage() {
           <form
             onSubmit={handlePublishPost}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl"
+            className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl"
           >
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-5 py-4">
               <h3 className="text-base font-extrabold text-[var(--fg)]">Create Discussion</h3>
@@ -2206,7 +2206,7 @@ export default function CommunityPage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-xl max-h-[calc(var(--vvh,100dvh)-1.5rem)] overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -2295,7 +2295,7 @@ export default function CommunityPage() {
           <form
             onSubmit={handleSubmitReport}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl text-xs"
+            className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl text-xs"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-extrabold text-rose-600 flex items-center gap-1.5">
@@ -2361,7 +2361,7 @@ export default function CommunityPage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl text-xs"
+            className="w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl text-xs"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-extrabold text-[var(--fg)]">My Safety &amp; Privacy</h3>
@@ -2545,7 +2545,7 @@ export default function CommunityPage() {
               showGlobalNotice("success", "Discussion updated.", "Saved");
             }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl text-xs"
+            className="w-full max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl text-xs"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-extrabold text-[var(--fg)]">Edit Discussion</h3>
@@ -2611,7 +2611,7 @@ export default function CommunityPage() {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl text-xs"
+              className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl text-xs"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-3">

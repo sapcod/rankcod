@@ -146,7 +146,7 @@ export function CreatorAffiliateTab({
       {/* Hero Banner */}
       <div
         className="rounded-2xl p-6 text-white flex flex-wrap items-center justify-between gap-4"
-        style={{ background: "linear-gradient(120deg, var(--accent) 0%, #4F46E5 55%, #059669 100%)" }}
+        style={{ backgroundColor: "var(--accent)" }}
       >
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-0.5 text-[11px] font-bold">

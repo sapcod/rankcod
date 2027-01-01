@@ -82,7 +82,7 @@ export function PromoPopupView({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-[560px] overflow-hidden rounded-3xl border border-white/15 bg-[var(--surface)] shadow-[0_32px_80px_-16px_rgba(0,0,0,0.65)] cr-modal-pop"
+        className="relative w-full max-w-[560px] overflow-hidden rounded-2xl border border-white/15 bg-[var(--surface)] shadow-[0_32px_80px_-16px_rgba(0,0,0,0.65)] cr-modal-pop"
       >
         {/* Preview Label */}
         {isPreview && (

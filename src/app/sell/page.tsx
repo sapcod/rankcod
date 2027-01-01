@@ -179,7 +179,7 @@ export default function SellPage() {
           </span>
 
           <h1 className="font-display-hero text-[clamp(2rem,4.4vw,3.35rem)] text-[var(--fg)] leading-[1.08]">
-            Sell Digital Products &amp; Courses Directly to Your Audience
+            Sell Products &amp; Courses
           </h1>
 
           <p className="mx-auto max-w-2xl text-sm sm:text-base text-[var(--fg-muted)] leading-relaxed">
@@ -320,7 +320,7 @@ export default function SellPage() {
             return (
               <div
                 key={plan.code}
-                className={`relative flex flex-col justify-between rounded-3xl border p-6 sm:p-7 space-y-6 ${
+                className={`relative flex flex-col justify-between rounded-2xl border p-6 sm:p-7 space-y-6 ${
                   isPro
                     ? "border-[var(--accent)] bg-[var(--surface)] ring-2 ring-[var(--accent)]/15 shadow-sm"
                     : "border-[var(--border)] bg-[var(--surface)]"
@@ -421,13 +421,13 @@ export default function SellPage() {
 
       {/* Compliance & Trust Notice (Razorpay / Cashfree / Global) */}
       <section className="mx-auto w-full max-w-[1360px] px-4 sm:px-6 mb-14">
-        <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface-muted)]/55 p-6 sm:p-8 grid gap-6 md:grid-cols-2 md:items-center">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/55 p-6 sm:p-8 grid gap-6 md:grid-cols-2 md:items-center">
           <div className="space-y-3">
             <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
               <ShieldCheck className="h-4 w-4" /> Gateway &amp; Global Compliance Ready
             </span>
             <h2 className="text-xl font-extrabold text-[var(--fg)]">
-              Transparent Digital Commerce You &amp; Your Buyers Can Trust
+              Transparent Digital Commerce
             </h2>
             <p className="text-xs sm:text-sm text-[var(--fg-muted)] leading-relaxed">
               Every digital product and course sold through {BRAND.name} operates under clear electronic delivery rules, KYC/seller safety review, transparent pricing &amp; tax separation, and documented refund/cancellation policies built for Razorpay, Cashfree, Stripe, PayPal, DPDP, GDPR, and CCPA compliance.
@@ -493,9 +493,9 @@ export default function SellPage() {
       {/* Bottom CTA */}
       <section className="mx-auto w-full max-w-[1360px] px-4 sm:px-6">
         <div
-          className="rounded-3xl border border-[var(--accent)]/30 p-8 sm:p-10 text-center space-y-4"
+          className="rounded-2xl border border-[var(--accent)]/30 p-8 sm:p-10 text-center space-y-4"
           style={{
-            background: "linear-gradient(135deg, var(--accent-soft) 0%, var(--surface) 60%)",
+            backgroundColor: "var(--accent-soft)",
           }}
         >
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--fg)]">

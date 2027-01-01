@@ -368,7 +368,7 @@ function ProfileContent() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl border border-rose-500/40 bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-md rounded-2xl border border-rose-500/40 bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
           >
             <h3 className="text-lg font-extrabold text-rose-600">
               Delete Bio Page &amp; Connected Channels?

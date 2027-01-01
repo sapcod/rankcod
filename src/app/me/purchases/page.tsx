@@ -63,7 +63,7 @@ function PurchasesInner() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="buyer@example.com"
+              placeholder="priya.verma@gmail.com"
               className="h-11 flex-1 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3.5 text-sm outline-none focus:border-[var(--studio-accent)]"
             />
             <button

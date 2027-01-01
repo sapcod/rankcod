@@ -354,7 +354,7 @@ export function BusinessAdsWorkspace({
   return (
     <div className="space-y-5">
       {/* Unified Cross-Channel Banner */}
-      <div className="flex flex-col gap-3 rounded-3xl border border-indigo-500/25 bg-gradient-to-r from-indigo-500/10 via-violet-500/5 to-rose-500/10 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--accent)]/25 bg-[var(--accent-soft)]/50 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/15 px-2.5 py-0.5 text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
@@ -475,7 +475,7 @@ export function BusinessAdsWorkspace({
           {/* Launcher Form */}
           <form
             onSubmit={handleLaunchCampaign}
-            className="lg:col-span-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4 h-fit"
+            className="lg:col-span-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4 h-fit"
           >
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
               <div>
@@ -737,7 +737,7 @@ export function BusinessAdsWorkspace({
             </div>
 
             {filteredCampaigns.length === 0 ? (
-              <div className="rounded-3xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center space-y-2">
+              <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center space-y-2">
                 <Megaphone className="mx-auto h-7 w-7 text-[var(--fg-muted)]" />
                 <p className="text-sm font-bold text-[var(--fg)]">No matching ad campaigns</p>
                 <p className="text-xs text-[var(--fg-muted)]">
@@ -883,7 +883,7 @@ export function BusinessAdsWorkspace({
           {PLACEMENT_OPTIONS.map((p) => (
             <div
               key={p.name}
-              className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 flex flex-col justify-between gap-4"
+              className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 flex flex-col justify-between gap-4"
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
@@ -941,7 +941,7 @@ export function BusinessAdsWorkspace({
               return (
                 <div
                   key={pkg.id}
-                  className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 flex flex-col justify-between gap-4"
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
@@ -993,7 +993,7 @@ export function BusinessAdsWorkspace({
             />
           </div>
 
-          <div className="lg:col-span-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+          <div className="lg:col-span-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
             <h3 className="text-sm font-extrabold text-[var(--fg)]">Channel Summary</h3>
             <div className="space-y-2.5 text-xs">
               <div className="flex justify-between rounded-xl bg-[var(--bg)] px-3 py-2.5">
@@ -1025,7 +1025,7 @@ export function BusinessAdsWorkspace({
 
       {/* SUB-TAB: FRAUD SHIELD */}
       {subTab === "fraud" && (
-        <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-1.5">

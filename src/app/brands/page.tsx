@@ -240,10 +240,10 @@ export default function BrandsLandingPage() {
             return (
               <article
                 key={c.id}
-                className="group overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] flex flex-col shadow-xs transition-all hover:-translate-y-0.5 hover:border-[var(--accent)]/60 hover:shadow-md"
+                className="group overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] flex flex-col shadow-xs transition-all hover:-translate-y-0.5 hover:border-[var(--accent)]/60 hover:shadow-md"
               >
                 {/* Bespoke 16:9 Campaign Banner Image (clean, uncropped, no text covering photo) */}
-                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--border)] bg-gradient-to-br from-[#0B1221] via-[#172554] to-[#2563EB] flex items-center justify-center">
+                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--border)] bg-[#0b1221] flex items-center justify-center">
                   {c.bannerImage ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
@@ -384,10 +384,10 @@ export default function BrandsLandingPage() {
 
         {/* Launch Your Campaign Strip */}
         <div
-          className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-3xl border border-[var(--border)] p-6 sm:p-7"
+          className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl border border-[var(--border)] p-6 sm:p-7"
           style={{
             background:
-              "linear-gradient(100deg, var(--accent-soft) 0%, var(--surface) 72%)",
+              "var(--accent-soft)",
           }}
         >
           <div className="space-y-1 text-center sm:text-left">
@@ -429,7 +429,7 @@ export default function BrandsLandingPage() {
       {/* Creator Apply Modal */}
       {selectedCampaign && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--fg-muted)]">

@@ -560,13 +560,13 @@ export function PackageCheckoutModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full sm:max-w-[500px] max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl"
+        className="relative w-full sm:max-w-[500px] max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl"
       >
         {/* Subtle top theme accent bar */}
         <div
-          className="h-1.5 w-full rounded-t-3xl"
+          className="h-1.5 w-full rounded-t-2xl"
           style={{
-            background: "linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #10b981))",
+            backgroundColor: "var(--accent)",
           }}
         />
 
@@ -973,7 +973,7 @@ export function PackageCheckoutModal({
                     required
                     value={paypalEmail}
                     onChange={(e) => setPaypalEmail(e.target.value)}
-                    placeholder="you@example.com"
+                    placeholder="arjun.sharma@gmail.com"
                     className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
                   />
                 </div>
@@ -1024,7 +1024,7 @@ export function PackageCheckoutModal({
                     required
                     value={skrillEmail}
                     onChange={(e) => setSkrillEmail(e.target.value)}
-                    placeholder="wallet@example.com"
+                    placeholder="kabir.nair@gmail.com"
                     className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
                   />
                 </div>
@@ -1236,7 +1236,7 @@ export function InvoiceViewerModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
+        className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">

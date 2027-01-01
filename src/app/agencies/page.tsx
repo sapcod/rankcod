@@ -115,7 +115,7 @@ export default function AgenciesLandingPage() {
       agencyId: inquiryAgency.id,
       agencyName: inquiryAgency.name,
       senderName: senderName.trim() || user?.displayName || "Guest Partner",
-      senderEmail: senderEmail.trim() || user?.email || "partner@example.com",
+      senderEmail: senderEmail.trim() || user?.email || "partner@degepe.com",
       senderType,
       companyOrHandle: companyOrHandle.trim() || undefined,
       platform: inquiryPlatform,
@@ -254,10 +254,10 @@ export default function AgenciesLandingPage() {
             return (
               <article
                 key={a.id}
-                className="group overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] flex flex-col shadow-xs transition-all hover:-translate-y-0.5 hover:border-[var(--accent)]/60 hover:shadow-md"
+                className="group overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] flex flex-col shadow-xs transition-all hover:-translate-y-0.5 hover:border-[var(--accent)]/60 hover:shadow-md"
               >
                 {/* Clean 16:9 Banner */}
-                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--border)] bg-gradient-to-br from-[#0B1221] via-[#1E1B4B] to-[#4F46E5] flex items-center justify-center">
+                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--border)] bg-[#0b1221] flex items-center justify-center">
                   {a.bannerImage ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
@@ -402,7 +402,7 @@ export default function AgenciesLandingPage() {
 
         {/* Empty filter state */}
         {visibleAgencies.length === 0 && (
-          <div className="rounded-3xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center space-y-2">
+          <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center space-y-2">
             <p className="text-sm font-extrabold text-[var(--fg)]">No agencies match your filters</p>
             <p className="text-xs text-[var(--fg-muted)]">Try clearing your search or choosing another platform.</p>
             <button
@@ -421,9 +421,9 @@ export default function AgenciesLandingPage() {
 
         {/* Register / Open Agency CTA Strip */}
         <div
-          className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-3xl border border-[var(--border)] p-6 sm:p-7"
+          className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl border border-[var(--border)] p-6 sm:p-7"
           style={{
-            background: "linear-gradient(100deg, var(--accent-soft) 0%, var(--surface) 72%)",
+            background: "var(--accent-soft)",
           }}
         >
           <div className="space-y-1 text-center sm:text-left">
@@ -447,7 +447,7 @@ export default function AgenciesLandingPage() {
 
       {/* UNIQUE BENTO VISUAL: Interactive Commission Split Simulator + Consent Flow */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5">
+        <div className="lg:col-span-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5">
           <div className="flex items-start justify-between gap-2">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-fuchsia-500/15 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider text-fuchsia-600 dark:text-fuchsia-300">
@@ -496,7 +496,7 @@ export default function AgenciesLandingPage() {
           </div>
         </div>
 
-        <div className="lg:col-span-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5 flex flex-col justify-between">
+        <div className="lg:col-span-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5 flex flex-col justify-between">
           <div>
             <span
               className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider"
@@ -581,7 +581,7 @@ export default function AgenciesLandingPage() {
       {/* Agency Inquiry / Pitch Modal */}
       {inquiryAgency && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--fg-muted)]">

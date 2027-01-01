@@ -95,20 +95,19 @@ export function AdminDashboardUpgrade({
   return (
     <div className="space-y-4">
       {/* Executive Command Strip */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b1221] via-[#111c3a] to-[#143df5] p-5 sm:p-6 text-white shadow-[0_14px_34px_rgba(20,61,245,0.2)]">
-        <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-white/10 blur-3xl" />
+      <div className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[#0b1221] p-5 sm:p-6 text-white shadow-sm">
         <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-1.5 max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider">
-              <Zap className="h-3 w-3 text-amber-300" /> Ecosystem Control Center · 2026 Upgrade
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[10.5px] font-bold uppercase tracking-wider text-white/90">
+              <Zap className="h-3 w-3 text-amber-300" /> Admin Control Center
             </span>
-            <h2 className="text-xl sm:text-2xl font-black tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
               {totalActions > 0
-                ? `${totalActions} Action Item${totalActions === 1 ? "" : "s"} Ready for Your Review`
-                : "All Queues Clear — Ecosystem Running Smoothly"}
+                ? `${totalActions} pending review${totalActions === 1 ? "" : "s"}`
+                : "All queues clear"}
             </h2>
-            <p className="text-xs text-white/80 leading-relaxed">
-              Live oversight across Creator Commerce (`/sell`), Zero-Bias Battles (`/battles`), Business Escrow (`/brand`), Agency Split Ledgers (`/agency`), and 2026 SEO/AEO health.
+            <p className="text-xs text-white/75 leading-relaxed">
+              Monitor Store, Battles, Brand Escrow, Agency ledgers, and SEO health in real time.
             </p>
           </div>
           <div className="flex flex-wrap gap-2 shrink-0">

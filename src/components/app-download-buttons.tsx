@@ -169,7 +169,7 @@ export function AppDownloadButtons({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-sm rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 text-center shadow-2xl space-y-4 cr-modal-pop"
+            className="relative w-full max-w-sm rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-center shadow-2xl space-y-4 cr-modal-pop"
           >
             <button
               type="button"
@@ -217,7 +217,7 @@ export function AppDownloadButtons({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-sm rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 text-center shadow-2xl space-y-4 cr-modal-pop"
+            className="relative w-full max-w-sm rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-center shadow-2xl space-y-4 cr-modal-pop"
           >
             <button
               type="button"

@@ -732,7 +732,7 @@ function DigitalProductsHub({
     <div className="space-y-5">
       <div
         className="rounded-2xl px-6 py-6 text-white flex flex-wrap items-center justify-between gap-4"
-        style={{ background: "linear-gradient(120deg, var(--accent) 0%, #4F46E5 55%, #0EA5E9 100%)" }}
+        style={{ backgroundColor: "var(--accent)" }}
       >
         <div className="space-y-1">
           <h2 className="text-2xl font-extrabold tracking-tight">Payment Pages — Digital Products &amp; Courses</h2>
@@ -1240,11 +1240,11 @@ function MergedStorePanel({
               </label>
               <label className="space-y-1">
                 <span className="text-[11px] font-semibold text-[var(--fg-muted)]">Avatar Image URL</span>
-                <input value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://example.com/avatar.jpg" className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-xs" />
+                <input value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://degepe.com/images/avatar.jpg" className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-xs" />
               </label>
               <label className="space-y-1">
                 <span className="text-[11px] font-semibold text-[var(--fg-muted)]">Banner Cover URL</span>
-                <input value={coverUrl} onChange={(e) => setCoverUrl(e.target.value)} placeholder="https://example.com/cover.jpg" className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-xs" />
+                <input value={coverUrl} onChange={(e) => setCoverUrl(e.target.value)} placeholder="https://degepe.com/images/cover.jpg" className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-xs" />
               </label>
               <label className="space-y-1">
                 <span className="text-[11px] font-semibold text-[var(--fg-muted)]">Instagram URL</span>
@@ -1294,8 +1294,8 @@ function MergedStorePanel({
         </div>
 
         {/* Live Store Phone Preview */}
-        <div className="rounded-3xl border-[6px] border-[#0B1221] dark:border-slate-700 bg-[var(--bg)] overflow-hidden shadow-xl xl:sticky xl:top-20">
-          <div className="h-24 bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#0EA5E9] overflow-hidden">
+        <div className="rounded-2xl border-[6px] border-[#0B1221] dark:border-slate-700 bg-[var(--bg)] overflow-hidden shadow-xl xl:sticky xl:top-20">
+          <div className="h-24 bg-[#0b1221] overflow-hidden">
             {coverUrl && (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img src={coverUrl} alt="" className="h-full w-full object-cover" />

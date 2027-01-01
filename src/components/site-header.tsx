@@ -356,7 +356,7 @@ export function SiteHeader() {
                 href={ROLE_META[user.role]?.dashboardHref ?? "/dashboard"}
                 tabIndex={mobileMenuOpen ? 0 : -1}
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-3 rounded-2xl border border-[var(--accent)]/20 bg-gradient-to-r from-[var(--accent-soft)] via-[var(--surface)] to-[var(--surface)] p-3 transition-all active:scale-[0.99]"
+                className="flex items-center gap-3 rounded-2xl border border-[var(--accent)]/20 bg-[var(--accent-soft)]/55 p-3 transition-all active:scale-[0.98]"
               >
                 <span className="shrink-0 ring-2 ring-[var(--surface)] rounded-full shadow-xs">
                   {renderUserAvatar(42)}

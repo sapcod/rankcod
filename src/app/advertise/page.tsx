@@ -247,9 +247,9 @@ export default function AdvertiseLandingPage() {
             return (
               <article
                 key={c.id}
-                className="group overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] flex flex-col shadow-xs transition-all hover:-translate-y-0.5 hover:border-[var(--accent)]/60 hover:shadow-md"
+                className="group overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] flex flex-col shadow-xs transition-all hover:-translate-y-0.5 hover:border-[var(--accent)]/60 hover:shadow-md"
               >
-                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--border)] bg-gradient-to-br from-[#0B1221] via-[#172554] to-[#2563EB] flex items-center justify-center">
+                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--border)] bg-[#0b1221] flex items-center justify-center">
                   {c.bannerImage ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
@@ -344,7 +344,7 @@ export default function AdvertiseLandingPage() {
 
       {/* INTERACTIVE CPC REACH & ROI SIMULATOR + CLICK-FRAUD SHIELD */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-7 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5">
+        <div className="lg:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <span
@@ -409,7 +409,7 @@ export default function AdvertiseLandingPage() {
           </div>
         </div>
 
-        <div className="lg:col-span-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3.5 flex flex-col justify-between">
+        <div className="lg:col-span-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3.5 flex flex-col justify-between">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider text-[#10B981]">
               <ShieldCheck className="h-3 w-3" /> Click-Fraud Shield
@@ -439,7 +439,7 @@ export default function AdvertiseLandingPage() {
           { ratio: "6 : 5", aspect: "aspect-[6/5] max-w-[110px]", title: "Right Sidebar", size: "600 × 500 px · Sticky Slot", accent: "#7C3AED", border: "border-violet-500/60 bg-violet-500/10" },
           { ratio: "4 : 1", aspect: "aspect-[4/1]", title: "Inline Feed", size: "1200 × 300 px · Every 10 Items", accent: "#10B981", border: "border-emerald-500/60 bg-emerald-500/10" },
         ].map((spec) => (
-          <div key={spec.title} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 text-center space-y-2.5 flex flex-col justify-between">
+          <div key={spec.title} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-center space-y-2.5 flex flex-col justify-between">
             <div className="flex items-center justify-center min-h-[96px]">
               <div className={`mx-auto ${spec.aspect} w-full rounded-xl border border-dashed ${spec.border} flex items-center justify-center text-xs font-extrabold`} style={{ color: spec.accent }}>
                 {spec.ratio}
@@ -468,7 +468,7 @@ export default function AdvertiseLandingPage() {
           {DEFAULT_CPC_PACKAGES.map((pkg) => {
             const effCpc = (computeEffectiveCpcCents(pkg.priceUsdCents, pkg.clickCredits) / 100).toFixed(4);
             return (
-              <div key={pkg.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 flex flex-col">
+              <div key={pkg.id} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 flex flex-col">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-bold text-[var(--fg-muted)]">{pkg.name}</p>
                   {pkg.badge && (
@@ -501,8 +501,8 @@ export default function AdvertiseLandingPage() {
 
       {/* CTA Strip */}
       <div
-        className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-3xl border border-[var(--border)] p-6 sm:p-7"
-        style={{ background: "linear-gradient(100deg, var(--accent-soft) 0%, var(--surface) 72%)" }}
+        className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl border border-[var(--border)] p-6 sm:p-7"
+        style={{ background: "var(--accent-soft)" }}
       >
         <div className="space-y-1 text-center sm:text-left">
           <h3 className="text-lg font-extrabold text-[var(--fg)]">
@@ -544,7 +544,7 @@ export default function AdvertiseLandingPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
           <form
             onSubmit={handleBookSubmit}
-            className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-2">
               <div>

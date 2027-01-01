@@ -35,7 +35,7 @@ export default function CategoriesPage() {
             {INITIAL_CATEGORIES.length} Active Social Platforms &amp; Categories
           </span>
           <h1 className="font-display-hero text-[clamp(2rem,4.4vw,3.35rem)] text-[var(--fg)] leading-[1.08]">
-            Explore Your Interests. Discover Incredible Creators.
+            Explore Categories
           </h1>
           <p className="mx-auto max-w-2xl text-xs sm:text-sm text-[var(--fg-muted)]">
             Discover creators, brands and communities across your favourite social media platforms.

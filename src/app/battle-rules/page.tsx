@@ -185,7 +185,7 @@ export default function BattleRulesPage() {
       <BattleArenaNav />
 
       {/* Crisp Visual Fair-Battle Diagram Banner */}
-      <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8">
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8">
         <div className="grid items-center gap-6 lg:grid-cols-12">
           <div className="lg:col-span-6 space-y-2.5">
             <h2 className="text-xl sm:text-2xl font-extrabold text-[var(--fg)]">
@@ -263,7 +263,7 @@ export default function BattleRulesPage() {
       </section>
 
       {/* How a Battle Works — 4-Step Visual Timeline */}
-      <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7 space-y-5">
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7 space-y-5">
         <div className="text-center space-y-1">
           <h2 className="text-xl font-extrabold text-[var(--fg)]">How Every Battle Works</h2>
           <p className="text-xs text-[var(--fg-muted)]">

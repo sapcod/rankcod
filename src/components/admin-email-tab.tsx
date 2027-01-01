@@ -647,7 +647,7 @@ export function AdminEmailSettingsTab() {
                 type="email"
                 value={testTo}
                 onChange={(e) => setTestTo(e.target.value)}
-                placeholder="recipient@example.com"
+                placeholder="neha.kapoor@gmail.com"
                 className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-[var(--fg)]"
               />
               <button

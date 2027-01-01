@@ -79,7 +79,7 @@ export default function CompareCreatorsPage() {
 
       {/* Growth Score Fairness Bento Strip */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+        <div className="lg:col-span-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-[#10B981]" />
             <h2 className="text-sm font-extrabold text-[var(--fg)]">What Drives Growth Score?</h2>
@@ -96,7 +96,7 @@ export default function CompareCreatorsPage() {
         </div>
 
         {/* Live Visual Vote Bar Chart */}
-        <div className="lg:col-span-7 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
+        <div className="lg:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-1.5">
               <BarChart3 className="h-4 w-4" style={{ color: "var(--accent)" }} /> Live Free Organic Votes Comparison

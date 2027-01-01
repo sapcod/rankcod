@@ -627,7 +627,7 @@ export function CreatorCollabsTab() {
           <form
             onSubmit={handleConfirmJoin}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -685,7 +685,7 @@ export function CreatorCollabsTab() {
           <form
             onSubmit={handleHostSubmit}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-lg max-h-[calc(var(--vvh,100dvh)-1.5rem)] overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-extrabold text-[var(--fg)] flex items-center gap-2">
@@ -990,7 +990,7 @@ export function CreatorMarketplaceTab() {
               setNewSrv({ ...newSrv, title: "", description: "", deliverables: "" });
               flash("Service published live to Creator Marketplace!");
             }}
-            className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3 shadow-2xl"
+            className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3 shadow-2xl"
           >
             <h3 className="text-base font-extrabold text-[var(--fg)]">Publish Marketplace Service</h3>
             <input required placeholder="Service Title" value={newSrv.title} onChange={(e) => setNewSrv({ ...newSrv, title: e.target.value })} className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs text-[var(--fg)]" />
@@ -1012,7 +1012,7 @@ export function CreatorMarketplaceTab() {
       {/* Order Service Modal */}
       {orderingService && (
         <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm" onClick={() => setOrderingService(null)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl">
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl">
             <h3 className="text-base font-extrabold text-[var(--fg)]">Order: {orderingService.title}</h3>
             <p className="text-xs text-[var(--fg-muted)]">{orderingService.creatorName} · ${Math.round(orderingService.priceCents / 100)} · {orderingService.deliveryDays}d delivery</p>
             <textarea rows={3} value={orderNote} onChange={(e) => setOrderNote(e.target.value)} placeholder="Describe your brief & timeline..." className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-xs text-[var(--fg)]" />

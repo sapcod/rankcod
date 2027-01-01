@@ -76,7 +76,7 @@ export function UnifiedPlanCard({
   return (
     <div
       className={cn(
-        "relative flex flex-col justify-between rounded-3xl border p-5 space-y-4 transition-all",
+        "relative flex flex-col justify-between rounded-2xl border p-5 space-y-4 transition-all",
         isCurrent
           ? "border-emerald-500 bg-emerald-500/[0.04] ring-1 ring-emerald-500/40 shadow-md"
           : plan.recommended

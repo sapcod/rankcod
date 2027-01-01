@@ -51,10 +51,10 @@ export function AdDetailModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl"
+        className="w-full max-w-2xl max-h-[calc(var(--vvh,100dvh)-1.5rem)] overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl cr-modal-pop"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative flex aspect-[21/8] w-full items-center justify-center overflow-hidden border-b border-[var(--border)] bg-gradient-to-br from-[#0B1221] via-[#172554] to-[#2563EB]">
+        <div className="relative flex aspect-[16/9] max-h-56 w-full items-center justify-center overflow-hidden border-b border-[var(--border)] bg-[#0b1221]">
           {campaign.bannerImage ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img

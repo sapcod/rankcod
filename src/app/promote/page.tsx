@@ -156,7 +156,7 @@ function PromoteFormContent() {
       <div id="promote-form" />
 
       {submitted ? (
-        <div className="mx-auto max-w-xl rounded-3xl border border-emerald-500/30 bg-[var(--surface)] p-10 text-center space-y-5 shadow-xs">
+        <div className="mx-auto max-w-xl rounded-2xl border border-emerald-500/30 bg-[var(--surface)] p-10 text-center space-y-5 shadow-xs">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/15 text-[#10B981]">
             <CheckCircle2 className="h-9 w-9" />
           </div>

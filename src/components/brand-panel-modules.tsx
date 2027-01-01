@@ -86,9 +86,9 @@ export function BrandCampaignPreviewModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] shadow-2xl"
+        className="w-full max-w-2xl max-h-[calc(var(--vvh,100dvh)-1.5rem)] overflow-y-auto rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] shadow-2xl"
       >
-        <div className="relative h-44 sm:h-52 w-full overflow-hidden rounded-t-3xl bg-gradient-to-br from-[#0B1221] via-[#172554] to-[#1e1b4b]">
+        <div className="relative h-44 sm:h-52 w-full overflow-hidden rounded-t-2xl bg-[#0b1221]">
           {campaign.bannerImage ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -313,7 +313,7 @@ export function BrandMarketplacePreview({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <span className="inline-flex items-center gap-1 rounded-full bg-[#e9efff] dark:bg-[#143df5]/20 px-2.5 py-0.5 text-[10.5px] font-bold text-[#143df5] dark:text-[#86a8ff]">
             <Eye className="h-3 w-3" /> Live In-Panel Preview
@@ -380,7 +380,7 @@ export function BrandMarketplacePreview({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-12 text-center space-y-3">
+        <div className="rounded-2xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-12 text-center space-y-3">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#f4f6fc] dark:bg-[var(--bg)] text-slate-400">
             <Briefcase className="h-6 w-6" />
           </div>
@@ -411,9 +411,9 @@ export function BrandMarketplacePreview({
             return (
               <article
                 key={c.id}
-                className="overflow-hidden rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] flex flex-col shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:border-[#143df5]/50 transition-all"
+                className="overflow-hidden rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] flex flex-col shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:border-[#143df5]/50 transition-all"
               >
-                <div className="relative aspect-[16/9] w-full overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#1e1b4b]">
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#0b1221]">
                   {c.bannerImage ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={c.bannerImage} alt={c.title} className="h-full w-full object-cover" />
@@ -668,7 +668,7 @@ export function BrandCreatorsHub({
       {/* DISCOVER & SHORTLIST */}
       {subTab !== "compare" && (
         filtered.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-12 text-center space-y-2">
+          <div className="rounded-2xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-12 text-center space-y-2">
             <Users className="mx-auto h-7 w-7 text-slate-400" />
             <p className="text-sm font-extrabold text-[var(--fg)]">
               {subTab === "shortlist" ? "No shortlisted creators yet" : "No matching creators found"}
@@ -688,7 +688,7 @@ export function BrandCreatorsHub({
               return (
                 <div
                   key={cr.id}
-                  className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-4 flex flex-col gap-3 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:border-[#143df5]/45 transition-all"
+                  className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-4 flex flex-col gap-3 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:border-[#143df5]/45 transition-all"
                 >
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-center gap-3 min-w-0">
@@ -785,7 +785,7 @@ export function BrandCreatorsHub({
       {/* SIDE-BY-SIDE COMPARE (100% IN-PANEL) */}
       {subTab === "compare" && (
         <div className="space-y-4">
-          <div className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3">
+          <div className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-1.5">
@@ -825,11 +825,11 @@ export function BrandCreatorsHub({
           </div>
 
           {compareList.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-10 text-center text-xs text-[var(--fg-muted)]">
+            <div className="rounded-2xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-10 text-center text-xs text-[var(--fg-muted)]">
               Select 2 to 4 creators above or from Discover to compare them side by side.
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)]">
+            <div className="overflow-x-auto rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)]">
               <table className="w-full min-w-[640px] text-left text-xs">
                 <thead className="border-b border-[#edf1f9] dark:border-[var(--border)] bg-[#f8faff] dark:bg-[var(--bg)]">
                   <tr>
@@ -961,7 +961,7 @@ export function BrandCreatorsHub({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-3xl border border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-lg rounded-2xl border border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -1060,7 +1060,7 @@ export function BrandCreatorsHub({
           <form
             onSubmit={submitInvite}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-start justify-between">
               <div>
@@ -1196,7 +1196,7 @@ export function BrandAnalyticsPanel({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5">
         <div>
           <h2 className="text-base font-extrabold text-[var(--fg)] flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-[#143df5]" /> Business Analytics &amp; ROI
@@ -1246,7 +1246,7 @@ export function BrandAnalyticsPanel({
       </div>
 
       {!hasAnyData ? (
-        <div className="rounded-3xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-12 text-center space-y-2">
+        <div className="rounded-2xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-12 text-center space-y-2">
           <BarChart3 className="mx-auto h-7 w-7 text-slate-400" />
           <p className="text-sm font-extrabold text-[var(--fg)]">No analytics data yet</p>
           <p className="text-xs text-[var(--fg-muted)]">

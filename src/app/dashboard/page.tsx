@@ -860,7 +860,7 @@ function DashboardContent() {
             </div>
 
             {/* Electric Blue Sponsored Rank Card — Matches 06-Creator.png & 13-Creator-Mobile-App.png */}
-            <div className="xl:col-span-4 relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#143df5] via-[#0f34e8] to-[#0b27c4] p-5 sm:p-6 text-white shadow-[0_12px_30px_rgba(20,61,245,0.28)] flex flex-col justify-between gap-5">
+            <div className="xl:col-span-4 relative overflow-hidden rounded-2xl bg-[var(--accent)] p-5 sm:p-6 text-white shadow-[0_12px_30px_rgba(20,61,245,0.28)] flex flex-col justify-between gap-5">
               <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/10 blur-2xl" />
               <div className="space-y-3 relative">
                 <div className="flex items-center justify-between gap-2">
@@ -2040,7 +2040,7 @@ function DashboardContent() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl border border-rose-500/40 bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-md rounded-2xl border border-rose-500/40 bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
           >
             <h3 className="text-lg font-extrabold text-rose-600">
               Delete Bio Page &amp; All Connected Channels?
@@ -2154,7 +2154,7 @@ function DashboardContent() {
       {/* Connect Social Channel Modal */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="w-full max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 max-h-[calc(var(--vvh,100dvh)-1.5rem)] overflow-y-auto">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <PlatformIcon platform={newAcc.platform} sizePx={24} />
@@ -2623,7 +2623,7 @@ function CreatorBrandDealsTab() {
               key={c.id}
               className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] flex flex-col justify-between"
             >
-              <div className="flex aspect-[16/9] w-full items-center justify-center overflow-hidden border-b border-[var(--border)] bg-gradient-to-br from-[#0B1221] via-[#172554] to-[#2563EB]">
+              <div className="flex aspect-[16/9] w-full items-center justify-center overflow-hidden border-b border-[var(--border)] bg-[#0b1221]">
                 {c.bannerImage ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img src={c.bannerImage} alt={c.title} className="h-full w-full object-cover" />
@@ -2698,7 +2698,7 @@ function CreatorBrandDealsTab() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
           <form
             onSubmit={handleSubmitProof}
-            className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3 shadow-2xl"
+            className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3 shadow-2xl"
           >
             <h3 className="text-base font-extrabold text-[var(--fg)]">
               Submit Promotion Proof
@@ -2749,7 +2749,7 @@ function CreatorBrandDealsTab() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
           <form
             onSubmit={handleApply}
-            className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3 shadow-2xl"
+            className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3 shadow-2xl"
           >
             <h3 className="text-base font-extrabold text-[var(--fg)]">
               Apply to {applyCampaign.brandName}

@@ -304,7 +304,7 @@ export default function CreatorProfilePage({
       </div>
 
       {/* Ultra-Premium Hero Profile Card */}
-      <article className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
+      <article className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
         <div
           className={cn(
             "relative h-36 sm:h-48 w-full overflow-hidden bg-gradient-to-r",

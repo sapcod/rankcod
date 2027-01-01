@@ -35,9 +35,15 @@
   --danger: #dc2626;
   --info: #0284c7;
 
-  /* Design System Geometry */
-  --radius-card: 14px;
+  /* Design System Geometry & Spacing Tokens */
+  --radius-card: 16px;
+  --radius-media: 12px;
   --radius-input: 10px;
+  --radius-badge: 9999px;
+  --space-card: 1.25rem;
+  --space-section: 2.5rem;
+  --vvh: 100dvh;
+  --keyboard-offset: 0px;
 }
 
 .dark {
@@ -304,6 +310,106 @@ body {
   animation-timing-function: var(--ease-out-expo);
 }
 
+/* ── Global Tactile Feedback, Focus & Loading States (Point 10) ── */
+button,
+[role="button"],
+input[type="submit"],
+input[type="button"],
+a[href] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+input[type="submit"]:not(:disabled),
+input[type="button"]:not(:disabled) {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out-expo);
+}
+
+button:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active,
+input[type="submit"]:not(:disabled):active,
+input[type="button"]:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+button:disabled,
+input[type="submit"]:disabled,
+input[type="button"]:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+:is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 72%, transparent);
+  outline-offset: 2px;
+}
+
+[aria-busy="true"],
+[data-loading="true"] {
+  position: relative;
+  pointer-events: none;
+  opacity: 0.78;
+}
+
+@keyframes cr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cr-btn-spinner {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: cr-spin 650ms linear infinite;
+  vertical-align: middle;
+}
+
+/* Consistent image frame helpers (Point 8) */
+.cr-media-banner {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-media);
+  overflow: hidden;
+}
+
+.cr-media-avatar {
+  aspect-ratio: 1 / 1;
+  border-radius: 9999px;
+  object-fit: cover;
+}
+
+/* ── Keyboard-Open Accessibility (Point 9) ── */
+html[data-keyboard-open="true"] [data-mobile-bottom-nav="true"] {
+  transform: translate3d(0, 120%, 0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+html[data-keyboard-open="true"] main {
+  padding-bottom: 1.5rem;
+}
+
+html[data-keyboard-open="true"] [role="dialog"] > div,
+html[data-keyboard-open="true"] [role="dialog"] > form {
+  max-height: calc(var(--vvh, 100dvh) - 1.25rem) !important;
+}
+
+/* Keep sticky form action bars unobstructed when soft keyboard opens */
+.cr-keyboard-safe-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  background-color: var(--surface);
+  border-top: 1px solid var(--border);
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cr-skeleton,
   .cr-handoff-in,
@@ -313,8 +419,13 @@ body {
   .cr-digit-down,
   .cr-backdrop-in,
   .cr-modal-pop,
-  .cr-results-in {
+  .cr-results-in,
+  .cr-btn-spinner {
     animation: none !important;
+  }
+  button:not(:disabled):active,
+  [role="button"]:not([aria-disabled="true"]):active {
+    transform: none !important;
   }
   #cr-app-shell,
   #cr-app-shell[data-stack-recede="true"] {

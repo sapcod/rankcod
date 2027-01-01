@@ -1397,7 +1397,7 @@ export function CreatorBioBuilderTab() {
             >
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-md rounded-3xl border border-rose-500/40 bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
+                className="w-full max-w-md rounded-2xl border border-rose-500/40 bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
               >
                 <h3 className="text-lg font-extrabold text-rose-600">
                   Delete Bio Page @{activeBio.username}?
@@ -1433,7 +1433,7 @@ export function CreatorBioBuilderTab() {
 
         {/* Instant Live Preview */}
         <div className="lg:col-span-2">
-          <div className="sticky top-20 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 text-center space-y-4 shadow-sm">
+          <div className="sticky top-20 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-center space-y-4 shadow-sm">
             <div className="flex items-center justify-between text-[10px] font-bold">
               <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-muted)] px-2.5 py-0.5 text-[var(--fg-muted)]">
                 <Link2 className="h-3 w-3" /> Live Preview · {template}
@@ -1573,7 +1573,7 @@ export function CreatorSubscriptionTab() {
       </div>
 
       {/* Live Admin-Managed Plans — synced 1:1 with /dashboard/plans */}
-      <div className="space-y-8 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-6">
+      <div className="space-y-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-6">
         <RolePlansPanel
           category="BIO"
           ownerEmail={ownerEmail}

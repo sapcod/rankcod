@@ -180,7 +180,7 @@ export function AgencySolutionsBlueprint({
 }) {
   return (
     <div className="space-y-5">
-      <div className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-gradient-to-br from-[#f8faff] via-white to-[#f5f3ff] dark:from-[var(--surface)] dark:via-[var(--surface)] dark:to-[var(--bg)] p-6 space-y-3">
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)] p-5 sm:p-6 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1 max-w-2xl">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e9efff] dark:bg-[#143df5]/20 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider text-[#143df5] dark:text-[#86a8ff]">
@@ -210,7 +210,7 @@ export function AgencySolutionsBlueprint({
         {AGENCY_PROBLEM_SOLUTIONS.map((item, idx) => (
           <div
             key={item.id}
-            className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 flex flex-col gap-3.5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:border-[#143df5]/45 transition-all"
+            className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 flex flex-col gap-3.5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:border-[#143df5]/45 transition-all"
           >
             <div className="flex items-center justify-between gap-2">
               <span
@@ -255,7 +255,7 @@ export function AgencySolutionsBlueprint({
       </div>
 
       {/* Multi-Stream Project Revenue Architecture */}
-      <div className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-4">
+      <div className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-1.5">
@@ -481,7 +481,7 @@ export function AgencyCreatorDiscoveryHub({
 
       {subTab !== "compare" && (
         filtered.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-12 text-center space-y-2">
+          <div className="rounded-2xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-12 text-center space-y-2">
             <Users className="mx-auto h-7 w-7 text-slate-400" />
             <p className="text-sm font-extrabold text-[var(--fg)]">
               {subTab === "shortlist" ? "No shortlisted creators yet" : "No creators match your filters"}
@@ -503,7 +503,7 @@ export function AgencyCreatorDiscoveryHub({
               return (
                 <div
                   key={cr.id}
-                  className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-4 flex flex-col gap-3 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:border-[#143df5]/45 transition-all"
+                  className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-4 flex flex-col gap-3 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:border-[#143df5]/45 transition-all"
                 >
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-center gap-3 min-w-0">
@@ -609,7 +609,7 @@ export function AgencyCreatorDiscoveryHub({
 
       {subTab === "compare" && (
         <div className="space-y-4">
-          <div className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3">
+          <div className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-1.5">
@@ -648,11 +648,11 @@ export function AgencyCreatorDiscoveryHub({
           </div>
 
           {compareList.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-10 text-center text-xs text-[var(--fg-muted)]">
+            <div className="rounded-2xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-10 text-center text-xs text-[var(--fg-muted)]">
               Select up to 4 creators from Discover to compare metrics side by side.
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)]">
+            <div className="overflow-x-auto rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)]">
               <table className="w-full min-w-[640px] text-left text-xs">
                 <thead className="border-b border-[#edf1f9] dark:border-[var(--border)] bg-[#f8faff] dark:bg-[var(--bg)]">
                   <tr>
@@ -763,7 +763,7 @@ export function AgencyCreatorDiscoveryHub({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-3xl border border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-lg rounded-2xl border border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -835,7 +835,7 @@ export function AgencyCreatorDiscoveryHub({
               setInviteTarget(null);
             }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-start justify-between">
               <div>
@@ -1001,7 +1001,7 @@ export function AgencyPitchDeckBuilder({
     <div className="space-y-5">
       <form
         onSubmit={handleCreate}
-        className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-4"
+        className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
           <div>
@@ -1127,7 +1127,7 @@ export function AgencyPitchDeckBuilder({
       </form>
 
       {pitchDecks.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-10 text-center space-y-2">
+        <div className="rounded-2xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-10 text-center space-y-2">
           <FileText className="mx-auto h-7 w-7 text-slate-400" />
           <p className="text-sm font-extrabold text-[var(--fg)]">No client pitch proposals yet</p>
           <p className="text-xs text-[var(--fg-muted)]">
@@ -1139,7 +1139,7 @@ export function AgencyPitchDeckBuilder({
           {pitchDecks.map((deck) => (
             <div
               key={deck.id}
-              className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3 text-xs shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
+              className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3 text-xs shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -1277,7 +1277,7 @@ export function AgencyAnalyticsPanel({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5">
         <div>
           <h2 className="text-base font-extrabold text-[var(--fg)] flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-[#143df5]" /> Agency Profit, Margin &amp; Platform Analytics
@@ -1327,7 +1327,7 @@ export function AgencyAnalyticsPanel({
       </div>
 
       {!hasData ? (
-        <div className="rounded-3xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-12 text-center space-y-2">
+        <div className="rounded-2xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-12 text-center space-y-2">
           <BarChart3 className="mx-auto h-7 w-7 text-slate-400" />
           <p className="text-sm font-extrabold text-[var(--fg)]">No analytics data yet</p>
           <p className="text-xs text-[var(--fg-muted)]">
@@ -1438,7 +1438,7 @@ export function AgencyPublicPreviewPanel({
 }) {
   if (!profile) {
     return (
-      <div className="rounded-3xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-12 text-center space-y-3">
+      <div className="rounded-2xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-12 text-center space-y-3">
         <Building2 className="mx-auto h-8 w-8 text-slate-400" />
         <h3 className="text-base font-extrabold text-[var(--fg)]">Your agency profile isn&apos;t published yet</h3>
         <p className="mx-auto max-w-md text-xs text-[var(--fg-muted)]">
@@ -1464,7 +1464,7 @@ export function AgencyPublicPreviewPanel({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5">
         <div>
           <span className="inline-flex items-center gap-1 rounded-full bg-[#e9efff] dark:bg-[#143df5]/20 px-2.5 py-0.5 text-[10.5px] font-bold text-[#143df5] dark:text-[#86a8ff]">
             <Eye className="h-3 w-3" /> Live In-Panel Showcase Preview
@@ -1494,8 +1494,8 @@ export function AgencyPublicPreviewPanel({
         </div>
       </div>
 
-      <div className="mx-auto max-w-2xl overflow-hidden rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] shadow-md">
-        <div className="relative h-40 w-full bg-gradient-to-br from-[#0B1221] via-[#172554] to-[#312e81] overflow-hidden">
+      <div className="mx-auto max-w-2xl overflow-hidden rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] shadow-md">
+        <div className="relative h-40 w-full bg-[#0b1221] overflow-hidden">
           {profile.bannerImage && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={profile.bannerImage} alt={profile.name} className="h-full w-full object-cover opacity-90" />
@@ -1677,7 +1677,7 @@ export function AgencyDealDetailModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-5 shadow-2xl"
+        className="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-5 shadow-2xl"
       >
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] pb-3">
           <div>

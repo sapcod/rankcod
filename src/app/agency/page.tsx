@@ -1180,7 +1180,7 @@ function AgencyPanelInner() {
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
             {/* Active Deals Snapshot */}
-            <div className="xl:col-span-7 rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-4">
+            <div className="xl:col-span-7 rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-base font-extrabold tracking-tight text-[var(--fg)]">
@@ -1272,7 +1272,7 @@ function AgencyPanelInner() {
 
             {/* Agency Trust & Readiness Checklist + Workflow Split */}
             <div className="xl:col-span-5 space-y-4">
-              <div className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3.5">
+              <div className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h2 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-1.5">
@@ -1288,7 +1288,7 @@ function AgencyPanelInner() {
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-[#e6ebf5] dark:bg-[var(--surface-muted)]">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#143df5] to-emerald-500 transition-all duration-500"
+                    className="h-full rounded-full bg-[var(--accent)] transition-all duration-500"
                     style={{ width: `${readinessScore}%` }}
                   />
                 </div>
@@ -1338,7 +1338,7 @@ function AgencyPanelInner() {
           </div>
 
           {/* Priority Action Queue */}
-          <div className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3">
+          <div className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3">
             <h2 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-1.5">
               <Sparkles className="h-4 w-4 text-[#143df5]" /> Priority Action Queue
             </h2>
@@ -1378,7 +1378,7 @@ function AgencyPanelInner() {
         <div className="space-y-4">
           <form
             onSubmit={handleInviteManual}
-            className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3.5"
+            className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3.5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
               <div>
@@ -1449,13 +1449,13 @@ function AgencyPanelInner() {
           </div>
 
           {filteredRoster.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-10 text-center space-y-2">
+            <div className="rounded-2xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-10 text-center space-y-2">
               <Building2 className="mx-auto h-7 w-7 text-slate-400" />
               <p className="text-sm font-extrabold text-[var(--fg)]">No creators in your roster yet</p>
               <p className="text-xs text-[var(--fg-muted)]">Invite a creator above or recruit verified talent straight from Discover &amp; Compare.</p>
             </div>
           ) : (
-            <div className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-2.5">
+            <div className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-2.5">
               {filteredRoster.map((m) => (
                 <div key={m.id} className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
                   <div className="flex items-center gap-3 min-w-0">
@@ -1568,7 +1568,7 @@ function AgencyPanelInner() {
 
           <div className="space-y-3">
             {filteredInquiries.map((inq) => (
-              <div key={inq.id} className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3 text-xs">
+              <div key={inq.id} className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3 text-xs">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -1604,7 +1604,7 @@ function AgencyPanelInner() {
               </div>
             ))}
             {filteredInquiries.length === 0 && (
-              <div className="rounded-3xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-10 text-center text-xs text-[var(--fg-muted)]">
+              <div className="rounded-2xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-10 text-center text-xs text-[var(--fg-muted)]">
                 No inquiries yet. Inquiries submitted from <code className="font-mono">/agencies</code> arrive here instantly.
               </div>
             )}
@@ -1642,7 +1642,7 @@ function AgencyPanelInner() {
           </div>
 
           {filteredDeals.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-12 text-center space-y-2">
+            <div className="rounded-2xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-12 text-center space-y-2">
               <Handshake className="mx-auto h-7 w-7 text-slate-400" />
               <p className="text-sm font-extrabold text-[var(--fg)]">No client deals in this filter</p>
               <p className="text-xs text-[var(--fg-muted)]">Create a deal contract with escrow protection, usage rights, and multi-creator splits.</p>
@@ -1653,7 +1653,7 @@ function AgencyPanelInner() {
                 const doneChecks = (d.deliverableChecklist ?? []).filter((c) => c.done).length;
                 const totalChecks = (d.deliverableChecklist ?? []).length;
                 return (
-                  <div key={d.id} className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3 text-xs">
+                  <div key={d.id} className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3 text-xs">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <p className="text-[11px] font-bold text-[var(--fg-muted)]">
@@ -1740,7 +1740,7 @@ function AgencyPanelInner() {
       {/* COMMISSIONS & IMMUTABLE SETTLEMENT LEDGER */}
       {tab === "commissions" && (
         <div className="space-y-4">
-          <div className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-4 text-xs">
+          <div className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-4 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
               <div>
                 <h2 className="text-base font-extrabold text-[var(--fg)]">Immutable Split Calculator</h2>
@@ -1782,7 +1782,7 @@ function AgencyPanelInner() {
             </div>
           </div>
 
-          <div className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-2.5 text-xs">
+          <div className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-2.5 text-xs">
             <h3 className="text-sm font-extrabold text-[var(--fg)]">Per-Creator Settlement Rules</h3>
             {roster.length === 0 ? (
               <p className="text-[var(--fg-muted)]">Add creators to your roster to configure per-creator commission rules.</p>
@@ -1806,7 +1806,7 @@ function AgencyPanelInner() {
       {/* LIVE BRAND BRIEFS (DIRECT INTERCONNECTION TO /brand!) */}
       {tab === "campaigns" && (
         ecosystem.campaigns.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-12 text-center space-y-2">
+          <div className="rounded-2xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-12 text-center space-y-2">
             <Briefcase className="mx-auto h-7 w-7 text-slate-400" />
             <p className="text-sm font-extrabold text-[var(--fg)]">No open brand briefs right now</p>
             <p className="text-xs text-[var(--fg-muted)]">When brands publish campaigns in <code className="font-mono">/brand</code>, they appear live here for instant roster pitching.</p>
@@ -1814,7 +1814,7 @@ function AgencyPanelInner() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {ecosystem.campaigns.map((c) => (
-              <div key={c.id} className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3 flex flex-col">
+              <div key={c.id} className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3 flex flex-col">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-bold text-[var(--fg-muted)] flex items-center gap-1.5">
                     <PlatformIcon platform={c.platform} sizePx={14} /> {c.brandName} · {c.platform}
@@ -1901,7 +1901,7 @@ function AgencyPanelInner() {
 
       {/* AGENCY PLANS */}
       {tab === "plans" && (
-        <div className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 sm:p-6">
+        <div className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 sm:p-6">
           <RolePlansPanel
             category="AGENCY"
             ownerEmail={ownerEmail || "agency@degepe.com"}
@@ -1913,7 +1913,7 @@ function AgencyPanelInner() {
       {/* AGENCY PROFILE & PASSWORD */}
       {tab === "profile" && (
         <div className="space-y-5">
-          <form onSubmit={handleSaveAgencyProfile} className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-5 shadow-xs">
+          <form onSubmit={handleSaveAgencyProfile} className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-5 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
               <div className="flex items-center gap-3.5">
                 {resolvedAvatarSrc ? (
@@ -1993,7 +1993,7 @@ function AgencyPanelInner() {
             </div>
           </form>
 
-          <form onSubmit={handleChangePassword} className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-xs">
+          <form onSubmit={handleChangePassword} className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-2">
                 <KeyRound className="h-4 w-4 text-[#143df5]" /> Change Password
@@ -2020,7 +2020,7 @@ function AgencyPanelInner() {
 
       {/* SECURITY & LOCKS */}
       {tab === "security" && (
-        <div className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-5 shadow-xs">
+        <div className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-5 shadow-xs">
           <div className="border-b border-[var(--border)] pb-3">
             <h2 className="text-base font-extrabold text-[var(--fg)] flex items-center gap-2">
               <ShieldCheck className="h-5 w-5 text-emerald-500" /> Security, Consent &amp; Commission Locks
@@ -2064,7 +2064,7 @@ function AgencyPanelInner() {
 
       {/* ECOSYSTEM HUB */}
       {tab === "ecosystem" && (
-        <div className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4">
+        <div className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4">
           <div className="border-b border-[var(--border)] pb-3">
             <h2 className="text-base font-extrabold text-[var(--fg)] flex items-center gap-2">
               <Compass className="h-5 w-5 text-[#143df5]" /> Connected Ecosystem Hub
@@ -2120,7 +2120,7 @@ function AgencyPanelInner() {
       {/* CREATE DEAL MODAL (WITH ESCROW, RIGHTS & EXCLUSIVITY) */}
       {showDealModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs" onClick={() => setShowDealModal(false)}>
-          <form onSubmit={handleCreateDeal} onClick={(e) => e.stopPropagation()} className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-2xl">
+          <form onSubmit={handleCreateDeal} onClick={(e) => e.stopPropagation()} className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-2xl">
             <div className="flex items-start justify-between border-b border-[var(--border)] pb-3">
               <div>
                 <h3 className="text-base font-extrabold text-[var(--fg)]">Create Client Deal Contract</h3>
@@ -2212,7 +2212,7 @@ function AgencyPanelInner() {
       {/* PITCH AUTHORIZED ROSTER TO /brand BRIEF MODAL */}
       {pitchingBrief && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs" onClick={() => setPitchingBrief(null)}>
-          <form onSubmit={handlePitchToBrandBrief} onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-2xl">
+          <form onSubmit={handlePitchToBrandBrief} onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-2xl">
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="text-base font-extrabold text-[var(--fg)]">Pitch Roster to {pitchingBrief.brandName}</h3>
@@ -2275,7 +2275,7 @@ function AgencyPanelInner() {
       {/* EDIT ROSTER MEMBER MODAL */}
       {editingMember && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
-          <form onSubmit={handleSaveMemberEdit} className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-2xl">
+          <form onSubmit={handleSaveMemberEdit} className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-2xl">
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="text-base font-extrabold text-[var(--fg)]">Edit {editingMember.creatorName}</h3>
@@ -2302,7 +2302,7 @@ function AgencyPanelInner() {
       {/* SUBMIT PROOF MODAL */}
       {proofModalDeal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
-          <form onSubmit={handleSubmitProof} className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-2xl">
+          <form onSubmit={handleSubmitProof} className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-2xl">
             <h3 className="text-base font-extrabold text-[var(--fg)]">Submit Campaign Proof</h3>
             <p className="text-xs text-[var(--fg-muted)]">{proofModalDeal.campaignTitle}</p>
             <input required value={proofUrl} onChange={(e) => setProofUrl(e.target.value)} placeholder="Live URL (https://...)" className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--fg)]" />

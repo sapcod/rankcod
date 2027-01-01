@@ -115,10 +115,10 @@ export function WelcomeGuideModal() {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative flex max-h-[95dvh] max-lg:[@media(max-height:740px)]:max-h-[97dvh] w-full max-w-[540px] lg:max-w-[1040px] flex-col overflow-hidden rounded-2xl sm:rounded-3xl border bg-[var(--surface)] shadow-2xl cr-modal-pop"
+        className="relative flex max-h-[95dvh] max-lg:[@media(max-height:740px)]:max-h-[97dvh] w-full max-w-[540px] lg:max-w-[1040px] flex-col overflow-hidden rounded-2xl border bg-[var(--surface)] shadow-2xl cr-modal-pop"
         style={{
           borderColor: "color-mix(in srgb, var(--accent) 28%, var(--border))",
-          boxShadow: "0 24px 60px -20px color-mix(in srgb, var(--accent) 25%, rgba(11,18,33,0.45))",
+          boxShadow: "0 24px 60px -20px color-mix(in srgb, var(--accent) 20%, rgba(11,18,33,0.4))",
         }}
       >
         {/* Close Button */}
@@ -133,21 +133,17 @@ export function WelcomeGuideModal() {
 
         {/* Visual Header */}
         <div
-          className="relative shrink-0 border-b border-[var(--border)] px-3 pt-2.5 pb-2 max-lg:[@media(max-height:740px)]:pt-2 max-lg:[@media(max-height:740px)]:pb-1.5 sm:px-5 sm:pt-4 sm:pb-3 lg:px-6 lg:py-3 text-center"
-          style={{
-            background:
-              "radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--accent) 18%, transparent) 0%, transparent 74%), var(--surface-muted)",
-          }}
+          className="relative shrink-0 border-b border-[var(--border)] bg-[var(--surface-muted)] px-4 pt-3 pb-2.5 max-lg:[@media(max-height:740px)]:pt-2 max-lg:[@media(max-height:740px)]:pb-2 sm:px-6 sm:py-4 text-left"
         >
-          <div className="flex flex-col items-center gap-0.5 sm:gap-1">
+          <div className="flex flex-col items-start gap-1 pr-8">
             <BrandLogo heightClass="h-6 max-lg:[@media(max-height:740px)]:h-5 sm:h-7" />
             <h2
               id="welcome-guide-title"
-              className="px-6 max-lg:[@media(max-height:740px)]:px-5 text-[14px] max-lg:[@media(max-height:740px)]:text-[13px] sm:text-xl font-extrabold tracking-tight text-[var(--fg)] leading-tight"
+              className="text-[15px] max-lg:[@media(max-height:740px)]:text-[13px] sm:text-xl font-extrabold tracking-tight text-[var(--fg)] leading-tight"
             >
-              Global Creator &amp; Brand Growth Ecosystem
+              Creator &amp; Brand Growth Hub
             </h2>
-            <p className="text-[10px] max-lg:[@media(max-height:740px)]:text-[9px] max-lg:[@media(max-height:740px)]:leading-[1.2] sm:text-xs text-[var(--fg-muted)] leading-snug max-w-[440px] lg:max-w-[780px]">
+            <p className="text-[10.5px] max-lg:[@media(max-height:740px)]:text-[9.5px] max-lg:[@media(max-height:740px)]:leading-[1.2] sm:text-xs text-[var(--fg-muted)] leading-snug max-w-[440px] lg:max-w-[780px]">
               Sell <strong className="text-[var(--fg)]">digital products &amp; courses</strong> from your bio store, or sponsor profiles for <strong className="text-[var(--fg)]">3 months ($1+)</strong> across 3 Months, Monthly, Weekly &amp; Daily boards. Expired sponsorships auto-shift to People&apos;s Choice — Free.
             </p>
           </div>
@@ -243,10 +239,10 @@ export function WelcomeGuideModal() {
                       key={feat.label}
                       href={feat.href}
                       onClick={() => closeModal()}
-                      className="group flex flex-col items-center justify-center rounded-xl sm:rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-1 py-1.5 max-lg:[@media(max-height:740px)]:py-1 sm:p-2 text-center transition hover:border-[var(--accent)] hover:shadow-sm"
+                      className="group flex flex-col items-start justify-center rounded-xl border border-[var(--border)]/70 bg-[var(--bg)] px-2 py-2 max-lg:[@media(max-height:740px)]:py-1.5 sm:p-2.5 text-left transition hover:border-[var(--accent)] hover:bg-[var(--surface-muted)] active:scale-[0.98]"
                     >
                       <span
-                        className="mx-auto mb-0.5 sm:mb-1 flex h-6 w-6 max-lg:[@media(max-height:740px)]:h-5 max-lg:[@media(max-height:740px)]:w-5 sm:h-7 sm:w-7 items-center justify-center rounded-lg sm:rounded-xl border transition-transform group-hover:scale-105"
+                        className="mb-1 flex h-6 w-6 max-lg:[@media(max-height:740px)]:h-5 max-lg:[@media(max-height:740px)]:w-5 sm:h-7 sm:w-7 items-center justify-center rounded-lg border transition-transform group-hover:scale-105"
                         style={{
                           backgroundColor: "var(--surface-tint-1)",
                           color: "var(--accent)",
@@ -255,10 +251,10 @@ export function WelcomeGuideModal() {
                       >
                         <Icon className="h-3.5 w-3.5 max-lg:[@media(max-height:740px)]:h-3 max-lg:[@media(max-height:740px)]:w-3" />
                       </span>
-                      <div className="text-[9px] max-lg:[@media(max-height:740px)]:text-[8.5px] sm:text-[11px] font-extrabold text-[var(--fg)] leading-tight">
+                      <div className="text-[9.5px] max-lg:[@media(max-height:740px)]:text-[8.5px] sm:text-[11px] font-extrabold text-[var(--fg)] leading-tight">
                         {feat.label}
                       </div>
-                      <div className="text-[7.5px] max-lg:[@media(max-height:740px)]:leading-[1.1] sm:text-[9.5px] text-[var(--fg-muted)] leading-tight mt-0.5">
+                      <div className="text-[8px] max-lg:[@media(max-height:740px)]:leading-[1.1] sm:text-[9.5px] text-[var(--fg-muted)] leading-tight mt-0.5">
                         {feat.desc}
                       </div>
                     </Link>
@@ -306,28 +302,28 @@ export function WelcomeGuideModal() {
             </div>
           </div>
 
-          {/* Section 3: How It Works (4-step visual flow) */}
-          <div className="rounded-xl sm:rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/70 p-1.5 max-lg:[@media(max-height:740px)]:p-1 sm:px-3 sm:py-2 space-y-1 sm:space-y-1.5">
-            <div className="text-[8.5px] max-lg:[@media(max-height:740px)]:text-[8px] sm:text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--fg-muted)] text-center">
-              How It Works in 4 Simple Steps
+          {/* Section 3: How It Works (4-step clean strip — no redundant nested cards) */}
+          <div className="border-t border-[var(--border)] pt-2.5 sm:pt-3 space-y-1.5">
+            <div className="text-[8.5px] max-lg:[@media(max-height:740px)]:text-[8px] sm:text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--fg-muted)]">
+              How It Works
             </div>
-            <div className="grid grid-cols-4 gap-1 sm:gap-2 text-center">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-left">
               {HOW_IT_WORKS_STEPS.map((step) => {
                 const Icon = step.icon;
                 return (
                   <div
                     key={step.title}
-                    className="rounded-lg sm:rounded-xl bg-[var(--surface)] border border-[var(--border)] px-1 py-1.5 max-lg:[@media(max-height:740px)]:py-1 sm:px-2 sm:py-1.5 lg:flex lg:items-center lg:justify-center lg:gap-2 lg:text-left"
+                    className="flex items-center gap-2 py-1"
                   >
                     <Icon
-                      className="mx-auto lg:mx-0 h-3.5 w-3.5 max-lg:[@media(max-height:740px)]:h-3 max-lg:[@media(max-height:740px)]:w-3 sm:h-4 sm:w-4 mb-0.5 lg:mb-0 shrink-0"
+                      className="h-4 w-4 shrink-0"
                       style={{ color: "var(--accent)" }}
                     />
                     <div className="min-w-0">
-                      <div className="text-[8.5px] max-lg:[@media(max-height:740px)]:text-[8px] sm:text-[10.5px] font-extrabold text-[var(--fg)] leading-tight">
+                      <div className="text-[9px] sm:text-[11px] font-extrabold text-[var(--fg)] leading-tight">
                         {step.title}
                       </div>
-                      <div className="text-[7.5px] max-lg:[@media(max-height:740px)]:leading-[1.1] sm:text-[9px] text-[var(--fg-muted)] leading-tight">
+                      <div className="text-[8px] sm:text-[9.5px] text-[var(--fg-muted)] leading-tight">
                         {step.desc}
                       </div>
                     </div>

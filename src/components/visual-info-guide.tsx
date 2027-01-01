@@ -345,11 +345,7 @@ export function VisualInfoGuide({
       className={`overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-xs ${className}`}
     >
       <div
-        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5"
-        style={{
-          background:
-            "linear-gradient(90deg, var(--accent-soft) 0%, transparent 72%), var(--surface)",
-        }}
+        className="flex flex-wrap items-center justify-between gap-3 bg-[var(--surface-muted)] px-4 py-3.5 sm:px-5"
       >
         <div className="flex items-start gap-2.5 min-w-0 flex-1">
           <span
@@ -468,25 +464,21 @@ export function HomepageVisualOverview() {
       aria-label="How Degepe Works & Who It Is For"
       className="mx-auto w-full max-w-[1360px] px-4 sm:px-6 py-8 space-y-6"
     >
-      <div className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
         {/* Header */}
         <div
-          className="border-b border-[var(--border)] px-5 py-6 sm:px-8 text-center space-y-2"
-          style={{
-            background:
-              "radial-gradient(circle at 50% 0%, var(--accent-soft) 0%, transparent 72%), var(--surface-muted)",
-          }}
+          className="border-b border-[var(--border)] bg-[var(--surface-muted)] px-5 py-6 sm:px-8 text-left space-y-2"
         >
           <span
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
-            style={{ backgroundColor: "var(--surface)", color: "var(--accent)" }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
+            style={{ color: "var(--accent)" }}
           >
-            <Sparkles className="h-3.5 w-3.5" /> Complete Visual Guide
+            <Sparkles className="h-3.5 w-3.5" /> Quick Overview
           </span>
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--fg)]">
-            What You Can Do &amp; Who Degepe Is For
+            How Degepe Works
           </h2>
-          <p className="mx-auto max-w-2xl text-xs sm:text-sm text-[var(--fg-muted)] leading-relaxed">
+          <p className="max-w-2xl text-xs sm:text-sm text-[var(--fg-muted)] leading-relaxed">
             One connected global growth ecosystem — promote profiles or websites from{" "}
             <strong className="text-[var(--fg)]">$1+</strong>, vote 100% free &amp; fair, compete in live creator battles, launch products, and connect with brands.
           </p>
@@ -511,11 +503,11 @@ export function HomepageVisualOverview() {
                   <Link
                     key={feat.label}
                     href={feat.href ?? "/"}
-                    className="group rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5 text-center transition hover:border-[var(--accent)] hover:shadow-sm"
+                    className="group flex items-start gap-3 rounded-xl border border-transparent hover:border-[var(--border)] bg-[var(--bg)] p-3.5 text-left transition-all hover:bg-[var(--surface-muted)] active:scale-[0.98]"
                   >
                     <span
-                      className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl transition-transform group-hover:scale-105"
-                      style={{ backgroundColor: feat.bg, color: feat.color }}
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-105"
+                      style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
                     >
                       <Icon className="h-5 w-5" />
                     </span>

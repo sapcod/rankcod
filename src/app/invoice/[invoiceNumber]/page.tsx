@@ -108,7 +108,7 @@ export default function InvoiceDetailPage({
         </button>
       </div>
 
-      <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-10 space-y-8 shadow-sm">
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-10 space-y-8 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border)] pb-6">
           <div className="space-y-1">
             <p className="text-2xl font-extrabold tracking-tight text-[#EB5000]">

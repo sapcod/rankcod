@@ -32,7 +32,7 @@ export default function PricingCompatibilityPage() {
       </div>
       <div className="space-y-2">
         <h1 className="text-2xl font-bold text-[var(--fg)]">
-          Plans &amp; Promotions Moved Inside Your Dashboard
+          Plans Moved to Dashboard
         </h1>
         <p className="text-sm text-[var(--fg-muted)] leading-relaxed">
           To keep Degepe transparent and personalized, Creator Bio plans, CPC credit packs, sponsored placements, and banner advertising options now live inside your authenticated Plans &amp; Promotions Center.

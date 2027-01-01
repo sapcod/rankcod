@@ -266,7 +266,7 @@ export default function DedicatedCreatorStorePage({
 
         {/* Compact Store Hero Banner */}
         <section className="relative overflow-hidden border-b border-[var(--studio-border)] bg-[var(--studio-surface)]">
-          <div className="relative h-[96px] sm:h-[120px] w-full overflow-hidden bg-gradient-to-r from-[#0B1221] via-[#1E293B] to-[#EB5000]">
+          <div className="relative h-[96px] sm:h-[120px] w-full overflow-hidden bg-[#0b1221]">
             {coverSrc && (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img src={coverSrc} alt="" className="h-full w-full object-cover object-center opacity-80" />
@@ -353,7 +353,7 @@ export default function DedicatedCreatorStorePage({
         {/* Dedicated Store Grid */}
         <main className="flex-1 px-4 sm:px-6 pb-10">
           {filteredOffers.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-[var(--studio-border)] bg-[var(--studio-surface)] py-14 px-4 text-center space-y-2">
+            <div className="rounded-2xl border border-dashed border-[var(--studio-border)] bg-[var(--studio-surface)] py-14 px-4 text-center space-y-2">
               <ShoppingBag className="h-8 w-8 mx-auto text-[var(--studio-fg-muted)]" />
               <h2 className="text-base font-bold text-[var(--studio-fg)]">No items found</h2>
               <p className="text-xs text-[var(--studio-fg-muted)]">
@@ -550,7 +550,7 @@ export default function DedicatedCreatorStorePage({
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative flex w-full max-w-[980px] max-h-[94vh] sm:max-h-[90vh] flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl border border-[var(--studio-border)] bg-[var(--studio-surface)] shadow-2xl"
+              className="relative flex w-full max-w-[980px] max-h-[calc(var(--vvh,100dvh)-1rem)] sm:max-h-[calc(var(--vvh,100dvh)-2rem)] flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] shadow-2xl"
             >
               <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--studio-border)] px-4 py-2.5 sm:px-6 sm:py-3">
                 <div className="flex items-center gap-2 min-w-0 flex-wrap">

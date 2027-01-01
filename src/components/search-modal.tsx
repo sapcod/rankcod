@@ -114,7 +114,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
       onClick={onClose}
     >
       <div
-        className="cr-modal-pop w-full max-w-2xl overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl"
+        className="cr-modal-pop w-full max-w-2xl overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Clean Search Bar Only (no pre-populated results on open) */}

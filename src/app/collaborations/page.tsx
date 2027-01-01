@@ -201,7 +201,7 @@ export default function CollaborationsPage() {
             <Handshake className="h-3.5 w-3.5" /> Creator Collaboration Network
           </span>
           <h1 className="font-display-hero text-[clamp(2rem,4.4vw,3.35rem)] text-[var(--fg)] leading-[1.08]">
-            Collaborate With Creators, Businesses &amp; Agencies
+            Brand &amp; Creator Collabs
           </h1>
           <p className="mx-auto max-w-2xl text-sm text-[var(--fg-muted)] leading-relaxed">
             Discover joint videos, local barter deals, long-term partnerships, and milestone-based UGC inquiries — updated live across desktop and mobile. Inquiry-only mode is active; no custodial wallet or escrow is operated.
@@ -323,7 +323,7 @@ export default function CollaborationsPage() {
             return (
               <div
                 key={item.step}
-                className="relative rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 hover:shadow-md transition-shadow"
+                className="relative rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3 hover:shadow-md transition-shadow"
               >
                 <div className="flex items-center justify-between">
                   <div
@@ -356,7 +356,7 @@ export default function CollaborationsPage() {
       {/* Interactive Deal Formats & Who Collaborates Here */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Left: Interactive Deal Format Selector */}
-        <div className="lg:col-span-5 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-4">
+        <div className="lg:col-span-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-base sm:text-lg font-extrabold text-[var(--fg)]">
@@ -422,7 +422,7 @@ export default function CollaborationsPage() {
         </div>
 
         {/* Right: Clean Modern 3-Role Network Card (No Raw SVG) */}
-        <div className="lg:col-span-7 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 flex flex-col justify-between gap-5">
+        <div className="lg:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <h2 className="text-base sm:text-lg font-extrabold text-[var(--fg)]">
@@ -518,7 +518,7 @@ export default function CollaborationsPage() {
       {/* Post a Collaboration Form */}
       <section
         id="post-collab"
-        className="scroll-mt-20 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-4"
+        className="scroll-mt-20 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -698,7 +698,7 @@ export default function CollaborationsPage() {
 
         {/* Collab Cards */}
         {filteredCollabs.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-12 text-center space-y-2">
+          <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-12 text-center space-y-2">
             <Handshake className="mx-auto h-8 w-8 text-[var(--fg-muted)]" />
             <p className="text-sm font-bold text-[var(--fg)]">No collaborations match your filters</p>
             <p className="text-xs text-[var(--fg-muted)]">
@@ -713,7 +713,7 @@ export default function CollaborationsPage() {
               return (
                 <div
                   key={c.id}
-                  className="group rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 flex flex-col justify-between gap-4 hover:border-[var(--accent)]/45 hover:shadow-sm transition-all"
+                  className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 flex flex-col justify-between gap-4 hover:border-[var(--accent)]/45 hover:shadow-sm transition-all"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">

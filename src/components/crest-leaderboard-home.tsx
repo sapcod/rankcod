@@ -266,7 +266,7 @@ export function CrestLeaderboardHome() {
       >
         <HeroFloatingIcons density="HIGH" opacityPercent={24} />
 
-        <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center gap-3.5 sm:gap-4 rounded-3xl border border-[var(--border)]/80 bg-[var(--surface)]/85 p-4 shadow-[0_14px_40px_-18px_rgba(11,18,33,0.14)] backdrop-blur-md dark:shadow-[0_14px_40px_-18px_rgba(0,0,0,0.5)] sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
+        <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center gap-3.5 sm:gap-4 rounded-2xl border border-[var(--border)]/70 bg-[var(--surface)]/85 p-4 backdrop-blur-md sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
               {/* Compact Dual Leaderboard Segmented Switcher — Spring Tab Pill Glide */}
               <TabPillGlide
                 ariaLabel="Leaderboard Mode"
@@ -851,22 +851,22 @@ export function CrestLeaderboardHome() {
               );
             })}
 
-            {/* Creator Commerce Showcase: Rich points from /sell */}
-            <div className="mt-5 rounded-3xl border border-[#EA580C]/30 bg-gradient-to-br from-[#EA580C]/10 via-[var(--surface)] to-[var(--surface)] p-5 sm:p-6 space-y-5">
+            {/* Creator Commerce Showcase */}
+            <div className="mt-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-5">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex items-start gap-3 min-w-0">
-                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EA580C] text-white shadow-sm">
+                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
                     <ShoppingBag className="h-5 w-5" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#EA580C]">
-                      Creator Commerce · Digital Products &amp; Courses
+                    <p className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--accent)]">
+                      Creator Store
                     </p>
                     <h3 className="text-base sm:text-lg font-extrabold text-[var(--fg)]">
-                      Sell eBooks, PDFs, Templates, Online Courses &amp; 1:1 Calls
+                      Sell products, courses &amp; 1:1 calls
                     </h3>
                     <p className="mt-0.5 text-xs text-[var(--fg-muted)] leading-relaxed">
-                      Upload images &amp; PDFs manually, edit anytime, create coupons, and accept payments via Razorpay, Cashfree, UPI, Stripe &amp; PayPal.
+                      Upload images &amp; PDFs, edit anytime, create coupons, and accept payments via Razorpay, Cashfree, UPI, Stripe &amp; PayPal.
                     </p>
                   </div>
                 </div>
@@ -1154,10 +1154,10 @@ export function CrestLeaderboardHome() {
                 {featuredBattle.bannerUrl ? (
                   <div className="w-full overflow-hidden border-b border-[var(--border)] bg-[var(--bg)]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={featuredBattle.bannerUrl} alt={featuredBattle.title} className="block w-full h-auto object-contain" />
+                    <img src={featuredBattle.bannerUrl} alt={featuredBattle.title} className="block aspect-[16/9] w-full object-cover" />
                   </div>
                 ) : (
-                  <div className="relative h-24 w-full bg-gradient-to-br from-[#0B1221] via-[#1E293B] to-[var(--accent)]/70 flex items-end p-3.5 text-white">
+                  <div className="relative h-24 w-full bg-[#0b1221] flex items-end p-3.5 text-white">
                     <div className="flex w-full items-end justify-between gap-2">
                       <div className="min-w-0">
                         <span className="inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur px-2 py-0.5 text-[9.5px] font-bold">

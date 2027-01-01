@@ -360,7 +360,7 @@ export default function BattlesPage() {
 
       {/* Empty State */}
       {filteredBattles.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center space-y-3">
+        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center space-y-3">
           <Swords className="mx-auto h-8 w-8 text-[var(--fg-muted)]" />
           <p className="text-sm font-bold text-[var(--fg)]">No battles match your filters</p>
           <p className="text-xs text-[var(--fg-muted)]">
@@ -415,11 +415,11 @@ export default function BattlesPage() {
                     <img
                       src={b.bannerUrl}
                       alt={b.title}
-                      className="block w-full h-auto object-contain"
+                      className="block aspect-[16/9] w-full object-cover"
                     />
                   </div>
                 ) : (
-                  <div className="relative h-28 w-full bg-gradient-to-br from-[#0B1221] via-[#1E293B] to-[var(--accent)]/70 flex flex-col justify-between p-3.5 text-white">
+                  <div className="relative h-28 w-full bg-[#0b1221] flex flex-col justify-between p-3.5 text-white">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span className="inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur px-2 py-0.5 text-[10px] font-bold truncate max-w-[140px]">
@@ -622,7 +622,7 @@ export default function BattlesPage() {
       )}
 
       {/* Why Free Battles Solve Real Creator & Brand Problems */}
-      <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7 grid grid-cols-1 md:grid-cols-3 gap-4">
+      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7 grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="space-y-1.5">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-rose-500">
             <Flame className="h-3.5 w-3.5" /> Beats Visibility Squeeze
@@ -678,7 +678,7 @@ export default function BattlesPage() {
             onClick={() => setSelectedBattle(null)}
           >
             <div
-              className="w-full max-w-lg rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5 shadow-2xl"
+              className="w-full max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5 shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-2">

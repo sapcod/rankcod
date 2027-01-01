@@ -18,7 +18,8 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="fixed bottom-0 left-0 right-0 z-30 border-t border-[var(--border)]/80 bg-[var(--surface)]/92 backdrop-blur-xl shadow-[0_-8px_28px_-12px_rgba(11,18,33,0.12)] dark:shadow-[0_-8px_28px_-12px_rgba(0,0,0,0.45)] md:hidden pb-[env(safe-area-inset-bottom)]"
+      data-mobile-bottom-nav="true"
+      className="fixed bottom-0 left-0 right-0 z-30 border-t border-[var(--border)]/80 bg-[var(--surface)]/95 backdrop-blur-xl shadow-[0_-8px_28px_-12px_rgba(11,18,33,0.12)] dark:shadow-[0_-8px_28px_-12px_rgba(0,0,0,0.45)] md:hidden pb-[env(safe-area-inset-bottom)] transition-all duration-200"
     >
       <div className="flex h-[60px] items-center justify-around px-1.5">
         {NAV_ITEMS.map((item) => {

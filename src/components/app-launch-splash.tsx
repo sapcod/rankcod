@@ -41,7 +41,7 @@ export function AppLaunchSplash() {
     >
       <div className="flex flex-col items-center gap-5 animate-in fade-in zoom-in-95 duration-500">
         <div className="relative">
-          <div className="absolute -inset-3 rounded-3xl bg-[var(--accent,#1818F5)] opacity-25 blur-xl animate-pulse" />
+          <div className="absolute -inset-3 rounded-2xl bg-[var(--accent,#1818F5)] opacity-25 blur-xl animate-pulse" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/icon-192.png"

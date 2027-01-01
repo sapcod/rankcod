@@ -697,7 +697,7 @@ function CreatorsDiscoveryInner() {
           onClick={() => setMobileFiltersOpen(false)}
         >
           <div
-            className="w-full rounded-t-3xl border-t border-[var(--border)] bg-[var(--surface)] p-5 space-y-4 max-h-[85vh] overflow-y-auto"
+            className="w-full rounded-t-2xl border-t border-[var(--border)] bg-[var(--surface)] p-5 space-y-4 max-h-[calc(var(--vvh,100dvh)-1.5rem)] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">

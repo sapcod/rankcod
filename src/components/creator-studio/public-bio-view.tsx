@@ -273,7 +273,7 @@ export function StudioPublicBioView({
         </header>
 
         {/* Cover */}
-        <div className="relative h-[112px] sm:h-[136px] md:h-[152px] w-full overflow-hidden bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#0EA5E9]">
+        <div className="relative h-[112px] sm:h-[136px] md:h-[152px] w-full overflow-hidden bg-[#0b1221]">
           {snapshot.coverUrl && (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img src={snapshot.coverUrl} alt={`${snapshot.displayName} cover`} className="h-full w-full object-cover object-center" />
@@ -644,7 +644,7 @@ export function StudioPublicBioView({
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative flex w-full max-w-[980px] max-h-[94vh] sm:max-h-[90vh] flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl border border-[var(--studio-border)] bg-[var(--studio-surface)] shadow-2xl"
+              className="relative flex w-full max-w-[980px] max-h-[calc(var(--vvh,100dvh)-1rem)] sm:max-h-[calc(var(--vvh,100dvh)-2rem)] flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] shadow-2xl"
             >
               {/* Top Modal Bar */}
               <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--studio-border)] bg-[var(--studio-surface)] px-4 py-2.5 sm:px-6 sm:py-3">
@@ -1148,7 +1148,7 @@ export function StudioPublicBioView({
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-t-3xl sm:rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-5 space-y-4 shadow-2xl"
+              className="w-full max-w-md rounded-t-2xl sm:rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-5 space-y-4 shadow-2xl"
             >
               <div className="flex items-center justify-between">
                 <div>

@@ -1090,7 +1090,7 @@ function BrandPanelInner() {
           {/* Executive Welcome / Dual Brand & Creator Value Strip */}
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
             {/* Active Campaigns Snapshot */}
-            <div className="xl:col-span-7 rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-4">
+            <div className="xl:col-span-7 rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-base font-extrabold tracking-tight text-slate-950 dark:text-[var(--fg)]">
@@ -1164,7 +1164,7 @@ function BrandPanelInner() {
                         key={c.id}
                         className="flex flex-col sm:flex-row sm:items-center gap-3.5 rounded-2xl border border-[#edf1f9] dark:border-[var(--border)] bg-[#f9fbff] dark:bg-[var(--bg)] p-3.5 hover:border-[#143df5]/40 transition-colors"
                       >
-                        <div className="h-14 w-full sm:w-24 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-[#0f172a] to-[#1e293b] flex items-center justify-center">
+                        <div className="h-14 w-full sm:w-24 shrink-0 overflow-hidden rounded-xl bg-[#0b1221] flex items-center justify-center">
                           {c.bannerImage ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={c.bannerImage} alt={c.title} className="h-full w-full object-cover" />
@@ -1225,7 +1225,7 @@ function BrandPanelInner() {
 
             {/* Right Column: Brand Readiness Score + Real Budget Split */}
             <div className="xl:col-span-5 space-y-4">
-              <div className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3.5">
+              <div className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h2 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-1.5">
@@ -1241,7 +1241,7 @@ function BrandPanelInner() {
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-[#e6ebf5] dark:bg-[var(--surface-muted)]">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#143df5] to-emerald-500 transition-all duration-500"
+                    className="h-full rounded-full bg-[var(--accent)] transition-all duration-500"
                     style={{ width: `${readinessScore}%` }}
                   />
                 </div>
@@ -1327,7 +1327,7 @@ function BrandPanelInner() {
 
           {/* Action Queue + Creator-Friendly Spotlight */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            <div className="lg:col-span-5 rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3">
+            <div className="lg:col-span-5 rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3">
               <h2 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-1.5">
                 <Sparkles className="h-4 w-4 text-[#143df5]" /> Priority Action Queue
               </h2>
@@ -1381,7 +1381,7 @@ function BrandPanelInner() {
               </div>
             </div>
 
-            <div className="lg:col-span-7 rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3">
+            <div className="lg:col-span-7 rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-extrabold text-[var(--fg)]">
@@ -1465,7 +1465,7 @@ function BrandPanelInner() {
       {tab === "campaigns" && (
         <div className="space-y-4">
           {/* Toolbar: Search, Filters, View Switch, Export, Create */}
-          <div className="flex flex-col gap-3 rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-3 rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-1 flex-wrap items-center gap-2">
               <div className="relative min-w-[200px] flex-1 max-w-xs">
                 <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1570,7 +1570,7 @@ function BrandPanelInner() {
           </div>
 
           {filteredCampaigns.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-12 text-center space-y-3">
+            <div className="rounded-2xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-12 text-center space-y-3">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#e9efff] dark:bg-[#143df5]/20 text-[#143df5] dark:text-[#86a8ff]">
                 <Briefcase className="h-6 w-6" />
               </div>
@@ -1605,9 +1605,9 @@ function BrandPanelInner() {
                 return (
                   <div
                     key={c.id}
-                    className="overflow-hidden rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] flex flex-col shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:border-[#143df5]/45 transition-all"
+                    className="overflow-hidden rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] flex flex-col shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:border-[#143df5]/45 transition-all"
                   >
-                    <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--border)] bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#1e1b4b]">
+                    <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--border)] bg-[#0b1221]">
                       {c.bannerImage ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={c.bannerImage} alt={c.title} className="h-full w-full object-cover" />
@@ -1742,7 +1742,7 @@ function BrandPanelInner() {
               })}
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)]">
+            <div className="overflow-x-auto rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)]">
               <table className="w-full min-w-[720px] text-left text-xs">
                 <thead className="border-b border-[#edf1f9] dark:border-[var(--border)] bg-[#f8faff] dark:bg-[var(--bg)] text-[10.5px] font-bold uppercase tracking-wider text-[var(--fg-muted)]">
                   <tr>
@@ -1809,7 +1809,7 @@ function BrandPanelInner() {
       {/* APPLICATIONS INBOX */}
       {tab === "applications" && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-4">
             <div className="flex flex-wrap items-center gap-1.5">
               {(["ALL", "PENDING", "APPROVED", "DISAPPROVED"] as const).map((f) => (
                 <button
@@ -1876,7 +1876,7 @@ function BrandPanelInner() {
           </div>
 
           {filteredApplications.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-12 text-center space-y-2.5">
+            <div className="rounded-2xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-12 text-center space-y-2.5">
               <Inbox className="mx-auto h-7 w-7 text-slate-400" />
               <p className="text-sm font-extrabold text-[var(--fg)]">No creator applications yet</p>
               <p className="text-xs text-[var(--fg-muted)]">
@@ -1896,7 +1896,7 @@ function BrandPanelInner() {
               {filteredApplications.map((app) => (
                 <div
                   key={app.id}
-                  className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3"
+                  className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="space-y-0.5">
@@ -2012,7 +2012,7 @@ function BrandPanelInner() {
       {/* ESCROW & PAYMENTS */}
       {tab === "orders" && (
         <div className="space-y-4">
-          <div className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3">
+          <div className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-extrabold text-[var(--fg)] flex items-center gap-1.5">
                 <Lock className="h-4 w-4 text-emerald-500" />
@@ -2078,7 +2078,7 @@ function BrandPanelInner() {
           </div>
 
           {filteredDeals.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-12 text-center space-y-2">
+            <div className="rounded-2xl border border-dashed border-[#d7dfef] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-12 text-center space-y-2">
               <ShieldCheck className="mx-auto h-7 w-7 text-slate-400" />
               <p className="text-sm font-extrabold text-[var(--fg)]">No escrow deals yet</p>
               <p className="text-xs text-[var(--fg-muted)]">
@@ -2092,7 +2092,7 @@ function BrandPanelInner() {
                 return (
                   <div
                     key={deal.id}
-                    className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3"
+                    className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 space-y-3"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="space-y-1">
@@ -2203,14 +2203,14 @@ function BrandPanelInner() {
       {/* BUSINESS PLANS */}
       {tab === "plans" && (
         <div className="space-y-6">
-          <div className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 sm:p-6">
+          <div className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 sm:p-6">
             <RolePlansPanel
               category="BRAND"
               ownerEmail={ownerEmail}
               ownerName={user?.displayName}
             />
           </div>
-          <div className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 sm:p-6">
+          <div className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-5 sm:p-6">
             <div className="mb-4">
               <h3 className="text-sm font-extrabold text-[var(--fg)]">
                 Paid Ads &amp; Impression Add-on Packs
@@ -2233,7 +2233,7 @@ function BrandPanelInner() {
         <div className="space-y-5">
           <form
             onSubmit={handleSaveBrandProfile}
-            className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
+            className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#edf1f9] dark:border-[var(--border)] pb-4">
               <div>
@@ -2421,7 +2421,7 @@ function BrandPanelInner() {
           {/* Change Password */}
           <form
             onSubmit={handleChangePassword}
-            className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
+            className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-extrabold text-[var(--fg)] flex items-center gap-2">
@@ -2449,7 +2449,7 @@ function BrandPanelInner() {
 
       {/* SECURITY & 2FA (Opened ONLY via top-right profile pic menu!) */}
       {tab === "security" && (
-        <div className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+        <div className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
           <div className="border-b border-[#edf1f9] dark:border-[var(--border)] pb-3">
             <h2 className="text-base font-extrabold text-[var(--fg)] flex items-center gap-2">
               <ShieldCheck className="h-5 w-5 text-emerald-500" /> Security &amp; Two-Factor Authentication
@@ -2530,7 +2530,7 @@ function BrandPanelInner() {
 
       {/* ECOSYSTEM HUB — ALL ACTIONS KEEP USER INSIDE /brand! */}
       {tab === "ecosystem" && (
-        <div className="rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4">
+        <div className="rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4">
           <div className="border-b border-[#edf1f9] dark:border-[var(--border)] pb-3">
             <h2 className="text-base font-extrabold text-[var(--fg)] flex items-center gap-2">
               <Compass className="h-5 w-5 text-[#143df5]" /> Connected Business Workspace
@@ -2583,7 +2583,7 @@ function BrandPanelInner() {
           <form
             onSubmit={handleLaunch}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-5 shadow-2xl"
+            className="w-full max-w-3xl max-h-[calc(var(--vvh,100dvh)-1.5rem)] overflow-y-auto rounded-2xl border border-[#e6ebf5] dark:border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-5 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-3 border-b border-[#edf1f9] dark:border-[var(--border)] pb-3">
               <div>
@@ -2800,7 +2800,7 @@ function BrandPanelInner() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
           <form
             onSubmit={handleConfirmDeposit}
-            className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-start justify-between">
               <div>
@@ -2847,7 +2847,7 @@ function BrandPanelInner() {
       {/* DISPUTE MODAL */}
       {disputingDeal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
-          <form onSubmit={handleConfirmDispute} className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-2xl">
+          <form onSubmit={handleConfirmDispute} className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-2xl">
             <h3 className="text-base font-extrabold text-[var(--fg)]">Raise Escrow Dispute</h3>
             <p className="text-xs text-[var(--fg-muted)]">
               Funds remain safely frozen until Admin reviews both parties.
@@ -2864,7 +2864,7 @@ function BrandPanelInner() {
       {/* EDIT CAMPAIGN MODAL */}
       {editingCampaign && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
-          <form onSubmit={handleSaveEdit} className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl border border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-2xl">
+          <form onSubmit={handleSaveEdit} className="w-full max-w-2xl max-h-[calc(var(--vvh,100dvh)-1.5rem)] overflow-y-auto rounded-2xl border border-[var(--border)] bg-white dark:bg-[var(--surface)] p-6 space-y-4 shadow-2xl">
             <div className="flex items-start justify-between border-b border-[var(--border)] pb-3">
               <div>
                 <h3 className="text-base font-extrabold text-[var(--fg)] flex items-center gap-1.5">
