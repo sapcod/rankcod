@@ -48,7 +48,7 @@ export default function CompareCreatorsPage() {
         <HeroFloatingIcons density="HIGH" opacityPercent={24} />
         <div className="relative z-10 space-y-4">
           <span
-            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold"
+            className="flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold"
             style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
           >
             <GitCompare className="h-3.5 w-3.5" /> Side-by-Side Comparison
@@ -114,7 +114,7 @@ export default function CompareCreatorsPage() {
                       <PlatformIcon platform={c.platform} sizePx={14} className="rounded-full" />
                       {c.displayName}
                     </span>
-                    <span className="inline-flex items-center gap-1 tabular-nums text-[var(--fg-muted)]">
+                    <span className="flex items-center gap-1 tabular-nums text-[var(--fg-muted)]">
                       <ThumbsUp className="h-3 w-3 text-[#10B981]" /> {votes.toLocaleString()}
                     </span>
                   </div>
@@ -145,7 +145,7 @@ export default function CompareCreatorsPage() {
                 key={c.id}
                 type="button"
                 onClick={() => toggleId(c.id)}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold cursor-pointer transition ${
+                className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold cursor-pointer transition ${
                   active ? "text-white border-transparent shadow-xs" : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] hover:border-[var(--accent)]"
                 }`}
                 style={active ? { backgroundColor: "var(--accent)" } : undefined}

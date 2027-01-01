@@ -95,7 +95,7 @@ export default function InvoiceDetailPage({
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link
           href="/dashboard"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--fg-muted)] hover:text-[var(--fg)]"
+          className="flex items-center gap-1.5 text-xs font-semibold text-[var(--fg-muted)] hover:text-[var(--fg)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back
         </Link>
@@ -124,7 +124,7 @@ export default function InvoiceDetailPage({
           </div>
 
           <div className="text-left sm:text-right space-y-1.5">
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+            <span className="flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
               <CheckCircle2 className="h-3.5 w-3.5" /> {invoice.status}
             </span>
             {invoice.mode === "TEST" && (

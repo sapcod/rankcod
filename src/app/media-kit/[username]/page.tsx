@@ -45,13 +45,13 @@ export default function MediaKitPage() {
   return (
     <div className="mx-auto w-full max-w-[960px] px-4 py-8 sm:px-6 space-y-6">
       <div className="flex items-center justify-between print:hidden">
-        <Link href={`/creator/${creator.slug}`} className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--fg-muted)] hover:text-[var(--fg)]">
+        <Link href={`/creator/${creator.slug}`} className="flex items-center gap-1.5 text-xs font-bold text-[var(--fg-muted)] hover:text-[var(--fg)]">
           <ArrowLeft className="h-4 w-4" /> Back to Profile
         </Link>
         <button
           type="button"
           onClick={() => window.print()}
-          className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer"
+          className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer"
           style={{ backgroundColor: "var(--accent)" }}
         >
           <Printer className="h-4 w-4" /> Print / Save PDF

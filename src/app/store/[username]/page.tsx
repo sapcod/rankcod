@@ -235,7 +235,7 @@ export default function DedicatedCreatorStorePage({
           <div className="flex items-center gap-3 min-w-0">
             <Link
               href={`/bio/${encodeURIComponent(canonicalHandle)}`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--studio-border)] bg-[var(--studio-bg)] px-3 py-1.5 text-xs font-bold text-[var(--studio-fg)] hover:border-[var(--studio-accent)] hover:text-[var(--studio-accent)] shrink-0"
+              className="flex items-center gap-1.5 rounded-full border border-[var(--studio-border)] bg-[var(--studio-bg)] px-3 py-1.5 text-xs font-bold text-[var(--studio-fg)] hover:border-[var(--studio-accent)] hover:text-[var(--studio-accent)] shrink-0"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Bio &amp; Links</span>
@@ -404,7 +404,7 @@ export default function DedicatedCreatorStorePage({
                         )}
                         <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
                           <span
-                            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wider text-white shadow-xs"
+                            className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wider text-white shadow-xs"
                             style={{ backgroundColor: "var(--studio-accent)" }}
                           >
                             {isCourse ? "Course" : "Product"}
@@ -507,7 +507,7 @@ export default function DedicatedCreatorStorePage({
           <Link href={`/bio/${encodeURIComponent(canonicalHandle)}`} className="font-bold hover:text-[var(--studio-accent)]">
             ← Visit {creatorName}&apos;s Bio &amp; Links (@{canonicalHandle})
           </Link>
-          <span className="inline-flex items-center gap-1.5">
+          <span className="flex items-center gap-1.5">
             <span>Powered by</span>
             <StudioWordmark href="/" widthPx={62} />
           </span>
@@ -554,7 +554,7 @@ export default function DedicatedCreatorStorePage({
             >
               <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--studio-border)] px-4 py-2.5 sm:px-6 sm:py-3">
                 <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                  <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white" style={{ backgroundColor: "var(--studio-accent)" }}>
+                  <span className="flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white" style={{ backgroundColor: "var(--studio-accent)" }}>
                     {isCourse ? <GraduationCap className="h-3 w-3" /> : <ShoppingBag className="h-3 w-3" />}
                     {isCourse ? "Online Course" : "Digital Product"}
                   </span>
@@ -617,7 +617,7 @@ export default function DedicatedCreatorStorePage({
                           )}
                         </div>
                         {activeOffer.allowCoupons !== false && activeOffer.priceMinor > 0 && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                          <span className="flex items-center gap-1 rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
                             <Tag className="h-2.5 w-2.5" /> Coupon at checkout
                           </span>
                         )}

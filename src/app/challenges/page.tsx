@@ -44,7 +44,7 @@ export default function ChallengesPage() {
     <div className="mx-auto w-full max-w-[1360px] px-4 py-8 sm:px-6 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1.5">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold" style={{ color: "var(--accent)" }}>
+          <span className="flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold" style={{ color: "var(--accent)" }}>
             <Flame className="h-3.5 w-3.5" /> Free Creative Challenges
           </span>
           <h1 className="text-3xl font-extrabold tracking-tight text-[var(--fg)]">Creator Challenges</h1>
@@ -69,7 +69,7 @@ export default function ChallengesPage() {
                 <span className="rounded-full bg-[var(--surface-muted)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--fg)]">
                   {ch.type} · {ch.category}
                 </span>
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                <span className="flex items-center gap-1 text-[11px] font-bold text-amber-600 dark:text-amber-400">
                   <Award className="h-3.5 w-3.5" /> {ch.badgeLabel}
                 </span>
               </div>
@@ -77,7 +77,7 @@ export default function ChallengesPage() {
               <p className="text-xs text-[var(--fg-muted)] leading-relaxed">{ch.description}</p>
               <div className="rounded-xl bg-[var(--bg)] p-3 text-[11px] text-[var(--fg-muted)] space-y-1">
                 <p><strong className="text-[var(--fg)]">Criteria:</strong> {ch.criteria}</p>
-                <p className="inline-flex items-center gap-1"><CalendarClock className="h-3.5 w-3.5" /> {ch.endsAtLabel}</p>
+                <p className="flex items-center gap-1"><CalendarClock className="h-3.5 w-3.5" /> {ch.endsAtLabel}</p>
               </div>
               <div className="space-y-1.5">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--fg-muted)]">
@@ -110,7 +110,7 @@ export default function ChallengesPage() {
                   <button
                     type="button"
                     onClick={() => handleSubmit(ch.id)}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-white cursor-pointer"
+                    className="flex-1 flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-white cursor-pointer"
                     style={{ backgroundColor: "var(--accent)" }}
                   >
                     <Send className="h-3.5 w-3.5" /> Submit

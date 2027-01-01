@@ -9,7 +9,7 @@ export default function AcademyPage() {
   return (
     <div className="mx-auto w-full max-w-[1360px] px-4 py-8 sm:px-6 space-y-6">
       <div className="space-y-1.5">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold" style={{ color: "var(--accent)" }}>
+        <span className="flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold" style={{ color: "var(--accent)" }}>
           <GraduationCap className="h-3.5 w-3.5" /> Creator Learning Academy
         </span>
         <h1 className="text-3xl font-extrabold tracking-tight text-[var(--fg)]">Learn &amp; Level Up</h1>

@@ -165,7 +165,7 @@ export default function ActivityPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1.5">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-3 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+          <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-3 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
             Live Synced Feed
           </span>
@@ -279,7 +279,7 @@ export default function ActivityPage() {
             ) : (
               <Link
                 href="/promote"
-                className="inline-flex items-center gap-1 text-sm font-semibold text-[#143df5] hover:underline"
+                className="flex items-center gap-1 text-sm font-semibold text-[#143df5] hover:underline"
               >
                 Submit your profile to get started <ArrowRight className="h-4 w-4" />
               </Link>
@@ -304,7 +304,7 @@ export default function ActivityPage() {
                     </p>
                     <span
                       className={cn(
-                        "inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide",
+                        "flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide",
                         item.badgeCls
                       )}
                     >

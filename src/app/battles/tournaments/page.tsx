@@ -48,7 +48,7 @@ export default function TournamentsPage() {
           <Trophy className="h-4 w-4 text-amber-500" />
           Winter Knockout Cup · {displayBattles.length} Active Bracket Matchups
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[10.5px] font-bold text-[#10B981]">
+        <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[10.5px] font-bold text-[#10B981]">
           <ShieldCheck className="h-3.5 w-3.5" /> Zero Paid Qualification
         </span>
       </div>

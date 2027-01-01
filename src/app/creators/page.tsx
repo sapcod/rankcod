@@ -383,7 +383,7 @@ function CreatorsDiscoveryInner() {
               setPage(1);
             }}
             className={cn(
-              "h-10 inline-flex items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap",
+              "h-10 flex items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap",
               battleOnly
                 ? "border-transparent text-white"
                 : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
@@ -421,7 +421,7 @@ function CreatorsDiscoveryInner() {
       {interleaved.topAds.length > 0 && (
         <section aria-label="Featured Paid Promotions" className="space-y-3">
           <div className="flex items-center justify-between px-0.5">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
+            <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
               <Megaphone className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
               Featured · Paid Promotion ({interleaved.topAds.length}/6)
             </span>
@@ -625,7 +625,7 @@ function CreatorsDiscoveryInner() {
                   <button
                     type="button"
                     onClick={(e) => handleQuickVote(e, creator.id, creator.categorySlug)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[var(--surface-muted)] px-2 py-1 font-semibold text-[var(--fg)] hover:text-[var(--accent)] cursor-pointer tabular-nums"
+                    className="flex items-center gap-1 rounded-lg bg-[var(--surface-muted)] px-2 py-1 font-semibold text-[var(--fg)] hover:text-[var(--accent)] cursor-pointer tabular-nums"
                   >
                     <ThumbsUp className="h-3 w-3" />
                     {creator.votes}

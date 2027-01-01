@@ -153,7 +153,7 @@ export default function BattleRulesPage() {
         <HeroFloatingIcons density="HIGH" opacityPercent={24} />
         <div className="relative z-10 space-y-4">
           <span
-            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold"
+            className="flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold"
             style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
           >
             <Scale className="h-3.5 w-3.5" /> Official Fair-Play Guide
@@ -385,7 +385,7 @@ export default function BattleRulesPage() {
           </div>
           <Link
             href="/voting-policy"
-            className="inline-flex items-center gap-1 text-xs font-bold hover:underline"
+            className="flex items-center gap-1 text-xs font-bold hover:underline"
             style={{ color: "var(--accent)" }}
           >
             Full Voting Policy <ArrowRight className="h-3.5 w-3.5" />

@@ -102,7 +102,7 @@ export default function AboutPage() {
         <Link href="/how-it-works" className="rounded-xl border border-[var(--border)] px-5 py-2.5 text-xs font-semibold text-[var(--fg)]">
           How It Works
         </Link>
-        <Link href="/contact" className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] px-5 py-2.5 text-xs font-semibold text-[var(--fg)]">
+        <Link href="/contact" className="flex items-center gap-1.5 rounded-xl border border-[var(--border)] px-5 py-2.5 text-xs font-semibold text-[var(--fg)]">
           <Mail className="h-3.5 w-3.5" /> Contact Support
         </Link>
       </div>

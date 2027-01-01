@@ -29,7 +29,7 @@ export default function CategoriesPage() {
         <HeroFloatingIcons density="HIGH" opacityPercent={24} />
         <div className="relative z-10 space-y-4">
           <span
-            className="inline-flex items-center rounded-full px-3.5 py-1 text-xs font-bold"
+            className="flex items-center rounded-full px-3.5 py-1 text-xs font-bold"
             style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
           >
             {INITIAL_CATEGORIES.length} Active Social Platforms &amp; Categories

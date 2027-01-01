@@ -80,7 +80,7 @@ export default function FaqPage() {
       <header className="space-y-4 border-b border-[var(--border)] pb-8">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)] transition-colors"
+          className="flex items-center gap-1.5 text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)] transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Back to {BRAND.name}

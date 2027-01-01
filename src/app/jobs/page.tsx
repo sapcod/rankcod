@@ -19,7 +19,7 @@ export default function JobsPage() {
     <div className="mx-auto w-full max-w-[1360px] px-4 py-8 sm:px-6 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1.5">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold" style={{ color: "var(--accent)" }}>
+          <span className="flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold" style={{ color: "var(--accent)" }}>
             <Briefcase className="h-3.5 w-3.5" /> Creator Jobs Board
           </span>
           <h1 className="text-3xl font-extrabold tracking-tight text-[var(--fg)]">Creator Economy Jobs</h1>
@@ -62,7 +62,7 @@ export default function JobsPage() {
                 <button
                   type="button"
                   onClick={() => toggleJobSave(job.id)}
-                  className={`inline-flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold cursor-pointer ${
+                  className={`flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold cursor-pointer ${
                     saved ? "border-amber-500/40 bg-amber-500/10 text-amber-600" : "border-[var(--border)] text-[var(--fg-muted)]"
                   }`}
                 >
@@ -78,7 +78,7 @@ export default function JobsPage() {
                     }
                     applyToJob(job.id);
                   }}
-                  className="inline-flex items-center gap-1 rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer disabled:opacity-60"
+                  className="flex items-center gap-1 rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer disabled:opacity-60"
                   style={{ backgroundColor: applied ? "#10B981" : "var(--accent)" }}
                 >
                   {applied ? <><CheckCircle2 className="h-3.5 w-3.5" /> Applied</> : "Apply Now"}

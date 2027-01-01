@@ -172,7 +172,7 @@ export default function SellPage() {
         <HeroFloatingIcons density="HIGH" opacityPercent={20} />
         <div className="relative z-10 mx-auto max-w-3xl space-y-5">
           <span
-            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider"
+            className="flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider"
             style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
           >
             <ShoppingBag className="h-3.5 w-3.5" /> Creator Commerce · Digital Products &amp; Courses
@@ -213,13 +213,13 @@ export default function SellPage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-3 text-xs font-semibold text-[var(--fg-muted)]">
-            <span className="inline-flex items-center gap-1.5">
+            <span className="flex items-center gap-1.5">
               <Check className="h-4 w-4 text-emerald-500" /> ₹0 to start selling (3 free offers)
             </span>
-            <span className="inline-flex items-center gap-1.5">
+            <span className="flex items-center gap-1.5">
               <Percent className="h-4 w-4" style={{ color: "var(--accent)" }} /> Low 5% / 2% / 1% platform fee
             </span>
-            <span className="inline-flex items-center gap-1.5">
+            <span className="flex items-center gap-1.5">
               <Lock className="h-4 w-4 text-violet-500" /> Instant protected delivery
             </span>
           </div>
@@ -423,7 +423,7 @@ export default function SellPage() {
       <section className="mx-auto w-full max-w-[1360px] px-4 sm:px-6 mb-14">
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]/55 p-6 sm:p-8 grid gap-6 md:grid-cols-2 md:items-center">
           <div className="space-y-3">
-            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+            <span className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
               <ShieldCheck className="h-4 w-4" /> Gateway &amp; Global Compliance Ready
             </span>
             <h2 className="text-xl font-extrabold text-[var(--fg)]">

@@ -138,7 +138,7 @@ export default function AdvertiseLandingPage() {
         <HeroFloatingIcons density="HIGH" opacityPercent={24} />
         <div className="relative z-10 space-y-4">
           <span
-            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold"
+            className="flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold"
             style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
           >
             <Megaphone className="h-3.5 w-3.5" /> Advertise on Degepe
@@ -173,7 +173,7 @@ export default function AdvertiseLandingPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <span
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider mb-1.5"
+              className="flex items-center gap-1.5 rounded-full px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider mb-1.5"
               style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
             >
               <Sparkles className="h-3 w-3" /> Live Inventory &amp; Benchmarks
@@ -188,7 +188,7 @@ export default function AdvertiseLandingPage() {
           <button
             type="button"
             onClick={() => openBookingModal()}
-            className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer hover:opacity-90"
+            className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer hover:opacity-90"
             style={{ backgroundColor: "var(--accent)" }}
           >
             <Zap className="h-3.5 w-3.5" /> Book Ad Slot
@@ -348,7 +348,7 @@ export default function AdvertiseLandingPage() {
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <span
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider"
+                className="flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider"
                 style={{ color: "var(--accent)" }}
               >
                 <MousePointerClick className="h-3 w-3" /> Reach &amp; CPC Simulator
@@ -411,7 +411,7 @@ export default function AdvertiseLandingPage() {
 
         <div className="lg:col-span-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-3.5 flex flex-col justify-between">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider text-[#10B981]">
+            <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider text-[#10B981]">
               <ShieldCheck className="h-3 w-3" /> Click-Fraud Shield
             </span>
             <h2 className="mt-2 text-xl font-extrabold text-[var(--fg)]">Pay Only for Real Visitors</h2>
@@ -460,7 +460,7 @@ export default function AdvertiseLandingPage() {
             <h2 className="text-xl font-extrabold text-[var(--fg)]">Featured Creator CPC Packages</h2>
             <p className="text-xs text-[var(--fg-muted)]">Valid clicks only · Zero bot billing · Instant activation</p>
           </div>
-          <Link href="/promote" className="text-xs font-bold hover:underline inline-flex items-center gap-1" style={{ color: "var(--accent)" }}>
+          <Link href="/promote" className="text-xs font-bold hover:underline flex items-center gap-1" style={{ color: "var(--accent)" }}>
             <Trophy className="h-3.5 w-3.5" /> Sponsor Leaderboard →
           </Link>
         </div>

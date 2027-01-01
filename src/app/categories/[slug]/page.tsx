@@ -115,7 +115,7 @@ export default function CategoryDetailPage({
         <div className="space-y-2">
           <Link
             href="/categories"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
+            className="flex items-center gap-1.5 text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to categories
           </Link>
@@ -161,7 +161,7 @@ export default function CategoryDetailPage({
                 type="button"
                 onClick={() => setArena(a.key)}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer",
+                  "flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer",
                   active
                     ? "border-transparent text-white"
                     : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
@@ -257,7 +257,7 @@ export default function CategoryDetailPage({
                     <button
                       type="button"
                       onClick={() => toggleFollow(entry.id)}
-                      className="inline-flex items-center gap-0.5 hover:text-[var(--fg)] cursor-pointer"
+                      className="flex items-center gap-0.5 hover:text-[var(--fg)] cursor-pointer"
                     >
                       <Heart className={cn("h-3 w-3", isFollowed && "fill-rose-500 text-rose-500")} />
                       {isFollowed ? "Following" : "Follow"}
@@ -267,7 +267,7 @@ export default function CategoryDetailPage({
                       href={entry.publicUrl}
                       target="_blank"
                       rel="noopener noreferrer sponsored"
-                      className="inline-flex items-center gap-0.5 hover:underline"
+                      className="flex items-center gap-0.5 hover:underline"
                       style={{ color: "var(--accent)" }}
                     >
                       Social <ExternalLink className="h-2.5 w-2.5" />
@@ -277,7 +277,7 @@ export default function CategoryDetailPage({
                         <span>·</span>
                         <Link
                           href={`/bio/${entry.slug}`}
-                          className="inline-flex items-center gap-0.5 hover:underline"
+                          className="flex items-center gap-0.5 hover:underline"
                           style={{ color: "var(--accent)" }}
                         >
                           <Link2 className="h-2.5 w-2.5" /> Bio
@@ -299,7 +299,7 @@ export default function CategoryDetailPage({
                       disabled={Boolean(votedId)}
                       onClick={() => handleVote(entry.id)}
                       className={cn(
-                        "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold cursor-pointer disabled:cursor-default",
+                        "flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold cursor-pointer disabled:cursor-default",
                         votedThis
                           ? "bg-emerald-500/15 text-[#10B981]"
                           : "border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] hover:border-[var(--accent)]"

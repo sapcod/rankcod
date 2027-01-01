@@ -129,7 +129,7 @@ export default function BrandsLandingPage() {
         <HeroFloatingIcons density="HIGH" opacityPercent={24} />
         <div className="relative z-10 space-y-4">
           <span
-            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold"
+            className="flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold"
             style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
           >
             <Briefcase className="h-3.5 w-3.5" /> For Brands &amp; Businesses
@@ -164,7 +164,7 @@ export default function BrandsLandingPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <span
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider mb-1.5"
+              className="flex items-center gap-1.5 rounded-full px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider mb-1.5"
               style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
             >
               <Sparkles className="h-3 w-3" /> Live Opportunities
@@ -178,7 +178,7 @@ export default function BrandsLandingPage() {
           </div>
           <Link
             href="/marketplace"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-bold hover:border-[var(--accent)] transition"
+            className="flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-bold hover:border-[var(--accent)] transition"
             style={{ color: "var(--accent)" }}
           >
             Browse Marketplace <ArrowUpRight className="h-3.5 w-3.5" />
@@ -284,7 +284,7 @@ export default function BrandsLandingPage() {
                       <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wide text-[#10B981]">
                         ● {c.status}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--fg-muted)] whitespace-nowrap">
+                      <span className="flex items-center gap-1 text-[11px] font-semibold text-[var(--fg-muted)] whitespace-nowrap">
                         <CalendarDays className="h-3 w-3 shrink-0" /> Due {c.deadlineLabel}
                       </span>
                     </div>
@@ -336,7 +336,7 @@ export default function BrandsLandingPage() {
                           Total Budget
                         </span>
                         <span
-                          className="inline-flex items-center gap-1 rounded-lg px-2.5 py-0.5 text-xs font-extrabold tabular-nums shrink-0"
+                          className="flex items-center gap-1 rounded-lg px-2.5 py-0.5 text-xs font-extrabold tabular-nums shrink-0"
                           style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
                         >
                           {(c as { currency?: string }).currency === "INR" ? "₹" : "$"}

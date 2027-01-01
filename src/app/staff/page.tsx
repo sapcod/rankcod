@@ -58,7 +58,7 @@ function StaffPanelInner() {
       headerActions={
         <Link
           href="/report-abuse"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]"
+          className="flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]"
         >
           Abuse Reports <ExternalLink className="h-3.5 w-3.5" />
         </Link>
@@ -112,7 +112,7 @@ function StaffPanelInner() {
                         setListingStatus(l.id, "APPROVED");
                         setToast(`Approved ${l.displayName}.`);
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white cursor-pointer"
+                      className="flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white cursor-pointer"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" /> Approve
                     </button>
@@ -122,7 +122,7 @@ function StaffPanelInner() {
                         setListingStatus(l.id, "REJECTED", "Needs verification or policy update.");
                         setToast(`Rejected ${l.displayName}.`);
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 font-bold text-rose-600 cursor-pointer"
+                      className="flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 font-bold text-rose-600 cursor-pointer"
                     >
                       <XCircle className="h-3.5 w-3.5" /> Reject
                     </button>
@@ -199,14 +199,14 @@ function StaffPanelInner() {
                   <button
                     type="button"
                     onClick={() => updateTicketStatus(t.id, "IN_PROGRESS")}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-2.5 py-1 font-bold text-amber-600 cursor-pointer"
+                    className="flex items-center gap-1 rounded-lg border border-[var(--border)] px-2.5 py-1 font-bold text-amber-600 cursor-pointer"
                   >
                     <Clock className="h-3 w-3" /> In Progress
                   </button>
                   <button
                     type="button"
                     onClick={() => updateTicketStatus(t.id, "RESOLVED")}
-                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 font-bold text-white cursor-pointer"
+                    className="flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 font-bold text-white cursor-pointer"
                   >
                     <CheckCircle2 className="h-3 w-3" /> Resolve
                   </button>
@@ -227,7 +227,7 @@ function StaffPanelInner() {
           </p>
           <Link
             href="/admin"
-            className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-bold text-white"
+            className="flex items-center gap-1.5 rounded-xl px-4 py-2 font-bold text-white"
             style={{ backgroundColor: "var(--accent)" }}
           >
             Open Admin Control Center <ExternalLink className="h-3.5 w-3.5" />

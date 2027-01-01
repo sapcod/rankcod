@@ -562,7 +562,7 @@ function AdminPlansInner() {
           </div>
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
             <p className="text-[11px] font-semibold text-[var(--fg-muted)]">Storage Status</p>
-            <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-bold text-emerald-600">
+            <p className="mt-1 flex items-center gap-1.5 text-sm font-bold text-emerald-600">
               <PackageCheck className="h-4 w-4" />
               {source === "database" ? "Live (MySQL)" : "Defaults"}
             </p>
@@ -653,7 +653,7 @@ function AdminPlansInner() {
             </div>
             <Link
               href={PLAN_CATEGORY_META[categoryFilter].panelHref}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 font-semibold text-[var(--fg)] hover:border-[var(--accent)]"
+              className="flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 font-semibold text-[var(--fg)] hover:border-[var(--accent)]"
             >
               Open {PLAN_CATEGORY_META[categoryFilter].panelLabel} <ExternalLink className="h-3 w-3" />
             </Link>
@@ -1041,7 +1041,7 @@ function AdminPlansInner() {
                               className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
                             />
                             {previewInrDiscount > 0 && (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600">
+                              <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-600">
                                 <Tag className="h-2.5 w-2.5" /> {previewInrDiscount}% OFF on INR
                               </span>
                             )}
@@ -1063,7 +1063,7 @@ function AdminPlansInner() {
                               className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
                             />
                             {previewUsdDiscount > 0 && (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600">
+                              <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-600">
                                 <Tag className="h-2.5 w-2.5" /> {previewUsdDiscount}% OFF on USD
                               </span>
                             )}
@@ -1154,31 +1154,31 @@ function AdminPlansInner() {
                     <div className="flex flex-wrap gap-4 pt-2 text-xs">
                       {editing.category === "BIO" && (
                         <>
-                          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                          <label className="flex items-center gap-1.5 cursor-pointer">
                             <input type="checkbox" checked={Boolean(editing.limits.allowsPaidSelling ?? true)} onChange={(e) => updateLimit("allowsPaidSelling", e.target.checked)} />
                             Paid Selling
                           </label>
-                          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                          <label className="flex items-center gap-1.5 cursor-pointer">
                             <input type="checkbox" checked={Boolean(editing.limits.allowsCustomDomain)} onChange={(e) => updateLimit("allowsCustomDomain", e.target.checked)} />
                             Custom Domain
                           </label>
-                          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                          <label className="flex items-center gap-1.5 cursor-pointer">
                             <input type="checkbox" checked={Boolean(editing.limits.allowsRemoveBranding)} onChange={(e) => updateLimit("allowsRemoveBranding", e.target.checked)} />
                             Remove Branding
                           </label>
-                          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                          <label className="flex items-center gap-1.5 cursor-pointer">
                             <input type="checkbox" checked={Boolean(editing.limits.allowsAutomation)} onChange={(e) => updateLimit("allowsAutomation", e.target.checked)} />
                             AutoDM Automation
                           </label>
                         </>
                       )}
                       {(editing.category === "BRAND" || editing.category === "AGENCY") && (
-                        <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                        <label className="flex items-center gap-1.5 cursor-pointer">
                           <input type="checkbox" checked={Boolean(editing.limits.verifiedBadgeIncluded)} onChange={(e) => updateLimit("verifiedBadgeIncluded", e.target.checked)} />
                           Verified Badge Included
                         </label>
                       )}
-                      <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                      <label className="flex items-center gap-1.5 cursor-pointer">
                         <input type="checkbox" checked={Boolean(editing.limits.prioritySupport)} onChange={(e) => updateLimit("prioritySupport", e.target.checked)} />
                         Priority Support
                       </label>

@@ -139,7 +139,7 @@ export default function AgenciesLandingPage() {
         <HeroFloatingIcons density="HIGH" opacityPercent={24} />
         <div className="relative z-10 space-y-4">
           <span
-            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold"
+            className="flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold"
             style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
           >
             <Building2 className="h-3.5 w-3.5" /> For Talent &amp; Marketing Agencies
@@ -174,7 +174,7 @@ export default function AgenciesLandingPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <span
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider mb-1.5"
+              className="flex items-center gap-1.5 rounded-full px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider mb-1.5"
               style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
             >
               <Sparkles className="h-3 w-3" /> Verified Partners
@@ -188,7 +188,7 @@ export default function AgenciesLandingPage() {
           </div>
           <Link
             href="/brands"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-bold hover:border-[var(--accent)] transition"
+            className="flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-bold hover:border-[var(--accent)] transition"
             style={{ color: "var(--accent)" }}
           >
             Browse Brand Briefs <ArrowUpRight className="h-3.5 w-3.5" />
@@ -303,10 +303,10 @@ export default function AgenciesLandingPage() {
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-0.5 shrink-0">
-                      <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-300">
+                      <span className="flex items-center gap-0.5 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-300">
                         <Star className="h-2.5 w-2.5 fill-current" /> {a.rating.toFixed(1)}
                       </span>
-                      <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[var(--fg-muted)]">
+                      <span className="flex items-center gap-0.5 text-[10px] font-semibold text-[var(--fg-muted)]">
                         <Clock className="h-2.5 w-2.5" /> {a.responseSla}
                       </span>
                     </div>
@@ -357,7 +357,7 @@ export default function AgenciesLandingPage() {
                           From Retainer
                         </span>
                         <span
-                          className="inline-flex items-center gap-1 rounded-lg px-2.5 py-0.5 text-xs font-extrabold tabular-nums shrink-0"
+                          className="flex items-center gap-1 rounded-lg px-2.5 py-0.5 text-xs font-extrabold tabular-nums shrink-0"
                           style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
                         >
                           {formatCampaignMoney(a.startingRetainerCents, a.currency)}
@@ -450,7 +450,7 @@ export default function AgenciesLandingPage() {
         <div className="lg:col-span-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-fuchsia-500/15 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider text-fuchsia-600 dark:text-fuchsia-300">
+              <span className="flex items-center gap-1.5 rounded-full bg-fuchsia-500/15 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider text-fuchsia-600 dark:text-fuchsia-300">
                 <DollarSign className="h-3 w-3" /> Transparent Split Simulator
               </span>
               <h2 className="mt-2 text-xl font-extrabold text-[var(--fg)]">
@@ -499,7 +499,7 @@ export default function AgenciesLandingPage() {
         <div className="lg:col-span-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-5 flex flex-col justify-between">
           <div>
             <span
-              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider"
+              className="flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider"
               style={{ color: "var(--accent)" }}
             >
               <Sparkles className="h-3 w-3" /> Consent-First Onboarding
@@ -530,7 +530,7 @@ export default function AgenciesLandingPage() {
           </svg>
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--fg-muted)]">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--fg)]">
+            <span className="flex items-center gap-1.5 font-semibold text-[var(--fg)]">
               <FileBadge2 className="h-4 w-4" style={{ color: "var(--accent)" }} />
               {ecosystem.agencyRoster.length} active roster slots ready
             </span>

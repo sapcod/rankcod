@@ -23,7 +23,7 @@ export default function StatusPage() {
           <div key={c.name} className="flex items-center justify-between gap-4 px-5 py-4 text-xs">
             <span className="font-semibold text-[var(--fg)]">{c.name}</span>
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold ${
+              className={`flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold ${
                 c.ok
                   ? "bg-emerald-500/10 text-[#10B981]"
                   : "bg-amber-500/10 text-amber-600 dark:text-amber-400"

@@ -302,7 +302,7 @@ function PaymentSuccessContent() {
           </p>
 
           {buyerEmail && (
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-white/80 dark:bg-black/20 px-3.5 py-1 text-[11px] font-semibold text-emerald-800 dark:text-emerald-200">
+            <div className="flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-white/80 dark:bg-black/20 px-3.5 py-1 text-[11px] font-semibold text-emerald-800 dark:text-emerald-200">
               <Mail className="h-3.5 w-3.5" />
               Receipt &amp; full details sent to <strong>{buyerEmail}</strong>
             </div>
@@ -412,7 +412,7 @@ function PaymentSuccessContent() {
           {/* Complete Digital Receipt */}
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-5 space-y-3 text-xs">
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
-              <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-[var(--fg-muted)]">
+              <span className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[var(--fg-muted)]">
                 <Receipt className="h-3.5 w-3.5" /> Order Receipt &amp; Payment Info
               </span>
               <span className="font-mono font-bold text-[var(--fg)]">{invoice || "CONFIRMED"}</span>
@@ -556,20 +556,20 @@ function PaymentSuccessContent() {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 font-semibold text-[var(--fg)] hover:underline cursor-pointer"
+                className="flex items-center gap-1.5 font-semibold text-[var(--fg)] hover:underline cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5" /> Print / Save Receipt PDF
               </button>
               {invoice && (
                 <Link
                   href={`/invoice/${encodeURIComponent(invoice)}`}
-                  className="inline-flex items-center gap-1.5 font-semibold text-[#EB5000] hover:underline"
+                  className="flex items-center gap-1.5 font-semibold text-[#EB5000] hover:underline"
                 >
                   <Receipt className="h-3.5 w-3.5" /> Open Tax Invoice →
                 </Link>
               )}
             </div>
-            <Link href="/dashboard/plans" className="inline-flex items-center gap-1 font-semibold hover:underline" style={{ color: "var(--accent)" }}>
+            <Link href="/dashboard/plans" className="flex items-center gap-1 font-semibold hover:underline" style={{ color: "var(--accent)" }}>
               <Sparkles className="h-3.5 w-3.5" /> Explore Plans →
             </Link>
           </div>

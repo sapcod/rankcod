@@ -47,7 +47,7 @@ function PurchasesInner() {
             <span className="h-5 w-px bg-[var(--studio-border-strong)]" />
             <span className="text-sm font-medium text-[var(--studio-fg-secondary)]">My Purchases</span>
           </div>
-          <Link href="/" className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--studio-fg-secondary)] hover:text-[var(--studio-fg)]">
+          <Link href="/" className="flex items-center gap-1 text-xs font-semibold text-[var(--studio-fg-secondary)] hover:text-[var(--studio-fg)]">
             <ArrowLeft className="h-3.5 w-3.5" /> Home
           </Link>
         </div>
@@ -98,7 +98,7 @@ function PurchasesInner() {
                       From {item.sellerName} (@{item.sellerHandle}) · Active entitlement
                     </p>
                     {item.bookingSlot && (
-                      <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--studio-accent)]">
+                      <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--studio-accent)]">
                         <Calendar className="h-3.5 w-3.5" />{" "}
                         {new Date(item.bookingSlot.start).toLocaleString("en-IN")} ({item.bookingSlot.timezone})
                       </p>

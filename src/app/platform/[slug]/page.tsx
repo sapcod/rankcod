@@ -77,7 +77,7 @@ export default function PlatformDetailPage() {
                   href={entry.publicUrl}
                   target="_blank"
                   rel="noopener noreferrer sponsored"
-                  className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1 text-xs font-medium hover:bg-[var(--surface-muted)]"
+                  className="flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1 text-xs font-medium hover:bg-[var(--surface-muted)]"
                 >
                   Visit <ExternalLink className="h-3 w-3" />
                 </a>
