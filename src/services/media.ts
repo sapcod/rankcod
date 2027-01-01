@@ -5,6 +5,7 @@ export type MediaPurpose =
   | "LOGO"
   | "COVER"
   | "BANNER"
+  | "GALLERY"
   | "BATTLE_ART"
   | "SHARE_OG"
   | "THUMBNAIL";
@@ -21,7 +22,8 @@ export const MEDIA_PURPOSE_SPECS: Record<MediaPurpose, MediaSizeSpec> = {
   AVATAR: { maxWidth: 512, maxHeight: 512, quality: 82, maxInputBytes: 5 * 1024 * 1024 },
   LOGO: { maxWidth: 512, maxHeight: 512, quality: 90, maxInputBytes: 5 * 1024 * 1024 },
   COVER: { maxWidth: 1600, maxHeight: 600, quality: 80, maxInputBytes: 10 * 1024 * 1024 },
-  BANNER: { maxWidth: 1600, maxHeight: 900, quality: 82, maxInputBytes: 10 * 1024 * 1024 },
+  BANNER: { maxWidth: 1600, maxHeight: 1200, quality: 84, maxInputBytes: 10 * 1024 * 1024 },
+  GALLERY: { maxWidth: 1600, maxHeight: 2400, quality: 84, maxInputBytes: 10 * 1024 * 1024 },
   BATTLE_ART: { maxWidth: 1200, maxHeight: 675, quality: 80, maxInputBytes: 10 * 1024 * 1024 },
   SHARE_OG: { maxWidth: 1200, maxHeight: 630, quality: 82, maxInputBytes: 10 * 1024 * 1024 },
   THUMBNAIL: { maxWidth: 320, maxHeight: 320, quality: 75, maxInputBytes: 5 * 1024 * 1024 },

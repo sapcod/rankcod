@@ -137,9 +137,14 @@ export async function PUT(req: NextRequest) {
       const isAdmin = prismaUser
         ? hasRole(prismaUser, ["SUPER_ADMIN", "ADMIN"])
         : signedUser?.role === "SUPER_ADMIN" || signedUser?.role === "ADMIN";
-      if (key === "app_version_config" && !isAdmin) {
+      if (
+        (key === "app_version_config" ||
+          key === "degepe_promo_popups_v1" ||
+          key === "degepe_gallery_v1") &&
+        !isAdmin
+      ) {
         return NextResponse.json(
-          { error: "Admin role required to update app version configuration." },
+          { error: "Admin role required to update this configuration." },
           { status: 403 }
         );
       }

@@ -8,6 +8,9 @@ export const ALLOWED_STATE_KEYS = [
   "degepe_account_profiles_v1",
   "crestrank_theme_config_v1",
   "degepe_creator_studio_v1",
+  "degepe_promo_popups_v1",
+  "degepe_gallery_v1",
+  "degepe_community_v1",
   "app_version_config",
 ] as const;
 

@@ -14,6 +14,7 @@ import { AppSyncAndUpdate } from "@/components/app-sync-and-update";
 import { PushNotificationManager } from "@/components/push-notification-manager";
 import { AppLaunchSplash } from "@/components/app-launch-splash";
 import { WelcomeGuideModal } from "@/components/welcome-guide-modal";
+import { PromoPopupModal } from "@/components/promo-popup-modal";
 import { HideOnStudioChrome } from "@/components/creator-studio/studio-chrome-guard";
 import "./globals.css";
 
@@ -169,6 +170,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <MobileBottomNav />
               <CookieBanner />
               <WelcomeGuideModal />
+              <PromoPopupModal />
             </HideOnStudioChrome>
             <AppSyncAndUpdate />
             <PushNotificationManager />

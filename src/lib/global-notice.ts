@@ -17,6 +17,9 @@ const STORE_KEY_LABELS: Record<string, string> = {
   degepe_account_profiles_v1: "Account Profile",
   crestrank_theme_config_v1: "Global Color Theme",
   degepe_creator_studio_v1: "Creator Studio",
+  degepe_promo_popups_v1: "Promotional Popups",
+  degepe_gallery_v1: "Degepe Gallery",
+  degepe_community_v1: "Creator Community",
 };
 
 export function getStoreKeyLabel(key?: string | null): string {

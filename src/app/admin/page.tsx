@@ -42,6 +42,9 @@ import {
   ToggleRight,
   Zap,
   Bell,
+  Images,
+  MessageSquareHeart,
+  Sparkles,
 } from "lucide-react";
 import { CreatorAvatar, PlatformIcon } from "@/components/creator-media";
 import { useDemoStore } from "@/lib/demo-store";
@@ -63,6 +66,12 @@ import { AdminNativeStudioTab, type AdminStudioSection } from "@/components/crea
 import { AdminReferralsPanel } from "@/components/creator-studio/admin-referrals-panel";
 import { AdminEcosystemPanel, type EcosystemSection } from "@/components/creator-studio/admin-ecosystem-panel";
 import { AdminBrandEscrowPanel } from "@/components/admin-brand-escrow-panel";
+import { AdminPromoPopupsTab } from "@/components/admin-promo-popups-tab";
+import { AdminGalleryTab } from "@/components/admin-gallery-tab";
+import { AdminCommunityTab } from "@/components/admin-community-tab";
+import { usePromoPopupsStore, getBannerScheduleStatus } from "@/lib/promo-popups-store";
+import { useGalleryStore } from "@/lib/gallery-store";
+import { useCommunityStore } from "@/lib/community-store";
 import { useEcosystemStore } from "@/lib/ecosystem-store";
 import {
   AdminStyleFullScreenShell,
@@ -97,6 +106,9 @@ type AdminTab =
   | "eco-revenue"
   | "eco-health"
   | "ads"
+  | "promo-popups"
+  | "gallery"
+  | "community"
   | "listings"
   | "bios"
   | "battles"
@@ -251,6 +263,9 @@ function AdminPanelContent() {
     [
       "overview",
       "ads",
+      "promo-popups",
+      "gallery",
+      "community",
       "listings",
       "bios",
       "battles",
@@ -573,6 +588,15 @@ function AdminPanelContent() {
   }
 
   const { ecosystem } = useEcosystemStore();
+  const { promoState } = usePromoPopupsStore();
+  const { gallery } = useGalleryStore();
+  const { community } = useCommunityStore();
+  const activePromoCount = promoState.banners.filter(
+    (b) => getBannerScheduleStatus(b) === "ACTIVE"
+  ).length;
+  const openCommunityAlerts =
+    community.reports.filter((r) => r.status === "OPEN").length +
+    community.posts.filter((p) => p.status === "PENDING_REVIEW").length;
   const pendingEscrowBadge = (ecosystem.brandDeals ?? []).filter(
     (d) => d.status === "APPROVED_PAYOUT_PENDING" || d.status === "DISPUTED"
   ).length;
@@ -614,6 +638,29 @@ function AdminPanelContent() {
         { id: "listings", label: "Listings", icon: ClipboardCheck, badge: String(state.listings.length) },
         { id: "battles", label: "Battles", icon: Swords, badge: String(engagement.battles.length) },
         { id: "bios", label: "Legacy Bio Pages", icon: Link2, badge: String(Object.keys(platform.bioPages).length) },
+      ],
+    },
+    {
+      label: "Content & Community",
+      items: [
+        {
+          id: "promo-popups",
+          label: "Promo Popups",
+          icon: Sparkles,
+          badge: `${activePromoCount}/${promoState.banners.length}`,
+        },
+        {
+          id: "gallery",
+          label: "Gallery Manager",
+          icon: Images,
+          badge: String(gallery.items.length),
+        },
+        {
+          id: "community",
+          label: "Community Hub",
+          icon: MessageSquareHeart,
+          badge: openCommunityAlerts > 0 ? `${openCommunityAlerts}!` : String(community.posts.length),
+        },
       ],
     },
     {
@@ -730,6 +777,15 @@ function AdminPanelContent() {
 
       {/* BRAND ESCROW MANAGEMENT */}
       {tab === "brand-escrow" && <AdminBrandEscrowPanel />}
+
+      {/* PROMOTIONAL POPUPS MANAGER */}
+      {tab === "promo-popups" && <AdminPromoPopupsTab />}
+
+      {/* PINTEREST GALLERY MANAGER */}
+      {tab === "gallery" && <AdminGalleryTab />}
+
+      {/* CREATOR COMMUNITY MODERATION CENTER */}
+      {tab === "community" && <AdminCommunityTab />}
 
       {/* REFER & EARN FULL MANAGEMENT */}
       {tab === "referrals" && (

@@ -19,6 +19,9 @@ const STATE_EVENT_MAP: Record<string, string> = {
   degepe_account_profiles_v1: "crestrank-auth-updated",
   crestrank_theme_config_v1: "crestrank-theme-updated",
   degepe_creator_studio_v1: "degepe:creator-studio-updated",
+  degepe_promo_popups_v1: "degepe:promo-popups-updated",
+  degepe_gallery_v1: "degepe:gallery-updated",
+  degepe_community_v1: "degepe:community-updated",
 };
 
 const SYNCED_KEYS = Object.keys(STATE_EVENT_MAP);

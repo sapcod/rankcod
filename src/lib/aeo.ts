@@ -135,6 +135,7 @@ export function buildOrganizationAndSiteGraph(): Record<string, unknown> {
         },
         image: `${base}/icon-512.png`,
         email: BRAND.supportEmail,
+        sameAs: BRAND.socialLinks.map((s) => s.href),
         address: {
           "@type": "PostalAddress",
           addressCountry: "IN",

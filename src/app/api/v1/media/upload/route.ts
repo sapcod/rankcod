@@ -7,6 +7,7 @@ const ALLOWED_PURPOSES: MediaPurpose[] = [
   "LOGO",
   "COVER",
   "BANNER",
+  "GALLERY",
   "BATTLE_ART",
   "SHARE_OG",
   "THUMBNAIL",

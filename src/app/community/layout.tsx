@@ -2,16 +2,23 @@ import { buildPageMetadata } from "@/lib/seo";
 import { buildBreadcrumbJsonLd, buildCollectionPageJsonLd } from "@/lib/aeo";
 import { JsonLd } from "@/components/json-ld";
 
-const title = "Creator Community & Fan Clubs";
+const title = "Creator Community — Connect, Discuss & Collaborate";
 const description =
-  "Read creator stories, follow community discussions, and join fan clubs supporting rising talent on Degepe.";
+  "Join Degepe's moderated, compliance-ready creator community with topic channels, polls, threaded discussions, showcase wins, creator badges, and fan clubs.";
 
 export const metadata = buildPageMetadata({
   title,
   description,
   path: "/community",
   badge: "COMMUNITY",
-  keywords: ["creator community", "fan clubs", "creator stories", "Degepe"],
+  keywords: [
+    "creator community",
+    "influencer forum",
+    "creator discussions",
+    "creator collaborations",
+    "fan clubs",
+    "Degepe community",
+  ],
 });
 
 export default function CommunityLayout({ children }: { children: React.ReactNode }) {

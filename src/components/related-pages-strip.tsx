@@ -43,6 +43,16 @@ const ALL_PAGES = [
     desc: "Book fixed-price Reels, YouTube integrations & threads.",
   },
   {
+    href: "/gallery",
+    title: "Degepe Gallery",
+    desc: "Pinterest-style visual showcase of creator moments in every frame size.",
+  },
+  {
+    href: "/community",
+    title: "Creator Community",
+    desc: "Moderated discussions, polls, collabs, badges & fan clubs.",
+  },
+  {
     href: "/compare",
     title: "Compare Creators",
     desc: "Side-by-side Growth Score, reach & engagement comparison.",

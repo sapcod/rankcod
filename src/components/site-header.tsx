@@ -16,6 +16,8 @@ import {
   Building2,
   Sparkles,
   ShoppingBag,
+  Images,
+  MessageSquareHeart,
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -88,6 +90,20 @@ const NAV_ITEMS = [
     icon: Building2,
     href: "/agencies",
     match: (p: string) => p.startsWith("/agencies"),
+  },
+  {
+    label: "Gallery",
+    subtitle: "Visual showcase wall",
+    icon: Images,
+    href: "/gallery",
+    match: (p: string) => p.startsWith("/gallery"),
+  },
+  {
+    label: "Community",
+    subtitle: "Creator discussions",
+    icon: MessageSquareHeart,
+    href: "/community",
+    match: (p: string) => p.startsWith("/community"),
   },
   {
     label: "Store",
