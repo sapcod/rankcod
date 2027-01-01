@@ -95,7 +95,7 @@ export default function BattleCalendarPage() {
   const localTz = mounted ? Intl.DateTimeFormat().resolvedOptions().timeZone : "UTC";
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6 space-y-6">
+    <div className="mx-auto w-full max-w-[1360px] px-4 py-10 sm:px-6 space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">

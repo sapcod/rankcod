@@ -21,7 +21,7 @@ export default function LaunchpadPage() {
     .slice(0, 6);
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6 space-y-8">
+    <div className="mx-auto w-full max-w-[1360px] px-4 py-8 sm:px-6 space-y-8">
       <div className="space-y-2">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
           <Rocket className="h-3.5 w-3.5" /> Free Organic Program · Zero Paid Advantage

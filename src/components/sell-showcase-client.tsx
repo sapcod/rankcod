@@ -199,7 +199,7 @@ export function SellShowcaseClient() {
   return (
     <div className="space-y-12">
       {/* Live Digital Products Showcase */}
-      <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 space-y-5">
+      <section className="mx-auto w-full max-w-[1360px] px-4 sm:px-6 space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <span
@@ -402,7 +402,7 @@ export function SellShowcaseClient() {
       </section>
 
       {/* Advanced Seller Toolkit: Profit & Competitor Fee Calculator + Launch Readiness Scorer */}
-      <section id="toolkit" className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <section id="toolkit" className="mx-auto w-full max-w-[1360px] px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Calculator */}
         <div className="lg:col-span-7 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7 space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3">

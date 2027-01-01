@@ -198,7 +198,7 @@ export function SiteHeader() {
     <>
       <header className="relative z-50 w-full bg-[var(--bg)]/88 backdrop-blur-md border-b border-[var(--border)]/60">
         {/* Top Tier — Centered Bold Menu with Responsive Mobile Drawer */}
-        <div className="mx-auto flex h-[62px] md:h-[74px] w-full max-w-[1200px] items-center justify-between gap-2 px-3.5 sm:px-6 md:grid md:grid-cols-[auto_1fr_auto] md:gap-4">
+        <div className="mx-auto flex h-[62px] md:h-[74px] w-full max-w-[1360px] items-center justify-between gap-2 px-3.5 sm:px-6 md:grid md:grid-cols-[auto_1fr_auto] md:gap-4">
           {/* Left: Brand Logo */}
           <div className="flex items-center min-w-0">
             <BrandLogo />
@@ -349,7 +349,7 @@ export function SiteHeader() {
               : "opacity-0 -translate-y-4 scale-y-[0.96] pointer-events-none"
           )}
         >
-          <div className="mx-auto w-full max-w-[1200px] px-4 pt-3.5 pb-5 space-y-4">
+          <div className="mx-auto w-full max-w-[1360px] px-4 pt-3.5 pb-5 space-y-4">
             {/* Compact User Profile Card inside drawer when signed in */}
             {user && (
               <Link
@@ -482,7 +482,7 @@ export function SiteHeader() {
       {/* Second Tier: Sticky Full-Width Scrollable Category Strip (stays fixed on scroll) */}
       {showCategoryStrip && (
         <div className="sticky top-0 z-40 w-full border-b border-[var(--border)]/70 bg-[var(--bg)]/92 backdrop-blur-lg">
-          <div className="mx-auto w-full max-w-[1200px] px-3.5 py-2 sm:px-6">
+          <div className="mx-auto w-full max-w-[1360px] px-3.5 py-2 sm:px-6">
             <div className="relative flex items-center gap-1 rounded-2xl border border-[var(--border)]/90 bg-[var(--surface)]/80 p-1 shadow-2xs">
               <div className="flex flex-1 items-center gap-1 overflow-x-auto no-scrollbar pr-6 sm:pr-0">
                 {QUICK_CATEGORIES.map((cat) => {

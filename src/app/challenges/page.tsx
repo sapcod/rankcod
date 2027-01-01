@@ -17,7 +17,7 @@ export default function ChallengesPage() {
 
   if (!isModuleEnabled("challenges")) {
     return (
-      <div className="mx-auto max-w-[1200px] px-4 py-16 text-center">
+      <div className="mx-auto max-w-[1360px] px-4 py-16 text-center">
         <h1 className="text-2xl font-bold text-[var(--fg)]">Creator Challenges is currently disabled</h1>
         <p className="mt-2 text-sm text-[var(--fg-muted)]">Re-enable this module from Super Admin → Feature Flags.</p>
       </div>
@@ -41,7 +41,7 @@ export default function ChallengesPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6 space-y-6">
+    <div className="mx-auto w-full max-w-[1360px] px-4 py-8 sm:px-6 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1.5">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold" style={{ color: "var(--accent)" }}>

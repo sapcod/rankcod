@@ -466,7 +466,7 @@ export function HomepageVisualOverview() {
   return (
     <section
       aria-label="How Degepe Works & Who It Is For"
-      className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 py-8 space-y-6"
+      className="mx-auto w-full max-w-[1360px] px-4 sm:px-6 py-8 space-y-6"
     >
       <div className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
         {/* Header */}

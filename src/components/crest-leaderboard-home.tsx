@@ -253,7 +253,7 @@ export function CrestLeaderboardHome() {
          ============================================================ */}
       <section
         aria-label="Promotion Hero"
-        className="relative mx-auto w-full max-w-[1200px] overflow-hidden py-10 sm:py-14 px-3.5 sm:px-6"
+        className="relative mx-auto w-full max-w-[1360px] overflow-hidden py-10 sm:py-14 px-3.5 sm:px-6"
       >
         <HeroFloatingIcons density="HIGH" opacityPercent={24} />
 
@@ -472,7 +472,7 @@ export function CrestLeaderboardHome() {
           SECTION 4: FULL-WIDTH TWO-COLUMN LAYOUT BELOW HERO
           (Main 75–80% | Right Sidebar 20–25%)
          ============================================================ */}
-      <div className="mx-auto w-full max-w-[1200px] px-3.5 sm:px-6 mt-2 sm:mt-4">
+      <div className="mx-auto w-full max-w-[1360px] px-3.5 sm:px-6 mt-2 sm:mt-4">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
           <div className="min-w-0 flex-1 space-y-6">
 
@@ -1258,7 +1258,7 @@ export function CrestLeaderboardHome() {
           FEATURED CPC CAMPAIGNS (Synced live from Admin CPC & Fraud)
          ============================================================ */}
       {activeCpcHome.length > 0 && (
-        <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 mt-12 space-y-4" aria-label="Featured CPC Creators">
+        <section className="mx-auto w-full max-w-[1360px] px-4 sm:px-6 mt-12 space-y-4" aria-label="Featured CPC Creators">
           <div className="flex items-center justify-between px-1">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
               <Sparkles className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
@@ -1308,7 +1308,7 @@ export function CrestLeaderboardHome() {
           SECTION 5: FULL-WIDTH FEATURED DISPLAY BANNERS (Auto-Fit)
          ============================================================ */}
       {bottomBannerAds.length > 0 && (
-      <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 mt-14 space-y-4" aria-label="Display Banner Ads">
+      <section className="mx-auto w-full max-w-[1360px] px-4 sm:px-6 mt-14 space-y-4" aria-label="Display Banner Ads">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--fg-muted)]">
             <Megaphone className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />

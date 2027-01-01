@@ -123,7 +123,7 @@ export default function BrandsLandingPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6 space-y-10">
+    <div className="mx-auto w-full max-w-[1360px] px-4 py-8 sm:px-6 space-y-10">
       {/* Unified Centered Animated Hero */}
       <section className="relative w-full overflow-hidden py-10 sm:py-14 text-center">
         <HeroFloatingIcons density="HIGH" opacityPercent={24} />

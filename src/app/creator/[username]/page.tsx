@@ -276,7 +276,7 @@ export default function CreatorProfilePage({
   const nextBidUsd = Math.max(1, Math.floor((creator.bids.QUARTERLY ?? 0) / 100) + 1);
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6 space-y-6">
+    <div className="mx-auto w-full max-w-[1360px] px-4 py-8 sm:px-6 space-y-6">
       {toast && (
         <div
           role="status"

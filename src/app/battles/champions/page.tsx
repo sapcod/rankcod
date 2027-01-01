@@ -13,7 +13,7 @@ export default function ChampionsPage() {
   }));
 
   return (
-    <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6 space-y-6">
+    <div className="mx-auto max-w-[1360px] px-4 py-10 sm:px-6 space-y-6">
       <div>
         <h1 className="text-3xl font-extrabold tracking-tight text-[var(--fg)]">
           Battle Champions Ranking

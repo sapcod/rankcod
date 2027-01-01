@@ -186,7 +186,7 @@ function PaymentSuccessContent() {
   // If status=failed was passed to /payment/success or /payment/thanks
   if (isFailed) {
     return (
-      <div className="mx-auto w-full max-w-[1200px] px-4 py-12 sm:px-6">
+      <div className="mx-auto w-full max-w-[1360px] px-4 py-12 sm:px-6">
         <div className="mx-auto max-w-2xl rounded-3xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-sm">
           <div className="bg-rose-500/10 border-b border-rose-500/20 px-6 py-8 text-center space-y-3">
             <div className="flex justify-center pb-1">
@@ -238,7 +238,7 @@ function PaymentSuccessContent() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:py-14 sm:px-6">
+    <div className="mx-auto w-full max-w-[1360px] px-4 py-10 sm:py-14 sm:px-6">
       <div className="mx-auto max-w-3xl rounded-3xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-sm">
         {/* Top Accent Banner with Official Company Logo */}
         <div
@@ -586,7 +586,7 @@ function PaymentSuccessContent() {
 
 export default function PaymentSuccessPage() {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-[1200px] px-4 py-20 text-center text-sm text-[var(--fg-muted)]">Loading your order receipt…</div>}>
+    <Suspense fallback={<div className="mx-auto max-w-[1360px] px-4 py-20 text-center text-sm text-[var(--fg-muted)]">Loading your order receipt…</div>}>
       <PaymentSuccessContent />
     </Suspense>
   );

@@ -55,7 +55,7 @@ export default function HowItWorksPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 space-y-10">
+    <div className="mx-auto max-w-[1360px] px-4 py-12 sm:px-6 space-y-10">
       <JsonLd
         data={buildHowToJsonLd({
           name: `How ${BRAND.name} Works`,

@@ -88,7 +88,7 @@ function PromoteFormContent() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6 space-y-8">
+    <div className="mx-auto w-full max-w-[1360px] px-4 py-10 sm:px-6 space-y-8">
       {/* Centered Transparent Hero with Animated Social Icons */}
       <section className="relative w-full overflow-hidden py-10 sm:py-12 text-center">
         <HeroFloatingIcons density="HIGH" opacityPercent={24} />
@@ -530,7 +530,7 @@ export default function PromotePage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-[1200px] px-4 py-12 text-sm text-[var(--fg-muted)]">
+        <div className="mx-auto max-w-[1360px] px-4 py-12 text-sm text-[var(--fg-muted)]">
           Loading submission form…
         </div>
       }

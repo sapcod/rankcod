@@ -23,7 +23,7 @@ export default function CategoriesPage() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6 space-y-7">
+    <div className="mx-auto w-full max-w-[1360px] px-4 py-8 sm:px-6 space-y-7">
       {/* Centered Transparent Hero with Animated Social Icons */}
       <section className="relative w-full overflow-hidden py-8 sm:py-11 text-center">
         <HeroFloatingIcons density="HIGH" opacityPercent={24} />

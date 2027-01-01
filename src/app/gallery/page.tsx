@@ -260,7 +260,7 @@ function GalleryPageInner() {
         : "columns-2 sm:columns-3 lg:columns-4";
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] px-3.5 py-8 sm:px-6 space-y-7">
+    <div className="mx-auto w-full max-w-[1360px] px-3.5 py-8 sm:px-6 space-y-7">
       {/* Unified Centered Animated Hero — Matches /brands, /collaborations, /battles */}
       <section className="relative w-full overflow-hidden py-8 sm:py-12 text-center">
         <HeroFloatingIcons density="HIGH" opacityPercent={24} />
@@ -892,7 +892,7 @@ function GalleryPageInner() {
 
 export default function GalleryPage() {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-[1280px] px-4 py-12 text-sm text-[var(--fg-muted)]">Loading gallery…</div>}>
+    <Suspense fallback={<div className="mx-auto max-w-[1360px] px-4 py-12 text-sm text-[var(--fg-muted)]">Loading gallery…</div>}>
       <GalleryPageInner />
     </Suspense>
   );

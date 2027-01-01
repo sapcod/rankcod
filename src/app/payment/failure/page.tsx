@@ -35,7 +35,7 @@ function PaymentFailureContent() {
   const retryUrl = safeRelativeRetry(sp.get("retryUrl"));
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:py-14 sm:px-6">
+    <div className="mx-auto w-full max-w-[1360px] px-4 py-10 sm:py-14 sm:px-6">
       <div className="mx-auto max-w-2xl rounded-3xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden shadow-sm">
         {/* Top Failure Banner */}
         <div className="bg-rose-500/10 border-b border-rose-500/20 px-6 py-8 text-center space-y-3">

@@ -165,7 +165,7 @@ export default function MarketplacePage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] px-4 py-8 sm:px-6 space-y-6">
+    <div className="mx-auto w-full max-w-[1360px] px-4 py-8 sm:px-6 space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1.5">

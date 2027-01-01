@@ -21,7 +21,6 @@ import {
   Trash2,
   Pencil,
   Bell,
-  BellOff,
   UploadCloud,
   Loader2,
   X,
@@ -39,12 +38,18 @@ import {
   ExternalLink,
   Megaphone,
   CornerDownRight,
+  Calendar,
+  Clock,
+  Square,
+  Play,
 } from "lucide-react";
 import { HeroFloatingIcons } from "@/components/hero-floating-icons";
 import { RelatedPagesStrip } from "@/components/related-pages-strip";
 import {
   useCommunityStore,
   isEnforcementActive,
+  getPollStatus,
+  getPollStats,
   type CommunityBadge,
   type CommunityPost,
   type CommunityPostType,
@@ -139,6 +144,9 @@ export default function CommunityPage() {
     deletePost,
     togglePostReaction,
     voteInPoll,
+    setPollClosed,
+    addPollSuggestion,
+    deletePollSuggestion,
     addComment,
     toggleCommentLike,
     deleteComment,
@@ -205,17 +213,57 @@ export default function CommunityPage() {
   const [cImage, setCImage] = useState<{ url: string; width?: number; height?: number } | null>(null);
   const [cUploading, setCUploading] = useState(false);
   const [cPollOptions, setCPollOptions] = useState<string[]>(["", ""]);
+  const [cPollStartsAt, setCPollStartsAt] = useState("");
+  const [cPollEndsAt, setCPollEndsAt] = useState("");
   const [cSponsored, setCSponsored] = useState(false);
   const [cAiAssisted, setCAiAssisted] = useState(false);
   const [cPin, setCPin] = useState(false);
   const [cError, setCError] = useState<string | null>(null);
   const imgInputRef = useRef<HTMLInputElement>(null);
 
-  // Inline Replies
+  // Inline Replies & Poll Suggestions
   const [expandedPostIds, setExpandedPostIds] = useState<Record<string, boolean>>({});
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [suggestionDrafts, setSuggestionDrafts] = useState<Record<string, string>>({});
   const [replyToComment, setReplyToComment] = useState<Record<string, { id: string; name: string } | null>>({});
   const [copiedPostId, setCopiedPostId] = useState<string | null>(null);
+  const [highlightedPostId, setHighlightedPostId] = useState<string | null>(null);
+  const [nowTick, setNowTick] = useState(() => Date.now());
+
+  // Tick every 30s so scheduled poll start/end transitions stay live
+  useEffect(() => {
+    const id = window.setInterval(() => setNowTick(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // Support deep links: ?channel=<slug|id>, ?tab=<SORT>, ?post=<id>
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const chParam = params.get("channel");
+    if (chParam) {
+      const found = community.channels.find(
+        (c) => c.id === chParam || c.slug.toLowerCase() === chParam.toLowerCase()
+      );
+      if (found) setSelectedChannelId(found.id);
+    }
+    const tabParam = params.get("tab")?.toUpperCase();
+    if (
+      tabParam &&
+      ["TRENDING", "LATEST", "TOP", "PINNED", "POLLS", "UNANSWERED", "FOLLOWING", "SAVED"].includes(tabParam)
+    ) {
+      setSortTab(tabParam as SortTab);
+    }
+    const postParam = params.get("post");
+    if (postParam) {
+      setHighlightedPostId(postParam);
+      setExpandedPostIds((prev) => ({ ...prev, [postParam]: true }));
+      const timer = window.setTimeout(() => {
+        document.getElementById(`post-${postParam}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 250);
+      return () => window.clearTimeout(timer);
+    }
+  }, [community.channels]);
 
   const activeChannels = useMemo(
     () => community.channels.filter((c) => !c.isArchived).sort((a, b) => a.order - b.order),
@@ -237,6 +285,14 @@ export default function CommunityPage() {
   const followedChannelSet = useMemo(
     () => new Set(myMember?.followedChannelIds ?? []),
     [myMember?.followedChannelIds]
+  );
+  const activeSelectedChannel = useMemo(
+    () => (selectedChannelId === "ALL" ? null : activeChannels.find((c) => c.id === selectedChannelId) ?? null),
+    [selectedChannelId, activeChannels]
+  );
+  const mySubmittedReports = useMemo(
+    () => (userEmail ? community.reports.filter((r) => r.reporterEmail === userEmail) : []),
+    [community.reports, userEmail]
   );
 
   // Keyboard shortcuts: "/" focuses search, "n" opens new discussion
@@ -321,6 +377,7 @@ export default function CommunityPage() {
     blockedSet,
     mutedSet,
     bookmarkedSet,
+    followedChannelSet,
     isMod,
     isAdmin,
     userEmail,
@@ -363,7 +420,7 @@ export default function CommunityPage() {
     return true;
   }
 
-  function openNewPost() {
+  function openNewPost(overrideType?: CommunityPostType) {
     if (!requireAuthAndCompliance()) return;
     setCError(null);
     const defaultCh =
@@ -372,6 +429,20 @@ export default function CommunityPage() {
         ? selectedChannelId
         : activeChannels.find((c) => !c.adminOnlyPost || isMod)?.id ?? activeChannels[0]?.id ?? "ch-general";
     setCChannelId(defaultCh);
+    const chObj = activeChannels.find((c) => c.id === defaultCh);
+    if (overrideType) {
+      setCType(overrideType);
+    } else if (chObj?.slug === "announcements" && isMod) {
+      setCType("ANNOUNCEMENT");
+    } else if (chObj?.slug === "q-and-a") {
+      setCType("QUESTION");
+    } else if (chObj?.slug === "showcase") {
+      setCType("SHOWCASE");
+    } else if (chObj?.slug === "collabs") {
+      setCType("COLLAB");
+    } else {
+      setCType("DISCUSSION");
+    }
     setComposerOpen(true);
   }
 
@@ -408,6 +479,8 @@ export default function CommunityPage() {
       imageWidth: cImage?.width,
       imageHeight: cImage?.height,
       pollOptions: cType === "POLL" ? cPollOptions : undefined,
+      pollStartsAt: cType === "POLL" && cPollStartsAt ? new Date(cPollStartsAt).toISOString() : undefined,
+      pollEndsAt: cType === "POLL" && cPollEndsAt ? new Date(cPollEndsAt).toISOString() : undefined,
       disclosureSponsored: cSponsored,
       disclosureAiAssisted: cAiAssisted,
       isPinned: isMod && cPin,
@@ -422,6 +495,8 @@ export default function CommunityPage() {
     setCTags("");
     setCImage(null);
     setCPollOptions(["", ""]);
+    setCPollStartsAt("");
+    setCPollEndsAt("");
     setCSponsored(false);
     setCAiAssisted(false);
     setCPin(false);
@@ -463,6 +538,29 @@ export default function CommunityPage() {
     setReplyDrafts((prev) => ({ ...prev, [postId]: "" }));
     setReplyToComment((prev) => ({ ...prev, [postId]: null }));
     setExpandedPostIds((prev) => ({ ...prev, [postId]: true }));
+  }
+
+  function handlePollSuggestionSubmit(postId: string) {
+    if (!user || !requireAuthAndCompliance()) return;
+    const text = (suggestionDrafts[postId] ?? "").trim();
+    if (!text) return;
+    const res = addPollSuggestion({
+      postId,
+      authorEmail: user.email,
+      authorName: user.displayName,
+      authorRole: user.role,
+      text,
+    });
+    if (!res.ok) {
+      showGlobalNotice("error", res.error, "Could Not Submit Suggestion");
+      return;
+    }
+    setSuggestionDrafts((prev) => ({ ...prev, [postId]: "" }));
+    showGlobalNotice(
+      "success",
+      "Thank you! Your suggestion has been sent to the Admin analytics dashboard.",
+      "Suggestion Submitted"
+    );
   }
 
   function handleSubmitReport(e: React.FormEvent) {
@@ -542,7 +640,7 @@ export default function CommunityPage() {
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
             <button
               type="button"
-              onClick={openNewPost}
+              onClick={() => openNewPost()}
               className="inline-flex h-11 items-center gap-1.5 rounded-xl px-5 text-sm font-bold text-white hover:opacity-90 cursor-pointer"
               style={{ backgroundColor: "var(--accent)" }}
             >
@@ -703,29 +801,42 @@ export default function CommunityPage() {
                         <span className="shrink-0">{ch.emoji}</span>
                         <span className="truncate">{ch.name}</span>
                         {ch.adminOnlyPost && (
-                          <Lock className="h-3 w-3 shrink-0 opacity-50" />
+                          <span title="Admin & Moderator posting only" className="inline-flex shrink-0">
+                            <Lock className="h-3 w-3 opacity-55" />
+                          </span>
                         )}
                       </span>
                       <span className="text-[10.5px] font-semibold opacity-75 tabular-nums ml-2">
                         {count}
                       </span>
                     </button>
-                    {user && (
-                      <button
-                        type="button"
-                        onClick={() => toggleFollowChannel(user.email, ch.id, user.displayName)}
-                        title={following ? "Unfollow channel" : "Follow channel"}
-                        aria-label={following ? `Unfollow ${ch.name}` : `Follow ${ch.name}`}
-                        className={cn(
-                          "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition cursor-pointer",
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!user) {
+                          openAuthModal("login", "/community");
+                          return;
+                        }
+                        toggleFollowChannel(user.email, ch.id, user.displayName);
+                        showGlobalNotice(
+                          "success",
                           following
-                            ? "bg-[var(--accent-soft)] text-[var(--accent)]"
-                            : "text-[var(--fg-muted)] hover:bg-[var(--surface-muted)]"
-                        )}
-                      >
-                        {following ? <Bell className="h-3.5 w-3.5" /> : <BellOff className="h-3.5 w-3.5 opacity-60" />}
-                      </button>
-                    )}
+                            ? `Unfollowed ${ch.name}.`
+                            : `Following ${ch.name} — see its posts under the Following tab.`,
+                          following ? "Unfollowed" : "Following"
+                        );
+                      }}
+                      title={following ? `Following ${ch.name} — click to unfollow` : `Follow ${ch.name}`}
+                      aria-label={following ? `Unfollow ${ch.name}` : `Follow ${ch.name}`}
+                      className={cn(
+                        "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition cursor-pointer",
+                        following
+                          ? "bg-[var(--accent-soft)] text-[var(--accent)]"
+                          : "text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
+                      )}
+                    >
+                      <Bell className={cn("h-3.5 w-3.5", following ? "fill-current" : "opacity-55")} />
+                    </button>
                   </div>
                 );
               })}
@@ -740,25 +851,41 @@ export default function CommunityPage() {
             <button
               type="button"
               onClick={() => setGuidelinesModalOpen(true)}
-              className="flex w-full items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-semibold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
+              className="flex w-full items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-semibold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
             >
-              <span>Community Guidelines</span>
-              <ExternalLink className="h-3 w-3 text-[var(--fg-muted)]" />
+              <span className="truncate">Community Guidelines</span>
+              {user && !needsGuidelinesAcceptance ? (
+                <span className="shrink-0 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9.5px] font-extrabold text-emerald-600 dark:text-emerald-400">
+                  ✓ Accepted
+                </span>
+              ) : needsGuidelinesAcceptance ? (
+                <span className="shrink-0 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9.5px] font-extrabold text-amber-600 dark:text-amber-400">
+                  Accept
+                </span>
+              ) : (
+                <ExternalLink className="h-3 w-3 shrink-0 text-[var(--fg-muted)]" />
+              )}
             </button>
-            {user && (
-              <button
-                type="button"
-                onClick={() => setSafetyModalOpen(true)}
-                className="flex w-full items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-semibold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
-              >
-                <span>My Safety &amp; Privacy</span>
-                <span className="text-[10px] font-bold text-[var(--fg-muted)]">
-                  {blockedSet.size + mutedSet.size > 0
+            <button
+              type="button"
+              onClick={() => {
+                if (!user) {
+                  openAuthModal("login", "/community");
+                  return;
+                }
+                setSafetyModalOpen(true);
+              }}
+              className="flex w-full items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-semibold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
+            >
+              <span className="truncate">My Safety &amp; Privacy</span>
+              <span className="shrink-0 text-[10px] font-bold text-[var(--fg-muted)]">
+                {!user
+                  ? "Sign in"
+                  : blockedSet.size + mutedSet.size > 0
                     ? `${blockedSet.size + mutedSet.size} filtered`
                     : "OK"}
-                </span>
-              </button>
-            )}
+              </span>
+            </button>
             <Link
               href="/grievance"
               className="flex w-full items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-semibold text-[var(--fg)] hover:border-[var(--accent)]"
@@ -771,10 +898,70 @@ export default function CommunityPage() {
 
         {/* CENTER FEED */}
         <main className="lg:col-span-6 space-y-4">
+          {/* Active Channel Context Header */}
+          {activeSelectedChannel && (
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <span
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg text-white"
+                  style={{ backgroundColor: activeSelectedChannel.color }}
+                >
+                  {activeSelectedChannel.emoji}
+                </span>
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <h2 className="text-sm sm:text-base font-extrabold text-[var(--fg)]">
+                      {activeSelectedChannel.name}
+                    </h2>
+                    {activeSelectedChannel.adminOnlyPost && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                        <Lock className="h-2.5 w-2.5" /> Read-only for members
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-[var(--fg-muted)] leading-snug">
+                    {activeSelectedChannel.description}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!user) {
+                      openAuthModal("login", "/community");
+                      return;
+                    }
+                    toggleFollowChannel(user.email, activeSelectedChannel.id, user.displayName);
+                  }}
+                  className={cn(
+                    "inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition cursor-pointer",
+                    followedChannelSet.has(activeSelectedChannel.id)
+                      ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                      : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] hover:border-[var(--accent)]"
+                  )}
+                >
+                  <Bell className={cn("h-3.5 w-3.5", followedChannelSet.has(activeSelectedChannel.id) && "fill-current")} />
+                  {followedChannelSet.has(activeSelectedChannel.id) ? "Following" : "Follow"}
+                </button>
+                {(!activeSelectedChannel.adminOnlyPost || isMod) && (
+                  <button
+                    type="button"
+                    onClick={() => openNewPost()}
+                    className="inline-flex h-9 items-center gap-1 rounded-xl px-3 text-xs font-bold text-white cursor-pointer"
+                    style={{ backgroundColor: "var(--accent)" }}
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Post
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Quick Start Composer Bar */}
           <button
             type="button"
-            onClick={openNewPost}
+            onClick={() => openNewPost()}
             className="flex w-full items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left shadow-2xs transition hover:border-[var(--accent)] cursor-pointer"
           >
             <span
@@ -861,14 +1048,30 @@ export default function CommunityPage() {
               <p className="text-xs text-[var(--fg-muted)] max-w-sm mx-auto">
                 Share a creator tip, ask a growth question, run a community poll, or look for your next collab partner.
               </p>
-              <button
-                type="button"
-                onClick={openNewPost}
-                className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer"
-                style={{ backgroundColor: "var(--accent)" }}
-              >
-                <Plus className="h-3.5 w-3.5" /> Start First Thread
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {(selectedChannelId !== "ALL" || tagFilter || search || sortTab !== "TRENDING") && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedChannelId("ALL");
+                      setTagFilter(null);
+                      setSearch("");
+                      setSortTab("TRENDING");
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2 text-xs font-bold text-[var(--fg)] cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" /> Clear Filters
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => openNewPost()}
+                  className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                  style={{ backgroundColor: "var(--accent)" }}
+                >
+                  <Plus className="h-3.5 w-3.5" /> Start Discussion
+                </button>
+              </div>
             </div>
           ) : (
             visiblePosts.map((post) => {
@@ -878,16 +1081,21 @@ export default function CommunityPage() {
               const isOwn = userEmail === post.authorEmail;
               const expanded = Boolean(expandedPostIds[post.id]);
               const visibleComments = post.comments.filter((c) => c.status === "PUBLISHED" || isMod);
-              const totalPollVotes = (post.pollOptions ?? []).reduce(
-                (s, o) => s + o.voterEmails.length,
-                0
+              const pollStatus = post.pollOptions && post.pollOptions.length > 0 ? getPollStatus(post, nowTick) : null;
+              const pollStats = post.pollOptions && post.pollOptions.length > 0 ? getPollStats(post, userEmail) : null;
+              const showPollResults = Boolean(
+                pollStats &&
+                  (pollStats.hasVoted || isAdmin || isMod || pollStatus === "ENDED" || pollStatus === "CLOSED")
               );
+              const pollSuggestions = post.pollSuggestions ?? [];
 
               return (
                 <article
+                  id={`post-${post.id}`}
                   key={post.id}
                   className={cn(
-                    "rounded-2xl border bg-[var(--surface)] p-4 sm:p-5 space-y-3.5 shadow-2xs",
+                    "rounded-2xl border bg-[var(--surface)] p-4 sm:p-5 space-y-3.5 shadow-2xs transition",
+                    highlightedPostId === post.id && "ring-2 ring-[var(--accent)]",
                     post.isAnnouncement
                       ? "border-[var(--accent)]/45 ring-1 ring-[var(--accent)]/15"
                       : "border-[var(--border)]"
@@ -1103,52 +1311,224 @@ export default function CommunityPage() {
                   )}
 
                   {/* Interactive Poll */}
-                  {post.pollOptions && post.pollOptions.length > 0 && (
-                    <div className="space-y-2 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
-                      <p className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-[var(--fg-muted)]">
-                        <BarChart2 className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
-                        Community Poll · {totalPollVotes} votes
-                      </p>
-                      {post.pollOptions.map((opt) => {
-                        const pct =
-                          totalPollVotes > 0
-                            ? Math.round((opt.voterEmails.length / totalPollVotes) * 100)
-                            : 0;
-                        const voted = Boolean(userEmail && opt.voterEmails.includes(userEmail));
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => {
-                              if (!requireAuthAndCompliance() || !user) return;
-                              voteInPoll(post.id, opt.id, user.email);
-                            }}
+                  {post.pollOptions && post.pollOptions.length > 0 && pollStats && pollStatus && (
+                    <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4">
+                      {/* Poll Header: Status + Total Votes + Admin Shortcut */}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--fg-muted)]">
+                            <BarChart2 className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
+                            Community Poll
+                          </span>
+                          <span
                             className={cn(
-                              "relative w-full overflow-hidden rounded-xl border px-3 py-2 text-left text-xs font-bold transition cursor-pointer",
-                              voted
-                                ? "border-[var(--accent)] text-[var(--fg)]"
-                                : "border-[var(--border)] text-[var(--fg)] hover:border-[var(--accent)]/60"
+                              "rounded-full px-2 py-0.5 text-[9.5px] font-extrabold",
+                              pollStatus === "ACTIVE"
+                                ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                                : pollStatus === "UPCOMING"
+                                  ? "bg-sky-500/15 text-sky-600 dark:text-sky-400"
+                                  : pollStatus === "ENDED"
+                                    ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                                    : "bg-rose-500/15 text-rose-600 dark:text-rose-400"
                             )}
                           >
-                            <span
-                              className="absolute inset-y-0 left-0 opacity-20 transition-all duration-300"
-                              style={{
-                                width: `${pct}%`,
-                                backgroundColor: voted ? "var(--accent)" : "#64748b",
-                              }}
-                            />
-                            <span className="relative flex items-center justify-between gap-2">
-                              <span className="flex items-center gap-1.5">
-                                {voted && <CheckCircle2 className="h-3.5 w-3.5 text-[var(--accent)]" />}
-                                {opt.text}
-                              </span>
-                              <span className="tabular-nums text-[11px] font-extrabold opacity-80">
-                                {pct}%
-                              </span>
+                            {pollStatus === "ACTIVE" ? "● LIVE" : pollStatus}
+                          </span>
+                          {pollStats.hasVoted && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[9.5px] font-extrabold" style={{ color: "var(--accent)" }}>
+                              <CheckCircle2 className="h-2.5 w-2.5" /> Vote Recorded
                             </span>
+                          )}
+                        </div>
+                        <span className="text-[11px] font-extrabold text-[var(--fg)] tabular-nums">
+                          Total votes: {pollStats.totalVotes}
+                        </span>
+                      </div>
+
+                      {/* Start & End Schedule */}
+                      {(post.pollStartsAt || post.pollEndsAt || post.pollClosed) && (
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] text-[var(--fg-muted)]">
+                          {post.pollStartsAt && (
+                            <span className="inline-flex items-center gap-1">
+                              <Calendar className="h-3 w-3 text-emerald-600" />
+                              Starts: {new Date(post.pollStartsAt).toLocaleString()}
+                            </span>
+                          )}
+                          {post.pollEndsAt && (
+                            <span className="inline-flex items-center gap-1">
+                              <Clock className="h-3 w-3 text-rose-500" />
+                              {pollStatus === "ENDED" ? "Ended:" : "Ends:"} {new Date(post.pollEndsAt).toLocaleString()}
+                            </span>
+                          )}
+                          {post.pollClosed && (
+                            <span className="font-bold text-rose-600 dark:text-rose-400">
+                              Closed by Admin
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Poll Options */}
+                      <div className="space-y-2">
+                        {pollStats.optionStats.map((opt) => {
+                          const voted = pollStats.userVotedOptionId === opt.id;
+                          const canVote = pollStatus === "ACTIVE" && !pollStats.hasVoted;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              disabled={!canVote}
+                              onClick={() => {
+                                if (!canVote) return;
+                                if (!requireAuthAndCompliance() || !user) return;
+                                const res = voteInPoll(post.id, opt.id, user.email, user.displayName, user.role);
+                                if (!res.ok) {
+                                  showGlobalNotice("error", res.error, "Cannot Vote");
+                                  return;
+                                }
+                                showGlobalNotice(
+                                  "success",
+                                  "Your vote has been recorded! Live results are now visible.",
+                                  "Vote Submitted"
+                                );
+                              }}
+                              className={cn(
+                                "relative w-full overflow-hidden rounded-xl border px-3.5 py-2.5 text-left text-xs font-bold transition",
+                                voted
+                                  ? "border-[var(--accent)] text-[var(--fg)] ring-1 ring-[var(--accent)]/25"
+                                  : canVote
+                                    ? "border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
+                                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] cursor-default"
+                              )}
+                            >
+                              {showPollResults && (
+                                <span
+                                  className="absolute inset-y-0 left-0 opacity-20 transition-all duration-500"
+                                  style={{
+                                    width: `${opt.pct}%`,
+                                    backgroundColor: voted
+                                      ? "var(--accent)"
+                                      : opt.isLeading && pollStats.totalVotes > 0
+                                        ? "#10b981"
+                                        : "#64748b",
+                                  }}
+                                />
+                              )}
+                              <span className="relative flex items-center justify-between gap-2">
+                                <span className="flex items-center gap-1.5">
+                                  {voted && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />}
+                                  <span>{opt.text}</span>
+                                  {voted && (
+                                    <span className="text-[9.5px] font-extrabold uppercase tracking-wide" style={{ color: "var(--accent)" }}>
+                                      Your vote
+                                    </span>
+                                  )}
+                                </span>
+                                {showPollResults ? (
+                                  <span className="shrink-0 tabular-nums text-[11px] font-extrabold">
+                                    {opt.pct}% <span className="text-[10px] font-semibold text-[var(--fg-muted)]">({opt.count})</span>
+                                  </span>
+                                ) : (
+                                  <span className="shrink-0 text-[10px] font-semibold text-[var(--fg-muted)]">
+                                    {pollStatus === "UPCOMING" ? "Upcoming" : "Select"}
+                                  </span>
+                                )}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Footer Hint + One-Vote Policy */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[10.5px] text-[var(--fg-muted)]">
+                        <span>
+                          {pollStats.hasVoted
+                            ? "Live results unlocked · One vote per user"
+                            : pollStatus === "ACTIVE"
+                              ? "Vote once to reveal live percentage results"
+                              : pollStatus === "UPCOMING"
+                                ? "Voting opens at the scheduled start time"
+                                : "Final poll results"}
+                        </span>
+                        {isAdmin && (
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setPollClosed(post.id, !post.pollClosed, user!.email)}
+                              className="inline-flex items-center gap-1 font-bold text-amber-600 hover:underline cursor-pointer"
+                            >
+                              {post.pollClosed ? <Play className="h-3 w-3" /> : <Square className="h-3 w-3" />}
+                              {post.pollClosed ? "Reopen" : "Close"}
+                            </button>
+                            <Link
+                              href="/admin?tab=community&sub=polls"
+                              className="font-bold text-[var(--accent)] hover:underline"
+                            >
+                              Analytics →
+                            </Link>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Dedicated Poll Suggestions Box */}
+                      <div className="border-t border-[var(--border)]/80 pt-3 space-y-2">
+                        <p className="text-[10.5px] font-bold text-[var(--fg-muted)] flex items-center gap-1.5">
+                          <Lightbulb className="h-3.5 w-3.5 text-amber-500" />
+                          Share a suggestion for Admin ({pollSuggestions.length})
+                        </p>
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={suggestionDrafts[post.id] ?? ""}
+                            onChange={(e) =>
+                              setSuggestionDrafts((prev) => ({ ...prev, [post.id]: e.target.value }))
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                handlePollSuggestionSubmit(post.id);
+                              }
+                            }}
+                            placeholder={user ? "Tell us how we can improve..." : "Sign in to submit a suggestion..."}
+                            className="flex-1 h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--fg)] focus:outline-none focus:border-[var(--accent)]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handlePollSuggestionSubmit(post.id)}
+                            className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl px-3.5 text-xs font-bold text-white cursor-pointer"
+                            style={{ backgroundColor: "var(--accent)" }}
+                          >
+                            Send
                           </button>
-                        );
-                      })}
+                        </div>
+                        {isAdmin && pollSuggestions.length > 0 && (
+                          <div className="space-y-1 pt-1">
+                            {pollSuggestions.slice(0, 3).map((s) => (
+                              <div key={s.id} className="flex items-start justify-between gap-2 rounded-lg bg-[var(--surface)] border border-[var(--border)] px-2.5 py-1.5 text-[11px]">
+                                <span className="min-w-0">
+                                  <strong>{s.authorName}:</strong> {s.text}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => deletePollSuggestion(post.id, s.id, user!.email, true)}
+                                  className="text-rose-500 shrink-0 cursor-pointer"
+                                  title="Delete suggestion"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              </div>
+                            ))}
+                            {pollSuggestions.length > 3 && (
+                              <Link
+                                href="/admin?tab=community&sub=polls"
+                                className="inline-block text-[10.5px] font-bold text-[var(--accent)] hover:underline"
+                              >
+                                View all {pollSuggestions.length} suggestions in Admin →
+                              </Link>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   )}
 
@@ -1636,9 +2016,9 @@ export default function CommunityPage() {
               </label>
 
               {/* Poll Builder */}
-              {cType === "POLL" && community.settings.allowPolls && (
-                <div className="space-y-2 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
-                  <span className="font-bold text-[var(--fg)]">Poll Options (2–6)</span>
+              {cType === "POLL" && (community.settings.allowPolls || isAdmin) && (
+                <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
+                  <span className="font-bold text-[var(--fg)]">Poll Options (2–8)</span>
                   {cPollOptions.map((opt, idx) => (
                     <div key={idx} className="flex gap-2">
                       <input
@@ -1665,7 +2045,7 @@ export default function CommunityPage() {
                       )}
                     </div>
                   ))}
-                  {cPollOptions.length < 6 && (
+                  {cPollOptions.length < 8 && (
                     <button
                       type="button"
                       onClick={() => setCPollOptions((prev) => [...prev, ""])}
@@ -1674,6 +2054,29 @@ export default function CommunityPage() {
                       + Add option
                     </button>
                   )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-[var(--border)]">
+                    <label className="space-y-1">
+                      <span className="text-[10.5px] font-bold text-[var(--fg-muted)]">Start Date &amp; Time (optional)</span>
+                      <input
+                        type="datetime-local"
+                        value={cPollStartsAt}
+                        onChange={(e) => setCPollStartsAt(e.target.value)}
+                        className="w-full h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[var(--fg)]"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="text-[10.5px] font-bold text-[var(--fg-muted)]">End Date &amp; Time (optional)</span>
+                      <input
+                        type="datetime-local"
+                        value={cPollEndsAt}
+                        onChange={(e) => setCPollEndsAt(e.target.value)}
+                        className="w-full h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[var(--fg)]"
+                      />
+                    </label>
+                  </div>
+                  <p className="text-[10.5px] text-[var(--fg-muted)]">
+                    Each user can vote once. Live percentage results unlock automatically after voting.
+                  </p>
                 </div>
               )}
 
@@ -1978,6 +2381,89 @@ export default function CommunityPage() {
                   ? `Accepted v${myMember.guidelinesAcceptedVersion} on ${new Date(myMember.guidelinesAcceptedAt || "").toLocaleString()}`
                   : "Not yet accepted"}
               </p>
+            </div>
+
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3.5 space-y-1">
+              <p className="font-bold text-[var(--fg)]">Account Status &amp; Warnings</p>
+              <p className={cn("font-semibold", myEnforcement.restricted ? "text-rose-600" : "text-emerald-600")}>
+                Status: {myEnforcement.status}
+                {myEnforcement.reason ? ` — ${myEnforcement.reason}` : ""}
+              </p>
+              <p className="text-[var(--fg-muted)]">
+                Warnings on record: {myMember?.warnings?.length ?? 0}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setSortTab("SAVED");
+                  setSelectedChannelId("ALL");
+                  setSafetyModalOpen(false);
+                }}
+                className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-left hover:border-[var(--accent)] cursor-pointer"
+              >
+                <p className="text-base font-black text-[var(--fg)] tabular-nums">{bookmarkedSet.size}</p>
+                <p className="text-[10.5px] font-semibold text-[var(--fg-muted)]">Saved Threads →</p>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSortTab("FOLLOWING");
+                  setSelectedChannelId("ALL");
+                  setSafetyModalOpen(false);
+                }}
+                className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-left hover:border-[var(--accent)] cursor-pointer"
+              >
+                <p className="text-base font-black text-[var(--fg)] tabular-nums">{followedChannelSet.size}</p>
+                <p className="text-[10.5px] font-semibold text-[var(--fg-muted)]">Followed Channels →</p>
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="font-bold text-[var(--fg)]">Followed Channels ({followedChannelSet.size})</p>
+              {followedChannelSet.size === 0 ? (
+                <p className="text-[var(--fg-muted)]">Click the bell icon next to any channel to follow it.</p>
+              ) : (
+                Array.from(followedChannelSet).map((cid) => {
+                  const c = community.channels.find((x) => x.id === cid);
+                  if (!c) return null;
+                  return (
+                    <div key={cid} className="flex items-center justify-between rounded-xl border border-[var(--border)] px-3 py-2">
+                      <span className="font-semibold">{c.emoji} {c.name}</span>
+                      <button
+                        type="button"
+                        onClick={() => toggleFollowChannel(user.email, cid, user.displayName)}
+                        className="font-bold text-[var(--accent)] cursor-pointer"
+                      >
+                        Unfollow
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="font-bold text-[var(--fg)]">My Submitted Reports ({mySubmittedReports.length})</p>
+              {mySubmittedReports.length === 0 ? (
+                <p className="text-[var(--fg-muted)]">No reports submitted.</p>
+              ) : (
+                mySubmittedReports.slice(0, 5).map((r) => (
+                  <div key={r.id} className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] px-3 py-2">
+                    <span className="truncate">{r.targetPreview}</span>
+                    <span
+                      className={cn(
+                        "shrink-0 rounded-full px-2 py-0.5 text-[9.5px] font-extrabold",
+                        r.status === "OPEN" ? "bg-amber-500/15 text-amber-600" : "bg-emerald-500/15 text-emerald-600"
+                      )}
+                    >
+                      {r.status}
+                    </span>
+                  </div>
+                ))
+              )}
             </div>
 
             <div className="space-y-1.5">

@@ -12,7 +12,7 @@ export function HomeAeoSection() {
   return (
     <section
       aria-label={`About ${BRAND.name} & Frequently Asked Questions`}
-      className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 pb-14 pt-4 space-y-8"
+      className="mx-auto w-full max-w-[1360px] px-4 sm:px-6 pb-14 pt-4 space-y-8"
     >
       <JsonLd data={buildFaqJsonLd(DEGEPE_HOME_FAQS)} />
 

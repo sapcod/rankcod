@@ -718,7 +718,7 @@ function CheckoutContent() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6 space-y-6">
+    <div className="mx-auto w-full max-w-[1360px] px-4 py-8 sm:px-6 space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
@@ -1838,7 +1838,7 @@ export default function CheckoutPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-[1200px] px-4 py-16 text-center text-sm text-[var(--fg-muted)]">
+        <div className="mx-auto max-w-[1360px] px-4 py-16 text-center text-sm text-[var(--fg-muted)]">
           Loading checkout…
         </div>
       }

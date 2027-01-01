@@ -92,7 +92,7 @@ export default async function ListingDetailPage({
   }
 
   return (
-    <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 space-y-8">
+    <div className="mx-auto max-w-[1360px] px-4 py-12 sm:px-6 space-y-8">
       <JsonLd
         data={buildProfilePageJsonLd({
           handle: listing.slug,

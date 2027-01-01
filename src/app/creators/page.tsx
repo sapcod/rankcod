@@ -186,7 +186,7 @@ function CreatorsDiscoveryInner() {
   ].filter(Boolean).length;
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6 space-y-8">
+    <div className="mx-auto w-full max-w-[1360px] px-4 py-8 sm:px-6 space-y-8">
       {toast && (
         <div
           role="status"
@@ -818,7 +818,7 @@ export default function CreatorsPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-[1200px] px-6 py-16 text-center text-sm text-[var(--fg-muted)]">
+        <div className="mx-auto max-w-[1360px] px-6 py-16 text-center text-sm text-[var(--fg-muted)]">
           Loading organic creator discovery...
         </div>
       }

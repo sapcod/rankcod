@@ -168,7 +168,7 @@ export default function SellPage() {
         ])}
       />
       {/* Hero Section */}
-      <section className="relative mx-auto w-full max-w-[1200px] overflow-hidden px-4 py-12 sm:px-6 sm:py-16 text-center">
+      <section className="relative mx-auto w-full max-w-[1360px] overflow-hidden px-4 py-12 sm:px-6 sm:py-16 text-center">
         <HeroFloatingIcons density="HIGH" opacityPercent={20} />
         <div className="relative z-10 mx-auto max-w-3xl space-y-5">
           <span
@@ -227,7 +227,7 @@ export default function SellPage() {
       </section>
 
       {/* Revenue Highlight Strip (Creator + Platform Value) */}
-      <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 mb-12">
+      <section className="mx-auto w-full max-w-[1360px] px-4 sm:px-6 mb-12">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {[
             { label: "Creator Net Share", value: "95%–99%", sub: "Before gateway charges" },
@@ -257,7 +257,7 @@ export default function SellPage() {
       </div>
 
       {/* What You Can Sell Grid */}
-      <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 mb-14 space-y-6">
+      <section className="mx-auto w-full max-w-[1360px] px-4 sm:px-6 mb-14 space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="text-2xl font-extrabold tracking-tight text-[var(--fg)]">
@@ -300,7 +300,7 @@ export default function SellPage() {
       </section>
 
       {/* Transparent Creator Studio Plans & Revenue Model */}
-      <section id="pricing" className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 mb-14 space-y-6">
+      <section id="pricing" className="mx-auto w-full max-w-[1360px] px-4 sm:px-6 mb-14 space-y-6">
         <div className="text-center space-y-2 max-w-2xl mx-auto">
           <span className="text-[11px] font-extrabold uppercase tracking-wider" style={{ color: "var(--accent)" }}>
             Transparent Revenue Sharing
@@ -393,7 +393,7 @@ export default function SellPage() {
       </section>
 
       {/* 4-Step How Selling Works */}
-      <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 mb-14 space-y-6">
+      <section className="mx-auto w-full max-w-[1360px] px-4 sm:px-6 mb-14 space-y-6">
         <div className="space-y-1">
           <h2 className="text-2xl font-extrabold tracking-tight text-[var(--fg)]">
             Go Live in 4 Simple Steps
@@ -420,7 +420,7 @@ export default function SellPage() {
       </section>
 
       {/* Compliance & Trust Notice (Razorpay / Cashfree / Global) */}
-      <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 mb-14">
+      <section className="mx-auto w-full max-w-[1360px] px-4 sm:px-6 mb-14">
         <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface-muted)]/55 p-6 sm:p-8 grid gap-6 md:grid-cols-2 md:items-center">
           <div className="space-y-3">
             <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
@@ -473,7 +473,7 @@ export default function SellPage() {
       </section>
 
       {/* FAQ Section */}
-      <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 mb-14 space-y-4">
+      <section className="mx-auto w-full max-w-[1360px] px-4 sm:px-6 mb-14 space-y-4">
         <h2 className="text-2xl font-extrabold tracking-tight text-[var(--fg)]">
           Selling FAQs
         </h2>
@@ -491,7 +491,7 @@ export default function SellPage() {
       </section>
 
       {/* Bottom CTA */}
-      <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
+      <section className="mx-auto w-full max-w-[1360px] px-4 sm:px-6">
         <div
           className="rounded-3xl border border-[var(--accent)]/30 p-8 sm:p-10 text-center space-y-4"
           style={{

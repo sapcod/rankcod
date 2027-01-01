@@ -1,4 +1,5 @@
 import { LegalPageShell } from "@/components/legal-page-shell";
+import { GrievanceAppealForm } from "@/components/grievance-form";
 import { BRAND } from "@/config/brand";
 
 export const metadata = { title: "Grievance Redressal Policy" };
@@ -20,6 +21,7 @@ export default function GrievancePage() {
         <h2 className="text-lg font-bold text-[var(--fg)]">Response Workflow</h2>
         <p>Grievances receive an acknowledgement target within 24 hours and substantive resolution within statutory timelines applicable to the nature of the complaint (content takedown, billing dispute, or privacy request).</p>
       </section>
+      <GrievanceAppealForm />
     </LegalPageShell>
   );
 }

@@ -57,6 +57,18 @@ export interface CommunityPollOption {
   voterEmails: string[];
 }
 
+export interface CommunityPollSuggestion {
+  id: string;
+  postId: string;
+  authorEmail: string;
+  authorName: string;
+  text: string;
+  selectedOptionId?: string;
+  createdAt: string;
+}
+
+export type CommunityPollStatus = "UPCOMING" | "ACTIVE" | "ENDED" | "CLOSED";
+
 export interface CommunityComment {
   id: string;
   postId: string;
@@ -86,7 +98,12 @@ export interface CommunityPost {
   imageWidth?: number;
   imageHeight?: number;
   pollOptions?: CommunityPollOption[];
+  pollStartsAt?: string;
   pollEndsAt?: string;
+  pollClosed?: boolean;
+  pollClosedAt?: string;
+  pollClosedBy?: string;
+  pollSuggestions?: CommunityPollSuggestion[];
   disclosureSponsored: boolean;
   disclosureAiAssisted: boolean;
   status: CommunityPostStatus;
@@ -450,6 +467,75 @@ function appendModLog(
   return [entry, ...logs].slice(0, 500);
 }
 
+export function getPollStatus(
+  post: Pick<CommunityPost, "pollStartsAt" | "pollEndsAt" | "pollClosed">,
+  nowMs = Date.now()
+): CommunityPollStatus {
+  if (post.pollClosed) return "CLOSED";
+  if (post.pollStartsAt) {
+    const startMs = Date.parse(post.pollStartsAt);
+    if (!Number.isNaN(startMs) && startMs > nowMs) return "UPCOMING";
+  }
+  if (post.pollEndsAt) {
+    const endMs = Date.parse(post.pollEndsAt);
+    if (!Number.isNaN(endMs) && endMs <= nowMs) return "ENDED";
+  }
+  return "ACTIVE";
+}
+
+export function getPollStats(
+  post: Pick<CommunityPost, "pollOptions">,
+  userEmail?: string
+) {
+  const options = post.pollOptions ?? [];
+  const normUser = userEmail ? normalizeEmail(userEmail) : "";
+  const seen = new Set<string>();
+  const uniqueByOption = new Map<string, string[]>();
+  let userVotedOptionId: string | undefined;
+
+  for (const opt of options) {
+    const cleanVoters: string[] = [];
+    for (const raw of opt.voterEmails ?? []) {
+      const em = normalizeEmail(raw);
+      if (!em || seen.has(em)) continue;
+      seen.add(em);
+      cleanVoters.push(em);
+      if (normUser && em === normUser) {
+        userVotedOptionId = opt.id;
+      }
+    }
+    uniqueByOption.set(opt.id, cleanVoters);
+  }
+
+  const totalVotes = seen.size;
+  let maxCount = 0;
+  for (const voters of uniqueByOption.values()) {
+    if (voters.length > maxCount) maxCount = voters.length;
+  }
+
+  const optionStats = options.map((opt) => {
+    const voterEmails = uniqueByOption.get(opt.id) ?? [];
+    const count = voterEmails.length;
+    const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+    return {
+      id: opt.id,
+      text: opt.text,
+      count,
+      pct,
+      voterEmails,
+      isLeading: maxCount > 0 && count === maxCount,
+    };
+  });
+
+  return {
+    totalVotes,
+    uniqueVoterEmails: Array.from(seen),
+    optionStats,
+    userVotedOptionId,
+    hasVoted: Boolean(userVotedOptionId),
+  };
+}
+
 export function badgeForRole(role?: string): CommunityBadge | undefined {
   if (role === "SUPER_ADMIN" || role === "ADMIN") return "ADMIN";
   if (role === "STAFF") return "MOD";
@@ -506,6 +592,8 @@ export function useCommunityStore() {
       imageWidth?: number;
       imageHeight?: number;
       pollOptions?: string[];
+      pollStartsAt?: string;
+      pollEndsAt?: string;
       disclosureSponsored?: boolean;
       disclosureAiAssisted?: boolean;
       isPinned?: boolean;
@@ -569,18 +657,41 @@ export function useCommunityStore() {
       const badge =
         member.badges[0] ?? badgeForRole(input.authorRole);
 
+      if (input.type === "POLL") {
+        if (!curr.settings.allowPolls && !isAdmin) {
+          return { ok: false, error: "Polls are currently disabled by Admin." };
+        }
+        const rawOpts = (input.pollOptions ?? []).map((t) => t.trim()).filter(Boolean);
+        if (rawOpts.length < 2) {
+          return { ok: false, error: "Please provide at least 2 poll options." };
+        }
+        if (input.pollStartsAt && input.pollEndsAt) {
+          const sMs = Date.parse(input.pollStartsAt);
+          const eMs = Date.parse(input.pollEndsAt);
+          if (!Number.isNaN(sMs) && !Number.isNaN(eMs) && eMs <= sMs) {
+            return { ok: false, error: "Poll end date must be after the start date." };
+          }
+        }
+      }
+
       const cleanPoll =
         input.type === "POLL" && input.pollOptions
           ? input.pollOptions
               .map((t) => t.trim())
               .filter(Boolean)
-              .slice(0, 6)
+              .slice(0, 8)
               .map((text, idx) => ({
                 id: `opt-${Date.now()}-${idx}`,
                 text,
                 voterEmails: [],
               }))
           : undefined;
+
+      const normalizeIso = (val?: string) => {
+        if (!val) return undefined;
+        const ms = Date.parse(val);
+        return Number.isNaN(ms) ? undefined : new Date(ms).toISOString();
+      };
 
       const post: CommunityPost = {
         id: `post-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -600,10 +711,14 @@ export function useCommunityStore() {
         authorName: input.authorName,
         authorRole: input.authorRole,
         authorBadge: badge,
-        imageUrl: curr.settings.allowImages ? input.imageUrl : undefined,
+        imageUrl: curr.settings.allowImages || isAdmin ? input.imageUrl : undefined,
         imageWidth: input.imageWidth,
         imageHeight: input.imageHeight,
-        pollOptions: curr.settings.allowPolls ? cleanPoll : undefined,
+        pollOptions: curr.settings.allowPolls || isAdmin ? cleanPoll : undefined,
+        pollStartsAt: input.type === "POLL" ? normalizeIso(input.pollStartsAt) : undefined,
+        pollEndsAt: input.type === "POLL" ? normalizeIso(input.pollEndsAt) : undefined,
+        pollClosed: false,
+        pollSuggestions: input.type === "POLL" ? [] : undefined,
         disclosureSponsored: Boolean(input.disclosureSponsored),
         disclosureAiAssisted: Boolean(input.disclosureAiAssisted),
         status: pendingReview ? "PENDING_REVIEW" : "PUBLISHED",
@@ -623,13 +738,19 @@ export function useCommunityStore() {
         postsCount: member.postsCount + 1,
       };
 
+      let nextLogs = curr.modLogs;
+      if (isMod && post.isAnnouncement) {
+        nextLogs = appendModLog(nextLogs, emailKey, "POST_ANNOUNCEMENT", "POST", post.id, `Published announcement: ${post.title}`);
+      }
+      if (isAdmin && post.type === "POLL") {
+        nextLogs = appendModLog(nextLogs, emailKey, "CREATE_POLL", "POST", post.id, `Created poll: ${post.title}`);
+      }
+
       const next: CommunityState = {
         ...curr,
         posts: [post, ...curr.posts],
         members: { ...curr.members, [emailKey]: nextMember },
-        modLogs: isMod && post.isAnnouncement
-          ? appendModLog(curr.modLogs, emailKey, "POST_ANNOUNCEMENT", "POST", post.id, `Published announcement: ${post.title}`)
-          : curr.modLogs,
+        modLogs: nextLogs,
       };
       setState(next);
       writeCommunityState(next);
@@ -647,7 +768,14 @@ export function useCommunityStore() {
       ...curr,
       posts: curr.posts.filter((p) => p.id !== postId),
       modLogs: isAdmin
-        ? appendModLog(curr.modLogs, actorEmail, "DELETE_POST", "POST", postId, reason || `Deleted "${target.title}"`)
+        ? appendModLog(
+            curr.modLogs,
+            actorEmail,
+            target.type === "POLL" ? "DELETE_POLL" : "DELETE_POST",
+            "POST",
+            postId,
+            reason || `Deleted ${target.type === "POLL" ? "poll" : "post"} "${target.title}"`
+          )
         : curr.modLogs,
     };
     setState(next);
@@ -701,27 +829,374 @@ export function useCommunityStore() {
     []
   );
 
-  const voteInPoll = useCallback((postId: string, optionId: string, userEmail: string) => {
+  const voteInPoll = useCallback(
+    (
+      postId: string,
+      optionId: string,
+      userEmail: string,
+      userName?: string,
+      userRole?: string
+    ): { ok: true } | { ok: false; error: string } => {
+      const curr = readCommunityState();
+      const emailKey = normalizeEmail(userEmail);
+      const target = curr.posts.find((p) => p.id === postId);
+      if (!target || !target.pollOptions || target.pollOptions.length === 0) {
+        return { ok: false, error: "Poll not found." };
+      }
+
+      const isAdmin = userRole === "ADMIN" || userRole === "SUPER_ADMIN";
+      const member = ensureMember(curr.members, emailKey, userName);
+      if (!isAdmin) {
+        const enf = isEnforcementActive(member);
+        if (enf.restricted) {
+          return { ok: false, error: `Your account is ${enf.status.toLowerCase()} from voting.` };
+        }
+        if (
+          curr.settings.requireGuidelinesAcceptance &&
+          member.guidelinesAcceptedVersion !== curr.settings.guidelinesVersion
+        ) {
+          return { ok: false, error: "Please accept the Community Guidelines before voting." };
+        }
+      }
+
+      const status = getPollStatus(target);
+      if (status === "CLOSED") {
+        return { ok: false, error: "This poll has been closed by Admin." };
+      }
+      if (status === "UPCOMING") {
+        return {
+          ok: false,
+          error: `Voting opens on ${new Date(target.pollStartsAt!).toLocaleString()}.`,
+        };
+      }
+      if (status === "ENDED") {
+        return {
+          ok: false,
+          error: `This poll ended on ${new Date(target.pollEndsAt!).toLocaleString()}.`,
+        };
+      }
+
+      const stats = getPollStats(target, emailKey);
+      if (stats.hasVoted) {
+        return {
+          ok: false,
+          error: "You have already voted in this poll. Each user can vote only once.",
+        };
+      }
+
+      if (!target.pollOptions.some((o) => o.id === optionId)) {
+        return { ok: false, error: "Selected poll option does not exist." };
+      }
+
+      const next: CommunityState = {
+        ...curr,
+        members: { ...curr.members, [emailKey]: member },
+        posts: curr.posts.map((p) => {
+          if (p.id !== postId || !p.pollOptions) return p;
+          return {
+            ...p,
+            pollOptions: p.pollOptions.map((opt) =>
+              opt.id === optionId
+                ? { ...opt, voterEmails: [...opt.voterEmails, emailKey] }
+                : opt
+            ),
+          };
+        }),
+      };
+      setState(next);
+      writeCommunityState(next);
+      return { ok: true };
+    },
+    []
+  );
+
+  const updatePoll = useCallback(
+    (
+      postId: string,
+      input: {
+        title: string;
+        content: string;
+        channelId: string;
+        tags?: string[];
+        imageUrl?: string;
+        imageWidth?: number;
+        imageHeight?: number;
+        pollOptions: Array<{ id?: string; text: string }>;
+        pollStartsAt?: string;
+        pollEndsAt?: string;
+        isPinned?: boolean;
+        disclosureSponsored?: boolean;
+        disclosureAiAssisted?: boolean;
+      },
+      actorEmail: string
+    ): { ok: true } | { ok: false; error: string } => {
+      const curr = readCommunityState();
+      const target = curr.posts.find((p) => p.id === postId);
+      if (!target) return { ok: false, error: "Poll not found." };
+
+      const cleanTitle = input.title.trim();
+      const cleanContent = input.content.trim();
+      if (!cleanTitle || !cleanContent) {
+        return { ok: false, error: "Title and description are required." };
+      }
+
+      const cleanOpts = input.pollOptions
+        .map((o) => ({ id: o.id, text: o.text.trim() }))
+        .filter((o) => Boolean(o.text))
+        .slice(0, 8);
+      if (cleanOpts.length < 2) {
+        return { ok: false, error: "Please keep at least 2 poll options." };
+      }
+
+      const normalizeIso = (val?: string) => {
+        if (!val) return undefined;
+        const ms = Date.parse(val);
+        return Number.isNaN(ms) ? undefined : new Date(ms).toISOString();
+      };
+      const startsAt = normalizeIso(input.pollStartsAt);
+      const endsAt = normalizeIso(input.pollEndsAt);
+      if (startsAt && endsAt && Date.parse(endsAt) <= Date.parse(startsAt)) {
+        return { ok: false, error: "End date must be after the start date." };
+      }
+
+      const existingMap = new Map((target.pollOptions ?? []).map((o) => [o.id, o]));
+      const nextOptions: CommunityPollOption[] = cleanOpts.map((o, idx) => {
+        const existing = o.id ? existingMap.get(o.id) : undefined;
+        return {
+          id: existing?.id ?? `opt-${Date.now()}-${idx}`,
+          text: o.text,
+          voterEmails: existing?.voterEmails ?? [],
+        };
+      });
+
+      const next: CommunityState = {
+        ...curr,
+        posts: curr.posts.map((p) =>
+          p.id === postId
+            ? {
+                ...p,
+                type: "POLL",
+                channelId: input.channelId,
+                title: cleanTitle,
+                content: cleanContent,
+                tags: input.tags
+                  ? Array.from(
+                      new Set(
+                        input.tags
+                          .map((t) => t.trim().toLowerCase().replace(/^#+/, ""))
+                          .filter(Boolean)
+                          .slice(0, 6)
+                      )
+                    )
+                  : p.tags,
+                imageUrl: input.imageUrl !== undefined ? input.imageUrl : p.imageUrl,
+                imageWidth: input.imageWidth !== undefined ? input.imageWidth : p.imageWidth,
+                imageHeight: input.imageHeight !== undefined ? input.imageHeight : p.imageHeight,
+                pollOptions: nextOptions,
+                pollStartsAt: startsAt,
+                pollEndsAt: endsAt,
+                isPinned: input.isPinned ?? p.isPinned,
+                disclosureSponsored: input.disclosureSponsored ?? p.disclosureSponsored,
+                disclosureAiAssisted: input.disclosureAiAssisted ?? p.disclosureAiAssisted,
+                updatedAt: new Date().toISOString(),
+              }
+            : p
+        ),
+        modLogs: appendModLog(
+          curr.modLogs,
+          actorEmail,
+          "EDIT_POLL",
+          "POST",
+          postId,
+          `Edited poll "${cleanTitle}" (${nextOptions.length} options)`
+        ),
+      };
+      setState(next);
+      writeCommunityState(next);
+      return { ok: true };
+    },
+    []
+  );
+
+  const setPollClosed = useCallback((postId: string, closed: boolean, actorEmail: string) => {
     const curr = readCommunityState();
-    const emailKey = normalizeEmail(userEmail);
+    const target = curr.posts.find((p) => p.id === postId);
+    if (!target) return;
+    const nowIso = new Date().toISOString();
     const next: CommunityState = {
       ...curr,
-      posts: curr.posts.map((p) => {
-        if (p.id !== postId || !p.pollOptions) return p;
-        return {
-          ...p,
-          pollOptions: p.pollOptions.map((opt) => {
-            const without = opt.voterEmails.filter((x) => x !== emailKey);
-            return opt.id === optionId
-              ? { ...opt, voterEmails: [...without, emailKey] }
-              : { ...opt, voterEmails: without };
-          }),
-        };
-      }),
+      posts: curr.posts.map((p) =>
+        p.id === postId
+          ? {
+              ...p,
+              pollClosed: closed,
+              pollClosedAt: closed ? nowIso : undefined,
+              pollClosedBy: closed ? normalizeEmail(actorEmail) : undefined,
+              updatedAt: nowIso,
+            }
+          : p
+      ),
+      modLogs: appendModLog(
+        curr.modLogs,
+        actorEmail,
+        closed ? "CLOSE_POLL" : "REOPEN_POLL",
+        "POST",
+        postId,
+        `${closed ? "Closed" : "Reopened"} poll "${target.title}"`
+      ),
     };
     setState(next);
     writeCommunityState(next);
   }, []);
+
+  const addPollSuggestion = useCallback(
+    (input: {
+      postId: string;
+      authorEmail: string;
+      authorName: string;
+      authorRole: string;
+      text: string;
+    }): { ok: true } | { ok: false; error: string } => {
+      const curr = readCommunityState();
+      const emailKey = normalizeEmail(input.authorEmail);
+      const isAdmin = input.authorRole === "ADMIN" || input.authorRole === "SUPER_ADMIN";
+      const member = ensureMember(curr.members, emailKey, input.authorName);
+
+      if (curr.settings.isPaused && !isAdmin) {
+        return { ok: false, error: curr.settings.pauseMessage };
+      }
+      if (!isAdmin) {
+        const enf = isEnforcementActive(member);
+        if (enf.restricted) {
+          return { ok: false, error: `Your account is ${enf.status.toLowerCase()} from submitting suggestions.` };
+        }
+        if (
+          curr.settings.requireGuidelinesAcceptance &&
+          member.guidelinesAcceptedVersion !== curr.settings.guidelinesVersion
+        ) {
+          return { ok: false, error: "Please accept the Community Guidelines first." };
+        }
+      }
+
+      const target = curr.posts.find((p) => p.id === input.postId);
+      if (!target || target.type !== "POLL") {
+        return { ok: false, error: "Poll not found." };
+      }
+      const cleanText = input.text.trim();
+      if (cleanText.length < 3) {
+        return { ok: false, error: "Please write a slightly longer suggestion." };
+      }
+      const safety = runSafetyCheck(cleanText, curr.settings);
+      if (!safety.ok) return { ok: false, error: safety.reason };
+
+      const stats = getPollStats(target, emailKey);
+      const suggestion: CommunityPollSuggestion = {
+        id: `sug-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        postId: input.postId,
+        authorEmail: emailKey,
+        authorName: input.authorName,
+        text: cleanText,
+        selectedOptionId: stats.userVotedOptionId,
+        createdAt: new Date().toISOString(),
+      };
+
+      const next: CommunityState = {
+        ...curr,
+        members: { ...curr.members, [emailKey]: member },
+        posts: curr.posts.map((p) =>
+          p.id === input.postId
+            ? {
+                ...p,
+                pollSuggestions: [suggestion, ...(p.pollSuggestions ?? [])],
+              }
+            : p
+        ),
+      };
+      setState(next);
+      writeCommunityState(next);
+      return { ok: true };
+    },
+    []
+  );
+
+  const deletePollSuggestion = useCallback(
+    (postId: string, suggestionId: string, actorEmail: string, isAdmin: boolean) => {
+      const curr = readCommunityState();
+      const emailKey = normalizeEmail(actorEmail);
+      const next: CommunityState = {
+        ...curr,
+        posts: curr.posts.map((p) => {
+          if (p.id !== postId) return p;
+          return {
+            ...p,
+            pollSuggestions: (p.pollSuggestions ?? []).filter(
+              (s) => s.id !== suggestionId || (!isAdmin && s.authorEmail !== emailKey)
+            ),
+          };
+        }),
+        modLogs: isAdmin
+          ? appendModLog(
+              curr.modLogs,
+              actorEmail,
+              "DELETE_POLL_SUGGESTION",
+              "POST",
+              postId,
+              `Removed poll suggestion ${suggestionId}`
+            )
+          : curr.modLogs,
+      };
+      setState(next);
+      writeCommunityState(next);
+    },
+    []
+  );
+
+  const submitGrievanceAppeal = useCallback(
+    (input: {
+      reporterEmail: string;
+      reporterName: string;
+      subject: string;
+      category: "MODERATION_APPEAL" | "CONTENT_TAKEDOWN" | "PRIVACY_DPDP" | "BILLING_DISPUTE" | "SAFETY_CONCERN" | "OTHER";
+      details: string;
+      referenceId?: string;
+    }) => {
+      const curr = readCommunityState();
+      const emailKey = normalizeEmail(input.reporterEmail);
+      const preview = `[GRIEVANCE · ${input.category}] ${input.subject.trim()}${
+        input.referenceId?.trim() ? ` (Ref: ${input.referenceId.trim()})` : ""
+      }`;
+      const report: CommunityReport = {
+        id: `grv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        targetType: "USER",
+        targetId: input.referenceId?.trim() || emailKey,
+        targetAuthorEmail: emailKey,
+        targetPreview: preview,
+        reporterEmail: emailKey,
+        reporterName: input.reporterName.trim() || emailKey.split("@")[0] || "Member",
+        reason: input.category === "SAFETY_CONCERN" ? "HARASSMENT" : "OTHER",
+        details: input.details.trim(),
+        severity: input.category === "SAFETY_CONCERN" || input.category === "CONTENT_TAKEDOWN" ? "HIGH" : "MEDIUM",
+        status: "OPEN",
+        createdAt: new Date().toISOString(),
+      };
+      const next: CommunityState = {
+        ...curr,
+        reports: [report, ...curr.reports],
+        modLogs: appendModLog(
+          curr.modLogs,
+          emailKey,
+          "GRIEVANCE_SUBMITTED",
+          "REPORT",
+          report.id,
+          preview
+        ),
+      };
+      setState(next);
+      writeCommunityState(next);
+      return report;
+    },
+    []
+  );
 
   const addComment = useCallback(
     (input: {
@@ -1266,6 +1741,11 @@ export function useCommunityStore() {
     deletePost,
     togglePostReaction,
     voteInPoll,
+    updatePoll,
+    setPollClosed,
+    addPollSuggestion,
+    deletePollSuggestion,
+    submitGrievanceAppeal,
     addComment,
     toggleCommentLike,
     deleteComment,

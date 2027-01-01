@@ -99,7 +99,7 @@ export default async function CompetitionLeaderboardPage({
   const arenaPath = `/leaderboard/${type}`;
 
   return (
-    <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-[1360px] px-4 py-10 sm:px-6">
       <JsonLd
         data={buildCollectionPageJsonLd({
           name: `${arenaLabel} Creator Leaderboard`,

@@ -2760,7 +2760,7 @@ function AdminPanelContent() {
 export default function AdminPage() {
   return (
     <AuthGuard allowedRoles={["SUPER_ADMIN", "ADMIN"]}>
-      <Suspense fallback={<div className="mx-auto max-w-[1200px] px-4 py-12 text-sm text-[var(--fg-muted)]">Loading Admin Panel…</div>}>
+      <Suspense fallback={<div className="mx-auto max-w-[1360px] px-4 py-12 text-sm text-[var(--fg-muted)]">Loading Admin Panel…</div>}>
         <AdminPanelContent />
       </Suspense>
     </AuthGuard>

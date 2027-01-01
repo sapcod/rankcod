@@ -60,7 +60,7 @@ const HELP_LINKS = [
 
 export default function FaqPage() {
   return (
-    <main className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6 sm:py-14 space-y-10">
+    <main className="mx-auto w-full max-w-[1360px] px-4 py-10 sm:px-6 sm:py-14 space-y-10">
       <JsonLd data={buildFaqJsonLd(ALL_FAQ_ITEMS)} />
       <JsonLd
         data={buildBreadcrumbJsonLd([

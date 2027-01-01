@@ -233,7 +233,7 @@ export function SiteFooter() {
           }}
         />
 
-        <div className="mx-auto w-full max-w-[1200px] px-4 pt-10 pb-7 sm:px-6 space-y-8">
+        <div className="mx-auto w-full max-w-[1360px] px-4 pt-10 pb-7 sm:px-6 space-y-8">
           {/* Clean Mobile-Friendly Columns */}
           <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-12">
             {/* Brand & Contact */}

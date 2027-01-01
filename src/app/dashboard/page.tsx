@@ -152,7 +152,7 @@ export default function DashboardPage() {
     <AuthGuard allowedRoles={["CREATOR", "USER"]}>
       <Suspense
         fallback={
-          <div className="mx-auto max-w-[1200px] px-4 py-12 text-sm text-[var(--fg-muted)]">
+          <div className="mx-auto max-w-[1360px] px-4 py-12 text-sm text-[var(--fg-muted)]">
             Loading Creator Dashboard…
           </div>
         }
