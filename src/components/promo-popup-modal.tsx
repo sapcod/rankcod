@@ -86,11 +86,11 @@ export function PromoPopupView({
       aria-modal="true"
       aria-label={banner.title || "Promotional Announcement"}
       onClick={onClose}
-      className="fixed inset-0 z-[150] flex items-center justify-center bg-[#040711]/78 backdrop-blur-md p-3 sm:p-5 cr-backdrop-in"
+      className="fixed inset-0 z-[150] flex items-center justify-center bg-[#040711]/78 backdrop-blur-md p-3 sm:p-5 overscroll-contain cr-backdrop-in"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-[540px] overflow-hidden rounded-[24px] border border-white/15 bg-[var(--surface)] ring-1 ring-black/20 dark:ring-white/10 cr-modal-pop"
+        className="relative flex flex-col w-full max-w-[540px] max-h-[calc(var(--vvh,100dvh)-1.5rem)] sm:max-h-[calc(var(--vvh,100dvh)-2.5rem)] overflow-hidden rounded-[22px] sm:rounded-[24px] border border-white/15 bg-[var(--surface)] ring-1 ring-black/20 dark:ring-white/10 cr-modal-pop"
         style={{
           boxShadow: `0 38px 90px -18px rgba(0, 0, 0, 0.72), 0 0 48px -16px color-mix(in srgb, ${accent} 38%, transparent)`,
         }}
@@ -98,7 +98,7 @@ export function PromoPopupView({
         {/* Top Accent Hairline */}
         <div
           aria-hidden="true"
-          className="h-[3px] w-full"
+          className="h-[3px] w-full shrink-0"
           style={{
             background: `linear-gradient(90deg, ${accent} 0%, color-mix(in srgb, ${accent} 55%, white) 50%, ${accent} 100%)`,
           }}
@@ -106,8 +106,9 @@ export function PromoPopupView({
 
         {/* Preview Label */}
         {isPreview && (
-          <div className="absolute left-3.5 top-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-500/95 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-lg backdrop-blur-md">
-            <Sparkles className="h-3 w-3" /> Admin Preview
+          <div className="absolute left-3 top-3.5 sm:left-3.5 sm:top-4 z-30 max-w-[calc(100%-4.5rem)] inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-500/95 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-lg backdrop-blur-md">
+            <Sparkles className="h-3 w-3 shrink-0" />
+            <span className="truncate">Admin Preview</span>
           </div>
         )}
 
@@ -116,139 +117,142 @@ export function PromoPopupView({
           type="button"
           onClick={onClose}
           aria-label="Close promotion"
-          className="group absolute right-3.5 top-4 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/50 text-white/90 backdrop-blur-md transition-all duration-200 hover:bg-black/80 hover:text-white hover:scale-105 cursor-pointer"
+          className="group absolute right-3 top-3.5 sm:right-3.5 sm:top-4 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white/95 backdrop-blur-md transition-all duration-200 hover:bg-black/80 hover:text-white hover:scale-105 active:scale-95 cursor-pointer"
         >
           <X className="h-4 w-4 transition-transform duration-200 group-hover:rotate-90" />
         </button>
 
-        {/* Cinematic Image Banner Stage */}
-        <div className="relative w-full bg-[#070B14] overflow-hidden flex items-center justify-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={banner.imageUrl}
-            alt={banner.imageAlt || banner.title || "Degepe Promotion"}
-            className="w-full max-h-[52vh] object-cover"
-          />
+        {/* Scrollable Inner Content for Mobile Viewports */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+          {/* Cinematic Image Banner Stage */}
+          <div className="relative w-full bg-[#070B14] overflow-hidden flex items-center justify-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={banner.imageUrl}
+              alt={banner.imageAlt || banner.title || "Degepe Promotion"}
+              className="w-full max-h-[36dvh] sm:max-h-[46dvh] object-cover"
+            />
 
-          {/* Subtle vignette gradient for crisp pill legibility & seamless transition */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                "linear-gradient(180deg, rgba(6,10,20,0.34) 0%, transparent 34%, transparent 56%, rgba(6,10,20,0.78) 100%)",
-            }}
-          />
-
-          {/* Top-left Frosted Promo Badge */}
-          {!isPreview && banner.badgeText?.trim() && (
-            <span
-              className="absolute left-3.5 top-3.5 inline-flex items-center gap-1.5 rounded-full border border-white/25 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.09em] text-white shadow-lg backdrop-blur-md"
+            {/* Subtle vignette gradient for crisp pill legibility & seamless transition */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
               style={{
-                background: `linear-gradient(135deg, ${accent} 0%, color-mix(in srgb, ${accent} 72%, #000) 100%)`,
+                background:
+                  "linear-gradient(180deg, rgba(6,10,20,0.34) 0%, transparent 34%, transparent 56%, rgba(6,10,20,0.78) 100%)",
               }}
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
-              {banner.badgeText.trim()}
-            </span>
-          )}
+            />
 
-          {/* Bottom-left Segmented Live Expiry Countdown */}
-          {countdownParts.length > 0 && (
-            <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-black/60 px-2.5 py-1.5 backdrop-blur-md shadow-lg">
-                <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
-                  <Clock className="h-3 w-3" />
-                  Ends in
-                </span>
-                <div className="flex items-center gap-1 tabular-nums">
-                  {countdownParts.map((part) => (
-                    <span
-                      key={part.label}
-                      className="inline-flex items-baseline gap-0.5 rounded-md bg-white/12 px-1.5 py-0.5 text-[11px] font-extrabold text-white"
-                    >
-                      <span>{part.value}</span>
-                      <span className="text-[9px] font-bold text-white/65">{part.label}</span>
-                    </span>
-                  ))}
+            {/* Top-left Frosted Promo Badge */}
+            {!isPreview && banner.badgeText?.trim() && (
+              <span
+                className="absolute left-3 top-3 sm:left-3.5 sm:top-3.5 max-w-[calc(100%-4.5rem)] inline-flex items-center gap-1.5 rounded-full border border-white/25 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.09em] text-white shadow-lg backdrop-blur-md"
+                style={{
+                  background: `linear-gradient(135deg, ${accent} 0%, color-mix(in srgb, ${accent} 72%, #000) 100%)`,
+                }}
+              >
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-white animate-pulse" />
+                <span className="truncate">{banner.badgeText.trim()}</span>
+              </span>
+            )}
+
+            {/* Bottom-left Segmented Live Expiry Countdown */}
+            {countdownParts.length > 0 && (
+              <div className="absolute bottom-2.5 left-3 right-3 sm:bottom-3 sm:left-3.5 sm:right-3.5 flex items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-black/60 px-2.5 py-1.5 backdrop-blur-md shadow-lg">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+                    <Clock className="h-3 w-3" />
+                    Ends in
+                  </span>
+                  <div className="flex items-center gap-1 tabular-nums">
+                    {countdownParts.map((part) => (
+                      <span
+                        key={part.label}
+                        className="inline-flex items-baseline gap-0.5 rounded-md bg-white/12 px-1.5 py-0.5 text-[11px] font-extrabold text-white"
+                      >
+                        <span>{part.value}</span>
+                        <span className="text-[9px] font-bold text-white/65">{part.label}</span>
+                      </span>
+                    ))}
+                  </div>
                 </div>
+              </div>
+            )}
+          </div>
+
+          {/* Editorial Copy & CTA Body */}
+          {hasCopy && (
+            <div className="relative p-4 sm:p-6 space-y-3.5 sm:space-y-4 bg-[var(--surface)]">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-24 opacity-45"
+                style={{
+                  background: `radial-gradient(70% 100% at 50% 0%, color-mix(in srgb, ${accent} 14%, transparent) 0%, transparent 100%)`,
+                }}
+              />
+
+              <div className="relative space-y-1.5 sm:space-y-2">
+                {banner.title?.trim() && (
+                  <h3 className="font-display-hero text-[18px] sm:text-[22px] font-extrabold tracking-[-0.025em] text-[var(--fg)] leading-[1.2]">
+                    {banner.title.trim()}
+                  </h3>
+                )}
+                {banner.subtitle?.trim() && (
+                  <p className="text-[13px] sm:text-[14px] text-[var(--fg-muted)] leading-relaxed">
+                    {banner.subtitle.trim()}
+                  </p>
+                )}
+              </div>
+
+              <div className="relative flex flex-col-reverse sm:flex-row sm:items-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="inline-flex h-11 w-full sm:w-auto shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)]/85 px-4 text-xs font-bold text-[var(--fg-muted)] transition hover:bg-[var(--surface-muted)] hover:text-[var(--fg)] cursor-pointer"
+                >
+                  Maybe Later
+                </button>
+
+                {hasSafeCta &&
+                  (isExternal ? (
+                    <a
+                      href={banner.ctaUrl!.trim()}
+                      target={banner.openInNewTab === false ? undefined : "_blank"}
+                      rel={banner.openInNewTab === false ? undefined : "noopener noreferrer"}
+                      onClick={() => {
+                        onCtaClick?.();
+                        onClose();
+                      }}
+                      className="group inline-flex h-11 w-full sm:w-auto sm:flex-1 shrink-0 items-center justify-center gap-2 rounded-xl px-5 text-xs sm:text-sm font-extrabold text-white transition-all duration-200 hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.98] cursor-pointer"
+                      style={{
+                        background: `linear-gradient(135deg, ${accent} 0%, color-mix(in srgb, ${accent} 78%, #000) 100%)`,
+                        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.28), 0 12px 28px -8px ${accent}`,
+                      }}
+                    >
+                      <span>{banner.ctaLabel!.trim()}</span>
+                      <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                    </a>
+                  ) : (
+                    <Link
+                      href={banner.ctaUrl!.trim()}
+                      onClick={() => {
+                        onCtaClick?.();
+                        onClose();
+                      }}
+                      className="group inline-flex h-11 w-full sm:w-auto sm:flex-1 shrink-0 items-center justify-center gap-2 rounded-xl px-5 text-xs sm:text-sm font-extrabold text-white transition-all duration-200 hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.98]"
+                      style={{
+                        background: `linear-gradient(135deg, ${accent} 0%, color-mix(in srgb, ${accent} 78%, #000) 100%)`,
+                        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.28), 0 12px 28px -8px ${accent}`,
+                      }}
+                    >
+                      <span>{banner.ctaLabel!.trim()}</span>
+                      <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                    </Link>
+                  ))}
               </div>
             </div>
           )}
         </div>
-
-        {/* Editorial Copy & CTA Body */}
-        {hasCopy && (
-          <div className="relative p-5 sm:p-6 space-y-4 bg-[var(--surface)]">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-24 opacity-45"
-              style={{
-                background: `radial-gradient(70% 100% at 50% 0%, color-mix(in srgb, ${accent} 14%, transparent) 0%, transparent 100%)`,
-              }}
-            />
-
-            <div className="relative space-y-2">
-              {banner.title?.trim() && (
-                <h3 className="font-display-hero text-[19px] sm:text-[22px] font-extrabold tracking-[-0.025em] text-[var(--fg)] leading-[1.18]">
-                  {banner.title.trim()}
-                </h3>
-              )}
-              {banner.subtitle?.trim() && (
-                <p className="text-[13px] sm:text-[14px] text-[var(--fg-muted)] leading-relaxed">
-                  {banner.subtitle.trim()}
-                </p>
-              )}
-            </div>
-
-            <div className="relative flex flex-col-reverse sm:flex-row sm:items-center gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={onClose}
-                className="inline-flex h-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)]/85 px-4 text-xs font-bold text-[var(--fg-muted)] transition hover:bg-[var(--surface-muted)] hover:text-[var(--fg)] cursor-pointer"
-              >
-                Maybe Later
-              </button>
-
-              {hasSafeCta &&
-                (isExternal ? (
-                  <a
-                    href={banner.ctaUrl!.trim()}
-                    target={banner.openInNewTab === false ? undefined : "_blank"}
-                    rel={banner.openInNewTab === false ? undefined : "noopener noreferrer"}
-                    onClick={() => {
-                      onCtaClick?.();
-                      onClose();
-                    }}
-                    className="group inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl px-5 text-xs sm:text-sm font-extrabold text-white transition-all duration-200 hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.98] cursor-pointer"
-                    style={{
-                      background: `linear-gradient(135deg, ${accent} 0%, color-mix(in srgb, ${accent} 78%, #000) 100%)`,
-                      boxShadow: `inset 0 1px 0 rgba(255,255,255,0.28), 0 12px 28px -8px ${accent}`,
-                    }}
-                  >
-                    <span>{banner.ctaLabel!.trim()}</span>
-                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                  </a>
-                ) : (
-                  <Link
-                    href={banner.ctaUrl!.trim()}
-                    onClick={() => {
-                      onCtaClick?.();
-                      onClose();
-                    }}
-                    className="group inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl px-5 text-xs sm:text-sm font-extrabold text-white transition-all duration-200 hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.98]"
-                    style={{
-                      background: `linear-gradient(135deg, ${accent} 0%, color-mix(in srgb, ${accent} 78%, #000) 100%)`,
-                      boxShadow: `inset 0 1px 0 rgba(255,255,255,0.28), 0 12px 28px -8px ${accent}`,
-                    }}
-                  >
-                    <span>{banner.ctaLabel!.trim()}</span>
-                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                  </Link>
-                ))}
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
@@ -292,10 +296,11 @@ export function PromoPopupModal() {
     }
 
     const delayMs = Math.max(0.5, promoState.settings.delaySeconds ?? 2.5) * 1000;
-    const timer = window.setTimeout(() => {
-      // Re-check if another modal (like Welcome Guide) is already visible
-      const existingDialog = document.querySelector('[role="dialog"][aria-modal="true"]');
-      if (existingDialog) return;
+    let observer: MutationObserver | null = null;
+    let retryTimer: number | null = null;
+
+    const showPromoNow = () => {
+      if (triggeredForLoadRef.current) return;
 
       let lastShownId: string | null = null;
       try {
@@ -321,9 +326,37 @@ export function PromoPopupModal() {
       } catch {
         // ignore
       }
-    }, delayMs);
+    };
 
-    return () => window.clearTimeout(timer);
+    const tryTrigger = () => {
+      if (triggeredForLoadRef.current) return;
+      const existingDialog = document.querySelector('[role="dialog"][aria-modal="true"]');
+      if (!existingDialog) {
+        showPromoNow();
+        return;
+      }
+
+      // Another modal (e.g. Welcome Guide) is open; wait for it to close then show promo
+      if (!observer && typeof MutationObserver !== "undefined") {
+        observer = new MutationObserver(() => {
+          const stillOpen = document.querySelector('[role="dialog"][aria-modal="true"]');
+          if (!stillOpen && !triggeredForLoadRef.current) {
+            observer?.disconnect();
+            observer = null;
+            retryTimer = window.setTimeout(tryTrigger, 650);
+          }
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+      }
+    };
+
+    const timer = window.setTimeout(tryTrigger, delayMs);
+
+    return () => {
+      window.clearTimeout(timer);
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
+      observer?.disconnect();
+    };
   }, [hydrated, pathname, promoState, recordImpression]);
 
   function handleClose() {
