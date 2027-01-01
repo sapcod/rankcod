@@ -15,16 +15,20 @@ import { isSafeLinkUrl } from "@/lib/media-persist";
 
 const SESSION_SHOWN_KEY = "degepe_promo_session_shown_v1";
 
-function formatCountdown(msRemaining: number): string {
-  if (msRemaining <= 0) return "Ended";
+function parseCountdownParts(msRemaining: number): { label: string; value: string }[] {
+  if (msRemaining <= 0) return [];
   const totalSec = Math.floor(msRemaining / 1000);
   const days = Math.floor(totalSec / 86400);
   const hrs = Math.floor((totalSec % 86400) / 3600);
   const mins = Math.floor((totalSec % 3600) / 60);
   const secs = totalSec % 60;
   const pad = (n: number) => String(n).padStart(2, "0");
-  if (days > 0) return `${days}d ${pad(hrs)}h ${pad(mins)}m ${pad(secs)}s`;
-  return `${pad(hrs)}h ${pad(mins)}m ${pad(secs)}s`;
+  const parts: { label: string; value: string }[] = [];
+  if (days > 0) parts.push({ value: String(days), label: "D" });
+  parts.push({ value: pad(hrs), label: "H" });
+  parts.push({ value: pad(mins), label: "M" });
+  parts.push({ value: pad(secs), label: "S" });
+  return parts;
 }
 
 export function PromoPopupView({
@@ -71,6 +75,10 @@ export function PromoPopupView({
   const hasCopy = Boolean(
     banner.title?.trim() || banner.subtitle?.trim() || hasSafeCta
   );
+  const countdownParts =
+    banner.showCountdown && remainingMs !== null && remainingMs > 0
+      ? parseCountdownParts(remainingMs)
+      : [];
 
   return (
     <div
@@ -78,15 +86,27 @@ export function PromoPopupView({
       aria-modal="true"
       aria-label={banner.title || "Promotional Announcement"}
       onClick={onClose}
-      className="fixed inset-0 z-[150] flex items-center justify-center bg-[#060B16]/75 backdrop-blur-md p-3 sm:p-5 cr-backdrop-in"
+      className="fixed inset-0 z-[150] flex items-center justify-center bg-[#040711]/78 backdrop-blur-md p-3 sm:p-5 cr-backdrop-in"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-[560px] overflow-hidden rounded-2xl border border-white/15 bg-[var(--surface)] shadow-[0_32px_80px_-16px_rgba(0,0,0,0.65)] cr-modal-pop"
+        className="relative w-full max-w-[540px] overflow-hidden rounded-[24px] border border-white/15 bg-[var(--surface)] ring-1 ring-black/20 dark:ring-white/10 cr-modal-pop"
+        style={{
+          boxShadow: `0 38px 90px -18px rgba(0, 0, 0, 0.72), 0 0 48px -16px color-mix(in srgb, ${accent} 38%, transparent)`,
+        }}
       >
+        {/* Top Accent Hairline */}
+        <div
+          aria-hidden="true"
+          className="h-[3px] w-full"
+          style={{
+            background: `linear-gradient(90deg, ${accent} 0%, color-mix(in srgb, ${accent} 55%, white) 50%, ${accent} 100%)`,
+          }}
+        />
+
         {/* Preview Label */}
         {isPreview && (
-          <div className="absolute left-3 top-3 z-20 inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-md">
+          <div className="absolute left-3.5 top-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-500/95 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-lg backdrop-blur-md">
             <Sparkles className="h-3 w-3" /> Admin Preview
           </div>
         )}
@@ -96,52 +116,100 @@ export function PromoPopupView({
           type="button"
           onClick={onClose}
           aria-label="Close promotion"
-          className="absolute right-3 top-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md border border-white/20 transition hover:bg-black/80 hover:scale-105 cursor-pointer"
+          className="group absolute right-3.5 top-4 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/50 text-white/90 backdrop-blur-md transition-all duration-200 hover:bg-black/80 hover:text-white hover:scale-105 cursor-pointer"
         >
-          <X className="h-4 w-4" />
+          <X className="h-4 w-4 transition-transform duration-200 group-hover:rotate-90" />
         </button>
 
-        {/* Image Banner */}
-        <div className="relative w-full bg-[#0B1221] overflow-hidden flex items-center justify-center">
+        {/* Cinematic Image Banner Stage */}
+        <div className="relative w-full bg-[#070B14] overflow-hidden flex items-center justify-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={banner.imageUrl}
             alt={banner.imageAlt || banner.title || "Degepe Promotion"}
-            className="w-full max-h-[62vh] object-contain sm:object-cover"
+            className="w-full max-h-[52vh] object-cover"
           />
-          {/* Top-left Promo Badge */}
+
+          {/* Subtle vignette gradient for crisp pill legibility & seamless transition */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(180deg, rgba(6,10,20,0.34) 0%, transparent 34%, transparent 56%, rgba(6,10,20,0.78) 100%)",
+            }}
+          />
+
+          {/* Top-left Frosted Promo Badge */}
           {!isPreview && banner.badgeText?.trim() && (
             <span
-              className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white shadow-lg"
-              style={{ backgroundColor: accent }}
+              className="absolute left-3.5 top-3.5 inline-flex items-center gap-1.5 rounded-full border border-white/25 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.09em] text-white shadow-lg backdrop-blur-md"
+              style={{
+                background: `linear-gradient(135deg, ${accent} 0%, color-mix(in srgb, ${accent} 72%, #000) 100%)`,
+              }}
             >
-              <Sparkles className="h-3 w-3" />
+              <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
               {banner.badgeText.trim()}
             </span>
           )}
-          {/* Live Expiry Countdown Pill */}
-          {banner.showCountdown && remainingMs !== null && remainingMs > 0 && (
-            <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/70 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-md border border-white/15 tabular-nums">
-              <Clock className="h-3.5 w-3.5 text-amber-300" />
-              Ends in {formatCountdown(remainingMs)}
-            </span>
+
+          {/* Bottom-left Segmented Live Expiry Countdown */}
+          {countdownParts.length > 0 && (
+            <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-black/60 px-2.5 py-1.5 backdrop-blur-md shadow-lg">
+                <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+                  <Clock className="h-3 w-3" />
+                  Ends in
+                </span>
+                <div className="flex items-center gap-1 tabular-nums">
+                  {countdownParts.map((part) => (
+                    <span
+                      key={part.label}
+                      className="inline-flex items-baseline gap-0.5 rounded-md bg-white/12 px-1.5 py-0.5 text-[11px] font-extrabold text-white"
+                    >
+                      <span>{part.value}</span>
+                      <span className="text-[9px] font-bold text-white/65">{part.label}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
           )}
         </div>
 
-        {/* Optional Copy & CTA Footer */}
+        {/* Editorial Copy & CTA Body */}
         {hasCopy && (
-          <div className="p-5 sm:p-6 space-y-3 bg-[var(--surface)]">
-            {banner.title?.trim() && (
-              <h3 className="text-lg sm:text-xl font-extrabold tracking-tight text-[var(--fg)] leading-snug">
-                {banner.title.trim()}
-              </h3>
-            )}
-            {banner.subtitle?.trim() && (
-              <p className="text-xs sm:text-sm text-[var(--fg-muted)] leading-relaxed">
-                {banner.subtitle.trim()}
-              </p>
-            )}
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+          <div className="relative p-5 sm:p-6 space-y-4 bg-[var(--surface)]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-24 opacity-45"
+              style={{
+                background: `radial-gradient(70% 100% at 50% 0%, color-mix(in srgb, ${accent} 14%, transparent) 0%, transparent 100%)`,
+              }}
+            />
+
+            <div className="relative space-y-2">
+              {banner.title?.trim() && (
+                <h3 className="font-display-hero text-[19px] sm:text-[22px] font-extrabold tracking-[-0.025em] text-[var(--fg)] leading-[1.18]">
+                  {banner.title.trim()}
+                </h3>
+              )}
+              {banner.subtitle?.trim() && (
+                <p className="text-[13px] sm:text-[14px] text-[var(--fg-muted)] leading-relaxed">
+                  {banner.subtitle.trim()}
+                </p>
+              )}
+            </div>
+
+            <div className="relative flex flex-col-reverse sm:flex-row sm:items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={onClose}
+                className="inline-flex h-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)]/85 px-4 text-xs font-bold text-[var(--fg-muted)] transition hover:bg-[var(--surface-muted)] hover:text-[var(--fg)] cursor-pointer"
+              >
+                Maybe Later
+              </button>
+
               {hasSafeCta &&
                 (isExternal ? (
                   <a
@@ -152,11 +220,14 @@ export function PromoPopupView({
                       onCtaClick?.();
                       onClose();
                     }}
-                    className="inline-flex flex-1 sm:flex-none items-center justify-center gap-2 rounded-2xl px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md transition hover:opacity-92 cursor-pointer"
-                    style={{ backgroundColor: accent }}
+                    className="group inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl px-5 text-xs sm:text-sm font-extrabold text-white transition-all duration-200 hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.98] cursor-pointer"
+                    style={{
+                      background: `linear-gradient(135deg, ${accent} 0%, color-mix(in srgb, ${accent} 78%, #000) 100%)`,
+                      boxShadow: `inset 0 1px 0 rgba(255,255,255,0.28), 0 12px 28px -8px ${accent}`,
+                    }}
                   >
                     <span>{banner.ctaLabel!.trim()}</span>
-                    <ArrowRight className="h-4 w-4" />
+                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                   </a>
                 ) : (
                   <Link
@@ -165,20 +236,16 @@ export function PromoPopupView({
                       onCtaClick?.();
                       onClose();
                     }}
-                    className="inline-flex flex-1 sm:flex-none items-center justify-center gap-2 rounded-2xl px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md transition hover:opacity-92"
-                    style={{ backgroundColor: accent }}
+                    className="group inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl px-5 text-xs sm:text-sm font-extrabold text-white transition-all duration-200 hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.98]"
+                    style={{
+                      background: `linear-gradient(135deg, ${accent} 0%, color-mix(in srgb, ${accent} 78%, #000) 100%)`,
+                      boxShadow: `inset 0 1px 0 rgba(255,255,255,0.28), 0 12px 28px -8px ${accent}`,
+                    }}
                   >
                     <span>{banner.ctaLabel!.trim()}</span>
-                    <ArrowRight className="h-4 w-4" />
+                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                   </Link>
                 ))}
-              <button
-                type="button"
-                onClick={onClose}
-                className="inline-flex items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-xs font-bold text-[var(--fg-muted)] hover:text-[var(--fg)] transition cursor-pointer"
-              >
-                Maybe Later
-              </button>
             </div>
           </div>
         )}
