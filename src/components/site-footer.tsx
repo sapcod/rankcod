@@ -505,10 +505,10 @@ export function SiteFooter() {
             </div>
           </div>
 
-          {/* ── Band 4: Signature Monumental Typographic Wordmark ── */}
+          {/* ── Band 4: Signature Monumental Logo Wordmark ── */}
           <div
             aria-hidden="true"
-            className="group relative select-none overflow-hidden pt-4 pb-2 sm:pt-6 sm:pb-3"
+            className="group relative flex items-center justify-center select-none overflow-hidden pt-6 pb-3 sm:pt-8 sm:pb-4"
           >
             <div
               className="pointer-events-none absolute inset-x-0 bottom-0 h-24 opacity-55 transition-opacity duration-500 group-hover:opacity-90"
@@ -517,15 +517,21 @@ export function SiteFooter() {
                   "radial-gradient(50% 100% at 50% 100%, color-mix(in srgb, var(--accent) 18%, transparent) 0%, transparent 75%)",
               }}
             />
-            <p
-              className="font-display-hero text-center font-extrabold uppercase leading-[0.82] tracking-[-0.055em] text-[clamp(4.1rem,19.5vw,16.5rem)] bg-clip-text text-transparent transition-all duration-500"
+            <div
+              className="relative w-full max-w-[1040px] aspect-[2000/598] transition-all duration-500"
               style={{
                 backgroundImage:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--accent) 22%, color-mix(in srgb, var(--fg) 14%, transparent)) 0%, color-mix(in srgb, var(--fg) 6%, transparent) 68%, transparent 100%)",
+                  "linear-gradient(180deg, color-mix(in srgb, var(--accent) 24%, color-mix(in srgb, var(--fg) 14%, transparent)) 0%, color-mix(in srgb, var(--fg) 6%, transparent) 78%, transparent 100%)",
+                WebkitMaskImage: "url(/degepe-logo-uploaded.png)",
+                maskImage: "url(/degepe-logo-uploaded.png)",
+                WebkitMaskSize: "contain",
+                maskSize: "contain",
+                WebkitMaskRepeat: "no-repeat",
+                maskRepeat: "no-repeat",
+                WebkitMaskPosition: "center",
+                maskPosition: "center",
               }}
-            >
-              DEGEPE
-            </p>
+            />
           </div>
 
           {/* ── Band 5: Legal Rail, Sponsored Disclosure & Colophon ── */}

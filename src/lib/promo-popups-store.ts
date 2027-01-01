@@ -75,9 +75,60 @@ export const DEFAULT_PROMO_POPUP_SETTINGS: PromoPopupSettings = {
   ],
 };
 
+export const DEFAULT_PROMO_POPUP_BANNERS: PromoPopupBanner[] = [
+  {
+    id: "promo-dummy-leaderboard-2027",
+    title: "Claim Your Spot on the 3-Month Leaderboard",
+    subtitle:
+      "Launch a transparent sponsored listing from just $1 and get discovered across 32+ creator categories for 90 days.",
+    badgeText: "LIMITED OFFER",
+    imageUrl: "/banners/promo-leaderboard-spotlight.webp",
+    imageAlt: "Glowing glass trophy podium symbolizing Degepe leaderboard rankings",
+    imageWidth: 1200,
+    imageHeight: 675,
+    ctaLabel: "Promote · from $1",
+    ctaUrl: "/promote?arena=3-months&plan=QUARTERLY",
+    openInNewTab: false,
+    startsAt: "2027-01-01T00:00:00.000Z",
+    expiresAt: "2027-03-31T23:59:59.000Z",
+    priority: 20,
+    isActive: true,
+    showCountdown: true,
+    accentColor: "#2563EB",
+    impressions: 0,
+    clicks: 0,
+    createdAt: "2027-01-01T00:00:00.000Z",
+    updatedAt: "2027-01-01T00:00:00.000Z",
+  },
+  {
+    id: "promo-dummy-store-2027",
+    title: "Sell Digital Products & Courses — Keep Up to 99%",
+    subtitle:
+      "Open your free /bio/handle storefront in minutes and sell PDFs, templates, presets, courses, and 1:1 bookings with zero setup cost.",
+    badgeText: "NEW FOR CREATORS",
+    imageUrl: "/banners/promo-creator-store.webp",
+    imageAlt: "Floating glass creator storefront cards with shopping bag and course player",
+    imageWidth: 1200,
+    imageHeight: 675,
+    ctaLabel: "Open Free Store",
+    ctaUrl: "/sell",
+    openInNewTab: false,
+    startsAt: "2027-01-01T00:00:00.000Z",
+    expiresAt: "2027-02-28T23:59:59.000Z",
+    priority: 10,
+    isActive: true,
+    showCountdown: true,
+    accentColor: "#EA580C",
+    impressions: 0,
+    clicks: 0,
+    createdAt: "2027-01-01T00:01:00.000Z",
+    updatedAt: "2027-01-01T00:01:00.000Z",
+  },
+];
+
 export const DEFAULT_PROMO_POPUP_STATE: PromoPopupState = {
   settings: DEFAULT_PROMO_POPUP_SETTINGS,
-  banners: [],
+  banners: DEFAULT_PROMO_POPUP_BANNERS,
 };
 
 export function getBannerScheduleStatus(
@@ -143,7 +194,7 @@ function readPromoState(): PromoPopupState {
         ...DEFAULT_PROMO_POPUP_SETTINGS,
         ...(parsed.settings ?? {}),
       },
-      banners: Array.isArray(parsed.banners) ? parsed.banners : [],
+      banners: Array.isArray(parsed.banners) ? parsed.banners : DEFAULT_PROMO_POPUP_BANNERS,
     };
   } catch {
     return DEFAULT_PROMO_POPUP_STATE;
