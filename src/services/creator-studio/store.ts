@@ -278,6 +278,42 @@ export function resolveCleanCreatorName(
   );
 }
 
+/**
+ * Replaces auto-generated placeholder offer descriptions (e.g. "By sapcodcom." or
+ * "Self-paced course by <email-prefix>.") with the store owner's canonical display name.
+ * Leaves genuine creator-written descriptions untouched.
+ */
+export function resolveCleanOfferDescription(
+  description: string | undefined | null,
+  creatorName: string,
+  avoidHandles: Array<string | undefined | null> = []
+): string {
+  const trimmed = (description ?? "").trim();
+  if (!trimmed) return "";
+  const match = trimmed.match(/^(by|self-paced course by)\s+(.+?)\.?$/i);
+  if (!match) return trimmed;
+  const prefix = match[1];
+  const rawAuthor = match[2].trim().toLowerCase();
+  const compactAuthor = rawAuthor.replace(/[^a-z0-9]/g, "");
+  const avoidSet = new Set(
+    avoidHandles
+      .flatMap((h) => {
+        const clean = (h ?? "").trim().toLowerCase().replace(/^@+/, "");
+        const compact = clean.replace(/[^a-z0-9]/g, "");
+        return [clean, compact];
+      })
+      .filter(Boolean)
+  );
+  const isStalePlaceholder =
+    rawAuthor === "my creator bio" ||
+    /sapcod/i.test(rawAuthor) ||
+    avoidSet.has(rawAuthor) ||
+    (compactAuthor.length > 0 && avoidSet.has(compactAuthor));
+  if (!isStalePlaceholder) return trimmed;
+  const normalizedPrefix = /^self-paced/i.test(prefix) ? "Self-paced course by" : "By";
+  return `${normalizedPrefix} ${creatorName}.`;
+}
+
 export function useCreatorStudioStore() {
   const [studio, setStudio] = useState<StudioState>(() => getInitialState());
   const [hydrated, setHydrated] = useState(false);

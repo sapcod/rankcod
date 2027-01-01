@@ -47,6 +47,7 @@ import {
   resolveReferralTier,
 } from "@/services/creator-studio/referrals";
 import {
+  resolveCleanCreatorName,
   resolveStoreForOwner,
   useCreatorStudioStore,
 } from "@/services/creator-studio/store";
@@ -184,16 +185,27 @@ export function NativeCreatorToolkit({
     [platform.bioPages, ownerEmail, store]
   );
 
-  // Permanently sync auto-generated store handles (e.g. "sapcodcom") to the creator's single canonical Bio username ("sanjeev")
+  // Permanently sync auto-generated store handles/names (e.g. "sapcodcom") to the creator's canonical Bio identity
   const didAutoSyncHandleRef = useRef<string | null>(null);
   useEffect(() => {
     if (!hydrated || !store || !matchedBioForSync?.username) return;
     const bioHandle = matchedBioForSync.username.trim().toLowerCase();
-    const syncKey = `${store.id}:${bioHandle}`;
+    const bioName = matchedBioForSync.displayName?.trim() || "";
+    const emailPrefix = (store.ownerEmail?.split("@")[0] ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const currentNameCompact = (store.displayName ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const hasRealBioName = Boolean(bioName && bioName.toLowerCase() !== "my creator bio");
+    const needsNameSync =
+      hasRealBioName &&
+      (!store.displayName ||
+        store.displayName.toLowerCase() === "my creator bio" ||
+        /sapcod/i.test(store.displayName) ||
+        (emailPrefix.length > 0 && currentNameCompact === emailPrefix));
+    const syncKey = `${store.id}:${bioHandle}:${needsNameSync ? bioName : ""}`;
     if (didAutoSyncHandleRef.current === syncKey) return;
     if (
       store.handle.toLowerCase() !== bioHandle ||
-      (store.legacyBioUsername ?? "").toLowerCase() !== bioHandle
+      (store.legacyBioUsername ?? "").toLowerCase() !== bioHandle ||
+      needsNameSync
     ) {
       didAutoSyncHandleRef.current = syncKey;
       createOrUpdateStore({
@@ -201,10 +213,7 @@ export function NativeCreatorToolkit({
         ownerEmail: store.ownerEmail,
         handle: bioHandle,
         legacyBioUsername: bioHandle,
-        displayName:
-          matchedBioForSync.displayName && matchedBioForSync.displayName.toLowerCase() !== "my creator bio"
-            ? matchedBioForSync.displayName
-            : store.displayName,
+        displayName: needsNameSync ? bioName : store.displayName,
       });
     }
   }, [hydrated, store, matchedBioForSync, createOrUpdateStore]);
@@ -1579,7 +1588,13 @@ function ProductOrCourseModal({
       type,
       title: title.trim(),
       subtitle: subtitle.trim() || ALLOWED_TYPE_LABELS[type],
-      description: description.trim() || `By ${store.displayName}.`,
+      description:
+        description.trim() ||
+        `By ${resolveCleanCreatorName(
+          [store.displayName, store.publishedSnapshot?.displayName],
+          store.handle,
+          [store.handle, store.ownerEmail?.split("@")[0]]
+        )}.`,
       coverUrl: coverUrl.trim(),
       currency: "INR",
       priceMinor,

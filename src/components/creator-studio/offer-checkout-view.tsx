@@ -28,6 +28,7 @@ import { useLocalAuth } from "@/lib/client-auth";
 import {
   resolveCanonicalCreatorHandle,
   resolveCleanCreatorName,
+  resolveCleanOfferDescription,
   resolveStoreByHandle,
   useCreatorStudioStore,
 } from "@/services/creator-studio/store";
@@ -395,7 +396,11 @@ export function OfferCheckoutView({
           offerId: offer.id,
           offerSlug: offer.slug,
           returnTo,
-          itemDescription: (offer.description || offer.subtitle || "").slice(0, 320),
+          itemDescription: resolveCleanOfferDescription(
+            offer.description || offer.subtitle || "",
+            creatorDisplayName,
+            [store?.handle, store?.ownerEmail?.split("@")[0]]
+          ).slice(0, 320),
           accessDuration: offer.accessDuration,
           refundPolicy: offer.refundPolicy,
           fulfillmentNote: offer.fulfillmentNote,
@@ -505,7 +510,11 @@ export function OfferCheckoutView({
           purpose: purposeCode,
           itemTitle: offer.title,
           itemTypeLabel,
-          itemDescription: offer.description || offer.subtitle,
+          itemDescription: resolveCleanOfferDescription(
+            offer.description || offer.subtitle,
+            creatorDisplayName,
+            [store?.handle, store?.ownerEmail?.split("@")[0]]
+          ),
           sellerName: creatorDisplayName,
           sellerHandle: canonicalHandle,
           amountLabel: isFree ? "FREE" : `${totalLabel} (100% off)`,
@@ -632,7 +641,10 @@ export function OfferCheckoutView({
                   )}
                   {offer.description && (
                     <p className="mt-2 text-xs sm:text-[13px] text-[var(--studio-fg-secondary)] leading-relaxed whitespace-pre-line">
-                      {offer.description}
+                      {resolveCleanOfferDescription(offer.description, creatorDisplayName, [
+                        store?.handle,
+                        store?.ownerEmail?.split("@")[0],
+                      ])}
                     </p>
                   )}
                 </div>

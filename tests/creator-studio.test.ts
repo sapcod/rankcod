@@ -38,6 +38,7 @@ import {
   computeReferralFunnelMetrics,
   isSelfReferral,
 } from "../src/services/creator-studio/referrals";
+import { resolveCleanOfferDescription } from "../src/services/creator-studio/store";
 
 describe("Creator Studio — Pricing & Fee Accounting", () => {
   it("computes exact Free 5% fee on ₹499 (₹24.95 fee, ₹474.05 seller net)", () => {
@@ -521,5 +522,32 @@ describe("Creator Studio — Workflow, Concurrency, Automation & RBAC", () => {
     expect(mergedCoupons.length).toBe(1);
     expect(mergedCoupons[0].discountValue).toBe(30);
     expect(mergedCoupons[0].redeemedCount).toBe(2);
+  });
+});
+
+describe("Creator Studio — Offer Description Attribution Hygiene", () => {
+  it("replaces stale sapcod / email-prefix placeholders with the store owner's display name", () => {
+    expect(
+      resolveCleanOfferDescription("By sapcodcom.", "Sanjeev Kumar", ["sanjeev", "sapcod.com"])
+    ).toBe("By Sanjeev Kumar.");
+    expect(
+      resolveCleanOfferDescription("By sapcod.com.", "Sanjeev Kumar", ["sanjeev"])
+    ).toBe("By Sanjeev Kumar.");
+    expect(
+      resolveCleanOfferDescription("Self-paced course by sapcodcom.", "Sanjeev Kumar", ["sanjeev"])
+    ).toBe("Self-paced course by Sanjeev Kumar.");
+    expect(
+      resolveCleanOfferDescription("By johndoe99.", "John Doe", ["john", "johndoe.99"])
+    ).toBe("By John Doe.");
+  });
+
+  it("preserves genuine custom creator descriptions unchanged", () => {
+    expect(
+      resolveCleanOfferDescription("Trade with TradingView step-by-step.", "Sanjeev Kumar", ["sapcod.com"])
+    ).toBe("Trade with TradingView step-by-step.");
+    expect(
+      resolveCleanOfferDescription("By Sanjeev Kumar.", "Sanjeev Kumar", ["sanjeev"])
+    ).toBe("By Sanjeev Kumar.");
+    expect(resolveCleanOfferDescription("", "Sanjeev Kumar", ["sanjeev"])).toBe("");
   });
 });

@@ -45,6 +45,7 @@ import {
   sanitizePaymentLinkUrl,
   sanitizeSafeExternalUrl,
 } from "@/services/creator-studio/security";
+import { resolveCleanOfferDescription } from "@/services/creator-studio/store";
 import type {
   StudioOffer,
   StudioPageRevision,
@@ -865,7 +866,11 @@ export function StudioPublicBioView({
                       )}
                       {activeOffer.description && (
                         <p className="mt-2 text-xs sm:text-[13px] text-[var(--studio-fg-secondary)] leading-relaxed whitespace-pre-line">
-                          {activeOffer.description}
+                          {resolveCleanOfferDescription(
+                            activeOffer.description,
+                            snapshot.displayName,
+                            [store.handle, store.ownerEmail?.split("@")[0]]
+                          )}
                         </p>
                       )}
                     </div>

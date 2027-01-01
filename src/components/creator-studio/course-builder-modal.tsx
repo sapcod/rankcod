@@ -22,6 +22,7 @@ import {
   Zap,
 } from "lucide-react";
 import { formatStudioMoney } from "@/services/creator-studio/pricing";
+import { resolveCleanCreatorName } from "@/services/creator-studio/store";
 import {
   ACCEPTED_DELIVERABLE_TYPES,
   ACCEPTED_IMAGE_TYPES,
@@ -240,7 +241,13 @@ export function CourseBuilderModal({
       type: "COURSE",
       title: title.trim(),
       subtitle: subtitle.trim() || `${modules} module${modules === 1 ? "" : "s"} · ${lessons.length} lesson${lessons.length === 1 ? "" : "s"}`,
-      description: description.trim() || `Self-paced course by ${store.displayName}.`,
+      description:
+        description.trim() ||
+        `Self-paced course by ${resolveCleanCreatorName(
+          [store.displayName, store.publishedSnapshot?.displayName],
+          store.handle,
+          [store.handle, store.ownerEmail?.split("@")[0]]
+        )}.`,
       coverUrl: coverUrl.trim() || undefined,
       galleryUrls,
       faqs,

@@ -24,6 +24,7 @@ import {
   calculateStudioOrderBreakdown,
   formatStudioMoney,
 } from "@/services/creator-studio/pricing";
+import { resolveCleanCreatorName } from "@/services/creator-studio/store";
 import {
   ACCEPTED_DELIVERABLE_TYPES,
   ACCEPTED_IMAGE_TYPES,
@@ -269,7 +270,13 @@ export function ProductEditorModal({
       type,
       title: title.trim(),
       subtitle: subtitle.trim() || (type === "COURSE" ? "Online Course" : "Digital Download"),
-      description: description.trim() || `By ${store.displayName}.`,
+      description:
+        description.trim() ||
+        `By ${resolveCleanCreatorName(
+          [store.displayName, store.publishedSnapshot?.displayName],
+          store.handle,
+          [store.handle, store.ownerEmail?.split("@")[0]]
+        )}.`,
       coverUrl: coverUrl.trim() || undefined,
       galleryUrls,
       uploadedFiles,

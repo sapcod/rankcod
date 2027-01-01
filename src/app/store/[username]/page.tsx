@@ -31,6 +31,7 @@ import { resolveBioAvatar, resolveBioBanner, DEFAULT_BIO_BANNERS } from "@/servi
 import {
   resolveCanonicalCreatorHandle,
   resolveCleanCreatorName,
+  resolveCleanOfferDescription,
   resolveStoreByHandle,
   useCreatorStudioStore,
 } from "@/services/creator-studio/store";
@@ -430,7 +431,10 @@ export default function DedicatedCreatorStorePage({
                         )}
                         {offer.description && (
                           <p className="text-[11.5px] text-[var(--studio-fg-muted)] line-clamp-2 leading-relaxed">
-                            {offer.description}
+                            {resolveCleanOfferDescription(offer.description, creatorName, [
+                              studioStore?.handle,
+                              studioStore?.ownerEmail?.split("@")[0],
+                            ])}
                           </p>
                         )}
                       </button>
@@ -629,7 +633,14 @@ export default function DedicatedCreatorStorePage({
                     <div>
                       <h2 className="text-lg sm:text-xl font-extrabold text-[var(--studio-fg)] leading-snug">{activeOffer.title}</h2>
                       {activeOffer.subtitle && <p className="mt-0.5 text-xs sm:text-sm font-semibold" style={{ color: "var(--studio-accent)" }}>{activeOffer.subtitle}</p>}
-                      {activeOffer.description && <p className="mt-2 text-xs sm:text-[13px] text-[var(--studio-fg-secondary)] leading-relaxed whitespace-pre-line">{activeOffer.description}</p>}
+                      {activeOffer.description && (
+                        <p className="mt-2 text-xs sm:text-[13px] text-[var(--studio-fg-secondary)] leading-relaxed whitespace-pre-line">
+                          {resolveCleanOfferDescription(activeOffer.description, creatorName, [
+                            studioStore?.handle,
+                            studioStore?.ownerEmail?.split("@")[0],
+                          ])}
+                        </p>
+                      )}
                     </div>
 
                     {activeOffer.highlights && activeOffer.highlights.length > 0 && (
