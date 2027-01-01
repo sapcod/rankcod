@@ -14,7 +14,7 @@ export function AppDownloadButtons({
   variant = "header",
   onAction,
 }: {
-  variant?: "header" | "drawer";
+  variant?: "header" | "drawer" | "footer";
   onAction?: () => void;
 }) {
   const [androidUrl, setAndroidUrl] = useState<string>(APP_VERSION_CONFIG.androidDownloadUrl);
@@ -102,6 +102,39 @@ export function AppDownloadButtons({
           >
             <Apple className="h-3.5 w-3.5" />
             <span>iOS</span>
+          </button>
+        </div>
+      ) : variant === "footer" ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleAndroidClick}
+            aria-label="Download Android App"
+            className="group inline-flex h-10 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-500/50 hover:bg-emerald-500/10 cursor-pointer"
+          >
+            <Smartphone className="h-4 w-4 text-emerald-600 dark:text-emerald-400 transition-transform group-hover:scale-105" />
+            <span className="flex flex-col leading-none">
+              <span className="text-[9px] font-medium uppercase tracking-wider text-[var(--fg-muted)]">
+                Get it for
+              </span>
+              <span className="mt-0.5 text-[11.5px] font-bold text-[var(--fg)]">Android</span>
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={handleIosClick}
+            aria-label="iOS App — Coming Soon"
+            className="group inline-flex h-10 items-center gap-2 rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)]/55 px-3.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--accent)]/40 hover:bg-[var(--surface-muted)] cursor-pointer"
+          >
+            <Apple className="h-4 w-4 text-[var(--fg-muted)] transition-transform group-hover:scale-105 group-hover:text-[var(--fg)]" />
+            <span className="flex flex-col leading-none">
+              <span className="text-[9px] font-medium uppercase tracking-wider text-[var(--fg-muted)]/85">
+                Coming soon
+              </span>
+              <span className="mt-0.5 text-[11.5px] font-bold text-[var(--fg-secondary)] group-hover:text-[var(--fg)]">
+                iOS App
+              </span>
+            </span>
           </button>
         </div>
       ) : (

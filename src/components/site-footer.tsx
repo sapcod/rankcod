@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   Sparkles,
@@ -19,6 +19,8 @@ import {
   TrendingUp,
   CheckCircle2,
   ArrowRight,
+  ArrowUp,
+  ArrowUpRight,
   ShoppingBag,
   Copy,
   Check,
@@ -27,47 +29,69 @@ import {
   MessageSquareHeart,
 } from "lucide-react";
 import { BRAND } from "@/config/brand";
+import { APP_VERSION_CONFIG } from "@/config/app-version";
 import { useEcosystemStore } from "@/lib/ecosystem-store";
 import { BrandLogo } from "@/components/brand-logo";
 import { AppDownloadButtons } from "@/components/app-download-buttons";
 
-const PLATFORM_LINKS = [
-  { label: "Leaderboards", href: "/leaderboard" },
-  { label: "Creators", href: "/creators" },
-  { label: "Battles", href: "/battles" },
-  { label: "Gallery", href: "/gallery" },
-  { label: "Community", href: "/community" },
-  { label: "Store", href: "/sell" },
-  { label: "Winners", href: "/winners" },
-];
-
-const ECOSYSTEM_LINKS = [
-  { label: "Business & Ads", href: "/brands" },
-  { label: "Paid Ads & CPC", href: "/advertise" },
-  { label: "Agencies", href: "/agencies" },
-  { label: "Collaborations", href: "/collaborations" },
-  { label: "Marketplace", href: "/marketplace" },
-  { label: "Challenges", href: "/challenges" },
-  { label: "Launchpad", href: "/launchpad" },
-  { label: "Jobs & Gigs", href: "/jobs" },
-  { label: "Academy", href: "/academy" },
-  { label: "Events", href: "/events" },
-  { label: "AI Tools", href: "/ai-assistant" },
-  { label: "Awards", href: "/awards" },
-];
+const FOOTER_COLUMNS = [
+  {
+    index: "01",
+    title: "Platform",
+    links: [
+      { label: "Leaderboards", href: "/leaderboard" },
+      { label: "Creators", href: "/creators" },
+      { label: "Battles", href: "/battles" },
+      { label: "Gallery", href: "/gallery" },
+      { label: "Community", href: "/community" },
+      { label: "Store", href: "/sell" },
+      { label: "Winners", href: "/winners" },
+    ],
+  },
+  {
+    index: "02",
+    title: "Business",
+    links: [
+      { label: "Brands & Ads", href: "/brands" },
+      { label: "Paid Ads & CPC", href: "/advertise" },
+      { label: "Agencies", href: "/agencies" },
+      { label: "Collaborations", href: "/collaborations" },
+      { label: "Marketplace", href: "/marketplace" },
+      { label: "Launchpad", href: "/launchpad" },
+    ],
+  },
+  {
+    index: "03",
+    title: "Explore",
+    links: [
+      { label: "Challenges", href: "/challenges" },
+      { label: "Jobs & Gigs", href: "/jobs" },
+      { label: "Academy", href: "/academy" },
+      { label: "Events", href: "/events" },
+      { label: "AI Tools", href: "/ai-assistant" },
+      { label: "Awards", href: "/awards" },
+    ],
+  },
+  {
+    index: "04",
+    title: "Support",
+    links: [
+      { label: "About", href: "/about" },
+      { label: "Contact", href: "/contact" },
+      { label: "FAQ", href: "/faq" },
+      { label: "Rules", href: "/rules" },
+      { label: "Guidelines", href: "/community-guidelines" },
+    ],
+  },
+] as const;
 
 const LEGAL_ITEMS = [
-  { label: "Guidelines", href: "/community-guidelines" },
-  { label: "Rules", href: "/rules" },
-  { label: "FAQ", href: "/faq" },
   { label: "Terms", href: "/terms" },
   { label: "Privacy", href: "/privacy" },
   { label: "Cookies", href: "/cookies" },
   { label: "Refund Policy", href: "/refund-policy" },
   { label: "Report Abuse", href: "/report-abuse" },
   { label: "Grievance", href: "/grievance" },
-  { label: "About", href: "/about" },
-  { label: "Contact", href: "/contact" },
 ];
 
 const FEATURES = [
@@ -90,7 +114,7 @@ const AUDIENCES = [
   { label: "Founders & Freelancers", icon: Rocket, color: "#0284C7" },
 ];
 
-function SocialBrandIcon({ id, className = "h-3.5 w-3.5" }: { id: string; className?: string }) {
+function SocialBrandIcon({ id, className = "h-4 w-4" }: { id: string; className?: string }) {
   switch (id) {
     case "instagram":
       return (
@@ -147,6 +171,17 @@ function SocialBrandIcon({ id, className = "h-3.5 w-3.5" }: { id: string; classN
   }
 }
 
+function FooterBrandMark() {
+  return (
+    <div className="inline-flex items-center gap-2.5">
+      <BrandLogo heightClass="h-8 sm:h-9" className="dark:brightness-0 dark:invert" />
+      <span className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-tight text-[var(--fg-muted)]">
+        v{APP_VERSION_CONFIG.version}
+      </span>
+    </div>
+  );
+}
+
 const HIDE_HIW_FAB_KEY = "degepe_hide_hiw_fab_v1";
 const HIDE_HIW_FAB_COOKIE = "degepe_hide_hiw_fab";
 
@@ -168,6 +203,20 @@ export function SiteFooter() {
   const [hideFabForever, setHideFabForever] = useState(false);
   const [dontShowFabChecked, setDontShowFabChecked] = useState(false);
   const [copiedHandle, setCopiedHandle] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState(false);
+  const [footerInView, setFooterInView] = useState(false);
+  const footerRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const el = footerRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setFooterInView(entry.isIntersecting),
+      { threshold: 0.05 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -212,7 +261,7 @@ export function SiteFooter() {
 
   async function copySocialHandle() {
     try {
-      await navigator.clipboard.writeText(BRAND.socialHandle);
+      await navigator.clipboard.writeText(`@${BRAND.socialHandle}`);
       setCopiedHandle(true);
       setTimeout(() => setCopiedHandle(false), 1800);
     } catch {
@@ -220,187 +269,318 @@ export function SiteFooter() {
     }
   }
 
+  async function copySupportEmail() {
+    try {
+      await navigator.clipboard.writeText(BRAND.supportEmail);
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 1800);
+    } catch {
+      // ignore clipboard errors
+    }
+  }
+
+  function scrollToTop() {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   return (
     <>
-      <footer className="relative mt-16 w-full border-t border-[var(--border)] bg-[var(--surface)]/92 backdrop-blur-md">
-        {/* Subtle Accent Top Line */}
+      <footer
+        ref={footerRef}
+        className="relative mt-12 md:mt-20 w-full overflow-hidden border-t border-[var(--border)] bg-[var(--surface)] text-[var(--fg)]"
+      >
+        {/* Subtle sculptural top spotlight tinted by the active admin theme */}
         <div
           aria-hidden="true"
-          className="h-[2px] w-full opacity-75"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[400px]"
           style={{
             background:
-              "linear-gradient(90deg, transparent 0%, var(--accent) 50%, transparent 100%)",
+              "radial-gradient(62% 85% at 50% 0%, color-mix(in srgb, var(--accent) 13%, transparent) 0%, color-mix(in srgb, var(--accent) 4%, transparent) 42%, transparent 74%)",
           }}
         />
 
-        <div className="mx-auto w-full max-w-[1360px] px-4 pt-10 pb-7 sm:px-6 space-y-8">
-          {/* Clean Mobile-Friendly Columns */}
-          <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-12">
-            {/* Brand & Contact */}
-            <div className="col-span-2 md:col-span-4 space-y-3.5">
-              <BrandLogo heightClass="h-9 sm:h-10" />
-              <p className="text-xs text-[var(--fg-muted)] leading-relaxed max-w-xs">
-                Transparent promotional discovery, free community voting, creator battles, gallery, community hub &amp; digital storefront ecosystem.
-              </p>
-              <a
-                href={`mailto:${BRAND.supportEmail}`}
-                className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--fg)] hover:border-[var(--accent)] transition-colors"
-              >
-                <Mail className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
-                <span>{BRAND.supportEmail}</span>
-              </a>
-              <div className="pt-1 max-w-xs">
-                <AppDownloadButtons variant="drawer" />
+        {/* Quiet architectural dot matrix masked softly toward edges */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.45] dark:opacity-[0.35]"
+          style={{
+            backgroundImage:
+              "radial-gradient(color-mix(in srgb, var(--fg) 15%, transparent) 1px, transparent 1px)",
+            backgroundSize: "28px 28px",
+            maskImage: "radial-gradient(ellipse 85% 65% at 50% 0%, black 18%, transparent 78%)",
+            WebkitMaskImage: "radial-gradient(ellipse 85% 65% at 50% 0%, black 18%, transparent 78%)",
+          }}
+        />
+
+        <div className="relative z-10 mx-auto w-full max-w-[1360px] px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-[84px] md:pb-8">
+          {/* ── Band 1: Editorial Closing Masthead CTA ── */}
+          <div className="grid grid-cols-1 gap-8 border-b border-[var(--border)] pb-12 lg:grid-cols-12 lg:items-end lg:gap-10">
+            <div className="lg:col-span-7 space-y-4">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[var(--fg-secondary)]">
+                <span aria-hidden="true" className="relative flex h-1.5 w-1.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                </span>
+                <span>Live across 32+ creator categories</span>
               </div>
+
+              <h2 className="font-display-hero text-[clamp(2rem,4vw,3.15rem)] font-extrabold leading-[1.04] tracking-[-0.035em] text-[var(--fg)]">
+                Claim your spot.
+                <br />
+                <span className="text-[var(--fg-muted)]/75">Grow in public.</span>
+              </h2>
+
+              <p className="max-w-lg text-[13.5px] sm:text-[14.5px] leading-relaxed text-[var(--fg-muted)]">
+                Transparent paid leaderboards from $1, free People&apos;s Choice voting, 1v1 creator battles, and a storefront where you keep 95–99% of every sale.
+              </p>
             </div>
 
-            {/* Platform (includes Gallery & Community) */}
-            <div className="col-span-1 md:col-span-2 space-y-3">
-              <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--fg)]">
-                Platform
-              </h3>
-              <ul className="space-y-2 text-xs">
-                {PLATFORM_LINKS.map((item) => (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      className="text-[var(--fg-muted)] hover:text-[var(--accent)] font-medium transition-colors"
-                    >
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => setGuideOpen(true)}
-                    className="text-[var(--fg-muted)] hover:text-[var(--accent)] font-medium transition-colors cursor-pointer"
-                  >
-                    How It Works
-                  </button>
-                </li>
-              </ul>
-            </div>
-
-            {/* Ecosystem */}
-            <div className="col-span-1 md:col-span-3 space-y-3">
-              <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--fg)]">
-                Ecosystem
-              </h3>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-2 text-xs">
-                {ECOSYSTEM_LINKS.map((item) => (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      className="text-[var(--fg-muted)] hover:text-[var(--accent)] font-medium transition-colors"
-                    >
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Legal & Compliance */}
-            <div className="col-span-2 md:col-span-3 space-y-3">
-              <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--fg)]">
-                Trust &amp; Legal
-              </h3>
-              <ul className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
-                {LEGAL_ITEMS.map((item) => (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      className="text-[var(--fg-muted)] hover:text-[var(--accent)] font-medium transition-colors"
-                    >
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
-                <li>
-                  <button
-                    type="button"
-                    onClick={openCookiePreferences}
-                    className="text-[var(--fg-muted)] hover:text-[var(--accent)] font-medium transition-colors cursor-pointer text-left"
-                  >
-                    Cookie Settings
-                  </button>
-                </li>
-              </ul>
+            <div className="lg:col-span-5 flex flex-col items-stretch sm:items-start lg:items-end gap-3.5">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full sm:w-auto">
+                <Link
+                  href="/promote"
+                  className="group inline-flex h-11 sm:h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-5 sm:px-6 text-[13.5px] font-bold text-white transition-all duration-200 hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.98]"
+                  style={{
+                    backgroundColor: "var(--accent)",
+                    boxShadow:
+                      "inset 0 1px 0 rgba(255,255,255,0.22), 0 12px 26px -12px var(--accent)",
+                  }}
+                >
+                  <span>Promote · from $1</span>
+                  <ArrowUpRight className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </Link>
+                <Link
+                  href="/sell"
+                  className="group inline-flex h-11 sm:h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[var(--border)] bg-[var(--bg)] px-5 text-[13.5px] font-semibold text-[var(--fg)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--accent)]/45 hover:bg-[var(--surface-muted)] active:scale-[0.98]"
+                >
+                  <span>Open Free Store</span>
+                </Link>
+              </div>
+              <p className="text-[11.5px] text-[var(--fg-muted)] sm:text-left lg:text-right">
+                Paid &amp; free rankings stay strictly separate ·{" "}
+                <button
+                  type="button"
+                  onClick={() => setGuideOpen(true)}
+                  className="font-semibold text-[var(--fg)] underline decoration-[var(--border)] underline-offset-4 transition-colors hover:text-[var(--accent)] hover:decoration-[var(--accent)] cursor-pointer"
+                >
+                  How it works
+                </button>
+              </p>
             </div>
           </div>
 
-          {/* Bottom Bar: Compact Disclosure + Copyright + Small @degepe_com Social Icons */}
-          <div className="border-t border-[var(--border)]/80 pt-5 space-y-4">
-            <p className="text-[10.5px] sm:text-[11px] text-[var(--fg-muted)]/85 leading-relaxed">
-              <strong className="text-[var(--fg)]">Sponsored Disclosure:</strong> Leaderboard positions across Daily, Weekly, Monthly, and 3 Months (90 days · $1+ min) arenas reflect confirmed paid promotional spend — never independent endorsements or guarantees of followers/earnings. Active sponsored channels are excluded from People&apos;s Choice — Free and auto-shift to Free on expiry.
-            </p>
+          {/* ── Band 2: Brand Anchor & 4-Column Architectural Directory ── */}
+          <div className="grid grid-cols-2 gap-x-8 gap-y-10 py-12 sm:py-14 lg:grid-cols-12">
+            {/* Brand & Utility Column */}
+            <div className="col-span-2 lg:col-span-4 flex flex-col justify-between gap-6 lg:pr-8">
+              <div className="space-y-4">
+                <FooterBrandMark />
+                <p className="max-w-[300px] text-[13px] leading-relaxed text-[var(--fg-muted)]">
+                  The global discovery leaderboard, free voting arena, gallery, community hub, and digital storefront built for creators and brands.
+                </p>
 
-            <div className="flex flex-col-reverse items-center justify-between gap-4 sm:flex-row">
-              {/* Copyright */}
-              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1 text-[11px] text-[var(--fg-muted)]">
-                <span>
-                  {b.copyrightText && !/sapcod/i.test(b.copyrightText)
-                    ? b.copyrightText
-                    : "© 2027 Degepe. All rights reserved."}
-                </span>
-                <span aria-hidden="true" className="hidden sm:inline">·</span>
-                <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  Live
-                </span>
+                {/* Dual-action direct contact pill */}
+                <div className="inline-flex items-center overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg)]">
+                  <a
+                    href={`mailto:${BRAND.supportEmail}`}
+                    className="inline-flex items-center gap-2 px-3.5 py-2 text-[12px] font-medium text-[var(--fg)] transition-colors hover:bg-[var(--surface-muted)]"
+                  >
+                    <Mail className="h-3.5 w-3.5 text-[var(--accent)] dark:text-[color-mix(in_srgb,var(--accent)_50%,white)]" />
+                    <span>{BRAND.supportEmail}</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={copySupportEmail}
+                    aria-label={copiedEmail ? "Email copied" : "Copy support email"}
+                    title={copiedEmail ? "Copied!" : "Copy email"}
+                    className="inline-flex h-full items-center justify-center border-l border-[var(--border)] px-2.5 py-2 text-[var(--fg-muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--fg)] cursor-pointer"
+                  >
+                    {copiedEmail ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-500" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                </div>
               </div>
 
-              {/* Compact Small Social Media Icons at Footer Bottom */}
-              <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+              <div className="space-y-2.5">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--fg-muted)]">
+                  Mobile Apps
+                </p>
+                <AppDownloadButtons variant="footer" />
+              </div>
+            </div>
+
+            {/* 4 Balanced Architectural Directory Columns */}
+            {FOOTER_COLUMNS.map((col) => (
+              <div key={col.title} className="col-span-1 lg:col-span-2 space-y-4">
+                <div className="flex items-center gap-2 border-b border-[var(--border)] pb-2.5">
+                  <span className="font-mono text-[10.5px] font-semibold tabular-nums text-[var(--accent)] opacity-85 dark:text-[color-mix(in_srgb,var(--accent)_48%,white)]">
+                    {col.index}
+                  </span>
+                  <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--fg)]">
+                    {col.title}
+                  </h3>
+                </div>
+                <ul className="space-y-2.5">
+                  {col.links.map((item) => (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        className="group inline-flex items-center gap-1 text-[13px] font-medium text-[var(--fg-muted)] transition-colors duration-150 hover:text-[var(--accent)]"
+                      >
+                        <span>{item.label}</span>
+                        <ArrowUpRight className="h-3 w-3 -translate-x-1 opacity-0 transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-75" />
+                      </Link>
+                    </li>
+                  ))}
+                  {col.title === "Support" && (
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => setGuideOpen(true)}
+                        className="group inline-flex items-center gap-1 text-[13px] font-medium text-[var(--fg-muted)] transition-colors duration-150 hover:text-[var(--accent)] cursor-pointer"
+                      >
+                        <span>How It Works</span>
+                        <ArrowUpRight className="h-3 w-3 -translate-x-1 opacity-0 transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-75" />
+                      </button>
+                    </li>
+                  )}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          {/* ── Band 3: Status, Handle & Social Grid ── */}
+          <div className="flex flex-col gap-5 border-t border-[var(--border)] py-6 md:flex-row md:items-center md:justify-between">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                <span>All systems operational</span>
+              </span>
+              <button
+                type="button"
+                onClick={copySocialHandle}
+                title={`Copy @${BRAND.socialHandle}`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 font-mono text-[11px] font-semibold text-[var(--fg-secondary)] transition-colors hover:border-[var(--accent)]/50 hover:bg-[var(--surface-muted)] hover:text-[var(--fg)] cursor-pointer"
+              >
+                <span>{copiedHandle ? "Copied!" : `@${BRAND.socialHandle}`}</span>
+                {copiedHandle ? (
+                  <Check className="h-3 w-3 text-emerald-500" />
+                ) : (
+                  <Copy className="h-3 w-3 opacity-60" />
+                )}
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              {BRAND.socialLinks.map((social) => (
+                <a
+                  key={social.id}
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={`${social.label} · ${social.handle}`}
+                  aria-label={`Degepe on ${social.label} (${social.handle})`}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] transition-all duration-200 hover:-translate-y-0.5 hover:border-transparent hover:text-white hover:shadow-md"
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor = social.color;
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = "";
+                  }}
+                >
+                  <SocialBrandIcon id={social.id} className="h-[15px] w-[15px]" />
+                </a>
+              ))}
+            </div>
+          </div>
+
+          {/* ── Band 4: Signature Monumental Typographic Wordmark ── */}
+          <div
+            aria-hidden="true"
+            className="group relative select-none overflow-hidden pt-4 pb-2 sm:pt-6 sm:pb-3"
+          >
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-24 opacity-55 transition-opacity duration-500 group-hover:opacity-90"
+              style={{
+                background:
+                  "radial-gradient(50% 100% at 50% 100%, color-mix(in srgb, var(--accent) 18%, transparent) 0%, transparent 75%)",
+              }}
+            />
+            <p
+              className="font-display-hero text-center font-extrabold uppercase leading-[0.82] tracking-[-0.055em] text-[clamp(4.1rem,19.5vw,16.5rem)] bg-clip-text text-transparent transition-all duration-500"
+              style={{
+                backgroundImage:
+                  "linear-gradient(180deg, color-mix(in srgb, var(--accent) 22%, color-mix(in srgb, var(--fg) 14%, transparent)) 0%, color-mix(in srgb, var(--fg) 6%, transparent) 68%, transparent 100%)",
+              }}
+            >
+              DEGEPE
+            </p>
+          </div>
+
+          {/* ── Band 5: Legal Rail, Sponsored Disclosure & Colophon ── */}
+          <div className="space-y-4 border-t border-[var(--border)] pt-6">
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+              <nav aria-label="Legal and policies" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px]">
+                {LEGAL_ITEMS.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="font-medium text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)]"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
                 <button
                   type="button"
-                  onClick={copySocialHandle}
-                  title="Copy @degepe_com"
-                  className="mr-1 inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[10.5px] font-mono font-bold text-[var(--fg-muted)] hover:border-[var(--accent)] hover:text-[var(--fg)] transition-colors cursor-pointer"
+                  onClick={openCookiePreferences}
+                  className="font-medium text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)] cursor-pointer"
                 >
-                  <span>@{BRAND.socialHandle}</span>
-                  {copiedHandle ? (
-                    <Check className="h-3 w-3 text-emerald-500" />
-                  ) : (
-                    <Copy className="h-3 w-3 opacity-70" />
-                  )}
+                  Cookie Settings
                 </button>
-                {BRAND.socialLinks.map((social) => (
-                  <a
-                    key={social.id}
-                    href={social.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title={`${social.label} · ${social.handle}`}
-                    aria-label={`Degepe on ${social.label} (${social.handle})`}
-                    className="group inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] transition-all duration-200 hover:-translate-y-0.5 hover:border-transparent hover:text-white hover:shadow-md"
-                    style={{
-                      ["--social-bg" as string]: social.color,
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = social.color;
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundColor = "";
-                    }}
-                  >
-                    <SocialBrandIcon id={social.id} className="h-3.5 w-3.5" />
-                  </a>
-                ))}
-              </div>
+              </nav>
+
+              <button
+                type="button"
+                onClick={scrollToTop}
+                className="group inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-[11px] font-semibold text-[var(--fg-secondary)] transition-all hover:border-[var(--accent)]/45 hover:bg-[var(--surface-muted)] hover:text-[var(--fg)] cursor-pointer"
+              >
+                <span>Back to top</span>
+                <ArrowUp className="h-3 w-3 transition-transform duration-200 group-hover:-translate-y-0.5" />
+              </button>
+            </div>
+
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/70 px-3.5 py-2.5 text-[10.5px] sm:text-[11px] leading-relaxed text-[var(--fg-muted)]">
+              <strong className="font-semibold text-[var(--fg)]">Sponsored Disclosure:</strong> Leaderboard positions across Daily, Weekly, Monthly, and 3 Months (90 days · $1+ min) arenas reflect confirmed paid promotional spend — never independent endorsements or guarantees of followers/earnings. Active sponsored channels are excluded from People&apos;s Choice — Free and auto-shift to Free on expiry.
+            </div>
+
+            <div className="flex flex-col items-center justify-between gap-2 pt-1 text-[11.5px] text-[var(--fg-muted)] sm:flex-row">
+              <span>
+                {b.copyrightText && !/sapcod/i.test(b.copyrightText)
+                  ? b.copyrightText
+                  : "© 2027 Degepe. All rights reserved."}
+              </span>
+              <span className="font-mono text-[10.5px] tracking-wide text-[var(--fg-muted)]">
+                {BRAND.domain} · {BRAND.operatorCountry} · {BRAND.baseCurrency}
+              </span>
             </div>
           </div>
         </div>
       </footer>
 
-      {/* Always-Visible Floating "How it works" Tab Docked Flush to Bottom */}
+      {/* Floating "How it works" Tab Docked Flush to Bottom (auto-hides smoothly inside footer) */}
       {!hideFabForever && (
         <button
           type="button"
           onClick={() => setGuideOpen(true)}
           aria-label="Open How it works visual guide"
-          className="group fixed bottom-[56px] md:bottom-0 right-2 md:right-6 z-[95] inline-flex items-center gap-1.5 rounded-t-xl rounded-b-none border border-b-0 border-[var(--accent)]/45 bg-[var(--surface)]/95 backdrop-blur-md px-3 py-1.5 md:px-4 md:py-2 text-[11px] md:text-xs font-extrabold text-[var(--fg)] shadow-[0_-4px_18px_rgba(0,0,0,0.14)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface)] cursor-pointer"
+          aria-hidden={footerInView}
+          tabIndex={footerInView ? -1 : 0}
+          className={`group fixed bottom-[60px] md:bottom-0 right-2 md:right-6 z-[95] inline-flex items-center gap-1.5 rounded-t-xl rounded-b-none border border-b-0 border-[var(--accent)]/45 bg-[var(--surface)]/95 backdrop-blur-md px-3 py-1.5 md:px-4 md:py-2 text-[11px] md:text-xs font-extrabold text-[var(--fg)] shadow-[0_-4px_18px_rgba(0,0,0,0.14)] transition-all duration-300 hover:border-[var(--accent)] hover:bg-[var(--surface)] cursor-pointer ${
+            footerInView ? "translate-y-full opacity-0 pointer-events-none" : "translate-y-0 opacity-100"
+          }`}
         >
           <span aria-hidden="true" className="relative flex h-2 w-2">
             <span

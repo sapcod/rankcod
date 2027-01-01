@@ -175,7 +175,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <AppLaunchSplash />
                 <SiteHeader />
               </HideOnStudioChrome>
-              <main className="flex-1 pb-16 md:pb-0">{children}</main>
+              <main className="flex-1">{children}</main>
               <HideOnStudioChrome>
                 <SiteFooter />
                 <MobileBottomNav />
