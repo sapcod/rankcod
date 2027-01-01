@@ -1178,7 +1178,7 @@ function BrandPanelInner() {
                               {c.title}
                             </p>
                             <span
-                              className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                                 c.status === "OPEN"
                                   ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                                   : c.status === "IN_REVIEW"
@@ -1211,7 +1211,7 @@ function BrandPanelInner() {
                           <button
                             type="button"
                             onClick={() => setPreviewCampaign(c)}
-                            className="flex items-center gap-1 rounded-lg border border-[var(--border)] bg-white dark:bg-[var(--surface)] px-2.5 py-1 text-[10.5px] font-bold text-[var(--fg)] hover:border-[#143df5] cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-white dark:bg-[var(--surface)] px-2.5 py-1 text-[10.5px] font-bold text-[var(--fg)] hover:border-[#143df5] cursor-pointer"
                           >
                             <Eye className="h-3 w-3" /> Preview
                           </button>
@@ -1373,7 +1373,7 @@ function BrandPanelInner() {
                         {q.count} item{q.count === 1 ? "" : "s"} waiting
                       </p>
                     </div>
-                    <span className="flex items-center gap-1 rounded-lg bg-white dark:bg-[var(--surface)] border border-[var(--border)] px-2.5 py-1 text-[11px] font-bold text-[#143df5]">
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-white dark:bg-[var(--surface)] border border-[var(--border)] px-2.5 py-1 text-[11px] font-bold text-[#143df5]">
                       {q.cta} →
                     </span>
                   </button>
@@ -1645,15 +1645,15 @@ function BrandPanelInner() {
 
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
                         {isDirect ? (
-                          <span className="flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                             <Zap className="h-2.5 w-2.5" /> Direct Approved
                           </span>
                         ) : (
-                          <span className="flex items-center gap-1 rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
                             <ShieldCheck className="h-2.5 w-2.5" /> Manual Review
                           </span>
                         )}
-                        <span className="flex items-center gap-1 text-[10.5px] font-semibold text-[var(--fg-muted)]">
+                        <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[var(--fg-muted)]">
                           <CalendarDays className="h-3 w-3" /> Due {c.deadlineLabel}
                         </span>
                       </div>
@@ -1763,7 +1763,7 @@ function BrandPanelInner() {
                         <p className="text-[11px] text-[var(--fg-muted)]">Due {c.deadlineLabel}</p>
                       </td>
                       <td className="p-3.5">
-                        <span className="flex items-center gap-1.5 font-semibold text-[var(--fg)]">
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--fg)]">
                           <PlatformIcon platform={c.platform} sizePx={15} /> {c.platform}
                         </span>
                       </td>
@@ -1937,7 +1937,7 @@ function BrandPanelInner() {
                       href={app.portfolioUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-1 text-[11px] font-bold text-[#143df5] hover:underline"
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#143df5] hover:underline"
                     >
                       View Creator Portfolio <ExternalLink className="h-3 w-3" />
                     </a>
@@ -1953,14 +1953,14 @@ function BrandPanelInner() {
                     <button
                       type="button"
                       onClick={() => handleDecision(app.campaignId, app.id, "APPROVED")}
-                      className="flex items-center gap-1 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 cursor-pointer"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" /> Approve &amp; Create Escrow
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDecision(app.campaignId, app.id, "DISAPPROVED")}
-                      className="flex items-center gap-1 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700 cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700 cursor-pointer"
                     >
                       <XCircle className="h-3.5 w-3.5" /> Decline
                     </button>
@@ -2132,7 +2132,7 @@ function BrandPanelInner() {
                     {(deal.proofUrl || deal.proofNote || deal.disputeReason) && (
                       <div className="rounded-2xl bg-[#f4f6fc] dark:bg-[var(--bg)] p-3 text-xs space-y-1">
                         {deal.proofUrl && (
-                          <a href={deal.proofUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-bold text-[#143df5] hover:underline">
+                          <a href={deal.proofUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-bold text-[#143df5] hover:underline">
                             View Submitted Proof <ExternalLink className="h-3 w-3" />
                           </a>
                         )}
@@ -2146,7 +2146,7 @@ function BrandPanelInner() {
                         <button
                           type="button"
                           onClick={() => setFundingDeal(deal)}
-                          className="flex items-center gap-1.5 rounded-xl bg-[#143df5] px-4 py-2 text-xs font-bold text-white cursor-pointer hover:bg-[#0f31d1]"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#143df5] px-4 py-2 text-xs font-bold text-white cursor-pointer hover:bg-[#0f31d1]"
                         >
                           <Banknote className="h-3.5 w-3.5" /> Deposit to Escrow
                         </button>
@@ -2156,7 +2156,7 @@ function BrandPanelInner() {
                           <button
                             type="button"
                             onClick={() => setDisputingDeal(deal)}
-                            className="flex items-center gap-1 rounded-xl border border-rose-500/40 px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-xl border border-rose-500/40 px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-500/10 cursor-pointer"
                           >
                             <AlertTriangle className="h-3.5 w-3.5" /> Raise Dispute
                           </button>
@@ -2166,7 +2166,7 @@ function BrandPanelInner() {
                               approveBrandDealWork(deal.id);
                               showToast(`Work approved! ${formatCampaignMoney(deal.creatorNetCents, deal.currency)} queued for Admin release.`);
                             }}
-                            className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white cursor-pointer hover:bg-emerald-700"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white cursor-pointer hover:bg-emerald-700"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" /> Approve &amp; Release
                           </button>
@@ -2176,7 +2176,7 @@ function BrandPanelInner() {
                         <button
                           type="button"
                           onClick={() => setDisputingDeal(deal)}
-                          className="flex items-center gap-1 rounded-xl border border-[var(--border)] px-3 py-1.5 text-[11px] font-bold text-[var(--fg-muted)] hover:text-rose-600 cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-xl border border-[var(--border)] px-3 py-1.5 text-[11px] font-bold text-[var(--fg-muted)] hover:text-rose-600 cursor-pointer"
                         >
                           Report Issue
                         </button>
@@ -2245,7 +2245,7 @@ function BrandPanelInner() {
                   Upload your profile picture once — it updates immediately in the top-right header and across all panels.
                 </p>
               </div>
-              <span className="flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
                 <BadgeCheck className="h-3.5 w-3.5" /> Verified Account
               </span>
             </div>
@@ -2283,7 +2283,7 @@ function BrandPanelInner() {
                     type="button"
                     onClick={() => logoInputRef.current?.click()}
                     disabled={uploadingLogo}
-                    className="flex items-center gap-1.5 rounded-xl bg-[#143df5] px-4 py-2 text-xs font-bold text-white cursor-pointer hover:bg-[#0f31d1] disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#143df5] px-4 py-2 text-xs font-bold text-white cursor-pointer hover:bg-[#0f31d1] disabled:opacity-60"
                   >
                     {uploadingLogo ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UploadCloud className="h-3.5 w-3.5" />}
                     {uploadingLogo ? "Optimizing & Uploading..." : "Upload Profile Photo"}
@@ -2411,7 +2411,7 @@ function BrandPanelInner() {
             <div className="flex justify-end">
               <button
                 type="submit"
-                className="flex items-center gap-1.5 rounded-xl bg-[#143df5] px-6 py-2.5 text-xs font-bold text-white cursor-pointer hover:bg-[#0f31d1]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#143df5] px-6 py-2.5 text-xs font-bold text-white cursor-pointer hover:bg-[#0f31d1]"
               >
                 <CheckCircle2 className="h-4 w-4" /> Save Brand Profile
               </button>
@@ -2776,7 +2776,7 @@ function BrandPanelInner() {
               <button type="button" onClick={() => setShowCreateModal(false)} className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs font-bold text-[var(--fg)] cursor-pointer">
                 Cancel
               </button>
-              <button type="submit" className="flex items-center gap-1.5 rounded-xl bg-[#143df5] px-5 py-2 text-xs font-bold text-white cursor-pointer hover:bg-[#0f31d1]">
+              <button type="submit" className="inline-flex items-center gap-1.5 rounded-xl bg-[#143df5] px-5 py-2 text-xs font-bold text-white cursor-pointer hover:bg-[#0f31d1]">
                 <Plus className="h-3.5 w-3.5" /> Publish Campaign
               </button>
             </div>
@@ -2933,7 +2933,7 @@ function BrandPanelInner() {
 
             <div className="flex justify-end gap-2 border-t border-[var(--border)] pt-3">
               <button type="button" onClick={() => setEditingCampaign(null)} className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs font-bold text-[var(--fg)] cursor-pointer">Cancel</button>
-              <button type="submit" className="flex items-center gap-1.5 rounded-xl bg-[#143df5] px-5 py-2 text-xs font-bold text-white cursor-pointer hover:bg-[#0f31d1]">
+              <button type="submit" className="inline-flex items-center gap-1.5 rounded-xl bg-[#143df5] px-5 py-2 text-xs font-bold text-white cursor-pointer hover:bg-[#0f31d1]">
                 <CheckCircle2 className="h-3.5 w-3.5" /> Save Changes
               </button>
             </div>

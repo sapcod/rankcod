@@ -128,12 +128,6 @@ export default function BrandsLandingPage() {
       <section className="relative w-full overflow-hidden py-10 sm:py-14 text-center">
         <HeroFloatingIcons density="HIGH" opacityPercent={24} />
         <div className="relative z-10 space-y-4">
-          <span
-            className="flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold"
-            style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
-          >
-            <Briefcase className="h-3.5 w-3.5" /> For Brands &amp; Businesses
-          </span>
           <h1 className="font-display-hero text-[clamp(2rem,4.4vw,3.35rem)] text-[var(--fg)] leading-[1.08]">
             Launch Transparent Creator Campaigns
           </h1>
@@ -163,12 +157,6 @@ export default function BrandsLandingPage() {
       <section className="space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <span
-              className="flex items-center gap-1.5 rounded-full px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider mb-1.5"
-              style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
-            >
-              <Sparkles className="h-3 w-3" /> Live Opportunities
-            </span>
             <h2 className="text-2xl font-extrabold tracking-tight text-[var(--fg)]">
               Active Brand Campaigns ({visibleCampaigns.length})
             </h2>
@@ -178,7 +166,7 @@ export default function BrandsLandingPage() {
           </div>
           <Link
             href="/marketplace"
-            className="flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-bold hover:border-[var(--accent)] transition"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-bold hover:border-[var(--accent)] transition"
             style={{ color: "var(--accent)" }}
           >
             Browse Marketplace <ArrowUpRight className="h-3.5 w-3.5" />
@@ -284,7 +272,7 @@ export default function BrandsLandingPage() {
                       <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wide text-[#10B981]">
                         ● {c.status}
                       </span>
-                      <span className="flex items-center gap-1 text-[11px] font-semibold text-[var(--fg-muted)] whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--fg-muted)] whitespace-nowrap">
                         <CalendarDays className="h-3 w-3 shrink-0" /> Due {c.deadlineLabel}
                       </span>
                     </div>
@@ -336,7 +324,7 @@ export default function BrandsLandingPage() {
                           Total Budget
                         </span>
                         <span
-                          className="flex items-center gap-1 rounded-lg px-2.5 py-0.5 text-xs font-extrabold tabular-nums shrink-0"
+                          className="inline-flex items-center gap-1 rounded-lg px-2.5 py-0.5 text-xs font-extrabold tabular-nums shrink-0"
                           style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
                         >
                           {(c as { currency?: string }).currency === "INR" ? "₹" : "$"}

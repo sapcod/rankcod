@@ -724,7 +724,7 @@ function CheckoutContent() {
         <div className="space-y-1">
           <Link
             href="/"
-            className="flex items-center gap-1.5 text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Leaderboard
           </Link>
@@ -739,7 +739,7 @@ function CheckoutContent() {
         <div className="flex flex-wrap items-center gap-2">
           <span
             className={cn(
-              "flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold",
+              "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold",
               rzpMeta.loaded && rzpMeta.mode === "LIVE"
                 ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                 : "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
@@ -754,7 +754,7 @@ function CheckoutContent() {
           </span>
           <span
             className={cn(
-              "flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold",
+              "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold",
               fx.isLive
                 ? "border-emerald-500/30 bg-emerald-500/10 text-[#10B981]"
                 : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)]"
@@ -776,7 +776,7 @@ function CheckoutContent() {
           </div>
           <Link
             href="/login?next=/checkout"
-            className="flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-amber-700"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-amber-700"
           >
             <LogIn className="h-3.5 w-3.5" /> Sign In
           </Link>
@@ -804,7 +804,7 @@ function CheckoutContent() {
       {liveRankQuote && (
         <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-xs space-y-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-bold text-[var(--fg)] flex items-center gap-1.5">
+            <span className="font-bold text-[var(--fg)] inline-flex items-center gap-1.5">
               <Trophy className="h-3.5 w-3.5 text-amber-500" />
               {liveRankQuote.alreadyFirst
                 ? "Already #1 — voluntary raise only"
@@ -877,7 +877,7 @@ function CheckoutContent() {
                   type="button"
                   onClick={() => setShowAddDrawer((v) => (v === "SOCIAL" ? "NONE" : "SOCIAL"))}
                   className={cn(
-                    "flex items-center gap-1 rounded-xl border px-3 py-1.5 text-[11px] font-bold cursor-pointer hover:opacity-90",
+                    "inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-[11px] font-bold cursor-pointer hover:opacity-90",
                     showAddDrawer === "SOCIAL"
                       ? "border-[var(--accent)] bg-[var(--accent)] text-white"
                       : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg)]"
@@ -889,7 +889,7 @@ function CheckoutContent() {
                   type="button"
                   onClick={() => setShowAddDrawer((v) => (v === "WEBSITE" ? "NONE" : "WEBSITE"))}
                   className={cn(
-                    "flex items-center gap-1 rounded-xl border px-3 py-1.5 text-[11px] font-bold cursor-pointer hover:opacity-90",
+                    "inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-[11px] font-bold cursor-pointer hover:opacity-90",
                     showAddDrawer === "WEBSITE"
                       ? "border-[var(--accent)] bg-[var(--accent)] text-white"
                       : "border-[var(--accent)]/40 bg-[var(--accent-soft)]"
@@ -1295,7 +1295,7 @@ function CheckoutContent() {
                   <button
                     type="button"
                     onClick={() => void loadLiveFx()}
-                    className="flex items-center gap-1 text-[11px] font-semibold hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold hover:underline cursor-pointer"
                     style={{ color: "var(--accent)" }}
                   >
                     <RefreshCw className={cn("h-3 w-3", fxLoading && "animate-spin")} /> Refresh FX
@@ -1388,7 +1388,7 @@ function CheckoutContent() {
                   : "Choose Payment Method (Fee Comparison)"}
               </h2>
               {gateway === "RAZORPAY" && (
-                <span className="flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
                   <ShieldCheck className="h-3 w-3" /> Instant Verification
                 </span>
               )}

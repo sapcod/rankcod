@@ -49,9 +49,6 @@ export default function AiAssistantPage() {
   return (
     <div className="mx-auto w-full max-w-[1360px] px-4 py-8 sm:px-6 space-y-6">
       <div className="space-y-1.5">
-        <span className="flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold" style={{ color: "var(--accent)" }}>
-          <Sparkles className="h-3.5 w-3.5" /> AI Creator Assistant
-        </span>
         <h1 className="text-3xl font-extrabold tracking-tight text-[var(--fg)]">Creator Writing Toolkit</h1>
         <p className="text-sm text-[var(--fg-muted)]">Draft bios, captions, hashtags, content ideas, brand pitches, and short-form scripts in seconds.</p>
       </div>
@@ -113,7 +110,7 @@ export default function AiAssistantPage() {
                 </select>
               </div>
             </div>
-            <button type="submit" className="flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
+            <button type="submit" className="inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--accent)" }}>
               <Sparkles className="h-4 w-4" /> Generate Draft
             </button>
           </form>
@@ -128,7 +125,7 @@ export default function AiAssistantPage() {
                     navigator.clipboard?.writeText(output);
                     setCopied(true);
                   }}
-                  className="flex items-center gap-1 rounded-lg border border-[var(--border)] px-2.5 py-1 text-[11px] font-bold text-[var(--fg)] cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-2.5 py-1 text-[11px] font-bold text-[var(--fg)] cursor-pointer"
                 >
                   {copied ? <><Check className="h-3.5 w-3.5 text-emerald-500" /> Copied</> : <><Copy className="h-3.5 w-3.5" /> Copy</>}
                 </button>

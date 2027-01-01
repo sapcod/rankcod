@@ -120,7 +120,7 @@ function ProfileContent() {
         <div className="space-y-1">
           <Link
             href={backHref}
-            className="flex items-center gap-1.5 text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to {user ? ROLE_META[user.role]?.label ?? "Dashboard" : "Dashboard"}
           </Link>
@@ -266,7 +266,7 @@ function ProfileContent() {
             <button
               type="button"
               onClick={() => setShowPw((v) => !v)}
-              className="flex items-center gap-1 text-xs font-semibold text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
             >
               {showPw ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
               {showPw ? "Hide" : "Show"}

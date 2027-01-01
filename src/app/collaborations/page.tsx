@@ -194,12 +194,6 @@ export default function CollaborationsPage() {
       <section className="relative w-full overflow-hidden py-10 sm:py-14 text-center">
         <HeroFloatingIcons density="HIGH" opacityPercent={24} />
         <div className="relative z-10 space-y-4">
-          <span
-            className="flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold"
-            style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
-          >
-            <Handshake className="h-3.5 w-3.5" /> Creator Collaboration Network
-          </span>
           <h1 className="font-display-hero text-[clamp(2rem,4.4vw,3.35rem)] text-[var(--fg)] leading-[1.08]">
             Brand &amp; Creator Collabs
           </h1>
@@ -299,12 +293,6 @@ export default function CollaborationsPage() {
       <section id="how-it-works" className="scroll-mt-20 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
           <div>
-            <span
-              className="flex items-center gap-1.5 rounded-full px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider"
-              style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
-            >
-              <Sparkles className="h-3 w-3" /> Step-by-Step Guide
-            </span>
             <h2 className="mt-2 text-2xl font-black tracking-tight text-[var(--fg)]">
               How Collaborations Work on Degepe
             </h2>
@@ -312,7 +300,7 @@ export default function CollaborationsPage() {
               Simple, transparent, and built for real creator growth — from first brief to final published video.
             </p>
           </div>
-          <span className="flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300 w-fit">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300 w-fit">
             <ShieldCheck className="h-3.5 w-3.5" /> Inquiry-Only · Zero Escrow Risk
           </span>
         </div>
@@ -432,7 +420,7 @@ export default function CollaborationsPage() {
                 Every connection stays transparent with verified ownership &amp; clear <strong className="text-[var(--fg)]">#sponsored</strong> tags.
               </p>
             </div>
-            <span className="flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
               <ShieldCheck className="h-3.5 w-3.5" /> Verified Network
             </span>
           </div>
@@ -451,7 +439,7 @@ export default function CollaborationsPage() {
                   </p>
                 </div>
               </div>
-              <span className="flex items-center gap-1 text-[10.5px] font-bold" style={{ color: "var(--accent)" }}>
+              <span className="inline-flex items-center gap-1 text-[10.5px] font-bold" style={{ color: "var(--accent)" }}>
                 <CheckCircle2 className="h-3 w-3" /> Peer &amp; barter ready
               </span>
             </div>
@@ -469,7 +457,7 @@ export default function CollaborationsPage() {
                   </p>
                 </div>
               </div>
-              <Link href="/brands" className="flex items-center gap-1 text-[10.5px] font-bold hover:underline" style={{ color: "var(--accent)" }}>
+              <Link href="/brands" className="inline-flex items-center gap-1 text-[10.5px] font-bold hover:underline" style={{ color: "var(--accent)" }}>
                 Open Business Hub <ArrowUpRight className="h-3 w-3" />
               </Link>
             </div>
@@ -487,7 +475,7 @@ export default function CollaborationsPage() {
                   </p>
                 </div>
               </div>
-              <Link href="/agencies" className="flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline">
+              <Link href="/agencies" className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline">
                 Explore Agencies <ArrowUpRight className="h-3 w-3" />
               </Link>
             </div>
@@ -532,7 +520,7 @@ export default function CollaborationsPage() {
           <button
             type="button"
             onClick={() => setFormOpen((v) => !v)}
-            className="flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] cursor-pointer"
           >
             {formOpen ? "Collapse Form" : "Open Composer"}
             <Plus className={`h-3.5 w-3.5 transition-transform ${formOpen ? "rotate-45" : ""}`} />
@@ -608,7 +596,7 @@ export default function CollaborationsPage() {
             />
             <button
               type="submit"
-              className="md:col-span-3 h-11 md:h-auto flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold text-white cursor-pointer hover:opacity-90"
+              className="md:col-span-3 h-11 md:h-auto inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold text-white cursor-pointer hover:opacity-90"
               style={{ backgroundColor: "var(--accent)" }}
             >
               <Plus className="h-4 w-4" /> Publish Brief
@@ -752,17 +740,17 @@ export default function CollaborationsPage() {
 
                     <div className="flex flex-wrap gap-2 text-[11px] font-semibold text-[var(--fg-muted)]">
                       {c.audienceSize && (
-                        <span className="flex items-center gap-1 rounded-lg bg-[var(--bg)] px-2.5 py-1 border border-[var(--border)]">
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--bg)] px-2.5 py-1 border border-[var(--border)]">
                           <Target className="h-3 w-3 text-[var(--accent)]" /> {c.audienceSize}
                         </span>
                       )}
                       {c.budgetOrSplit && (
-                        <span className="flex items-center gap-1 rounded-lg bg-[var(--bg)] px-2.5 py-1 border border-[var(--border)]">
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--bg)] px-2.5 py-1 border border-[var(--border)]">
                           <Wallet className="h-3 w-3 text-emerald-500" /> {c.budgetOrSplit}
                         </span>
                       )}
                       {c.deadlineLabel && (
-                        <span className="flex items-center gap-1 rounded-lg bg-[var(--bg)] px-2.5 py-1 border border-[var(--border)]">
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--bg)] px-2.5 py-1 border border-[var(--border)]">
                           <CalendarDays className="h-3 w-3 text-amber-500" /> {c.deadlineLabel}
                         </span>
                       )}
@@ -785,7 +773,7 @@ export default function CollaborationsPage() {
                         setSentIds((prev) => [...prev, c.id]);
                         setToast(`Collaboration request sent to ${c.creatorName}!`);
                       }}
-                      className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold transition-all cursor-pointer disabled:cursor-default ${
+                      className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold transition-all cursor-pointer disabled:cursor-default ${
                         isSent
                           ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
                           : "text-white hover:opacity-90"

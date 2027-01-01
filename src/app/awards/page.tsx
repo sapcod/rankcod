@@ -49,9 +49,6 @@ export default function AwardsPage() {
   return (
     <div className="mx-auto w-full max-w-[1360px] px-4 py-8 sm:px-6 space-y-8">
       <div className="space-y-2">
-        <span className="flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-700 dark:text-amber-300">
-          <Award className="h-3.5 w-3.5" /> Global Recognition Archive
-        </span>
         <h1 className="font-display-hero text-[clamp(2rem,4vw,3rem)] text-[var(--fg)] leading-tight">
           Global Creator Awards &amp; Milestones
         </h1>
@@ -76,7 +73,7 @@ export default function AwardsPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {organicAwards.map((a) => (
               <div key={`${a.title}-${a.winner}`} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-2">
-                <span className="flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                   <ShieldCheck className="h-3 w-3" /> {a.badge}
                 </span>
                 <h3 className="text-sm font-bold text-[var(--fg)]">{a.title}</h3>

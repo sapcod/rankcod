@@ -28,12 +28,6 @@ export default function CategoriesPage() {
       <section className="relative w-full overflow-hidden py-8 sm:py-11 text-center">
         <HeroFloatingIcons density="HIGH" opacityPercent={24} />
         <div className="relative z-10 space-y-4">
-          <span
-            className="flex items-center rounded-full px-3.5 py-1 text-xs font-bold"
-            style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
-          >
-            {INITIAL_CATEGORIES.length} Active Social Platforms &amp; Categories
-          </span>
           <h1 className="font-display-hero text-[clamp(2rem,4.4vw,3.35rem)] text-[var(--fg)] leading-[1.08]">
             Explore Categories
           </h1>

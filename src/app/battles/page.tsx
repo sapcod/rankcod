@@ -176,12 +176,6 @@ export default function BattlesPage() {
       <section className="relative w-full overflow-hidden py-8 sm:py-10 text-center">
         <HeroFloatingIcons density="HIGH" opacityPercent={22} />
         <div className="relative z-10 space-y-3">
-          <span
-            className="flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold"
-            style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
-          >
-            <Swords className="h-3.5 w-3.5" /> Free Community Voting Arena · 0% Paid Advantage
-          </span>
           <h1 className="font-display-hero text-[clamp(2rem,4.4vw,3.35rem)] text-[var(--fg)] leading-[1.08]">
             Creator Battles
           </h1>
@@ -270,7 +264,7 @@ export default function BattlesPage() {
 
       {!user && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-tint-1)] px-5 py-3 text-xs">
-          <span className="flex items-center gap-2 font-medium text-[var(--fg)]">
+          <span className="inline-flex items-center gap-2 font-medium text-[var(--fg)]">
             <Lock className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
             Sign in once to cast fair, anti-bot verified free votes in Creator Battles.
           </span>
@@ -352,9 +346,6 @@ export default function BattlesPage() {
               {onlyUnvoted ? "✓ Unvoted Only" : "Show Unvoted Only"}
             </button>
           </div>
-          <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
-            <ShieldCheck className="h-3.5 w-3.5" /> Anti-Bot Shield · Zero Paid Boosts
-          </span>
         </div>
       </div>
 
@@ -422,12 +413,12 @@ export default function BattlesPage() {
                   <div className="relative h-28 w-full bg-[#0b1221] flex flex-col justify-between p-3.5 text-white">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="flex items-center gap-1 rounded-full bg-white/15 backdrop-blur px-2 py-0.5 text-[10px] font-bold truncate max-w-[140px]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur px-2 py-0.5 text-[10px] font-bold truncate max-w-[140px]">
                           <Crown className="h-2.5 w-2.5 shrink-0 text-amber-300" />
                           <span className="truncate">{leader}</span>
                         </span>
                         {isCloseMatch && (
-                          <span className="flex items-center gap-0.5 rounded-full bg-amber-400 text-[#0B1221] px-2 py-0.5 text-[9.5px] font-black uppercase shrink-0">
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-400 text-[#0B1221] px-2 py-0.5 text-[9.5px] font-black uppercase shrink-0">
                             <Flame className="h-2.5 w-2.5" /> Close
                           </span>
                         )}
@@ -455,14 +446,14 @@ export default function BattlesPage() {
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span
-                            className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold truncate max-w-[140px]"
+                            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold truncate max-w-[140px]"
                             style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
                           >
                             <Crown className="h-2.5 w-2.5 shrink-0 text-amber-500" />
                             <span className="truncate">{leader}</span>
                           </span>
                           {isCloseMatch && (
-                            <span className="flex items-center gap-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 px-2 py-0.5 text-[9.5px] font-black uppercase shrink-0">
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 px-2 py-0.5 text-[9.5px] font-black uppercase shrink-0">
                               <Flame className="h-2.5 w-2.5" /> Close
                             </span>
                           )}
@@ -541,7 +532,7 @@ export default function BattlesPage() {
                       />
                     </div>
                     <div className="flex items-center justify-between text-[10.5px] text-[var(--fg-muted)]">
-                      <span className="flex items-center gap-1 font-medium truncate">
+                      <span className="inline-flex items-center gap-1 font-medium truncate">
                         {b.typeLabel.replace(" Battle", "")} · <Clock className="h-2.5 w-2.5" />{" "}
                         {status !== "LIVE" ? status : mounted ? formatUtcCountdown(b.endsAtIso) : "Live"}
                       </span>
@@ -568,7 +559,7 @@ export default function BattlesPage() {
                             onClick={() => handleVote(b.id, btn.side)}
                             disabled={votingDisabled}
                             className={cn(
-                              "flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-bold transition-all cursor-pointer disabled:cursor-default min-w-0",
+                              "inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-bold transition-all cursor-pointer disabled:cursor-default min-w-0",
                               chosen
                                 ? "bg-emerald-500/15 text-[#10B981] border border-emerald-500/30"
                                 : votingDisabled
@@ -593,14 +584,14 @@ export default function BattlesPage() {
                       <button
                         type="button"
                         onClick={() => setSelectedBattle(b)}
-                        className="flex items-center gap-1 font-bold text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
+                        className="inline-flex items-center gap-1 font-bold text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
                       >
                         <BarChart3 className="h-3 w-3" /> Matchup Stats
                       </button>
                       <button
                         type="button"
                         onClick={() => handleShareBattle(b)}
-                        className="flex items-center gap-1 font-bold text-[var(--fg-muted)] hover:text-[var(--accent)] cursor-pointer"
+                        className="inline-flex items-center gap-1 font-bold text-[var(--fg-muted)] hover:text-[var(--accent)] cursor-pointer"
                       >
                         {copiedId === b.id ? (
                           <>
@@ -624,7 +615,7 @@ export default function BattlesPage() {
       {/* Why Free Battles Solve Real Creator & Brand Problems */}
       <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7 grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="space-y-1.5">
-          <span className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-rose-500">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-rose-500">
             <Flame className="h-3.5 w-3.5" /> Beats Visibility Squeeze
           </span>
           <h3 className="text-sm font-extrabold text-[var(--fg)]">Fresh Organic Reach Without Ad Spend</h3>
@@ -633,7 +624,7 @@ export default function BattlesPage() {
           </p>
         </div>
         <div className="space-y-1.5">
-          <span className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
             <ShieldCheck className="h-3.5 w-3.5" /> Anti-Pod Integrity
           </span>
           <h3 className="text-sm font-extrabold text-[var(--fg)]">One Authenticated Vote Per Battle</h3>
@@ -643,7 +634,7 @@ export default function BattlesPage() {
         </div>
         <div className="space-y-1.5 flex flex-col justify-between">
           <div className="space-y-1.5">
-            <span className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider" style={{ color: "var(--accent)" }}>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider" style={{ color: "var(--accent)" }}>
               <Trophy className="h-3.5 w-3.5" /> Turn Wins into Deals
             </span>
             <h3 className="text-sm font-extrabold text-[var(--fg)]">Showcase Championships in Your Media Kit</h3>
@@ -653,7 +644,7 @@ export default function BattlesPage() {
           </div>
           <Link
             href="/battles/champions"
-            className="flex items-center gap-1 pt-2 text-xs font-bold hover:underline"
+            className="inline-flex items-center gap-1 pt-2 text-xs font-bold hover:underline"
             style={{ color: "var(--accent)" }}
           >
             View Champions <ArrowRight className="h-3.5 w-3.5" />
@@ -768,14 +759,14 @@ export default function BattlesPage() {
               </div>
 
               <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3 text-xs">
-                <span className="flex items-center gap-1.5 text-[var(--fg-muted)] font-medium">
+                <span className="inline-flex items-center gap-1.5 text-[var(--fg-muted)] font-medium">
                   <ShieldCheck className="h-4 w-4 text-emerald-500" />
                   {status === "LIVE" && mounted ? formatUtcCountdown(b.endsAtIso) : status} · 0% paid bias
                 </span>
                 <button
                   type="button"
                   onClick={() => handleShareBattle(b)}
-                  className="flex items-center gap-1 rounded-xl border border-[var(--border)] px-3 py-1.5 font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-xl border border-[var(--border)] px-3 py-1.5 font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
                 >
                   <Copy className="h-3.5 w-3.5" /> Copy Link
                 </button>

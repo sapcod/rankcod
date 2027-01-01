@@ -135,14 +135,14 @@ export default async function ListingDetailPage({
             href={listing.publicUrl}
             target="_blank"
             rel="noopener noreferrer sponsored"
-            className="flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
           >
             Visit Official Profile
             <ExternalLink className="h-4 w-4" />
           </a>
           <Link
             href="/report-abuse"
-            className="flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-4 py-2.5 text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-4 py-2.5 text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
           >
             <Flag className="h-3.5 w-3.5" />
             Report Listing

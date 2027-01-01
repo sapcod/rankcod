@@ -43,7 +43,7 @@ export default function ChampionsPage() {
                   #{idx + 1}
                 </td>
                 <td className="px-5 py-3.5">
-                  <span className="flex items-center gap-1.5 font-bold text-[var(--fg)]">
+                  <span className="inline-flex items-center gap-1.5 font-bold text-[var(--fg)]">
                     {idx === 0 && <Trophy className="h-3.5 w-3.5 text-amber-500" />}
                     {c.displayName}
                     {c.isVerified && <ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" />}

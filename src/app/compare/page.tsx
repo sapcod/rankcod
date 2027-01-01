@@ -47,12 +47,6 @@ export default function CompareCreatorsPage() {
       <section className="relative w-full overflow-hidden py-10 sm:py-14 text-center">
         <HeroFloatingIcons density="HIGH" opacityPercent={24} />
         <div className="relative z-10 space-y-4">
-          <span
-            className="flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold"
-            style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
-          >
-            <GitCompare className="h-3.5 w-3.5" /> Side-by-Side Comparison
-          </span>
           <h1 className="font-display-hero text-[clamp(2rem,4.4vw,3.35rem)] text-[var(--fg)] leading-[1.08]">
             Compare Creators Fairly
           </h1>
@@ -114,7 +108,7 @@ export default function CompareCreatorsPage() {
                       <PlatformIcon platform={c.platform} sizePx={14} className="rounded-full" />
                       {c.displayName}
                     </span>
-                    <span className="flex items-center gap-1 tabular-nums text-[var(--fg-muted)]">
+                    <span className="inline-flex items-center gap-1 tabular-nums text-[var(--fg-muted)]">
                       <ThumbsUp className="h-3 w-3 text-[#10B981]" /> {votes.toLocaleString()}
                     </span>
                   </div>
@@ -145,7 +139,7 @@ export default function CompareCreatorsPage() {
                 key={c.id}
                 type="button"
                 onClick={() => toggleId(c.id)}
-                className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold cursor-pointer transition ${
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold cursor-pointer transition ${
                   active ? "text-white border-transparent shadow-xs" : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] hover:border-[var(--accent)]"
                 }`}
                 style={active ? { backgroundColor: "var(--accent)" } : undefined}

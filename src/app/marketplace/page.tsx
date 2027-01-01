@@ -169,12 +169,6 @@ export default function MarketplacePage() {
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1.5">
-          <span
-            className="flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold"
-            style={{ color: "var(--accent)" }}
-          >
-            <ShoppingBag className="h-3.5 w-3.5" /> Creator Services Marketplace
-          </span>
           <h1 className="text-3xl font-extrabold tracking-tight text-[var(--fg)]">
             Hire Creators &amp; Website Partners
           </h1>
@@ -357,10 +351,10 @@ export default function MarketplacePage() {
                 {/* Bottom Aligned Pricing & CTA */}
                 <div className="mt-auto space-y-2.5 pt-1">
                   <div className="flex items-center justify-between text-[11px] text-[var(--fg-muted)]">
-                    <span className="flex items-center gap-1">
+                    <span className="inline-flex items-center gap-1">
                       <Clock className="h-3 w-3" /> {srv.deliveryDays} days
                     </span>
-                    <span className="flex items-center gap-1">
+                    <span className="inline-flex items-center gap-1">
                       <RefreshCw className="h-3 w-3" /> {srv.revisions} rev
                     </span>
                   </div>

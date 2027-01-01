@@ -13,9 +13,6 @@ export default function EventsPage() {
   return (
     <div className="mx-auto w-full max-w-[1360px] px-4 py-8 sm:px-6 space-y-6">
       <div className="space-y-1.5">
-        <span className="flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold" style={{ color: "var(--accent)" }}>
-          <CalendarDays className="h-3.5 w-3.5" /> Webinars, Workshops &amp; Awards
-        </span>
         <h1 className="text-3xl font-extrabold tracking-tight text-[var(--fg)]">Creator Events</h1>
         <p className="text-sm text-[var(--fg-muted)]">Register for live creator workshops, summits, and annual award ceremonies (all times in UTC).</p>
       </div>
@@ -36,7 +33,7 @@ export default function EventsPage() {
                 <p className="text-xs text-[var(--fg-muted)]">Hosted by <strong className="text-[var(--fg)]">{ev.host}</strong></p>
                 <div className="pt-2 space-y-1">
                   <div className="flex items-center justify-between text-[11px] text-[var(--fg-muted)]">
-                    <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" /> {ev.registered} / {ev.capacity}</span>
+                    <span className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5" /> {ev.registered} / {ev.capacity}</span>
                     <span>{pct}% full</span>
                   </div>
                   <div className="h-1.5 w-full rounded-full bg-[var(--surface-muted)] overflow-hidden">
@@ -54,7 +51,7 @@ export default function EventsPage() {
                   }
                   toggleEventRegister(ev.id);
                 }}
-                className={`w-full flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold cursor-pointer ${
+                className={`w-full inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold cursor-pointer ${
                   registered ? "border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "text-white"
                 }`}
                 style={!registered ? { backgroundColor: "var(--accent)" } : undefined}

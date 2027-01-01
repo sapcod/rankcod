@@ -774,7 +774,7 @@ function AdminPanelContent() {
           <button
             type="button"
             onClick={() => setTab("background")}
-            className="flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
           >
             <ImageIcon className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
             Site Background
@@ -782,20 +782,20 @@ function AdminPanelContent() {
           <button
             type="button"
             onClick={() => setTab("promo-popups")}
-            className="flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
           >
             <Sparkles className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
             Promo Popups
           </button>
           <Link
             href="/admin/plans"
-            className="flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:border-[var(--accent)]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:border-[var(--accent)]"
           >
             All Plans Manager
           </Link>
           <Link
             href="/"
-            className="flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white"
+            className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white"
             style={{ backgroundColor: "var(--accent)" }}
           >
             View Live Site <ExternalLink className="h-3.5 w-3.5" />
@@ -941,7 +941,7 @@ function AdminPanelContent() {
                 <h3 className="text-base font-extrabold tracking-tight text-slate-950 dark:text-[var(--fg)]">
                   System health
                 </h3>
-                <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Operational
                 </span>
               </div>
@@ -999,7 +999,7 @@ function AdminPanelContent() {
                       </div>
                       <span
                         className={cn(
-                          "flex items-center gap-1.5 text-[11px] font-bold shrink-0",
+                          "inline-flex items-center gap-1.5 text-[11px] font-bold shrink-0",
                           svc.ok ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600"
                         )}
                       >
@@ -1070,7 +1070,7 @@ function AdminPanelContent() {
                             </div>
                           </td>
                           <td className="py-3 px-3">
-                            <span className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-[var(--fg-secondary)]">
+                            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-[var(--fg-secondary)]">
                               <PlatformIcon platform={l.platform} sizePx={16} className="rounded-md" />
                               {l.platform}
                             </span>
@@ -1078,7 +1078,7 @@ function AdminPanelContent() {
                           <td className="py-3 px-3">
                             <span
                               className={cn(
-                                "flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold",
+                                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold",
                                 l.status === "PENDING_REVIEW"
                                   ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
                                   : l.status === "ACTIVE" || l.status === "APPROVED"
@@ -1298,7 +1298,7 @@ function AdminPanelContent() {
                       type="button"
                       disabled={allActive}
                       onClick={() => setPlacementAdsActive(placement, true)}
-                      className="flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-[10.5px] font-bold text-[#10B981] hover:bg-emerald-500/20 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-[10.5px] font-bold text-[#10B981] hover:bg-emerald-500/20 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                     >
                       <CheckCircle2 className="h-3 w-3" /> Activate All
                     </button>
@@ -1306,11 +1306,11 @@ function AdminPanelContent() {
                       type="button"
                       disabled={allPaused}
                       onClick={() => setPlacementAdsActive(placement, false)}
-                      className="flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1 text-[10.5px] font-bold text-amber-600 hover:bg-amber-500/20 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1 text-[10.5px] font-bold text-amber-600 hover:bg-amber-500/20 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                     >
                       <PauseCircle className="h-3 w-3" /> Pause All
                     </button>
-                    <span className="flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[10.5px] font-bold text-[var(--fg-muted)]">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[10.5px] font-bold text-[var(--fg-muted)]">
                       <ImageIcon className="h-3 w-3" style={{ color: "var(--accent)" }} />
                       Recommended:{" "}
                       <strong className="text-[var(--fg)]">
@@ -1476,7 +1476,7 @@ function AdminPanelContent() {
                           type="button"
                           onClick={() => updateAdBanner(ad.id, { isActive: !ad.isActive })}
                           className={cn(
-                            "flex items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-bold cursor-pointer transition-colors",
+                            "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-bold cursor-pointer transition-colors",
                             ad.isActive
                               ? "border-emerald-500/30 bg-emerald-500/10 text-[#10B981] hover:bg-emerald-500/20"
                               : "border-amber-500/30 bg-amber-500/10 text-amber-600 hover:bg-amber-500/20"
@@ -1810,7 +1810,7 @@ function AdminPanelContent() {
                       {sec}
                     </button>
                   ))}
-                  <span className="ml-auto flex items-center gap-1 rounded-full bg-[var(--surface-muted)] px-2.5 py-1 text-[10px] font-semibold text-[var(--fg-muted)]">
+                  <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-[var(--surface-muted)] px-2.5 py-1 text-[10px] font-semibold text-[var(--fg-muted)]">
                     <ImageIcon className="h-3 w-3" style={{ color: "var(--accent)" }} />
                     Banner: <strong className="text-[var(--fg)]">1200 × 500 px</strong> · max 2 MB
                   </span>
@@ -1840,7 +1840,7 @@ function AdminPanelContent() {
                     <div className="relative h-28 w-full bg-[#0b1221] flex items-end p-4 text-white">
                       <div className="flex w-full items-end justify-between gap-2">
                         <div className="min-w-0">
-                          <span className="flex items-center gap-1 rounded-full bg-white/20 backdrop-blur px-2 py-0.5 text-[10px] font-bold">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white/20 backdrop-blur px-2 py-0.5 text-[10px] font-bold">
                             <Crown className="h-3 w-3 text-amber-300" /> Leading: {leader}
                           </span>
                           <h2 className="mt-1 text-sm font-extrabold truncate">{b.title}</h2>
@@ -1861,7 +1861,7 @@ function AdminPanelContent() {
                     {b.bannerUrl && (
                       <div className="flex items-start justify-between gap-2 pb-2 border-b border-[var(--border)]">
                         <div className="min-w-0">
-                          <span className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}>
+                          <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}>
                             <Crown className="h-3 w-3 text-amber-500" /> Leading: {leader}
                           </span>
                           <h2 className="mt-1 text-sm font-extrabold text-[var(--fg)] truncate">{b.title}</h2>
@@ -2000,7 +2000,7 @@ function AdminPanelContent() {
                         <button
                           type="button"
                           onClick={() => setEditingBattleId(isEditing ? null : b.id)}
-                          className="flex items-center gap-1 rounded-lg border border-[var(--border)] px-3 py-1.5 text-[11px] font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-3 py-1.5 text-[11px] font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] cursor-pointer"
                         >
                           <Pencil className="h-3 w-3" /> {isEditing ? "Done" : "Edit"}
                         </button>
@@ -2452,7 +2452,7 @@ function AdminPanelContent() {
                       <button
                         type="button"
                         onClick={() => setShowSecrets((prev) => ({ ...prev, [gw.id]: !prev[gw.id] }))}
-                        className="flex items-center gap-1 text-[11px] font-semibold text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
                       >
                         {revealed ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                         {revealed ? "Hide keys" : "Show keys"}
@@ -2464,7 +2464,7 @@ function AdminPanelContent() {
                           setGwSavedId(gw.id);
                           window.setTimeout(() => setGwSavedId(null), 2000);
                         }}
-                        className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer hover:opacity-90"
+                        className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer hover:opacity-90"
                         style={{ backgroundColor: "var(--accent)" }}
                       >
                         <Save className="h-3 w-3" /> {gwSavedId === gw.id ? "Saved!" : "Save Keys"}
@@ -2681,7 +2681,7 @@ function AdminPanelContent() {
               <button
                 type="button"
                 onClick={resetDemoData}
-                className="flex items-center gap-1.5 rounded-full border border-[var(--border)] px-3.5 py-1.5 font-semibold hover:bg-[var(--surface-muted)] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-3.5 py-1.5 font-semibold hover:bg-[var(--surface-muted)] cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" /> Reset Local Data
               </button>

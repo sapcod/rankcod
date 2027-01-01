@@ -23,9 +23,6 @@ export default function LaunchpadPage() {
   return (
     <div className="mx-auto w-full max-w-[1360px] px-4 py-8 sm:px-6 space-y-8">
       <div className="space-y-2">
-        <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-          <Rocket className="h-3.5 w-3.5" /> Free Organic Program · Zero Paid Advantage
-        </span>
         <h1 className="text-3xl font-extrabold tracking-tight text-[var(--fg)]">
           Creator Launchpad &amp; Creator of the Day
         </h1>
@@ -66,7 +63,7 @@ export default function LaunchpadPage() {
                 surfaceClassName="bg-[var(--surface)]"
               />
               <div className="space-y-1">
-                <p className="flex items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                <p className="inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">
                   <Sparkles className="h-3.5 w-3.5" /> Creator of the Day
                 </p>
                 <h2 className="text-2xl font-extrabold text-[var(--fg)] flex items-center gap-1.5">
@@ -85,7 +82,7 @@ export default function LaunchpadPage() {
               </div>
               <Link
                 href={`/creator/${spotlight.slug}`}
-                className="flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white"
+                className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white"
                 style={{ backgroundColor: "var(--accent)" }}
               >
                 View Profile <ArrowUpRight className="h-4 w-4" />

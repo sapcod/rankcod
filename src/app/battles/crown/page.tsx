@@ -40,9 +40,6 @@ export default function CrownPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-2xl border border-amber-400/40 bg-[var(--surface-tint-1)] p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-600 dark:text-amber-300">
-              <Crown className="h-4 w-4" /> Current Crown Holder
-            </span>
             <span className="text-xs font-semibold text-[var(--fg-muted)]">Live Leader</span>
           </div>
           <div className="flex items-center gap-4">

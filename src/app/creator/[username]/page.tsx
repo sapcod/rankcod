@@ -290,7 +290,7 @@ export default function CreatorProfilePage({
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[var(--fg-muted)]">
         <Link
           href="/creators"
-          className="flex items-center gap-1.5 hover:text-[var(--fg)] transition-colors"
+          className="inline-flex items-center gap-1.5 hover:text-[var(--fg)] transition-colors"
         >
           <ArrowLeft className="h-4 w-4" /> Back to Creators
         </Link>
@@ -328,7 +328,7 @@ export default function CreatorProfilePage({
             {isOwner && (
               <Link
                 href="/dashboard?tab=bio"
-                className="flex items-center gap-1.5 rounded-full bg-black/50 backdrop-blur-md px-3 py-1.5 text-xs font-bold text-white border border-white/20 hover:bg-black/65 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-full bg-black/50 backdrop-blur-md px-3 py-1.5 text-xs font-bold text-white border border-white/20 hover:bg-black/65 transition-colors"
               >
                 <ImagePlus className="h-3.5 w-3.5" /> Edit Banner
               </Link>
@@ -336,12 +336,12 @@ export default function CreatorProfilePage({
           </div>
           <div className="absolute top-4 right-4 flex items-center gap-2">
             {allTimeRank && (
-              <span className="flex items-center gap-1.5 rounded-full bg-black/50 backdrop-blur-md px-3.5 py-1.5 text-xs font-extrabold text-white border border-white/20">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-black/50 backdrop-blur-md px-3.5 py-1.5 text-xs font-extrabold text-white border border-white/20">
                 <Trophy className="h-3.5 w-3.5 text-amber-400" />
                 Rank #{allTimeRank} (3 Months)
               </span>
             )}
-            <span className="flex items-center gap-1.5 rounded-full bg-emerald-600/90 backdrop-blur-md px-3.5 py-1.5 text-xs font-extrabold text-white border border-white/20">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600/90 backdrop-blur-md px-3.5 py-1.5 text-xs font-extrabold text-white border border-white/20">
               <TrendingUp className="h-3.5 w-3.5" />
               Growth {growthScore.score}/100
             </span>
@@ -377,7 +377,7 @@ export default function CreatorProfilePage({
                     {creator.displayName}
                   </h1>
                   {creator.isVerified && (
-                    <span className="flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
                       <ShieldCheck className="h-4 w-4" />{" "}
                       {creator.verificationMethod
                         ? getVerificationMethodLabel(creator.verificationMethod)
@@ -470,16 +470,16 @@ export default function CreatorProfilePage({
             <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
               <Link
                 href={`/categories/${creator.categorySlug}`}
-                className="flex items-center gap-1.5 rounded-lg px-3 py-1.5"
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5"
                 style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
               >
                 <PlatformIcon platform={creator.platform} sizePx={14} className="rounded-full" />
                 {creator.category}
               </Link>
-              <span className="flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-[var(--fg-muted)]">
+              <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-[var(--fg-muted)]">
                 <Globe className="h-3.5 w-3.5" /> {creator.countryCode} · Global Reach
               </span>
-              <span className="flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-[var(--fg-muted)]">
+              <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-[var(--fg-muted)]">
                 <Sparkles className="h-3.5 w-3.5 text-amber-500" /> Free Organic Discovery
               </span>
             </div>
@@ -713,21 +713,21 @@ export default function CreatorProfilePage({
               href={`/media-kit/${creator.slug}`}
               className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]"
             >
-              <span className="flex items-center gap-2"><FileText className="h-4 w-4 text-violet-500" /> View Media Kit</span>
+              <span className="inline-flex items-center gap-2"><FileText className="h-4 w-4 text-violet-500" /> View Media Kit</span>
               <ArrowUpRight className="h-3.5 w-3.5 text-[var(--fg-muted)]" />
             </Link>
             <Link
               href="/compare"
               className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-xs font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)]"
             >
-              <span className="flex items-center gap-2"><GitCompare className="h-4 w-4 text-emerald-500" /> Compare Creator</span>
+              <span className="inline-flex items-center gap-2"><GitCompare className="h-4 w-4 text-emerald-500" /> Compare Creator</span>
               <ArrowUpRight className="h-3.5 w-3.5 text-[var(--fg-muted)]" />
             </Link>
             <Link
               href={`/report-abuse?listing=${creator.slug}`}
               className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-xs font-bold text-[var(--fg-muted)] hover:text-rose-500"
             >
-              <span className="flex items-center gap-2"><Flag className="h-4 w-4" /> Report Profile</span>
+              <span className="inline-flex items-center gap-2"><Flag className="h-4 w-4" /> Report Profile</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           </div>

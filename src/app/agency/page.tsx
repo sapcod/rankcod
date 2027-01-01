@@ -1391,14 +1391,14 @@ function AgencyPanelInner() {
                 <button
                   type="button"
                   onClick={() => setTab("creators")}
-                  className="flex items-center gap-1.5 rounded-xl border border-[#143df5]/30 bg-[#e9efff] dark:bg-[#143df5]/20 px-3 py-1.5 text-[11px] font-bold text-[#143df5] dark:text-[#86a8ff] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#143df5]/30 bg-[#e9efff] dark:bg-[#143df5]/20 px-3 py-1.5 text-[11px] font-bold text-[#143df5] dark:text-[#86a8ff] cursor-pointer"
                 >
                   <Users className="h-3.5 w-3.5" /> Browse Live Directory
                 </button>
                 <button
                   type="button"
                   onClick={handleExportRosterCsv}
-                  className="flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-[11px] font-bold text-[var(--fg)] cursor-pointer hover:border-[#143df5]"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-[11px] font-bold text-[var(--fg)] cursor-pointer hover:border-[#143df5]"
                 >
                   <Download className="h-3.5 w-3.5" /> Export CSV
                 </button>
@@ -1429,7 +1429,7 @@ function AgencyPanelInner() {
                 <span>Base Rate ({memberCurrency}):</span>
                 <input type="number" min={0} value={baseRate} onChange={(e) => setBaseRate(Number(e.target.value))} className="w-28 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs text-[var(--fg)]" />
               </div>
-              <button type="submit" className="flex items-center gap-1.5 rounded-xl bg-[#143df5] px-5 py-2 text-xs font-bold text-white cursor-pointer hover:opacity-90">
+              <button type="submit" className="inline-flex items-center gap-1.5 rounded-xl bg-[#143df5] px-5 py-2 text-xs font-bold text-white cursor-pointer hover:opacity-90">
                 <UserPlus className="h-3.5 w-3.5" /> Invite Creator
               </button>
             </div>
@@ -1485,7 +1485,7 @@ function AgencyPanelInner() {
                     <button
                       type="button"
                       onClick={() => toggleAgencyConsent(m.id)}
-                      className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold cursor-pointer ${
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold cursor-pointer ${
                         m.consentStatus === "AUTHORIZED"
                           ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                           : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
@@ -1590,14 +1590,14 @@ function AgencyPanelInner() {
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   <input value={noteByInq[inq.id] ?? inq.agencyNote ?? ""} onChange={(e) => setNoteByInq((p) => ({ ...p, [inq.id]: e.target.value }))} placeholder="Internal agency note..." className="flex-1 min-w-[200px] rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs text-[var(--fg)]" />
                   {inq.status !== "CONVERTED" && (
-                    <button type="button" onClick={() => handleConvertInquiryToDeal(inq)} className="flex items-center gap-1 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-[11px] font-bold text-white cursor-pointer">
+                    <button type="button" onClick={() => handleConvertInquiryToDeal(inq)} className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-[11px] font-bold text-white cursor-pointer">
                       <Handshake className="h-3.5 w-3.5" /> Convert to Deal
                     </button>
                   )}
                   <button type="button" onClick={() => { updateAgencyInquiryStatus(inq.id, "REVIEWED", noteByInq[inq.id]); showToast("Marked reviewed."); }} className="rounded-xl border border-[var(--border)] px-3 py-1.5 text-[11px] font-bold text-[var(--fg)] cursor-pointer">
                     Mark Reviewed
                   </button>
-                  <button type="button" onClick={() => { updateAgencyInquiryStatus(inq.id, "DECLINED", noteByInq[inq.id]); showToast("Declined."); }} className="flex items-center gap-1 rounded-xl border border-rose-500/30 px-3 py-1.5 text-[11px] font-bold text-rose-600 cursor-pointer">
+                  <button type="button" onClick={() => { updateAgencyInquiryStatus(inq.id, "DECLINED", noteByInq[inq.id]); showToast("Declined."); }} className="inline-flex items-center gap-1 rounded-xl border border-rose-500/30 px-3 py-1.5 text-[11px] font-bold text-rose-600 cursor-pointer">
                     <XCircle className="h-3.5 w-3.5" /> Decline
                   </button>
                 </div>
@@ -1635,7 +1635,7 @@ function AgencyPanelInner() {
             <button
               type="button"
               onClick={() => setShowDealModal(true)}
-              className="flex items-center gap-1.5 rounded-xl bg-[#143df5] px-4 py-2 text-xs font-bold text-white cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#143df5] px-4 py-2 text-xs font-bold text-white cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" /> New Deal Contract
             </button>
@@ -1700,7 +1700,7 @@ function AgencyPanelInner() {
                         <button
                           type="button"
                           onClick={() => setActiveDealModalId(d.id)}
-                          className="flex items-center gap-1 rounded-xl border border-[#143df5]/40 bg-[#e9efff] dark:bg-[#143df5]/20 px-3 py-1.5 font-bold text-[#143df5] dark:text-[#86a8ff] cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-xl border border-[#143df5]/40 bg-[#e9efff] dark:bg-[#143df5]/20 px-3 py-1.5 font-bold text-[#143df5] dark:text-[#86a8ff] cursor-pointer"
                         >
                           <Eye className="h-3.5 w-3.5" /> Contract, Rights &amp; Escrow
                         </button>
@@ -1720,7 +1720,7 @@ function AgencyPanelInner() {
                           </button>
                         )}
                         {d.status !== "SETTLED" && d.status !== "DISPUTED" && (
-                          <button type="button" onClick={() => updateAgencyDealStatus(d.id, "DISPUTED")} className="flex items-center gap-1 rounded-xl border border-rose-500/30 px-3 py-1.5 font-bold text-rose-600 cursor-pointer">
+                          <button type="button" onClick={() => updateAgencyDealStatus(d.id, "DISPUTED")} className="inline-flex items-center gap-1 rounded-xl border border-rose-500/30 px-3 py-1.5 font-bold text-rose-600 cursor-pointer">
                             <AlertTriangle className="h-3 w-3" /> Dispute
                           </button>
                         )}
@@ -1748,7 +1748,7 @@ function AgencyPanelInner() {
                   Shows exact waterfall: Gross Budget → Degepe Escrow Fee ({agencyPlatformFeePct}%) → Agency Fee → Creator Pool.
                 </p>
               </div>
-              <button type="button" onClick={handleExportLedgerCsv} className="flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-[11px] font-bold text-[var(--fg)] cursor-pointer hover:border-[#143df5]">
+              <button type="button" onClick={handleExportLedgerCsv} className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-[11px] font-bold text-[var(--fg)] cursor-pointer hover:border-[#143df5]">
                 <Download className="h-3.5 w-3.5" /> Export Ledger CSV
               </button>
             </div>
@@ -1851,7 +1851,7 @@ function AgencyPanelInner() {
                         setPitchingBrief(c);
                         setBriefSelectedMemberIds(authorizedMembers.slice(0, 1).map((m) => m.id));
                       }}
-                      className="flex items-center gap-1 rounded-xl bg-[#143df5] px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-xl bg-[#143df5] px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer"
                     >
                       <Send className="h-3 w-3" /> Pitch Roster
                     </button>
@@ -1931,7 +1931,7 @@ function AgencyPanelInner() {
               </div>
               <div className="flex items-center gap-2">
                 <input ref={logoInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleLogoFile(f); }} />
-                <button type="button" onClick={() => logoInputRef.current?.click()} disabled={uploadingLogo} className="flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] cursor-pointer hover:border-[#143df5]">
+                <button type="button" onClick={() => logoInputRef.current?.click()} disabled={uploadingLogo} className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] cursor-pointer hover:border-[#143df5]">
                   {uploadingLogo ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UploadCloud className="h-3.5 w-3.5" />} Upload Logo
                 </button>
               </div>
@@ -1987,7 +1987,7 @@ function AgencyPanelInner() {
             </div>
             <textarea rows={3} value={agencyBio} onChange={(e) => setAgencyBio(e.target.value)} placeholder="Describe your agency strengths, case studies, and creator roster..." className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5 text-xs text-[var(--fg)]" />
             <div className="flex justify-end">
-              <button type="submit" className="flex items-center gap-1.5 rounded-xl bg-[#143df5] px-6 py-2.5 text-xs font-bold text-white cursor-pointer hover:opacity-90">
+              <button type="submit" className="inline-flex items-center gap-1.5 rounded-xl bg-[#143df5] px-6 py-2.5 text-xs font-bold text-white cursor-pointer hover:opacity-90">
                 <CheckCircle2 className="h-4 w-4" /> Save &amp; Publish Profile
               </button>
             </div>
@@ -2104,13 +2104,13 @@ function AgencyPanelInner() {
             })}
           </div>
           <div className="flex flex-wrap gap-2 pt-2 border-t border-[var(--border)]">
-            <Link href="/agencies" className="flex items-center gap-1 rounded-xl border border-[var(--border)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:border-[#143df5]">
+            <Link href="/agencies" className="inline-flex items-center gap-1 rounded-xl border border-[var(--border)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:border-[#143df5]">
               Public /agencies <ExternalLink className="h-3 w-3" />
             </Link>
-            <Link href="/brands" className="flex items-center gap-1 rounded-xl border border-[var(--border)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:border-[#143df5]">
+            <Link href="/brands" className="inline-flex items-center gap-1 rounded-xl border border-[var(--border)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:border-[#143df5]">
               Public /brands <ExternalLink className="h-3 w-3" />
             </Link>
-            <Link href="/creators" className="flex items-center gap-1 rounded-xl border border-[var(--border)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:border-[#143df5]">
+            <Link href="/creators" className="inline-flex items-center gap-1 rounded-xl border border-[var(--border)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:border-[#143df5]">
               Public /creators <ExternalLink className="h-3 w-3" />
             </Link>
           </div>
@@ -2188,7 +2188,7 @@ function AgencyPanelInner() {
                         type="button"
                         disabled={locked}
                         onClick={() => toggleRosterSelect(m.id)}
-                        className={`flex items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-bold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                        className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-bold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                           selected ? "border-[#143df5] bg-[#143df5] text-white" : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg)]"
                         }`}
                       >
@@ -2251,7 +2251,7 @@ function AgencyPanelInner() {
             <textarea rows={3} value={briefPitchNote} onChange={(e) => setBriefPitchNote(e.target.value)} placeholder="Why is your roster a great fit for this brief?" className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--fg)]" />
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setPitchingBrief(null)} className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs font-bold text-[var(--fg)] cursor-pointer">Cancel</button>
-              <button type="submit" disabled={authorizedMembers.length === 0} className="flex items-center gap-1.5 rounded-xl bg-[#143df5] px-4 py-2 text-xs font-bold text-white cursor-pointer disabled:opacity-50">
+              <button type="submit" disabled={authorizedMembers.length === 0} className="inline-flex items-center gap-1.5 rounded-xl bg-[#143df5] px-4 py-2 text-xs font-bold text-white cursor-pointer disabled:opacity-50">
                 <Send className="h-3.5 w-3.5" /> Send Pitch to Brand
               </button>
             </div>

@@ -625,12 +625,6 @@ export default function CommunityPage() {
       <section className="relative w-full overflow-hidden py-8 sm:py-12 text-center">
         <HeroFloatingIcons density="HIGH" opacityPercent={24} />
         <div className="relative z-10 space-y-4">
-          <span
-            className="flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold"
-            style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
-          >
-            <Users className="h-3.5 w-3.5" /> Creator Community Hub · Compliance v{community.settings.guidelinesVersion}
-          </span>
           <h1 className="font-display-hero text-[clamp(2rem,4.4vw,3.35rem)] text-[var(--fg)] leading-[1.08]">
             Connect, Discuss &amp; Grow Together
           </h1>
@@ -914,7 +908,7 @@ export default function CommunityPage() {
                       {activeSelectedChannel.name}
                     </h2>
                     {activeSelectedChannel.adminOnlyPost && (
-                      <span className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
                         <Lock className="h-2.5 w-2.5" /> Read-only for members
                       </span>
                     )}
@@ -1028,7 +1022,7 @@ export default function CommunityPage() {
                 <button
                   type="button"
                   onClick={() => setTagFilter(null)}
-                  className="shrink-0 flex items-center gap-1 rounded-full bg-rose-500/12 px-2.5 py-1 text-[11px] font-bold text-rose-500 cursor-pointer"
+                  className="shrink-0 inline-flex items-center gap-1 rounded-full bg-rose-500/12 px-2.5 py-1 text-[11px] font-bold text-rose-500 cursor-pointer"
                 >
                   <X className="h-3 w-3" /> #{tagFilter}
                 </button>
@@ -1058,7 +1052,7 @@ export default function CommunityPage() {
                       setSearch("");
                       setSortTab("TRENDING");
                     }}
-                    className="flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2 text-xs font-bold text-[var(--fg)] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2 text-xs font-bold text-[var(--fg)] cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" /> Clear Filters
                   </button>
@@ -1066,7 +1060,7 @@ export default function CommunityPage() {
                 <button
                   type="button"
                   onClick={() => openNewPost()}
-                  className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer"
                   style={{ backgroundColor: "var(--accent)" }}
                 >
                   <Plus className="h-3.5 w-3.5" /> Start Discussion
@@ -1132,7 +1126,7 @@ export default function CommunityPage() {
                             {post.authorName}
                           </button>
                           {post.acceptedCommentId && (
-                            <span className="flex items-center gap-0.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[9.5px] font-extrabold text-emerald-600 dark:text-emerald-400">
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[9.5px] font-extrabold text-emerald-600 dark:text-emerald-400">
                               <CheckCircle2 className="h-2.5 w-2.5" /> Solved
                             </span>
                           )}
@@ -1142,12 +1136,12 @@ export default function CommunityPage() {
                             </span>
                           )}
                           {post.isPinned && (
-                            <span className="flex items-center gap-0.5 rounded-full bg-amber-500/15 px-2 py-0.5 text-[9.5px] font-bold text-amber-600 dark:text-amber-400">
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/15 px-2 py-0.5 text-[9.5px] font-bold text-amber-600 dark:text-amber-400">
                               <Pin className="h-2.5 w-2.5" /> Pinned
                             </span>
                           )}
                           {post.isLocked && (
-                            <span className="flex items-center gap-0.5 rounded-full bg-slate-500/15 px-2 py-0.5 text-[9.5px] font-bold text-slate-600 dark:text-slate-400">
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-slate-500/15 px-2 py-0.5 text-[9.5px] font-bold text-slate-600 dark:text-slate-400">
                               <Lock className="h-2.5 w-2.5" /> Locked
                             </span>
                           )}
@@ -1266,7 +1260,7 @@ export default function CommunityPage() {
                     <div className="flex flex-wrap gap-1.5">
                       {post.isAnnouncement && (
                         <span
-                          className="flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white"
+                          className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white"
                           style={{ backgroundColor: "var(--accent)" }}
                         >
                           <Megaphone className="h-3 w-3" /> Official Announcement
@@ -1335,7 +1329,7 @@ export default function CommunityPage() {
                             {pollStatus === "ACTIVE" ? "● LIVE" : pollStatus}
                           </span>
                           {pollStats.hasVoted && (
-                            <span className="flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[9.5px] font-extrabold" style={{ color: "var(--accent)" }}>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[9.5px] font-extrabold" style={{ color: "var(--accent)" }}>
                               <CheckCircle2 className="h-2.5 w-2.5" /> Vote Recorded
                             </span>
                           )}
@@ -1349,13 +1343,13 @@ export default function CommunityPage() {
                       {(post.pollStartsAt || post.pollEndsAt || post.pollClosed) && (
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] text-[var(--fg-muted)]">
                           {post.pollStartsAt && (
-                            <span className="flex items-center gap-1">
+                            <span className="inline-flex items-center gap-1">
                               <Calendar className="h-3 w-3 text-emerald-600" />
                               Starts: {new Date(post.pollStartsAt).toLocaleString()}
                             </span>
                           )}
                           {post.pollEndsAt && (
-                            <span className="flex items-center gap-1">
+                            <span className="inline-flex items-center gap-1">
                               <Clock className="h-3 w-3 text-rose-500" />
                               {pollStatus === "ENDED" ? "Ended:" : "Ends:"} {new Date(post.pollEndsAt).toLocaleString()}
                             </span>
@@ -1455,7 +1449,7 @@ export default function CommunityPage() {
                             <button
                               type="button"
                               onClick={() => setPollClosed(post.id, !post.pollClosed, user!.email)}
-                              className="flex items-center gap-1 font-bold text-amber-600 hover:underline cursor-pointer"
+                              className="inline-flex items-center gap-1 font-bold text-amber-600 hover:underline cursor-pointer"
                             >
                               {post.pollClosed ? <Play className="h-3 w-3" /> : <Square className="h-3 w-3" />}
                               {post.pollClosed ? "Reopen" : "Close"}
@@ -1571,7 +1565,7 @@ export default function CommunityPage() {
                               togglePostReaction(post.id, rx.id, user.email);
                             }}
                             className={cn(
-                              "flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer",
+                              "inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer",
                               active
                                 ? rx.activeCls
                                 : "border-[var(--border)] text-[var(--fg-muted)] hover:text-[var(--fg)]"
@@ -1587,7 +1581,7 @@ export default function CommunityPage() {
                         onClick={() =>
                           setExpandedPostIds((prev) => ({ ...prev, [post.id]: !prev[post.id] }))
                         }
-                        className="flex items-center gap-1 rounded-xl border border-[var(--border)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-xl border border-[var(--border)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
                       >
                         <MessageSquare className="h-3.5 w-3.5" />
                         <span className="tabular-nums">{visibleComments.length}</span>
@@ -1681,7 +1675,7 @@ export default function CommunityPage() {
                                   {c.authorName}
                                 </button>
                                 {isAccepted && (
-                                  <span className="flex items-center gap-0.5 rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-extrabold text-white">
+                                  <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-extrabold text-white">
                                     <CheckCircle2 className="h-2.5 w-2.5" /> Accepted Answer
                                   </span>
                                 )}
@@ -1705,7 +1699,7 @@ export default function CommunityPage() {
                                     toggleCommentLike(post.id, c.id, user.email);
                                   }}
                                   className={cn(
-                                    "flex items-center gap-1 text-[10.5px] font-bold cursor-pointer",
+                                    "inline-flex items-center gap-1 text-[10.5px] font-bold cursor-pointer",
                                     cLiked ? "text-rose-500" : "text-[var(--fg-muted)]"
                                   )}
                                 >
@@ -2110,7 +2104,7 @@ export default function CommunityPage() {
                       type="button"
                       onClick={() => imgInputRef.current?.click()}
                       disabled={cUploading}
-                      className="flex items-center gap-2 rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)] px-4 py-2 font-semibold text-[var(--fg-muted)] hover:border-[var(--accent)] cursor-pointer"
+                      className="inline-flex items-center gap-2 rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)] px-4 py-2 font-semibold text-[var(--fg-muted)] hover:border-[var(--accent)] cursor-pointer"
                     >
                       {cUploading ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -2210,7 +2204,7 @@ export default function CommunityPage() {
           >
             <div className="flex items-start justify-between gap-2">
               <div>
-                <span className="flex items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400">
                   <ShieldCheck className="h-3.5 w-3.5" /> Version {community.settings.guidelinesVersion}
                 </span>
                 <h3 className="mt-1.5 text-lg font-extrabold text-[var(--fg)]">
@@ -2510,7 +2504,7 @@ export default function CommunityPage() {
               <button
                 type="button"
                 onClick={exportMyCommunityData}
-                className="flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 font-bold text-[var(--fg)] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 font-bold text-[var(--fg)] cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5" /> Export My Data (JSON)
               </button>

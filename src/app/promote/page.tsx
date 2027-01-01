@@ -93,12 +93,6 @@ function PromoteFormContent() {
       <section className="relative w-full overflow-hidden py-10 sm:py-12 text-center">
         <HeroFloatingIcons density="HIGH" opacityPercent={24} />
         <div className="relative z-10 space-y-4">
-          <span
-            className="flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold uppercase tracking-wider"
-            style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
-          >
-            <Sparkles className="h-3.5 w-3.5" /> Promote Your Profile
-          </span>
           <h1 className="font-display-hero text-[clamp(2rem,4.4vw,3.35rem)] text-[var(--fg)] leading-[1.08]">
             Get Discovered Worldwide
           </h1>

@@ -740,7 +740,7 @@ function DashboardContent() {
               <Link
                 href={`/store/${canonicalBioHandle}`}
                 target="_blank"
-                className="flex items-center justify-center rounded-xl border border-[#EB5000]/35 bg-[#FFF1E8] dark:bg-[var(--accent-soft)] py-1.5 px-2 text-[10.5px] font-bold text-[#EB5000] hover:bg-[#EB5000] hover:text-white transition-colors truncate"
+                className="inline-flex items-center justify-center rounded-xl border border-[#EB5000]/35 bg-[#FFF1E8] dark:bg-[var(--accent-soft)] py-1.5 px-2 text-[10.5px] font-bold text-[#EB5000] hover:bg-[#EB5000] hover:text-white transition-colors truncate"
                 title={`Open /store/${canonicalBioHandle}`}
               >
                 Open Store ↗
@@ -864,7 +864,7 @@ function DashboardContent() {
               <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/10 blur-2xl" />
               <div className="space-y-3 relative">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 text-sm font-bold text-white/95">
+                  <span className="inline-flex items-center gap-2 text-sm font-bold text-white/95">
                     <Trophy className="h-4 w-4 text-amber-300" /> Sponsored rank
                   </span>
                   <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10.5px] font-bold">
@@ -1109,7 +1109,7 @@ function DashboardContent() {
                           <div className="flex flex-wrap items-center gap-1.5">
                             <h2 className="truncate text-sm font-bold text-[var(--fg)]">{acc.displayName}</h2>
                             {acc.isVerified && (
-                              <span className="flex items-center gap-0.5 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-[#10B981]">
+                              <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-[#10B981]">
                                 <ShieldCheck className="h-3 w-3" />
                                 {acc.verificationMethod ? getVerificationMethodLabel(acc.verificationMethod) : "Verified"}
                               </span>
@@ -1185,7 +1185,7 @@ function DashboardContent() {
                           href={acc.publicUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center gap-1 text-xs text-[var(--fg-muted)] hover:text-[var(--fg)]"
+                          className="inline-flex items-center gap-1 text-xs text-[var(--fg-muted)] hover:text-[var(--fg)]"
                         >
                           Open <ExternalLink className="h-3 w-3" />
                         </a>
@@ -1211,7 +1211,7 @@ function DashboardContent() {
                             });
                           }}
                           title="Edit channel"
-                          className="flex items-center gap-1 text-[11px] font-semibold text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
                         >
                           <Pencil className="h-3 w-3" /> Edit
                         </button>
@@ -1227,7 +1227,7 @@ function DashboardContent() {
                             removeEngagementForListings([acc.id]);
                           }}
                           title="Delete channel and all linked bio links, campaigns & media"
-                          className="flex items-center gap-1 text-[11px] font-semibold text-rose-500 hover:underline cursor-pointer"
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-500 hover:underline cursor-pointer"
                         >
                           <Trash2 className="h-3 w-3" /> Delete
                         </button>
@@ -1235,7 +1235,7 @@ function DashboardContent() {
                       <div className="flex items-center gap-1.5">
                         <Link
                           href={`/checkout?listing=${acc.id}&arena=3-months&plan=QUARTERLY&bid=${Math.max(1, Math.floor((acc.bids.QUARTERLY ?? 0) / 100) + 1)}`}
-                          className="flex items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-semibold text-white hover:opacity-90"
+                          className="inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-semibold text-white hover:opacity-90"
                           style={{ backgroundColor: "var(--accent)" }}
                         >
                           3m ($1+) <ArrowUpRight className="h-3.5 w-3.5" />
@@ -1420,7 +1420,7 @@ function DashboardContent() {
                     <h2 className="text-base font-bold text-[var(--fg)]">Account Profile Photo</h2>
                     <p className="text-xs text-[var(--fg-muted)]">Shown in the top header chip, sidebar, and creator workspace.</p>
                   </div>
-                  <span className="flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold text-emerald-600">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold text-emerald-600">
                     <Database className="h-3 w-3" /> Persisted on refresh &amp; login
                   </span>
                 </div>
@@ -1811,7 +1811,7 @@ function DashboardContent() {
                   <button
                     type="button"
                     onClick={() => setFollowView("grid")}
-                    className={cn("flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold cursor-pointer", followView === "grid" ? "text-white" : "text-[var(--fg-muted)]")}
+                    className={cn("inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold cursor-pointer", followView === "grid" ? "text-white" : "text-[var(--fg-muted)]")}
                     style={followView === "grid" ? { backgroundColor: "var(--accent)" } : undefined}
                   >
                     <LayoutGrid className="h-3.5 w-3.5" /> Grid
@@ -1819,7 +1819,7 @@ function DashboardContent() {
                   <button
                     type="button"
                     onClick={() => setFollowView("list")}
-                    className={cn("flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold cursor-pointer", followView === "list" ? "text-white" : "text-[var(--fg-muted)]")}
+                    className={cn("inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold cursor-pointer", followView === "list" ? "text-white" : "text-[var(--fg-muted)]")}
                     style={followView === "list" ? { backgroundColor: "var(--accent)" } : undefined}
                   >
                     <List className="h-3.5 w-3.5" /> List
@@ -1997,11 +1997,11 @@ function DashboardContent() {
                           {new Date(tx.createdAt).toLocaleDateString()}
                         </td>
                         <td className="px-4 py-3 text-right">
-                          <div className="flex items-center gap-1.5">
+                          <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => setSelectedReceipt(tx)}
-                              className="flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
                             >
                               <Printer className="h-3 w-3" /> View
                             </button>
@@ -2009,7 +2009,7 @@ function DashboardContent() {
                               type="button"
                               onClick={() => downloadInvoiceFile(tx, ownerEmail)}
                               title="Download Invoice"
-                              className="flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-[11px] font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-[11px] font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
                             >
                               <Download className="h-3 w-3" />
                             </button>

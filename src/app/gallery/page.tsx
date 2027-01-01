@@ -265,12 +265,6 @@ function GalleryPageInner() {
       <section className="relative w-full overflow-hidden py-8 sm:py-12 text-center">
         <HeroFloatingIcons density="HIGH" opacityPercent={24} />
         <div className="relative z-10 space-y-4">
-          <span
-            className="flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold"
-            style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
-          >
-            <Images className="h-3.5 w-3.5" /> Visual Archive · Pinterest-Style Masonry
-          </span>
           <h1 className="font-display-hero text-[clamp(2rem,4.4vw,3.35rem)] text-[var(--fg)] leading-[1.08]">
             {gallery.settings.pageTitle}
           </h1>
@@ -389,7 +383,7 @@ function GalleryPageInner() {
             </select>
 
             {/* View Mode Switcher */}
-            <div className="flex items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] p-1">
+            <div className="inline-flex items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] p-1">
               {(
                 [
                   { id: "MASONRY", icon: Columns3, label: "Masonry" },
@@ -446,7 +440,7 @@ function GalleryPageInner() {
               <button
                 type="button"
                 onClick={() => setOnlySaved(false)}
-                className="shrink-0 flex items-center gap-1 rounded-full bg-violet-500/15 px-2.5 py-1 text-[11px] font-bold text-violet-600 cursor-pointer"
+                className="shrink-0 inline-flex items-center gap-1 rounded-full bg-violet-500/15 px-2.5 py-1 text-[11px] font-bold text-violet-600 cursor-pointer"
               >
                 <X className="h-3 w-3" /> Saved Collection
               </button>
@@ -455,7 +449,7 @@ function GalleryPageInner() {
               <button
                 type="button"
                 onClick={() => setSelectedTag(null)}
-                className="shrink-0 flex items-center gap-1 rounded-full bg-rose-500/12 px-2.5 py-1 text-[11px] font-bold text-rose-600 cursor-pointer"
+                className="shrink-0 inline-flex items-center gap-1 rounded-full bg-rose-500/12 px-2.5 py-1 text-[11px] font-bold text-rose-600 cursor-pointer"
               >
                 <X className="h-3 w-3" /> #{selectedTag}
               </button>
@@ -512,7 +506,7 @@ function GalleryPageInner() {
                 setOnlySaved(false);
                 setSearch("");
               }}
-              className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white cursor-pointer"
               style={{ backgroundColor: "var(--accent)" }}
             >
               Reset All Filters
@@ -520,7 +514,7 @@ function GalleryPageInner() {
           ) : isAdmin ? (
             <Link
               href="/admin?tab=gallery"
-              className="flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white"
+              className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white"
               style={{ backgroundColor: "var(--accent)" }}
             >
               <Sparkles className="h-3.5 w-3.5" /> Upload Photos in Admin
@@ -570,7 +564,7 @@ function GalleryPageInner() {
 
                     {item.featured && viewMode !== "COMPACT" && (
                       <span
-                        className="absolute left-2.5 top-2.5 flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-md"
+                        className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-md"
                         style={{ backgroundColor: "var(--accent)" }}
                       >
                         <Sparkles className="h-2.5 w-2.5" /> Featured

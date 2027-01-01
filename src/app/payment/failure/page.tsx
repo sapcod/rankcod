@@ -58,7 +58,7 @@ function PaymentFailureContent() {
             {reason}
           </p>
           {buyerEmail && (
-            <div className="flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-white/80 dark:bg-black/20 px-3.5 py-1 text-[11px] font-semibold text-rose-700 dark:text-rose-200">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-white/80 dark:bg-black/20 px-3.5 py-1 text-[11px] font-semibold text-rose-700 dark:text-rose-200">
               <Mail className="h-3.5 w-3.5" />
               Failure notice &amp; retry link sent to <strong>{buyerEmail}</strong>
             </div>
@@ -143,7 +143,7 @@ function PaymentFailureContent() {
           <div className="text-center pt-1">
             <Link
               href="/contact"
-              className="flex items-center gap-1.5 text-xs font-semibold text-[var(--fg-muted)] hover:text-[var(--fg)]"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--fg-muted)] hover:text-[var(--fg)]"
             >
               <HelpCircle className="h-3.5 w-3.5" /> Still having trouble? Contact Support →
             </Link>
