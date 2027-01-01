@@ -41,7 +41,7 @@ const MODULE_LINKS: Array<{
   { key: "brand_campaigns", href: "/brand", icon: Briefcase },
   { key: "agency_panel", href: "/agency", icon: Building2 },
   { key: "collaborations", href: "/collaborations", icon: Handshake },
-  { key: "bio_pages", href: "/bio/novapulse-ai", icon: Link2 },
+  { key: "bio_pages", href: "/sell", icon: Link2 },
   { key: "analytics", href: "/dashboard", icon: BarChart3 },
   { key: "academy", href: "/academy", icon: GraduationCap },
   { key: "jobs", href: "/jobs", icon: Briefcase },
@@ -101,7 +101,7 @@ export default function EcosystemHubPage() {
           <ArrowUpRight className="h-4 w-4 text-[var(--fg-muted)]" />
         </Link>
         <Link
-          href="/media-kit/novapulse-ai"
+          href="/creators"
           className="flex items-center justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 hover:bg-[var(--surface-muted)] transition-colors"
         >
           <div className="flex items-center gap-3">

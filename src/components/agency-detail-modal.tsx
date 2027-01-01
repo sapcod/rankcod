@@ -40,8 +40,6 @@ export function AgencyDetailModal({
     .slice(0, 2)
     .toUpperCase();
 
-  const bannerImg = agency.bannerImage || "/campaigns/audio-upgrade.jpg";
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
@@ -52,13 +50,19 @@ export function AgencyDetailModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Clean 16:9 Banner Header */}
-        <div className="relative aspect-[21/8] w-full overflow-hidden border-b border-[var(--border)] bg-[#0B1221]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={bannerImg}
-            alt={agency.name}
-            className="h-full w-full object-cover"
-          />
+        <div className="relative flex aspect-[21/8] w-full items-center justify-center overflow-hidden border-b border-[var(--border)] bg-gradient-to-br from-[#0B1221] via-[#1E1B4B] to-[#4F46E5]">
+          {agency.bannerImage ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={agency.bannerImage}
+              alt={agency.name}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <span className="font-display-hero text-4xl text-white/80 tracking-tight">
+              {initials}
+            </span>
+          )}
           <button
             type="button"
             onClick={onClose}

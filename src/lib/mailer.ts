@@ -998,3 +998,42 @@ export async function sendTestEmail(
     overrideSettings,
   });
 }
+
+// ============================================================
+// 8. Email OTP Verification Code (Anti-Spam Step-by-Step Sign-Up)
+// ============================================================
+export async function sendEmailOtpMail(input: {
+  to: string;
+  displayName?: string;
+  otp: string;
+}) {
+  const { settings } = await getEmailSettings();
+  const brand = brandFromSettings(settings);
+  const firstName = (input.displayName || "").trim().split(/\s+/)[0] || "friend";
+  const html = renderPremiumEmailHtml({
+    brand,
+    preheader: `Your verification code is ${input.otp}`,
+    badge: "Quick Check",
+    badgeTone: "brand",
+    title: `Here's your code: ${input.otp}`,
+    greeting: `Hey ${firstName},`,
+    paragraphs: [
+      `Really glad you're joining ${brand.companyName}. Just type this 6-digit code in the sign-up window so we know this inbox really belongs to you:`,
+      "It stays valid for the next 10 minutes. If you didn't ask for it, no worries at all — you can simply close this email.",
+    ],
+    details: [
+      { label: "Your Verification Code", value: input.otp },
+      { label: "Valid For", value: "10 minutes" },
+      { label: "Email", value: input.to },
+    ],
+    footerNote: `Never share this code with anyone. Questions? Reply anytime — a real person reads ${brand.supportEmail}.`,
+  });
+  const text = `Hey ${firstName},\n\nYour ${brand.companyName} verification code is: ${input.otp}\n\nIt expires in 10 minutes. If you didn't request this, you can safely ignore this email.`;
+  return sendMail({
+    to: input.to,
+    subject: `${input.otp} is your ${brand.companyName} verification code`,
+    html,
+    text,
+    event: "EMAIL_OTP",
+  });
+}

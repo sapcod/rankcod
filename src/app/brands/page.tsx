@@ -134,7 +134,7 @@ export default function BrandsLandingPage() {
           >
             <Briefcase className="h-3.5 w-3.5" /> For Brands &amp; Businesses
           </span>
-          <h1 className="text-[clamp(1.9rem,4vw,2.9rem)] font-extrabold tracking-tight text-[var(--fg)] leading-tight">
+          <h1 className="font-display-hero text-[clamp(2rem,4.4vw,3.35rem)] text-[var(--fg)] leading-[1.08]">
             Launch Transparent Creator Campaigns
           </h1>
           <p className="mx-auto max-w-2xl text-sm text-[var(--fg-muted)] leading-relaxed">
@@ -230,11 +230,6 @@ export default function BrandsLandingPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {visibleCampaigns.map((c, idx) => {
-            const bannerImg =
-              c.bannerImage ||
-              (c.title.toLowerCase().includes("audio") || idx % 2 === 0
-                ? "/campaigns/audio-upgrade.jpg"
-                : "/campaigns/filmmaker-reels.jpg");
             const initials = c.brandName
               .split(/\s+/)
               .map((w) => w[0])
@@ -248,13 +243,19 @@ export default function BrandsLandingPage() {
                 className="group overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] flex flex-col shadow-xs transition-all hover:-translate-y-0.5 hover:border-[var(--accent)]/60 hover:shadow-md"
               >
                 {/* Bespoke 16:9 Campaign Banner Image (clean, uncropped, no text covering photo) */}
-                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--border)] bg-[#0B1221]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={bannerImg}
-                    alt={c.title}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                  />
+                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--border)] bg-gradient-to-br from-[#0B1221] via-[#172554] to-[#2563EB] flex items-center justify-center">
+                  {c.bannerImage ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={c.bannerImage}
+                      alt={c.title}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
+                  ) : (
+                    <span className="font-display-hero text-3xl text-white/80 tracking-tight">
+                      {initials}
+                    </span>
+                  )}
                 </div>
 
                 {/* Card Body */}

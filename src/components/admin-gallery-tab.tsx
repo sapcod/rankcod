@@ -532,11 +532,6 @@ export function AdminGalleryTab() {
                     <Heart className="h-3 w-3 text-rose-500" /> {item.likes ?? 0}
                   </span>
                 </div>
-                {item.width && item.height && (
-                  <p className="font-mono text-[9.5px] text-[var(--fg-muted)]">
-                    {item.width}×{item.height}px · {item.orientation || "auto"}
-                  </p>
-                )}
               </div>
               <div className="grid grid-cols-4 border-t border-[var(--border)] bg-[var(--bg)]/60 divide-x divide-[var(--border)]">
                 <button
@@ -644,7 +639,6 @@ export function AdminGalleryTab() {
                       className="mx-auto max-h-60 rounded-xl object-contain"
                     />
                     <p className="text-[11px] font-semibold text-[var(--accent)]">
-                      {form.width && form.height ? `${form.width}×${form.height}px (${form.orientation}) · ` : ""}
                       Click to replace photo
                     </p>
                   </div>

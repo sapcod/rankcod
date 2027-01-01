@@ -271,7 +271,7 @@ function GalleryPageInner() {
           >
             <Images className="h-3.5 w-3.5" /> Visual Archive · Pinterest-Style Masonry
           </span>
-          <h1 className="text-[clamp(1.9rem,4vw,2.9rem)] font-extrabold tracking-tight text-[var(--fg)] leading-tight">
+          <h1 className="font-display-hero text-[clamp(2rem,4.4vw,3.35rem)] text-[var(--fg)] leading-[1.08]">
             {gallery.settings.pageTitle}
           </h1>
           <p className="mx-auto max-w-2xl text-sm text-[var(--fg-muted)] leading-relaxed">
@@ -631,11 +631,6 @@ function GalleryPageInner() {
                       </button>
                       <div className="flex items-center justify-between gap-2 text-[10.5px] text-[var(--fg-muted)]">
                         <span className="truncate">{item.credit || item.category}</span>
-                        {item.width && item.height && (
-                          <span className="shrink-0 font-mono text-[9.5px] opacity-75">
-                            {item.width}×{item.height}
-                          </span>
-                        )}
                       </div>
                     </div>
                   )}
@@ -774,12 +769,6 @@ function GalleryPageInner() {
                     <p className="flex items-center gap-2">
                       <MapPin className="h-3.5 w-3.5 shrink-0" />
                       <span>{activeItem.location}</span>
-                    </p>
-                  )}
-                  {activeItem.width && activeItem.height && (
-                    <p className="font-mono text-[11px] opacity-80">
-                      {activeItem.width} × {activeItem.height} px
-                      {activeItem.orientation ? ` · ${activeItem.orientation}` : ""}
                     </p>
                   )}
                 </div>

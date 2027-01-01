@@ -58,7 +58,7 @@ export interface GalleryState {
 export const DEFAULT_GALLERY_SETTINGS: GallerySettings = {
   pageTitle: "Degepe Gallery",
   pageSubtitle:
-    "A curated Pinterest-style visual archive of creator milestones, battles, campaigns, awards, and behind-the-scenes moments in every frame size.",
+    "A curated visual archive of creator milestones, battles, campaigns, awards, and behind-the-scenes moments.",
   categories: [...DEFAULT_GALLERY_CATEGORIES],
   showCaptionsOnCards: true,
   showDownloadButton: false,

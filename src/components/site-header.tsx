@@ -109,9 +109,9 @@ const NAV_ITEMS = [
 export function SiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, logout } = useLocalAuth();
+  const { user } = useLocalAuth();
   const { platform } = usePlatformStore();
-  const { openAuthModal } = useAuthModal();
+  const { openAuthModal, requestLogout } = useAuthModal();
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -161,13 +161,8 @@ export function SiteHeader() {
     pathname.startsWith("/sell");
 
   function handleLogout() {
-    logout();
     setMobileMenuOpen(false);
-    if (typeof window !== "undefined") {
-      window.location.assign("/");
-    } else {
-      router.push("/");
-    }
+    requestLogout(user);
   }
 
   function renderUserAvatar(sizePx: number) {

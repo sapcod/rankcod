@@ -51,6 +51,7 @@ export type EmailLogEvent =
   | "PAYMENT_SUBMITTED"
   | "PAYMENT_DECISION"
   | "ADMIN_ALERT"
+  | "EMAIL_OTP"
   | "TEST"
   | "GENERAL";
 

@@ -5,11 +5,7 @@ import { ThumbsUp, CheckCircle2, Sparkles, ShieldCheck } from "lucide-react";
 import { BattleArenaNav } from "@/components/battle-arena-nav";
 import { useEngagementStore, type BattleNomination } from "@/lib/engagement-store";
 
-const FALLBACK_NOMINATIONS: BattleNomination[] = [
-  { id: "nom-1", matchup: "ByteSizedTech vs AlgoSprint", category: "Technology & Developers", supports: 8, threshold: 10, status: "OPEN" },
-  { id: "nom-2", matchup: "NovaPulse AI vs PromptVault", category: "AI Tools & Creators", supports: 9, threshold: 10, status: "OPEN" },
-  { id: "nom-3", matchup: "LensCraft Co vs UrbanFrame", category: "Photography", supports: 6, threshold: 10, status: "OPEN" },
-];
+const FALLBACK_NOMINATIONS: BattleNomination[] = [];
 
 export default function NominateBattlePage() {
   const { engagement, addNomination, supportNomination } = useEngagementStore();

@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   authenticateUserCredentials,
   registerUserAccount,
+  verifyOtpVerifiedToken,
 } from "@/lib/auth-store";
 import { sendWelcomeEmail } from "@/lib/mailer";
 import { notifyTelegramRegistration } from "@/lib/telegram-notify";
@@ -14,7 +15,8 @@ import {
 
 const LoginSessionSchema = z.object({
   mode: z.literal("login").optional().default("login"),
-  email: z.string().trim().toLowerCase().email(),
+  identifier: z.string().trim().min(1).optional(),
+  email: z.string().trim().optional(),
   password: z.string().min(1),
   rememberMe: z.boolean().optional().default(true),
 });
@@ -22,9 +24,11 @@ const LoginSessionSchema = z.object({
 const RegisterSessionSchema = z.object({
   mode: z.literal("register"),
   email: z.string().trim().toLowerCase().email("Please enter a valid email address."),
+  phone: z.string().trim().min(7, "Please enter a valid mobile number.").max(32).optional(),
   password: z.string().min(8, "Password must be at least 8 characters long."),
   displayName: z.string().trim().min(1).max(120),
   role: z.enum(["USER", "CREATOR", "BRAND", "AGENCY", "ADVERTISER"]).optional().default("USER"),
+  otpVerificationToken: z.string().optional(),
 });
 
 function isSecureRequest(req: NextRequest): boolean {
@@ -68,11 +72,21 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: false, error: msg }, { status: 400 });
       }
 
+      const otpVerified = verifyOtpVerifiedToken(reg.data.otpVerificationToken, reg.data.email);
+      if (!otpVerified) {
+        return NextResponse.json(
+          { ok: false, error: "Please verify your email with the 6-digit code first." },
+          { status: 400 }
+        );
+      }
+
       const created = await registerUserAccount({
         email: reg.data.email,
+        phone: reg.data.phone,
         password: reg.data.password,
         displayName: reg.data.displayName,
         role: reg.data.role,
+        emailVerified: true,
       });
 
       if (!created.ok) {
@@ -107,6 +121,7 @@ export async function POST(req: NextRequest) {
           user: {
             id: created.user.id,
             email: created.user.email,
+            phone: created.user.phone,
             displayName: created.user.displayName,
             role: created.user.role,
           },
@@ -123,13 +138,17 @@ export async function POST(req: NextRequest) {
       return res;
     }
 
-    // Server-backed login (checks registered MySQL users, demo accounts, and prisma.user)
+    // Server-backed login (accepts either Email OR Mobile Number!)
     const parsed = LoginSessionSchema.safeParse(body);
-    if (!parsed.success) {
-      return NextResponse.json({ ok: false, error: "Invalid email or password format." }, { status: 400 });
+    const loginIdentifier = (parsed.data?.identifier || parsed.data?.email || "").trim();
+    if (!parsed.success || !loginIdentifier) {
+      return NextResponse.json(
+        { ok: false, error: "Please enter your email or mobile number and password." },
+        { status: 400 }
+      );
     }
 
-    const auth = await authenticateUserCredentials(parsed.data.email, parsed.data.password);
+    const auth = await authenticateUserCredentials(loginIdentifier, parsed.data.password);
     if (!auth.ok) {
       return NextResponse.json({ ok: false, error: auth.error }, { status: 401 });
     }
@@ -150,6 +169,7 @@ export async function POST(req: NextRequest) {
         user: {
           id: auth.user.id,
           email: auth.user.email,
+          phone: auth.user.phone ?? null,
           displayName: auth.user.displayName,
           role: auth.user.role,
         },

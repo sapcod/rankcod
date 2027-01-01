@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Bricolage_Grotesque } from "next/font/google";
 import { BRAND } from "@/config/brand";
 import { buildOgImageUrl } from "@/lib/seo";
 import { buildOrganizationAndSiteGraph } from "@/lib/aeo";
@@ -144,13 +145,20 @@ export const metadata: Metadata = {
   },
 };
 
+const displayFont = Bricolage_Grotesque({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  variable: "--font-display",
+  display: "swap",
+});
+
 const STRUCTURED_DATA = buildOrganizationAndSiteGraph();
 
 const THEME_BOOT_SCRIPT = `(function(){try{var raw=localStorage.getItem("crestrank_theme_vars_v1");if(!raw)return;var vars=JSON.parse(raw);var root=document.documentElement;for(var k in vars){if(Object.prototype.hasOwnProperty.call(vars,k)&&typeof vars[k]==="string"){root.style.setProperty(k,vars[k]);}}}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={displayFont.variable} suppressHydrationWarning>
       <head>
         <link rel="alternate" type="text/plain" href="/llms.txt" title="LLMs.txt Summary" />
         <link rel="alternate" type="text/plain" href="/llms-full.txt" title="LLMs Full Reference" />

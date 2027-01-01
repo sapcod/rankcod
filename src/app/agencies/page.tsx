@@ -144,7 +144,7 @@ export default function AgenciesLandingPage() {
           >
             <Building2 className="h-3.5 w-3.5" /> For Talent &amp; Marketing Agencies
           </span>
-          <h1 className="text-[clamp(1.9rem,4vw,2.9rem)] font-extrabold tracking-tight text-[var(--fg)] leading-tight">
+          <h1 className="font-display-hero text-[clamp(2rem,4.4vw,3.35rem)] text-[var(--fg)] leading-[1.08]">
             Manage Every Creator Roster in One Hub
           </h1>
           <p className="mx-auto max-w-2xl text-sm text-[var(--fg-muted)] leading-relaxed">
@@ -244,9 +244,6 @@ export default function AgenciesLandingPage() {
         {/* Agency Cards Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {visibleAgencies.map((a, idx) => {
-            const bannerImg =
-              a.bannerImage ||
-              (idx % 2 === 0 ? "/campaigns/audio-upgrade.jpg" : "/campaigns/filmmaker-reels.jpg");
             const initials = a.name
               .split(/\s+/)
               .map((w) => w[0])
@@ -260,13 +257,19 @@ export default function AgenciesLandingPage() {
                 className="group overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] flex flex-col shadow-xs transition-all hover:-translate-y-0.5 hover:border-[var(--accent)]/60 hover:shadow-md"
               >
                 {/* Clean 16:9 Banner */}
-                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--border)] bg-[#0B1221]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={bannerImg}
-                    alt={a.name}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                  />
+                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--border)] bg-gradient-to-br from-[#0B1221] via-[#1E1B4B] to-[#4F46E5] flex items-center justify-center">
+                  {a.bannerImage ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={a.bannerImage}
+                      alt={a.name}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
+                  ) : (
+                    <span className="font-display-hero text-3xl text-white/80 tracking-tight">
+                      {initials}
+                    </span>
+                  )}
                 </div>
 
                 {/* Card Body */}
@@ -531,7 +534,7 @@ export default function AgenciesLandingPage() {
               <FileBadge2 className="h-4 w-4" style={{ color: "var(--accent)" }} />
               {ecosystem.agencyRoster.length} active roster slots ready
             </span>
-            <Link href="/media-kit/novapulse-ai" className="font-bold hover:underline" style={{ color: "var(--accent)" }}>
+            <Link href="/creators" className="font-bold hover:underline" style={{ color: "var(--accent)" }}>
               Preview Media Kit →
             </Link>
           </div>

@@ -182,7 +182,7 @@ export default function BattlesPage() {
           >
             <Swords className="h-3.5 w-3.5" /> Free Community Voting Arena · 0% Paid Advantage
           </span>
-          <h1 className="text-[clamp(1.85rem,3.8vw,2.75rem)] font-extrabold tracking-tight text-[var(--fg)] leading-tight">
+          <h1 className="font-display-hero text-[clamp(2rem,4.4vw,3.35rem)] text-[var(--fg)] leading-[1.08]">
             Creator Battles
           </h1>
           <p className="mx-auto max-w-2xl text-xs sm:text-sm text-[var(--fg-muted)] leading-relaxed">

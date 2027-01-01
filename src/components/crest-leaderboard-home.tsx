@@ -35,6 +35,7 @@ import { usePlatformStore } from "@/lib/platform-store";
 import { useLocalAuth } from "@/lib/client-auth";
 import { useAuthModal } from "@/components/auth-modal";
 import { CreatorAvatar, CreatorAvatarWithBadge } from "@/components/creator-media";
+import { HeroFloatingIcons } from "@/components/hero-floating-icons";
 import { ShareButton } from "@/components/share-modal";
 import { AVATAR_DISPLAY_SIZES } from "@/services/media";
 import {
@@ -248,15 +249,15 @@ export function CrestLeaderboardHome() {
       )}
 
       {/* ============================================================
-          SECTION 3: FULL-WIDTH CLEAN PROMOTION HERO
-          (Icons removed from Home page for faster load & distraction-free UX)
+          SECTION 3: UNIFIED FULL-WIDTH HERO WITH FLOATING SOCIAL ICONS
          ============================================================ */}
       <section
         aria-label="Promotion Hero"
-        className="relative mx-auto w-full max-w-[1200px] overflow-hidden py-5 sm:py-12 lg:py-14 px-3.5 sm:px-6"
+        className="relative mx-auto w-full max-w-[1200px] overflow-hidden py-10 sm:py-14 px-3.5 sm:px-6"
       >
+        <HeroFloatingIcons density="HIGH" opacityPercent={24} />
 
-        <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center gap-3.5 sm:gap-4 rounded-3xl border border-[var(--border)]/80 bg-[var(--surface)]/92 p-4 shadow-[0_14px_40px_-18px_rgba(11,18,33,0.14)] backdrop-blur-md dark:shadow-[0_14px_40px_-18px_rgba(0,0,0,0.5)] sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
+        <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center gap-3.5 sm:gap-4 rounded-3xl border border-[var(--border)]/80 bg-[var(--surface)]/85 p-4 shadow-[0_14px_40px_-18px_rgba(11,18,33,0.14)] backdrop-blur-md dark:shadow-[0_14px_40px_-18px_rgba(0,0,0,0.5)] sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
               {/* Compact Dual Leaderboard Segmented Switcher */}
               <div
                 role="tablist"
@@ -327,7 +328,7 @@ export function CrestLeaderboardHome() {
                 <>
                   <div className="space-y-2.5 pt-0.5 w-full">
                     <div className="space-y-1">
-                      <h1 className="text-[1.45rem] sm:text-[clamp(1.6rem,3vw,2.35rem)] font-extrabold tracking-tight text-[var(--fg)] leading-tight">
+                      <h1 className="font-display-hero text-[1.7rem] sm:text-[clamp(1.95rem,3.8vw,2.85rem)] text-[var(--fg)] leading-[1.1]">
                         Claim the #1 Sponsored Position
                       </h1>
                       <p className="text-[11.5px] text-[var(--fg-muted)] sm:hidden">
@@ -438,7 +439,7 @@ export function CrestLeaderboardHome() {
               ) : (
                 <div className="space-y-4 py-2">
                   <div className="space-y-1.5">
-                    <h1 className="text-[clamp(1.6rem,3vw,2.35rem)] font-bold tracking-tight text-[var(--fg)] leading-tight">
+                    <h1 className="font-display-hero text-[clamp(1.95rem,3.8vw,2.85rem)] text-[var(--fg)] leading-[1.1]">
                       Vote Free. Support Creators.
                     </h1>
                     <p className="text-xs sm:text-sm text-[var(--fg-muted)] max-w-lg mx-auto">

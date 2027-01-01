@@ -26,6 +26,7 @@ import {
   usePanelNotificationCount,
 } from "@/components/panel-inline-drawers";
 import { useLocalAuth } from "@/lib/client-auth";
+import { useAuthModal } from "@/components/auth-modal";
 import { usePlatformStore } from "@/lib/platform-store";
 import { normalizeUsername } from "@/services/username";
 import { cn } from "@/lib/utils";
@@ -77,7 +78,8 @@ export function AdminStyleFullScreenShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, logout } = useLocalAuth();
+  const { user } = useLocalAuth();
+  const { requestLogout } = useAuthModal();
   const { platform } = usePlatformStore();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -566,8 +568,7 @@ export function AdminStyleFullScreenShell({
                     role="menuitem"
                     onClick={() => {
                       setProfileOpen(false);
-                      logout();
-                      router.push("/");
+                      requestLogout(user);
                     }}
                     className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer text-left"
                   >

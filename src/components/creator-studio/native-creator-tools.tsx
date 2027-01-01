@@ -1231,11 +1231,11 @@ function MergedStorePanel({
               </label>
               <label className="space-y-1">
                 <span className="text-[11px] font-semibold text-[var(--fg-muted)]">Avatar Image URL</span>
-                <input value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="/dev-fixture/avatar-ananya.jpg" className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-xs" />
+                <input value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://example.com/avatar.jpg" className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-xs" />
               </label>
               <label className="space-y-1">
                 <span className="text-[11px] font-semibold text-[var(--fg-muted)]">Banner Cover URL</span>
-                <input value={coverUrl} onChange={(e) => setCoverUrl(e.target.value)} placeholder="/dev-fixture/cover-sunset-mountains.jpg" className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-xs" />
+                <input value={coverUrl} onChange={(e) => setCoverUrl(e.target.value)} placeholder="https://example.com/cover.jpg" className="h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-xs" />
               </label>
               <label className="space-y-1">
                 <span className="text-[11px] font-semibold text-[var(--fg-muted)]">Instagram URL</span>
@@ -1580,7 +1580,7 @@ function ProductOrCourseModal({
       title: title.trim(),
       subtitle: subtitle.trim() || ALLOWED_TYPE_LABELS[type],
       description: description.trim() || `By ${store.displayName}.`,
-      coverUrl: coverUrl.trim() || "/dev-fixture/offer-travel-presets.jpg",
+      coverUrl: coverUrl.trim(),
       currency: "INR",
       priceMinor,
       status,
@@ -1652,30 +1652,6 @@ function ProductOrCourseModal({
           </div>
         )}
 
-        <div className="space-y-2">
-          <span className="text-[11px] font-semibold text-[var(--fg-muted)] block">Cover Image (quick presets or paste URL)</span>
-          <div className="flex flex-wrap gap-2">
-            {[
-              { label: "Coastal", url: "/dev-fixture/offer-travel-presets.jpg" },
-              { label: "Studio", url: "/dev-fixture/offer-photo-call.jpg" },
-              { label: "Mountain", url: "/dev-fixture/offer-travel-guide.jpg" },
-            ].map((p) => (
-              <button
-                key={p.url}
-                type="button"
-                onClick={() => setCoverUrl(p.url)}
-                className={cn(
-                  "flex items-center gap-1.5 rounded-lg border p-1 pr-2.5 text-[11px] font-semibold cursor-pointer",
-                  coverUrl === p.url ? "border-[var(--accent)] bg-[var(--accent-soft)]/50" : "border-[var(--border)] bg-[var(--bg)]"
-                )}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.url} alt="" className="h-6 w-8 rounded object-cover" />
-                {p.label}
-              </button>
-            ))}
-          </div>
-        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <input value={coverUrl} onChange={(e) => setCoverUrl(e.target.value)} placeholder="Cover image URL (optional)" className="h-10 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs" />
           <input value={deliveryUrl} onChange={(e) => setDeliveryUrl(e.target.value)} placeholder="Delivery / download URL (optional)" className="h-10 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs" />

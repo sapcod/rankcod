@@ -80,6 +80,12 @@ body {
   overflow-x: hidden;
 }
 
+.font-display-hero {
+  font-family: var(--font-display), "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

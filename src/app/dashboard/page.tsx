@@ -2617,20 +2617,21 @@ function CreatorBrandDealsTab() {
                 (a) => a.creatorEmail?.toLowerCase() === user.email.toLowerCase()
               )
             : undefined;
-          const banner =
-            c.bannerImage ||
-            (c.title.toLowerCase().includes("audio") || idx % 2 === 0
-              ? "/campaigns/audio-upgrade.jpg"
-              : "/campaigns/filmmaker-reels.jpg");
 
           return (
             <div
               key={c.id}
               className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] flex flex-col justify-between"
             >
-              <div className="aspect-[16/9] w-full overflow-hidden border-b border-[var(--border)] bg-[#0B1221]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={banner} alt={c.title} className="h-full w-full object-cover" />
+              <div className="flex aspect-[16/9] w-full items-center justify-center overflow-hidden border-b border-[var(--border)] bg-gradient-to-br from-[#0B1221] via-[#172554] to-[#2563EB]">
+                {c.bannerImage ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={c.bannerImage} alt={c.title} className="h-full w-full object-cover" />
+                ) : (
+                  <span className="font-display-hero text-2xl text-white/80">
+                    {(c.brandName || "BR").slice(0, 2).toUpperCase()}
+                  </span>
+                )}
               </div>
               <div className="p-4 flex flex-col justify-between gap-3 flex-1">
                 <div className="space-y-2">

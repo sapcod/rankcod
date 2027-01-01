@@ -5,7 +5,7 @@ import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import {
   useSiteBackgroundStore,
-  PANEL_EXCLUDED_PREFIXES,
+  isPanelExcludedPath,
 } from "@/lib/site-background-store";
 
 /**
@@ -28,7 +28,7 @@ export function SiteBackgroundLayer() {
 
   if (
     background.excludePanels &&
-    PANEL_EXCLUDED_PREFIXES.some((prefix) => (pathname || "/").startsWith(prefix))
+    isPanelExcludedPath(pathname)
   ) {
     return null;
   }

@@ -115,12 +115,7 @@ export default function AdvertiseLandingPage() {
       format: bookFormat,
       placement: bookPlacement,
       targetUrl: bookTargetUrl.trim().startsWith("http") ? bookTargetUrl.trim() : "https://degepe.com",
-      bannerImage:
-        bookFormat === "INLINE_FEED"
-          ? "/campaigns/nike-air-run.jpg"
-          : bookFormat === "DISPLAY_BANNER"
-            ? "/campaigns/filmmaker-reels.jpg"
-            : "/campaigns/audio-upgrade.jpg",
+      bannerImage: "",
       currency: "USD",
       budgetCents: pkg.priceUsdCents,
       totalCredits: pkg.clickCredits,
@@ -148,7 +143,7 @@ export default function AdvertiseLandingPage() {
           >
             <Megaphone className="h-3.5 w-3.5" /> Advertise on Degepe
           </span>
-          <h1 className="text-[clamp(1.9rem,4vw,2.9rem)] font-extrabold tracking-tight text-[var(--fg)] leading-tight">
+          <h1 className="font-display-hero text-[clamp(2rem,4.4vw,3.35rem)] text-[var(--fg)] leading-[1.08]">
             Reach Creators &amp; Audiences Transparently
           </h1>
           <p className="mx-auto max-w-2xl text-sm text-[var(--fg-muted)] leading-relaxed">
@@ -248,22 +243,25 @@ export default function AdvertiseLandingPage() {
             const ctr = c.impressions > 0 ? ((c.validClicks / c.impressions) * 100).toFixed(2) : "0.00";
             const pctLeft = c.totalCredits > 0 ? Math.max(0, Math.round(((c.totalCredits - c.usedCredits) / c.totalCredits) * 100)) : 100;
             const barColor = pctLeft > 40 ? "#10B981" : pctLeft > 15 ? "#F59E0B" : "#F43F5E";
-            const bannerImg =
-              c.bannerImage ||
-              (idx % 2 === 0 ? "/campaigns/audio-upgrade.jpg" : "/campaigns/filmmaker-reels.jpg");
 
             return (
               <article
                 key={c.id}
                 className="group overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] flex flex-col shadow-xs transition-all hover:-translate-y-0.5 hover:border-[var(--accent)]/60 hover:shadow-md"
               >
-                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--border)] bg-[#0B1221]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={bannerImg}
-                    alt={c.title}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                  />
+                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--border)] bg-gradient-to-br from-[#0B1221] via-[#172554] to-[#2563EB] flex items-center justify-center">
+                  {c.bannerImage ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={c.bannerImage}
+                      alt={c.title}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
+                  ) : (
+                    <span className="font-display-hero text-2xl text-white/80">
+                      {(c.advertiserName || "AD").slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
                 </div>
                 <div className="p-4 space-y-3 flex-1 flex flex-col">
                   <div className="flex items-center justify-between gap-2">

@@ -197,19 +197,11 @@ function CreatorsDiscoveryInner() {
       )}
 
       {/* Transparent Full-Width Organic Discovery Hero with Animated Social Icons */}
-      <section className="relative w-full overflow-hidden py-8 sm:py-11 text-center">
+      <section className="relative w-full overflow-hidden py-10 sm:py-14 text-center">
         <HeroFloatingIcons density="HIGH" opacityPercent={24} />
         <div className="relative z-10 space-y-4">
-        <div
-          className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold"
-          style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
-        >
-          <Sparkles className="h-3.5 w-3.5" />
-          100% Fair Organic Discovery · Zero Pay-to-Rank Bias
-        </div>
-
-        <div className="space-y-1">
-          <h1 className="text-[clamp(1.85rem,3.8vw,2.9rem)] font-bold tracking-tight text-[var(--fg)] leading-tight">
+        <div className="space-y-1.5">
+          <h1 className="font-display-hero text-[clamp(2rem,4.4vw,3.35rem)] text-[var(--fg)] leading-[1.08]">
             Money Doesn&apos;t Define Talent.
           </h1>
           <p className="text-[clamp(1.1rem,2vw,1.45rem)] font-semibold" style={{ color: "var(--accent)" }}>

@@ -10,8 +10,10 @@ export { DEMO_ACCOUNTS };
 
 export interface LocalAuthUser {
   email: string;
+  phone?: string;
   displayName: string;
   role: DemoRole;
+  avatarUrl?: string;
   availableRoles?: DemoRole[];
   loggedInAt: string;
 }
@@ -91,8 +93,10 @@ const SELF_SERVICE_WORKSPACE_ROLES: DemoRole[] = ["USER", "CREATOR", "BRAND", "A
 
 export function setLocalAuthSession(input: {
   email: string;
+  phone?: string | null;
   displayName: string;
   role: DemoRole;
+  avatarUrl?: string | null;
 }): LocalAuthUser {
   const normalized = input.email.trim().toLowerCase();
   const prefs = readAccountProfilePrefs(normalized);
@@ -100,8 +104,10 @@ export function setLocalAuthSession(input: {
 
   const user: LocalAuthUser = {
     email: normalized,
+    ...(input.phone ? { phone: input.phone } : {}),
     displayName: prefs.displayName || input.displayName || normalized.split("@")[0],
     role: input.role,
+    ...(input.avatarUrl ? { avatarUrl: input.avatarUrl } : {}),
     availableRoles,
     loggedInAt: new Date().toISOString(),
   };

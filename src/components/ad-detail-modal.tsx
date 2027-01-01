@@ -54,13 +54,19 @@ export function AdDetailModal({
         className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative aspect-[21/8] w-full overflow-hidden border-b border-[var(--border)] bg-[#0B1221]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={campaign.bannerImage || "/campaigns/audio-upgrade.jpg"}
-            alt={campaign.title}
-            className="h-full w-full object-cover"
-          />
+        <div className="relative flex aspect-[21/8] w-full items-center justify-center overflow-hidden border-b border-[var(--border)] bg-gradient-to-br from-[#0B1221] via-[#172554] to-[#2563EB]">
+          {campaign.bannerImage ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={campaign.bannerImage}
+              alt={campaign.title}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <span className="font-display-hero text-4xl text-white/80">
+              {(campaign.advertiserName || "AD").slice(0, 2).toUpperCase()}
+            </span>
+          )}
           <button
             type="button"
             onClick={onClose}

@@ -7,12 +7,25 @@ import type { PlatformRole } from "@/services/ecosystem";
 export interface StoredAuthUser {
   id: string;
   email: string;
+  phone: string | null;
   displayName: string;
   role: PlatformRole;
   passwordHash: string;
   emailVerified: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+interface StoredEmailOtp {
+  id: string;
+  email: string;
+  otpHash: string;
+  purpose: string;
+  expiresAt: string;
+  attempts: number;
+  verifiedAt: string | null;
+  consumedAt: string | null;
+  createdAt: string;
 }
 
 interface StoredResetToken {
@@ -26,6 +39,7 @@ interface StoredResetToken {
 
 const memoryUsers = new Map<string, StoredAuthUser>();
 const memoryResetTokens = new Map<string, StoredResetToken>();
+const memoryEmailOtps = new Map<string, StoredEmailOtp>();
 
 let authTablesEnsured = false;
 const AUTH_DB_TIMEOUT_MS = 3500;
@@ -50,6 +64,82 @@ export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+export function normalizePhone(raw: string): string {
+  const cleaned = raw.trim().replace(/[^\d+]/g, "");
+  if (!cleaned) return "";
+  if (cleaned.startsWith("+")) {
+    return "+" + cleaned.slice(1).replace(/\D/g, "");
+  }
+  const digits = cleaned.replace(/\D/g, "");
+  return digits;
+}
+
+/**
+ * Returns the last 10 digits for loose comparison across formats like
+ * "+91 98765 43210" vs "9876543210".
+ */
+function phoneTail10(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  return digits.length >= 10 ? digits.slice(-10) : digits;
+}
+
+export function isValidPhoneNumber(raw: string): boolean {
+  const digits = raw.replace(/\D/g, "");
+  return digits.length >= 7 && digits.length <= 15;
+}
+
+export function hashOtp(email: string, otp: string): string {
+  return crypto.createHash("sha256").update(`${normalizeEmail(email)}:${otp.trim()}`).digest("hex");
+}
+
+function getOtpTokenSecret(): string {
+  const seed =
+    process.env.AUTH_SECRET?.trim() ||
+    process.env.NEXTAUTH_SECRET?.trim() ||
+    process.env.SESSION_SECRET?.trim() ||
+    process.env.DATABASE_URL?.trim() ||
+    "degepe-otp-local";
+  return crypto.createHash("sha256").update(`degepe-email-otp-v1:${seed}`).digest("hex");
+}
+
+export function createOtpVerifiedToken(email: string, ttlSeconds = 60 * 20): string {
+  const payload = {
+    email: normalizeEmail(email),
+    purpose: "register_email_verified",
+    exp: Date.now() + ttlSeconds * 1000,
+  };
+  const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const sig = crypto.createHmac("sha256", getOtpTokenSecret()).update(encoded).digest("base64url");
+  return `${encoded}.${sig}`;
+}
+
+export function verifyOtpVerifiedToken(token: string | undefined | null, expectedEmail: string): boolean {
+  if (!token || !token.includes(".")) return false;
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+  const [encoded, sig] = parts;
+  const expectedSig = crypto
+    .createHmac("sha256", getOtpTokenSecret())
+    .update(encoded)
+    .digest("base64url");
+  const a = Buffer.from(sig, "utf8");
+  const b = Buffer.from(expectedSig, "utf8");
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as {
+      email?: string;
+      purpose?: string;
+      exp?: number;
+    };
+    if (parsed.purpose !== "register_email_verified") return false;
+    if (normalizeEmail(parsed.email || "") !== normalizeEmail(expectedEmail)) return false;
+    if (typeof parsed.exp !== "number" || Date.now() >= parsed.exp) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function hashResetToken(rawToken: string): string {
   return crypto.createHash("sha256").update(rawToken).digest("hex");
 }
@@ -68,6 +158,7 @@ export async function ensureAuthTables(): Promise<boolean> {
           CREATE TABLE IF NOT EXISTS \`degepe_users\` (
             \`id\` VARCHAR(64) NOT NULL,
             \`email\` VARCHAR(191) NOT NULL,
+            \`phone\` VARCHAR(32) NULL,
             \`display_name\` VARCHAR(191) NOT NULL,
             \`role\` VARCHAR(32) NOT NULL DEFAULT 'USER',
             \`password_hash\` VARCHAR(255) NOT NULL,
@@ -75,7 +166,38 @@ export async function ensureAuthTables(): Promise<boolean> {
             \`created_at\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
             \`updated_at\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
             PRIMARY KEY (\`id\`),
-            UNIQUE KEY \`uq_degepe_users_email\` (\`email\`)
+            UNIQUE KEY \`uq_degepe_users_email\` (\`email\`),
+            KEY \`idx_degepe_users_phone\` (\`phone\`)
+          ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+        `);
+        // Safely add phone column for existing deployments
+        try {
+          await prisma.$executeRawUnsafe(
+            `ALTER TABLE \`degepe_users\` ADD COLUMN \`phone\` VARCHAR(32) NULL AFTER \`email\``
+          );
+        } catch {
+          // column already exists
+        }
+        try {
+          await prisma.$executeRawUnsafe(
+            `CREATE INDEX \`idx_degepe_users_phone\` ON \`degepe_users\` (\`phone\`)`
+          );
+        } catch {
+          // index already exists
+        }
+        await prisma.$executeRawUnsafe(`
+          CREATE TABLE IF NOT EXISTS \`degepe_email_otps\` (
+            \`id\` VARCHAR(64) NOT NULL,
+            \`email\` VARCHAR(191) NOT NULL,
+            \`otp_hash\` VARCHAR(128) NOT NULL,
+            \`purpose\` VARCHAR(32) NOT NULL DEFAULT 'REGISTER',
+            \`expires_at\` DATETIME(3) NOT NULL,
+            \`attempts\` INT NOT NULL DEFAULT 0,
+            \`verified_at\` DATETIME(3) NULL,
+            \`consumed_at\` DATETIME(3) NULL,
+            \`created_at\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+            PRIMARY KEY (\`id\`),
+            KEY \`idx_degepe_otps_email\` (\`email\`)
           ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
         `);
         await prisma.$executeRawUnsafe(`
@@ -107,6 +229,7 @@ export async function ensureAuthTables(): Promise<boolean> {
 function mapDbRowToUser(row: {
   id: string;
   email: string;
+  phone?: string | null;
   display_name: string;
   role: string;
   password_hash: string;
@@ -117,6 +240,7 @@ function mapDbRowToUser(row: {
   return {
     id: row.id,
     email: row.email.toLowerCase(),
+    phone: row.phone ?? null,
     displayName: row.display_name,
     role: (row.role as PlatformRole) || "USER",
     passwordHash: row.password_hash,
@@ -138,6 +262,7 @@ export async function findRegisteredUserByEmail(email: string): Promise<StoredAu
           Array<{
             id: string;
             email: string;
+            phone: string | null;
             display_name: string;
             role: string;
             password_hash: string;
@@ -146,7 +271,7 @@ export async function findRegisteredUserByEmail(email: string): Promise<StoredAu
             updated_at: Date | string;
           }>
         >(
-          `SELECT id, email, display_name, role, password_hash, email_verified, created_at, updated_at
+          `SELECT id, email, phone, display_name, role, password_hash, email_verified, created_at, updated_at
            FROM \`degepe_users\` WHERE email = ? LIMIT 1`,
           normalized
         );
@@ -162,6 +287,234 @@ export async function findRegisteredUserByEmail(email: string): Promise<StoredAu
   }
 
   return memoryUsers.get(normalized) ?? null;
+}
+
+export async function findRegisteredUserByPhone(phone: string): Promise<StoredAuthUser | null> {
+  const normalized = normalizePhone(phone);
+  if (!normalized || !isValidPhoneNumber(normalized)) return null;
+  const tail = phoneTail10(normalized);
+
+  if (isDatabaseConfigured()) {
+    const ok = await ensureAuthTables();
+    if (ok) {
+      try {
+        const rows = await prisma.$queryRawUnsafe<
+          Array<{
+            id: string;
+            email: string;
+            phone: string | null;
+            display_name: string;
+            role: string;
+            password_hash: string;
+            email_verified: number | boolean;
+            created_at: Date | string;
+            updated_at: Date | string;
+          }>
+        >(
+          `SELECT id, email, phone, display_name, role, password_hash, email_verified, created_at, updated_at
+           FROM \`degepe_users\`
+           WHERE phone = ? OR (phone IS NOT NULL AND RIGHT(REPLACE(REPLACE(REPLACE(phone, '+', ''), ' ', ''), '-', ''), 10) = ?)
+           LIMIT 1`,
+          normalized,
+          tail
+        );
+        if (rows && rows.length > 0) {
+          return mapDbRowToUser(rows[0]);
+        }
+        return null;
+      } catch (err) {
+        console.error("[AuthStore] Failed to query degepe_users by phone:", err);
+      }
+    }
+  }
+
+  for (const user of memoryUsers.values()) {
+    if (!user.phone) continue;
+    if (user.phone === normalized || phoneTail10(user.phone) === tail) {
+      return user;
+    }
+  }
+  return null;
+}
+
+export async function phoneAlreadyExists(phone: string): Promise<boolean> {
+  const existing = await findRegisteredUserByPhone(phone);
+  return Boolean(existing);
+}
+
+export async function createEmailOtp(
+  email: string,
+  purpose = "REGISTER"
+): Promise<
+  | { ok: true; otp: string; expiresAt: string }
+  | { ok: false; error: string; retryAfterSeconds?: number }
+> {
+  const normalized = normalizeEmail(email);
+  if (!normalized || !normalized.includes("@")) {
+    return { ok: false, error: "Please enter a valid email address." };
+  }
+
+  const nowMs = Date.now();
+  const cooldownMs = 30_000;
+
+  if (isDatabaseConfigured()) {
+    const ok = await ensureAuthTables();
+    if (ok) {
+      try {
+        const recent = await prisma.$queryRawUnsafe<Array<{ created_at: Date | string }>>(
+          `SELECT created_at FROM \`degepe_email_otps\`
+           WHERE email = ? AND purpose = ?
+           ORDER BY created_at DESC LIMIT 1`,
+          normalized,
+          purpose
+        );
+        if (recent && recent.length > 0) {
+          const lastMs = new Date(recent[0].created_at).getTime();
+          if (nowMs - lastMs < cooldownMs) {
+            const wait = Math.ceil((cooldownMs - (nowMs - lastMs)) / 1000);
+            return {
+              ok: false,
+              error: `Just sent one! Give it ${wait}s before requesting a new code.`,
+              retryAfterSeconds: wait,
+            };
+          }
+        }
+        const otp = String(crypto.randomInt(100000, 999999));
+        const otpHash = hashOtp(normalized, otp);
+        const id = `otp-${crypto.randomUUID()}`;
+        const expiresDate = new Date(nowMs + 10 * 60 * 1000);
+
+        // Invalidate previous unconsumed codes for this email & purpose
+        await prisma.$executeRawUnsafe(
+          `UPDATE \`degepe_email_otps\` SET consumed_at = NOW(3)
+           WHERE email = ? AND purpose = ? AND consumed_at IS NULL`,
+          normalized,
+          purpose
+        );
+        await prisma.$executeRawUnsafe(
+          `INSERT INTO \`degepe_email_otps\` (id, email, otp_hash, purpose, expires_at)
+           VALUES (?, ?, ?, ?, ?)`,
+          id,
+          normalized,
+          otpHash,
+          purpose,
+          expiresDate
+        );
+        return { ok: true, otp, expiresAt: expiresDate.toISOString() };
+      } catch (err) {
+        console.error("[AuthStore] createEmailOtp error:", err);
+      }
+    }
+  }
+
+  // In-memory fallback
+  const existing = memoryEmailOtps.get(`${purpose}:${normalized}`);
+  if (existing && nowMs - new Date(existing.createdAt).getTime() < cooldownMs) {
+    const wait = Math.ceil((cooldownMs - (nowMs - new Date(existing.createdAt).getTime())) / 1000);
+    return {
+      ok: false,
+      error: `Just sent one! Give it ${wait}s before requesting a new code.`,
+      retryAfterSeconds: wait,
+    };
+  }
+  const otp = String(crypto.randomInt(100000, 999999));
+  const expiresAt = new Date(nowMs + 10 * 60 * 1000).toISOString();
+  memoryEmailOtps.set(`${purpose}:${normalized}`, {
+    id: `otp-${crypto.randomUUID()}`,
+    email: normalized,
+    otpHash: hashOtp(normalized, otp),
+    purpose,
+    expiresAt,
+    attempts: 0,
+    verifiedAt: null,
+    consumedAt: null,
+    createdAt: new Date(nowMs).toISOString(),
+  });
+  return { ok: true, otp, expiresAt };
+}
+
+export async function verifyEmailOtp(
+  email: string,
+  otp: string,
+  purpose = "REGISTER"
+): Promise<{ ok: true; verificationToken: string } | { ok: false; error: string }> {
+  const normalized = normalizeEmail(email);
+  const cleanOtp = otp.trim().replace(/\D/g, "");
+  if (!normalized || cleanOtp.length !== 6) {
+    return { ok: false, error: "Please enter the 6-digit code from your inbox." };
+  }
+  const candidateHash = hashOtp(normalized, cleanOtp);
+
+  if (isDatabaseConfigured()) {
+    const ok = await ensureAuthTables();
+    if (ok) {
+      try {
+        const rows = await prisma.$queryRawUnsafe<
+          Array<{
+            id: string;
+            otp_hash: string;
+            expires_at: Date | string;
+            attempts: number;
+            consumed_at: Date | string | null;
+          }>
+        >(
+          `SELECT id, otp_hash, expires_at, attempts, consumed_at
+           FROM \`degepe_email_otps\`
+           WHERE email = ? AND purpose = ? AND consumed_at IS NULL
+           ORDER BY created_at DESC LIMIT 1`,
+          normalized,
+          purpose
+        );
+        if (!rows || rows.length === 0) {
+          return { ok: false, error: "That code has expired or wasn't found. Try sending a fresh one." };
+        }
+        const row = rows[0];
+        if (new Date(row.expires_at).getTime() < Date.now()) {
+          return { ok: false, error: "That code expired. Let's send you a fresh one." };
+        }
+        if (row.attempts >= 5) {
+          return { ok: false, error: "Too many wrong tries. Please request a new code." };
+        }
+        const a = Buffer.from(candidateHash, "utf8");
+        const b = Buffer.from(row.otp_hash, "utf8");
+        if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+          await prisma.$executeRawUnsafe(
+            `UPDATE \`degepe_email_otps\` SET attempts = attempts + 1 WHERE id = ?`,
+            row.id
+          );
+          return { ok: false, error: "Hmm, that code doesn't match. Double-check and try again." };
+        }
+        await prisma.$executeRawUnsafe(
+          `UPDATE \`degepe_email_otps\` SET verified_at = NOW(3), consumed_at = NOW(3) WHERE id = ?`,
+          row.id
+        );
+        return { ok: true, verificationToken: createOtpVerifiedToken(normalized) };
+      } catch (err) {
+        console.error("[AuthStore] verifyEmailOtp error:", err);
+      }
+    }
+  }
+
+  // In-memory fallback
+  const rec = memoryEmailOtps.get(`${purpose}:${normalized}`);
+  if (!rec || rec.consumedAt) {
+    return { ok: false, error: "That code has expired or wasn't found. Try sending a fresh one." };
+  }
+  if (new Date(rec.expiresAt).getTime() < Date.now()) {
+    return { ok: false, error: "That code expired. Let's send you a fresh one." };
+  }
+  if (rec.attempts >= 5) {
+    return { ok: false, error: "Too many wrong tries. Please request a new code." };
+  }
+  if (rec.otpHash !== candidateHash) {
+    rec.attempts += 1;
+    memoryEmailOtps.set(`${purpose}:${normalized}`, rec);
+    return { ok: false, error: "Hmm, that code doesn't match. Double-check and try again." };
+  }
+  rec.verifiedAt = new Date().toISOString();
+  rec.consumedAt = new Date().toISOString();
+  memoryEmailOtps.set(`${purpose}:${normalized}`, rec);
+  return { ok: true, verificationToken: createOtpVerifiedToken(normalized) };
 }
 
 export async function emailAlreadyExists(email: string): Promise<boolean> {
@@ -186,9 +539,11 @@ export async function emailAlreadyExists(email: string): Promise<boolean> {
 
 export async function registerUserAccount(input: {
   email: string;
+  phone?: string;
   password: string;
   displayName: string;
   role?: PlatformRole;
+  emailVerified?: boolean;
 }): Promise<
   | { ok: true; user: Omit<StoredAuthUser, "passwordHash"> }
   | { ok: false; code: "DUPLICATE" | "INVALID" | "DB_ERROR"; error: string }
@@ -196,6 +551,10 @@ export async function registerUserAccount(input: {
   const normalized = normalizeEmail(input.email);
   if (!normalized || !normalized.includes("@")) {
     return { ok: false, code: "INVALID", error: "Please enter a valid email address." };
+  }
+  const normalizedPhone = input.phone ? normalizePhone(input.phone) : "";
+  if (input.phone && !isValidPhoneNumber(normalizedPhone)) {
+    return { ok: false, code: "INVALID", error: "Please enter a valid mobile number." };
   }
   if (!input.password || input.password.length < 8) {
     return { ok: false, code: "INVALID", error: "Password must be at least 8 characters long." };
@@ -206,8 +565,18 @@ export async function registerUserAccount(input: {
     return {
       ok: false,
       code: "DUPLICATE",
-      error: "This email is already registered. Please sign in or use Forgot Password.",
+      error: "Looks like that email already has an account. Want to sign in instead?",
     };
+  }
+  if (normalizedPhone) {
+    const phoneTaken = await phoneAlreadyExists(normalizedPhone);
+    if (phoneTaken) {
+      return {
+        ok: false,
+        code: "DUPLICATE",
+        error: "That mobile number is already linked to another account. Try signing in with it!",
+      };
+    }
   }
 
   const safeRole: PlatformRole =
@@ -217,6 +586,7 @@ export async function registerUserAccount(input: {
   const displayName = input.displayName.trim() || normalized.split("@")[0];
   const id = `usr-${crypto.randomUUID()}`;
   const passwordHash = await bcrypt.hash(input.password, 12);
+  const emailVerified = Boolean(input.emailVerified);
   const now = new Date().toISOString();
 
   if (isDatabaseConfigured()) {
@@ -224,22 +594,25 @@ export async function registerUserAccount(input: {
     if (ok) {
       try {
         await prisma.$executeRawUnsafe(
-          `INSERT INTO \`degepe_users\` (id, email, display_name, role, password_hash, email_verified)
-           VALUES (?, ?, ?, ?, ?, 0)`,
+          `INSERT INTO \`degepe_users\` (id, email, phone, display_name, role, password_hash, email_verified)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
           id,
           normalized,
+          normalizedPhone || null,
           displayName,
           safeRole,
-          passwordHash
+          passwordHash,
+          emailVerified ? 1 : 0
         );
         return {
           ok: true,
           user: {
             id,
             email: normalized,
+            phone: normalizedPhone || null,
             displayName,
             role: safeRole,
-            emailVerified: false,
+            emailVerified,
             createdAt: now,
             updatedAt: now,
           },
@@ -250,7 +623,7 @@ export async function registerUserAccount(input: {
           return {
             ok: false,
             code: "DUPLICATE",
-            error: "This email is already registered. Please sign in or use Forgot Password.",
+            error: "Looks like that email already has an account. Want to sign in instead?",
           };
         }
         console.error("[AuthStore] Failed to register user:", err);
@@ -262,10 +635,11 @@ export async function registerUserAccount(input: {
   const stored: StoredAuthUser = {
     id,
     email: normalized,
+    phone: normalizedPhone || null,
     displayName,
     role: safeRole,
     passwordHash,
-    emailVerified: false,
+    emailVerified,
     createdAt: now,
     updatedAt: now,
   };
@@ -275,6 +649,7 @@ export async function registerUserAccount(input: {
     user: {
       id: stored.id,
       email: stored.email,
+      phone: stored.phone,
       displayName: stored.displayName,
       role: stored.role,
       emailVerified: stored.emailVerified,
@@ -285,33 +660,50 @@ export async function registerUserAccount(input: {
 }
 
 export async function authenticateUserCredentials(
-  email: string,
+  identifier: string,
   password: string
 ): Promise<
-  | { ok: true; user: { id: string; email: string; displayName: string; role: PlatformRole } }
+  | {
+      ok: true;
+      user: {
+        id: string;
+        email: string;
+        phone?: string | null;
+        displayName: string;
+        role: PlatformRole;
+      };
+    }
   | { ok: false; error: string }
 > {
-  const normalized = normalizeEmail(email);
-  if (!normalized || !password) {
-    return { ok: false, error: "Invalid email or password. Check credentials and try again." };
+  const rawId = identifier.trim();
+  if (!rawId || !password) {
+    return { ok: false, error: "Please enter your email or mobile number and password." };
   }
 
-  // 1. Check demo accounts immediately if password matches (zero cold-start DB stall on first login!)
-  const demoMatch = DEMO_ACCOUNTS.find((a) => a.email.toLowerCase() === normalized);
+  const looksLikeEmail = rawId.includes("@");
+  const normalized = looksLikeEmail ? normalizeEmail(rawId) : "";
+
+  // 1. Check demo accounts immediately if logging in by email
+  const demoMatch = looksLikeEmail
+    ? DEMO_ACCOUNTS.find((a) => a.email.toLowerCase() === normalized)
+    : undefined;
   if (demoMatch && demoMatch.password === password) {
     return {
       ok: true,
       user: {
         id: `demo-${demoMatch.role.toLowerCase()}`,
         email: demoMatch.email,
+        phone: null,
         displayName: demoMatch.displayName,
         role: demoMatch.role,
       },
     };
   }
 
-  // 2. Check degepe_users (registered accounts & password-reset overrides) with fast timeout
-  const stored = await withDbTimeout(findRegisteredUserByEmail(normalized), null);
+  // 2. Check degepe_users by email OR mobile number
+  const stored = looksLikeEmail
+    ? await withDbTimeout(findRegisteredUserByEmail(normalized), null)
+    : await withDbTimeout(findRegisteredUserByPhone(rawId), null);
   if (stored) {
     const valid = await bcrypt.compare(password, stored.passwordHash);
     if (valid) {
@@ -320,18 +712,19 @@ export async function authenticateUserCredentials(
         user: {
           id: stored.id,
           email: stored.email,
+          phone: stored.phone,
           displayName: stored.displayName,
           role: stored.role,
         },
       };
     }
     if (!demoMatch) {
-      return { ok: false, error: "Invalid email or password. Check credentials and try again." };
+      return { ok: false, error: "That password didn't match. Want to try again or reset it?" };
     }
   }
 
-  // 3. Fallback: check prisma.user if migrated
-  if (isDatabaseConfigured()) {
+  // 3. Fallback: check prisma.user if migrated (email login)
+  if (looksLikeEmail && isDatabaseConfigured()) {
     const prismaUser = await withDbTimeout(
       prisma.user.findUnique({
         where: { email: normalized },
@@ -351,6 +744,7 @@ export async function authenticateUserCredentials(
           user: {
             id: prismaUser.id,
             email: prismaUser.email,
+            phone: null,
             displayName: prismaUser.profile?.displayName ?? prismaUser.email.split("@")[0],
             role: firstRole ?? "USER",
           },
@@ -359,7 +753,12 @@ export async function authenticateUserCredentials(
     }
   }
 
-  return { ok: false, error: "Invalid email or password. Check credentials and try again." };
+  return {
+    ok: false,
+    error: looksLikeEmail
+      ? "We couldn't find an account with that email and password."
+      : "We couldn't find an account with that mobile number and password.",
+  };
 }
 
 export async function createPasswordResetToken(
@@ -547,6 +946,7 @@ export async function consumePasswordResetToken(input: {
     memoryUsers.set(normalized, {
       id: `usr-${crypto.randomUUID()}`,
       email: normalized,
+      phone: null,
       displayName: demo?.displayName ?? normalized.split("@")[0],
       role: demo?.role ?? "USER",
       passwordHash: newHash,

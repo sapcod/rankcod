@@ -185,12 +185,12 @@ export function HeroFloatingIcons({
         </div>
       ))}
 
-      {/* Soft transparent mask matching active page bg so foreground text stays razor-sharp */}
+      {/* Soft transparent mask so foreground text stays razor-sharp while the site background image flows cleanly behind */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse 46% 68% at 50% 50%, var(--bg) 28%, transparent 100%)",
+            "radial-gradient(ellipse 46% 68% at 50% 50%, color-mix(in srgb, var(--bg) 42%, transparent) 16%, transparent 78%)",
         }}
       />
     </div>

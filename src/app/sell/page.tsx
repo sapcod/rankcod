@@ -178,7 +178,7 @@ export default function SellPage() {
             <ShoppingBag className="h-3.5 w-3.5" /> Creator Commerce · Digital Products &amp; Courses
           </span>
 
-          <h1 className="text-[clamp(2rem,4.5vw,3.2rem)] font-extrabold tracking-tight text-[var(--fg)] leading-[1.1]">
+          <h1 className="font-display-hero text-[clamp(2rem,4.4vw,3.35rem)] text-[var(--fg)] leading-[1.08]">
             Sell Digital Products &amp; Courses Directly to Your Audience
           </h1>
 

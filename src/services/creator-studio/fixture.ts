@@ -13,10 +13,7 @@ export const ANANYA_FIXTURE_STORE_ID = "store-ananya-fixture";
 export const ANANYA_FIXTURE_OWNER_EMAIL = "creator@degepe.com";
 
 export function isDevFixtureEnabled(): boolean {
-  if (process.env.NODE_ENV === "production" && process.env.ENABLE_STUDIO_DEV_FIXTURE !== "true") {
-    return false;
-  }
-  return true;
+  return process.env.ENABLE_STUDIO_DEV_FIXTURE === "true";
 }
 
 export function buildAnanyaFixtureState(): StudioState {

@@ -53,20 +53,19 @@ export function BrandDetailModal({
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3.5">
-            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg)] shadow-xs">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={
-                  campaign.title.toLowerCase().includes("audio") ||
-                  campaign.id.endsWith("1") ||
-                  campaign.id.endsWith("3") ||
-                  campaign.id.endsWith("5")
-                    ? "/campaigns/audio-upgrade.jpg"
-                    : "/campaigns/filmmaker-reels.jpg"
-                }
-                alt={campaign.brandName}
-                className="h-full w-full object-cover"
-              />
+            <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[var(--border)] bg-gradient-to-br from-[#0B1221] to-[#2563EB] shadow-xs">
+              {campaign.bannerImage ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={campaign.bannerImage}
+                  alt={campaign.brandName}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span className="font-display-hero text-base text-white">
+                  {campaign.brandName.slice(0, 2).toUpperCase()}
+                </span>
+              )}
               <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--surface)] ring-1 ring-[var(--border)]">
                 <PlatformIcon platform={campaign.platform} sizePx={13} />
               </span>

@@ -533,7 +533,7 @@ export default function CommunityPage() {
           >
             <Users className="h-3.5 w-3.5" /> Creator Community Hub · Compliance v{community.settings.guidelinesVersion}
           </span>
-          <h1 className="text-[clamp(1.9rem,4vw,2.9rem)] font-extrabold tracking-tight text-[var(--fg)] leading-tight">
+          <h1 className="font-display-hero text-[clamp(2rem,4.4vw,3.35rem)] text-[var(--fg)] leading-[1.08]">
             Connect, Discuss &amp; Grow Together
           </h1>
           <p className="mx-auto max-w-2xl text-sm text-[var(--fg-muted)] leading-relaxed">

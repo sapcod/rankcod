@@ -62,6 +62,18 @@ export const PANEL_EXCLUDED_PREFIXES = [
   "/business",
 ];
 
+/**
+ * Segment-aware check so public directories like `/brands` and `/agencies`
+ * keep the site background image while workspace panels like `/brand` and
+ * `/agency` remain clean behind data tables.
+ */
+export function isPanelExcludedPath(pathname: string | null | undefined): boolean {
+  const p = pathname || "/";
+  return PANEL_EXCLUDED_PREFIXES.some(
+    (prefix) => p === prefix || p.startsWith(`${prefix}/`)
+  );
+}
+
 function clamp(n: number, min: number, max: number): number {
   if (!Number.isFinite(n)) return min;
   return Math.min(max, Math.max(min, n));
