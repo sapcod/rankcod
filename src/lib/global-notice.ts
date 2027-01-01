@@ -20,6 +20,7 @@ const STORE_KEY_LABELS: Record<string, string> = {
   degepe_promo_popups_v1: "Promotional Popups",
   degepe_gallery_v1: "Degepe Gallery",
   degepe_community_v1: "Creator Community",
+  degepe_site_background_v1: "Website Background",
 };
 
 export function getStoreKeyLabel(key?: string | null): string {

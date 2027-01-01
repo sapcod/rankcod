@@ -16,7 +16,6 @@ import {
   Building2,
   Sparkles,
   ShoppingBag,
-  Images,
   MessageSquareHeart,
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
@@ -90,13 +89,6 @@ const NAV_ITEMS = [
     icon: Building2,
     href: "/agencies",
     match: (p: string) => p.startsWith("/agencies"),
-  },
-  {
-    label: "Gallery",
-    subtitle: "Visual showcase wall",
-    icon: Images,
-    href: "/gallery",
-    match: (p: string) => p.startsWith("/gallery"),
   },
   {
     label: "Community",
@@ -209,7 +201,7 @@ export function SiteHeader() {
 
   return (
     <>
-      <header className="relative z-50 w-full bg-[var(--bg)] border-b border-[var(--border)]/60">
+      <header className="relative z-50 w-full bg-[var(--bg)]/88 backdrop-blur-md border-b border-[var(--border)]/60">
         {/* Top Tier — Centered Bold Menu with Responsive Mobile Drawer */}
         <div className="mx-auto flex h-[62px] md:h-[74px] w-full max-w-[1200px] items-center justify-between gap-2 px-3.5 sm:px-6 md:grid md:grid-cols-[auto_1fr_auto] md:gap-4">
           {/* Left: Brand Logo */}

@@ -229,7 +229,7 @@ export function PushNotificationManager() {
   // Load public config
   useEffect(() => {
     let cancelled = false;
-    (async () => {
+    const loadConfig = async () => {
       try {
         const res = await fetch("/api/v1/push/public-config", { cache: "no-store" });
         if (!res.ok) return;
@@ -240,9 +240,25 @@ export function PushNotificationManager() {
       } catch {
         // silent offline
       }
-    })();
+    };
+    const hasIdle = typeof window !== "undefined" && "requestIdleCallback" in window;
+    const timerId = hasIdle
+      ? (window as Window & { requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback(
+          () => {
+            if (!cancelled) void loadConfig();
+          },
+          { timeout: 2200 }
+        )
+      : window.setTimeout(() => {
+          if (!cancelled) void loadConfig();
+        }, 900);
     return () => {
       cancelled = true;
+      if (hasIdle && "cancelIdleCallback" in window) {
+        (window as Window & { cancelIdleCallback: (id: number) => void }).cancelIdleCallback(timerId);
+      } else {
+        window.clearTimeout(timerId);
+      }
     };
   }, []);
 

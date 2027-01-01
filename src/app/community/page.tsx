@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import Link from "next/link";
 import {
   Users,
@@ -19,6 +19,9 @@ import {
   Search,
   Send,
   Trash2,
+  Pencil,
+  Bell,
+  BellOff,
   UploadCloud,
   Loader2,
   X,
@@ -37,6 +40,8 @@ import {
   Megaphone,
   CornerDownRight,
 } from "lucide-react";
+import { HeroFloatingIcons } from "@/components/hero-floating-icons";
+import { RelatedPagesStrip } from "@/components/related-pages-strip";
 import {
   useCommunityStore,
   isEnforcementActive,
@@ -53,7 +58,16 @@ import { uploadAndPersistImage } from "@/lib/media-persist";
 import { showGlobalNotice } from "@/lib/global-notice";
 import { cn } from "@/lib/utils";
 
-type SortTab = "TRENDING" | "LATEST" | "TOP" | "PINNED" | "POLLS" | "SAVED";
+type SortTab = "TRENDING" | "LATEST" | "TOP" | "PINNED" | "POLLS" | "UNANSWERED" | "FOLLOWING" | "SAVED";
+
+function computeMemberLevel(postsCount: number, commentsCount: number, acceptedCount = 0) {
+  const xp = postsCount * 20 + commentsCount * 8 + acceptedCount * 35;
+  if (xp >= 400) return { xp, level: 5, title: "Legend" };
+  if (xp >= 200) return { xp, level: 4, title: "Community Pro" };
+  if (xp >= 90) return { xp, level: 3, title: "Contributor" };
+  if (xp >= 30) return { xp, level: 2, title: "Rising Creator" };
+  return { xp, level: 1, title: "Newcomer" };
+}
 
 const POST_TYPES: Array<{ id: CommunityPostType; label: string; color: string }> = [
   { id: "DISCUSSION", label: "Discussion", color: "#2563EB" },
@@ -129,6 +143,9 @@ export default function CommunityPage() {
     toggleCommentLike,
     deleteComment,
     toggleBookmark,
+    toggleFollowChannel,
+    markAcceptedAnswer,
+    editPost,
     toggleBlockUser,
     toggleMuteUser,
     submitReport,
@@ -158,6 +175,9 @@ export default function CommunityPage() {
   const [guidelinesModalOpen, setGuidelinesModalOpen] = useState(false);
   const [safetyModalOpen, setSafetyModalOpen] = useState(false);
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
+  const [editingPost, setEditingPost] = useState<{ id: string; title: string; content: string } | null>(null);
+  const [profileEmail, setProfileEmail] = useState<string | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [reportTarget, setReportTarget] = useState<{
     targetType: "POST" | "COMMENT" | "USER";
     targetId: string;
@@ -214,6 +234,49 @@ export default function CommunityPage() {
     () => new Set(myMember?.bookmarkedPostIds ?? []),
     [myMember?.bookmarkedPostIds]
   );
+  const followedChannelSet = useMemo(
+    () => new Set(myMember?.followedChannelIds ?? []),
+    [myMember?.followedChannelIds]
+  );
+
+  // Keyboard shortcuts: "/" focuses search, "n" opens new discussion
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const typing =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+      if (typing) return;
+      if (e.key === "/") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (e.key.toLowerCase() === "n" && !composerOpen) {
+        e.preventDefault();
+        openNewPost();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const unansweredCount = useMemo(
+    () =>
+      community.posts.filter(
+        (p) => p.status === "PUBLISHED" && p.type === "QUESTION" && !p.acceptedCommentId
+      ).length,
+    [community.posts]
+  );
+
+  const solvedCount = useMemo(
+    () =>
+      community.posts.filter(
+        (p) => p.status === "PUBLISHED" && p.type === "QUESTION" && Boolean(p.acceptedCommentId)
+      ).length,
+    [community.posts]
+  );
 
   const visiblePosts = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -225,6 +288,8 @@ export default function CommunityPage() {
       if (tagFilter && !p.tags.includes(tagFilter)) return false;
       if (sortTab === "PINNED" && !p.isPinned && !p.isAnnouncement) return false;
       if (sortTab === "POLLS" && p.type !== "POLL") return false;
+      if (sortTab === "UNANSWERED" && (p.type !== "QUESTION" || Boolean(p.acceptedCommentId))) return false;
+      if (sortTab === "FOLLOWING" && !followedChannelSet.has(p.channelId)) return false;
       if (sortTab === "SAVED" && !bookmarkedSet.has(p.id)) return false;
       if (!q) return true;
       return (
@@ -458,80 +523,115 @@ export default function CommunityPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1360px] px-3.5 py-7 sm:px-6 sm:py-10 space-y-6">
-      {/* Premium Community Hero */}
-      <section className="relative overflow-hidden rounded-3xl border border-[var(--border)] bg-gradient-to-br from-[#0B1221] via-[#131E3A] to-[#261447] p-6 sm:p-8 text-white shadow-[0_20px_50px_-22px_rgba(11,18,33,0.45)]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full opacity-35 blur-3xl"
-          style={{ backgroundColor: "var(--accent)" }}
-        />
-        <div className="pointer-events-none absolute -left-16 -bottom-16 h-48 w-48 rounded-full bg-emerald-500/20 blur-3xl" />
-
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-2.5 max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider backdrop-blur-sm">
-                <Users className="h-3.5 w-3.5 text-amber-300" />
-                Creator Community Hub
-              </span>
-              <button
-                type="button"
-                onClick={() => setGuidelinesModalOpen(true)}
-                className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/25 cursor-pointer"
-              >
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Compliance Charter v{community.settings.guidelinesVersion}
-              </button>
-            </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-              Connect, Discuss &amp; Grow Together
-            </h1>
-            <p className="text-xs sm:text-sm text-white/75 leading-relaxed">
-              A safe, moderated space for creators, brands, and agencies to share strategies, run polls, find collaborations, and celebrate wins — backed by modern anti-spam, disclosure, and grievance compliance.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="grid grid-cols-3 gap-2">
-              <div className="rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2 text-center backdrop-blur-md">
-                <p className="text-base sm:text-lg font-extrabold tabular-nums leading-none">
-                  {Math.max(Object.keys(community.members).length, community.posts.length)}
-                </p>
-                <p className="mt-1 text-[9.5px] font-semibold uppercase tracking-wider text-white/70">Members</p>
-              </div>
-              <div className="rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2 text-center backdrop-blur-md">
-                <p className="text-base sm:text-lg font-extrabold tabular-nums leading-none">
-                  {community.posts.filter((p) => p.status === "PUBLISHED").length}
-                </p>
-                <p className="mt-1 text-[9.5px] font-semibold uppercase tracking-wider text-white/70">Threads</p>
-              </div>
-              <div className="rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2 text-center backdrop-blur-md">
-                <p className="text-base sm:text-lg font-extrabold tabular-nums leading-none">
-                  {totalReplies}
-                </p>
-                <p className="mt-1 text-[9.5px] font-semibold uppercase tracking-wider text-white/70">Replies</p>
-              </div>
-            </div>
+      {/* Unified Centered Animated Hero — Matches /brands, /collaborations, /battles */}
+      <section className="relative w-full overflow-hidden py-8 sm:py-12 text-center">
+        <HeroFloatingIcons density="HIGH" opacityPercent={24} />
+        <div className="relative z-10 space-y-4">
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold"
+            style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)" }}
+          >
+            <Users className="h-3.5 w-3.5" /> Creator Community Hub · Compliance v{community.settings.guidelinesVersion}
+          </span>
+          <h1 className="text-[clamp(1.9rem,4vw,2.9rem)] font-extrabold tracking-tight text-[var(--fg)] leading-tight">
+            Connect, Discuss &amp; Grow Together
+          </h1>
+          <p className="mx-auto max-w-2xl text-sm text-[var(--fg-muted)] leading-relaxed">
+            A modern, moderated community for creators, brands, and agencies — with topic channels, live polls, accepted Q&amp;A answers, XP levels, <code>#ad</code> disclosures, and full anti-spam compliance.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
             <button
               type="button"
               onClick={openNewPost}
-              className="inline-flex h-11 items-center gap-2 rounded-2xl bg-white px-5 text-xs font-extrabold text-[#0B1221] shadow-lg transition hover:opacity-92 cursor-pointer"
+              className="inline-flex h-11 items-center gap-1.5 rounded-xl px-5 text-sm font-bold text-white hover:opacity-90 cursor-pointer"
+              style={{ backgroundColor: "var(--accent)" }}
             >
-              <Plus className="h-4 w-4" />
-              New Discussion
+              <Plus className="h-4 w-4" /> New Discussion
+            </button>
+            <button
+              type="button"
+              onClick={() => setGuidelinesModalOpen(true)}
+              className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 text-sm font-bold text-[var(--fg)] hover:bg-[var(--surface-muted)] cursor-pointer"
+            >
+              <ShieldCheck className="h-4 w-4 text-emerald-500" /> Safety Charter
             </button>
             {isAdmin && (
               <Link
                 href="/admin?tab=community"
-                className="inline-flex h-11 items-center gap-1.5 rounded-2xl border border-white/20 bg-white/10 px-4 text-xs font-bold text-white backdrop-blur-md hover:bg-white/20"
+                className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 text-sm font-bold text-[var(--fg)] hover:border-[var(--accent)]"
               >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                Moderate
+                <SlidersHorizontal className="h-4 w-4" /> Moderate
               </Link>
             )}
           </div>
+          <p className="hidden sm:block text-[11px] text-[var(--fg-muted)]">
+            Shortcuts: Press <kbd className="rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[10px]">/</kbd> to search ·{" "}
+            <kbd className="rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[10px]">N</kbd> for new thread
+          </p>
         </div>
       </section>
+
+      {/* Community Pulse KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[
+          { label: "Members", value: Math.max(Object.keys(community.members).length, community.posts.length), icon: Users, color: "var(--accent)", bg: "var(--accent-soft)" },
+          { label: "Live Discussions", value: community.posts.filter((p) => p.status === "PUBLISHED").length, icon: MessageSquare, color: "#7C3AED", bg: "rgba(124,58,237,0.12)" },
+          { label: "Total Replies", value: totalReplies, icon: Flame, color: "#EA580C", bg: "rgba(234,88,12,0.12)" },
+          { label: "Q&As Solved / Open", value: `${solvedCount} / ${unansweredCount}`, icon: CheckCircle2, color: "#059669", bg: "rgba(16,185,129,0.12)" },
+        ].map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <div
+              key={stat.label}
+              className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/95 p-4 flex items-center gap-3 backdrop-blur-sm"
+            >
+              <span
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                style={{ backgroundColor: stat.bg, color: stat.color }}
+              >
+                <Icon className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold text-[var(--fg-muted)]">{stat.label}</p>
+                <p className="text-xl font-black text-[var(--fg)] tabular-nums">{stat.value}</p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Mobile Quick Channel Pills Strip */}
+      <div className="flex lg:hidden items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+        <button
+          type="button"
+          onClick={() => setSelectedChannelId("ALL")}
+          className={cn(
+            "shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold cursor-pointer",
+            selectedChannelId === "ALL"
+              ? "border-transparent text-white"
+              : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)]"
+          )}
+          style={selectedChannelId === "ALL" ? { backgroundColor: "var(--accent)" } : undefined}
+        >
+          ✨ All
+        </button>
+        {activeChannels.map((ch) => (
+          <button
+            key={ch.id}
+            type="button"
+            onClick={() => setSelectedChannelId(ch.id)}
+            className={cn(
+              "shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold cursor-pointer whitespace-nowrap",
+              selectedChannelId === ch.id
+                ? "border-transparent text-white"
+                : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)]"
+            )}
+            style={selectedChannelId === ch.id ? { backgroundColor: "var(--accent)" } : undefined}
+          >
+            {ch.emoji} {ch.name}
+          </button>
+        ))}
+      </div>
 
       {/* Paused / Enforcement Alert Banner */}
       {community.settings.isPaused && (
@@ -586,29 +686,47 @@ export default function CommunityPage() {
                   (p) => p.channelId === ch.id && p.status === "PUBLISHED"
                 ).length;
                 const active = selectedChannelId === ch.id;
+                const following = followedChannelSet.has(ch.id);
                 return (
-                  <button
-                    key={ch.id}
-                    type="button"
-                    onClick={() => setSelectedChannelId(ch.id)}
-                    className={cn(
-                      "flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs font-bold transition cursor-pointer",
-                      active
-                        ? "bg-[var(--accent-soft)] text-[var(--accent)]"
-                        : "text-[var(--fg)] hover:bg-[var(--surface-muted)]"
-                    )}
-                  >
-                    <span className="flex items-center gap-2 min-w-0">
-                      <span className="shrink-0">{ch.emoji}</span>
-                      <span className="truncate">{ch.name}</span>
-                      {ch.adminOnlyPost && (
-                        <Lock className="h-3 w-3 shrink-0 opacity-50" />
+                  <div key={ch.id} className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedChannelId(ch.id)}
+                      className={cn(
+                        "flex flex-1 min-w-0 items-center justify-between rounded-xl px-2.5 py-2 text-xs font-bold transition cursor-pointer",
+                        active
+                          ? "bg-[var(--accent-soft)] text-[var(--accent)]"
+                          : "text-[var(--fg)] hover:bg-[var(--surface-muted)]"
                       )}
-                    </span>
-                    <span className="text-[10.5px] font-semibold opacity-75 tabular-nums ml-2">
-                      {count}
-                    </span>
-                  </button>
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span className="shrink-0">{ch.emoji}</span>
+                        <span className="truncate">{ch.name}</span>
+                        {ch.adminOnlyPost && (
+                          <Lock className="h-3 w-3 shrink-0 opacity-50" />
+                        )}
+                      </span>
+                      <span className="text-[10.5px] font-semibold opacity-75 tabular-nums ml-2">
+                        {count}
+                      </span>
+                    </button>
+                    {user && (
+                      <button
+                        type="button"
+                        onClick={() => toggleFollowChannel(user.email, ch.id, user.displayName)}
+                        title={following ? "Unfollow channel" : "Follow channel"}
+                        aria-label={following ? `Unfollow ${ch.name}` : `Follow ${ch.name}`}
+                        className={cn(
+                          "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition cursor-pointer",
+                          following
+                            ? "bg-[var(--accent-soft)] text-[var(--accent)]"
+                            : "text-[var(--fg-muted)] hover:bg-[var(--surface-muted)]"
+                        )}
+                      >
+                        {following ? <Bell className="h-3.5 w-3.5" /> : <BellOff className="h-3.5 w-3.5 opacity-60" />}
+                      </button>
+                    )}
+                  </div>
                 );
               })}
             </div>
@@ -683,10 +801,11 @@ export default function CommunityPage() {
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--fg-muted)]" />
               <input
+                ref={searchInputRef}
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search threads, authors, or #tags..."
+                placeholder="Search threads, authors, or #tags... (press /)"
                 className="w-full h-10 rounded-xl border border-[var(--border)] bg-[var(--bg)] pl-9 pr-3 text-xs sm:text-sm text-[var(--fg)] focus:outline-none focus:border-[var(--accent)]"
               />
             </div>
@@ -696,6 +815,8 @@ export default function CommunityPage() {
                   { id: "TRENDING", label: "Trending" },
                   { id: "LATEST", label: "Latest" },
                   { id: "TOP", label: "Top" },
+                  { id: "UNANSWERED", label: `Unanswered (${unansweredCount})` },
+                  { id: "FOLLOWING", label: "Following" },
                   { id: "PINNED", label: "Pinned" },
                   { id: "POLLS", label: "Polls" },
                   { id: "SAVED", label: "Saved" },
@@ -795,9 +916,18 @@ export default function CommunityPage() {
                       </span>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-xs sm:text-sm font-extrabold text-[var(--fg)] truncate">
+                          <button
+                            type="button"
+                            onClick={() => setProfileEmail(post.authorEmail)}
+                            className="text-xs sm:text-sm font-extrabold text-[var(--fg)] hover:text-[var(--accent)] truncate cursor-pointer"
+                          >
                             {post.authorName}
-                          </span>
+                          </button>
+                          {post.acceptedCommentId && (
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[9.5px] font-extrabold text-emerald-600 dark:text-emerald-400">
+                              <CheckCircle2 className="h-2.5 w-2.5" /> Solved
+                            </span>
+                          )}
                           {badge && (
                             <span className={cn("rounded-full px-2 py-0.5 text-[9.5px] font-extrabold", badge.cls)}>
                               {badge.label}
@@ -894,19 +1024,31 @@ export default function CommunityPage() {
                         </>
                       )}
                       {(isOwn || isAdmin) && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (window.confirm("Delete this post permanently?")) {
-                              deletePost(post.id, user!.email, isAdmin);
-                              showGlobalNotice("success", "Post removed.", "Deleted");
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditingPost({ id: post.id, title: post.title, content: post.content })
                             }
-                          }}
-                          title="Delete post"
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[var(--fg-muted)] hover:bg-rose-500/10 hover:text-rose-500 cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                            title="Edit post"
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--accent)] cursor-pointer"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (window.confirm("Delete this post permanently?")) {
+                                deletePost(post.id, user!.email, isAdmin);
+                                showGlobalNotice("success", "Post removed.", "Deleted");
+                              }
+                            }}
+                            title="Delete post"
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[var(--fg-muted)] hover:bg-rose-500/10 hover:text-rose-500 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </>
                       )}
                     </div>
                   </div>
@@ -1136,18 +1278,33 @@ export default function CommunityPage() {
                         const cBadge = c.authorBadge ? BADGE_STYLE[c.authorBadge] : null;
                         const cLiked = Boolean(userEmail && c.reactions?.like?.includes(userEmail));
                         const isReply = Boolean(c.parentCommentId);
+                        const isAccepted = post.acceptedCommentId === c.id;
                         return (
                           <div
                             key={c.id}
                             className={cn(
-                              "rounded-xl border border-[var(--border)]/70 bg-[var(--bg)] p-3 space-y-1.5 text-xs",
+                              "rounded-xl border p-3 space-y-1.5 text-xs",
+                              isAccepted
+                                ? "border-emerald-500/50 bg-emerald-500/8"
+                                : "border-[var(--border)]/70 bg-[var(--bg)]",
                               isReply && "ml-6 border-l-2 border-l-[var(--accent)]"
                             )}
                           >
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 {isReply && <CornerDownRight className="h-3 w-3 text-[var(--accent)]" />}
-                                <strong className="text-[var(--fg)]">{c.authorName}</strong>
+                                <button
+                                  type="button"
+                                  onClick={() => setProfileEmail(c.authorEmail)}
+                                  className="font-bold text-[var(--fg)] hover:text-[var(--accent)] cursor-pointer"
+                                >
+                                  {c.authorName}
+                                </button>
+                                {isAccepted && (
+                                  <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-extrabold text-white">
+                                    <CheckCircle2 className="h-2.5 w-2.5" /> Accepted Answer
+                                  </span>
+                                )}
                                 {cBadge && (
                                   <span className={cn("rounded-full px-1.5 py-0.5 text-[9px] font-extrabold", cBadge.cls)}>
                                     {cBadge.label}
@@ -1175,6 +1332,18 @@ export default function CommunityPage() {
                                   <Heart className={cn("h-3 w-3", cLiked && "fill-current")} />
                                   {c.reactions?.like?.length ?? 0}
                                 </button>
+                                {post.type === "QUESTION" && user && (isOwn || isMod) && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      markAcceptedAnswer(post.id, c.id, user.email, isMod)
+                                    }
+                                    className="text-[10.5px] font-bold text-emerald-600 hover:underline ml-1 cursor-pointer"
+                                    title="Mark as accepted answer"
+                                  >
+                                    {isAccepted ? "Unmark" : "Accept"}
+                                  </button>
+                                )}
                                 {!post.isLocked && (
                                   <button
                                     type="button"
@@ -1872,6 +2041,167 @@ export default function CommunityPage() {
         </div>
       )}
 
+      {/* EDIT POST MODAL */}
+      {editingPost && user && (
+        <div
+          onClick={() => setEditingPost(null)}
+          className="fixed inset-0 z-[155] flex items-center justify-center bg-black/70 backdrop-blur-sm p-3"
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const res = editPost(editingPost.id, editingPost.title, editingPost.content, user.email, isAdmin);
+              if (!res.ok) {
+                showGlobalNotice("error", res.error, "Cannot Save Edit");
+                return;
+              }
+              setEditingPost(null);
+              showGlobalNotice("success", "Discussion updated.", "Saved");
+            }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl text-xs"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-extrabold text-[var(--fg)]">Edit Discussion</h3>
+              <button
+                type="button"
+                onClick={() => setEditingPost(null)}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <input
+              type="text"
+              required
+              value={editingPost.title}
+              onChange={(e) => setEditingPost({ ...editingPost, title: e.target.value })}
+              className="w-full h-10 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 font-bold text-[var(--fg)]"
+            />
+            <textarea
+              rows={5}
+              required
+              value={editingPost.content}
+              onChange={(e) => setEditingPost({ ...editingPost, content: e.target.value })}
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-[var(--fg)]"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingPost(null)}
+                className="h-9 rounded-xl border border-[var(--border)] px-4 font-bold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="h-9 rounded-xl px-5 font-bold text-white cursor-pointer"
+                style={{ backgroundColor: "var(--accent)" }}
+              >
+                Save Changes
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* MEMBER PROFILE & REPUTATION CARD MODAL */}
+      {profileEmail && (() => {
+        const m = community.members[profileEmail];
+        const mPosts = community.posts.filter((p) => p.authorEmail === profileEmail && p.status === "PUBLISHED");
+        const mReplies = community.posts.reduce(
+          (s, p) => s + p.comments.filter((c) => c.authorEmail === profileEmail).length,
+          0
+        );
+        const mAccepted = community.posts.filter(
+          (p) => p.acceptedCommentId && p.comments.some((c) => c.id === p.acceptedCommentId && c.authorEmail === profileEmail)
+        ).length;
+        const rep = computeMemberLevel(mPosts.length, mReplies, mAccepted);
+        const displayName = m?.displayName || mPosts[0]?.authorName || profileEmail.split("@")[0];
+        return (
+          <div
+            onClick={() => setProfileEmail(null)}
+            className="fixed inset-0 z-[155] flex items-center justify-center bg-black/70 backdrop-blur-sm p-3"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-4 shadow-2xl text-xs"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <span
+                    className="flex h-12 w-12 items-center justify-center rounded-full text-sm font-black text-white"
+                    style={{ backgroundColor: "var(--accent)" }}
+                  >
+                    {initialsOf(displayName)}
+                  </span>
+                  <div>
+                    <h3 className="text-base font-extrabold text-[var(--fg)]">{displayName}</h3>
+                    <p className="text-[11px] font-bold" style={{ color: "var(--accent)" }}>
+                      Level {rep.level} · {rep.title} ({rep.xp} XP)
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setProfileEmail(null)}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              {m?.badges && m.badges.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {m.badges.map((b) => (
+                    <span key={b} className={cn("rounded-full px-2.5 py-0.5 text-[10px] font-extrabold", BADGE_STYLE[b].cls)}>
+                      {BADGE_STYLE[b].label}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-2.5">
+                  <p className="text-base font-black text-[var(--fg)] tabular-nums">{mPosts.length}</p>
+                  <p className="text-[10px] text-[var(--fg-muted)]">Threads</p>
+                </div>
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-2.5">
+                  <p className="text-base font-black text-[var(--fg)] tabular-nums">{mReplies}</p>
+                  <p className="text-[10px] text-[var(--fg-muted)]">Replies</p>
+                </div>
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-2.5">
+                  <p className="text-base font-black text-emerald-600 tabular-nums">{mAccepted}</p>
+                  <p className="text-[10px] text-[var(--fg-muted)]">Solved</p>
+                </div>
+              </div>
+              {user && userEmail !== profileEmail && (
+                <div className="flex gap-2 pt-2 border-t border-[var(--border)]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toggleMuteUser(user.email, profileEmail, user.displayName);
+                      setProfileEmail(null);
+                    }}
+                    className="flex-1 h-9 rounded-xl border border-[var(--border)] font-bold cursor-pointer"
+                  >
+                    Mute
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toggleBlockUser(user.email, profileEmail, user.displayName);
+                      setProfileEmail(null);
+                    }}
+                    className="flex-1 h-9 rounded-xl bg-rose-600 font-bold text-white cursor-pointer"
+                  >
+                    Block
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
       {/* IMAGE LIGHTBOX */}
       {lightboxImage && (
         <div
@@ -1882,6 +2212,8 @@ export default function CommunityPage() {
           <img src={lightboxImage} alt="Expanded attachment" className="max-h-[90vh] max-w-[92vw] object-contain rounded-2xl" />
         </div>
       )}
+
+      <RelatedPagesStrip currentHref="/community" />
     </div>
   );
 }

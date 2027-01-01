@@ -8,9 +8,7 @@ import {
   Trophy,
   ThumbsUp,
   Swords,
-  Handshake,
   Rocket,
-  Briefcase,
   FileBadge2,
   Users,
   Building2,
@@ -25,11 +23,8 @@ import {
   Copy,
   Check,
   Mail,
-  ArrowUpRight,
   Images,
   MessageSquareHeart,
-  BadgeCheck,
-  Lock,
 } from "lucide-react";
 import { BRAND } from "@/config/brand";
 import { useEcosystemStore } from "@/lib/ecosystem-store";
@@ -38,16 +33,16 @@ import { AppDownloadButtons } from "@/components/app-download-buttons";
 
 const PLATFORM_LINKS = [
   { label: "Leaderboards", href: "/leaderboard" },
-  { label: "Creators Directory", href: "/creators" },
-  { label: "Creator Battles", href: "/battles" },
+  { label: "Creators", href: "/creators" },
+  { label: "Battles", href: "/battles" },
   { label: "Gallery", href: "/gallery" },
-  { label: "Community Hub", href: "/community" },
-  { label: "Store & Studio", href: "/sell" },
-  { label: "Winners Archive", href: "/winners" },
+  { label: "Community", href: "/community" },
+  { label: "Store", href: "/sell" },
+  { label: "Winners", href: "/winners" },
 ];
 
 const ECOSYSTEM_LINKS = [
-  { label: "Business (Brand & Ads)", href: "/brands" },
+  { label: "Business & Ads", href: "/brands" },
   { label: "Paid Ads & CPC", href: "/advertise" },
   { label: "Agencies", href: "/agencies" },
   { label: "Collaborations", href: "/collaborations" },
@@ -55,19 +50,19 @@ const ECOSYSTEM_LINKS = [
   { label: "Challenges", href: "/challenges" },
   { label: "Launchpad", href: "/launchpad" },
   { label: "Jobs & Gigs", href: "/jobs" },
-  { label: "Academy & Events", href: "/academy" },
+  { label: "Academy", href: "/academy" },
+  { label: "Events", href: "/events" },
   { label: "AI Tools", href: "/ai-assistant" },
-  { label: "Compare Creators", href: "/compare" },
   { label: "Awards", href: "/awards" },
 ];
 
 const LEGAL_ITEMS = [
-  { label: "Community Guidelines", href: "/community-guidelines" },
+  { label: "Guidelines", href: "/community-guidelines" },
   { label: "Rules", href: "/rules" },
   { label: "FAQ", href: "/faq" },
-  { label: "Terms of Service", href: "/terms" },
-  { label: "Privacy Policy", href: "/privacy" },
-  { label: "Cookie Policy", href: "/cookies" },
+  { label: "Terms", href: "/terms" },
+  { label: "Privacy", href: "/privacy" },
+  { label: "Cookies", href: "/cookies" },
   { label: "Refund Policy", href: "/refund-policy" },
   { label: "Report Abuse", href: "/report-abuse" },
   { label: "Grievance", href: "/grievance" },
@@ -95,7 +90,7 @@ const AUDIENCES = [
   { label: "Founders & Freelancers", icon: Rocket, color: "#0284C7" },
 ];
 
-function SocialBrandIcon({ id, className = "h-4 w-4" }: { id: string; className?: string }) {
+function SocialBrandIcon({ id, className = "h-3.5 w-3.5" }: { id: string; className?: string }) {
   switch (id) {
     case "instagram":
       return (
@@ -219,7 +214,7 @@ export function SiteFooter() {
     try {
       await navigator.clipboard.writeText(BRAND.socialHandle);
       setCopiedHandle(true);
-      setTimeout(() => setCopiedHandle(false), 2000);
+      setTimeout(() => setCopiedHandle(false), 1800);
     } catch {
       // ignore clipboard errors
     }
@@ -227,156 +222,41 @@ export function SiteFooter() {
 
   return (
     <>
-      <footer className="relative mt-20 w-full overflow-hidden border-t border-[var(--border)] bg-[var(--surface)]">
-        {/* Decorative Premium Gradient Glow */}
+      <footer className="relative mt-16 w-full border-t border-[var(--border)] bg-[var(--surface)]/92 backdrop-blur-md">
+        {/* Subtle Accent Top Line */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-32 left-1/4 h-72 w-72 rounded-full opacity-20 blur-3xl"
-          style={{ backgroundColor: "var(--accent)" }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 right-10 h-64 w-64 rounded-full bg-violet-600 opacity-15 blur-3xl"
-        />
-        {/* Top Accent Hairline */}
-        <div
-          aria-hidden="true"
-          className="h-[2px] w-full"
+          className="h-[2px] w-full opacity-75"
           style={{
             background:
-              "linear-gradient(90deg, transparent 0%, var(--accent) 30%, #7C3AED 70%, transparent 100%)",
+              "linear-gradient(90deg, transparent 0%, var(--accent) 50%, transparent 100%)",
           }}
         />
 
-        <div className="relative mx-auto w-full max-w-[1200px] px-4 pt-12 pb-8 sm:px-6 space-y-10">
-          {/* Top Featured Social Banner Card — @degepe_com */}
-          <div className="relative overflow-hidden rounded-3xl border border-[var(--border)] bg-gradient-to-br from-[#0B1221] via-[#131C36] to-[#1A1542] p-6 sm:p-8 text-white shadow-[0_20px_50px_-20px_rgba(11,18,33,0.45)]">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full opacity-35 blur-3xl"
-              style={{ backgroundColor: "var(--accent)" }}
-            />
-            <div className="pointer-events-none absolute -left-16 -bottom-16 h-48 w-48 rounded-full bg-fuchsia-500/25 blur-3xl" />
-
-            <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-              <div className="space-y-2.5 max-w-md">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-bold tracking-wide text-white/95 backdrop-blur-sm">
-                  <Sparkles className="h-3 w-3 text-amber-300" />
-                  Official Social Channels
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
-                  Follow Degepe Everywhere
-                </h2>
-                <p className="text-xs sm:text-sm text-white/75 leading-relaxed">
-                  Daily creator spotlights, battle winners, gallery drops, and live community updates — all under one handle.
-                </p>
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={copySocialHandle}
-                    className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-bold text-white backdrop-blur-sm transition hover:bg-white/20 cursor-pointer"
-                  >
-                    <span className="font-mono">@{BRAND.socialHandle}</span>
-                    {copiedHandle ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-300" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5 text-white/70" />
-                    )}
-                  </button>
-                  {copiedHandle && (
-                    <span className="text-[11px] font-semibold text-emerald-300">
-                      Handle copied!
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Social Links Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 lg:max-w-[540px] w-full">
-                {BRAND.socialLinks.map((social) => (
-                  <a
-                    key={social.id}
-                    href={social.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Follow Degepe on ${social.label} (${social.handle})`}
-                    className="group relative flex items-center gap-2.5 overflow-hidden rounded-2xl border border-white/12 bg-white/[0.06] px-3 py-2.5 backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:border-white/30 hover:bg-white/[0.12]"
-                  >
-                    <span
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${social.gradient} text-white shadow-md transition-transform duration-300 group-hover:scale-110`}
-                    >
-                      <SocialBrandIcon id={social.id} className="h-4 w-4" />
-                    </span>
-                    <span className="min-w-0 flex-1 leading-tight">
-                      <span className="flex items-center gap-1 text-[12px] font-bold text-white truncate">
-                        {social.label.replace(" (Twitter)", "")}
-                        <ArrowUpRight className="h-3 w-3 opacity-0 -translate-x-0.5 transition-all group-hover:opacity-100 group-hover:translate-x-0" />
-                      </span>
-                      <span className="block text-[10px] font-mono text-white/60 truncate">
-                        {social.handle}
-                      </span>
-                    </span>
-                  </a>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Main Multi-Column Navigation Grid */}
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-12">
-            {/* Brand Column */}
-            <div className="lg:col-span-4 space-y-4">
-              <BrandLogo heightClass="h-10 sm:h-11" />
-              <p className="text-xs sm:text-[13px] text-[var(--fg-muted)] leading-relaxed max-w-sm">
-                Global promotional discovery, fair People&apos;s Choice voting, 1v1 creator battles, curated gallery, creator community &amp; digital commerce — built for creators, brands, and agencies.
+        <div className="mx-auto w-full max-w-[1200px] px-4 pt-10 pb-7 sm:px-6 space-y-8">
+          {/* Clean Mobile-Friendly Columns */}
+          <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-12">
+            {/* Brand & Contact */}
+            <div className="col-span-2 md:col-span-4 space-y-3.5">
+              <BrandLogo heightClass="h-9 sm:h-10" />
+              <p className="text-xs text-[var(--fg-muted)] leading-relaxed max-w-xs">
+                Transparent promotional discovery, free community voting, creator battles, gallery, community hub &amp; digital storefront ecosystem.
               </p>
-
-              {/* Trust Pillars */}
-              <div className="flex flex-wrap gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[10.5px] font-semibold text-[var(--fg)]">
-                  <BadgeCheck className="h-3.5 w-3.5 text-emerald-500" />
-                  Verified Creators
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[10.5px] font-semibold text-[var(--fg)]">
-                  <ShieldCheck className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
-                  Fair Separate Boards
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[10.5px] font-semibold text-[var(--fg)]">
-                  <Lock className="h-3.5 w-3.5 text-violet-500" />
-                  Secure Checkout
-                </span>
-              </div>
-
-              {/* Support Contact Card */}
-              <div className="inline-flex items-center gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-xs">
-                <span
-                  className="flex h-8 w-8 items-center justify-center rounded-xl text-white shrink-0"
-                  style={{ backgroundColor: "var(--accent)" }}
-                >
-                  <Mail className="h-4 w-4" />
-                </span>
-                <div className="leading-tight">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--fg-muted)]">
-                    Support &amp; Partnerships
-                  </p>
-                  <a
-                    href={`mailto:${BRAND.supportEmail}`}
-                    className="font-bold text-[var(--fg)] hover:underline"
-                  >
-                    {BRAND.supportEmail}
-                  </a>
-                </div>
-              </div>
-
-              {/* Desktop App Download Buttons */}
-              <div className="hidden md:block pt-1 max-w-sm">
+              <a
+                href={`mailto:${BRAND.supportEmail}`}
+                className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--fg)] hover:border-[var(--accent)] transition-colors"
+              >
+                <Mail className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
+                <span>{BRAND.supportEmail}</span>
+              </a>
+              <div className="pt-1 max-w-xs">
                 <AppDownloadButtons variant="drawer" />
               </div>
             </div>
 
-            {/* Column 2: Platform */}
-            <div className="lg:col-span-2 space-y-3">
-              <h3 className="text-[11px] font-extrabold uppercase tracking-widest text-[var(--fg)]">
+            {/* Platform (includes Gallery & Community) */}
+            <div className="col-span-1 md:col-span-2 space-y-3">
+              <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--fg)]">
                 Platform
               </h3>
               <ul className="space-y-2 text-xs">
@@ -384,9 +264,9 @@ export function SiteFooter() {
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className="inline-flex items-center gap-1 text-[var(--fg-muted)] hover:text-[var(--accent)] font-medium transition-colors"
+                      className="text-[var(--fg-muted)] hover:text-[var(--accent)] font-medium transition-colors"
                     >
-                      <span>{item.label}</span>
+                      {item.label}
                     </Link>
                   </li>
                 ))}
@@ -394,7 +274,7 @@ export function SiteFooter() {
                   <button
                     type="button"
                     onClick={() => setGuideOpen(true)}
-                    className="inline-flex items-center gap-1 text-[var(--fg-muted)] hover:text-[var(--accent)] font-medium transition-colors cursor-pointer"
+                    className="text-[var(--fg-muted)] hover:text-[var(--accent)] font-medium transition-colors cursor-pointer"
                   >
                     How It Works
                   </button>
@@ -402,12 +282,12 @@ export function SiteFooter() {
               </ul>
             </div>
 
-            {/* Column 3: Ecosystem */}
-            <div className="lg:col-span-3 space-y-3">
-              <h3 className="text-[11px] font-extrabold uppercase tracking-widest text-[var(--fg)]">
+            {/* Ecosystem */}
+            <div className="col-span-1 md:col-span-3 space-y-3">
+              <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--fg)]">
                 Ecosystem
               </h3>
-              <ul className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-2 text-xs">
                 {ECOSYSTEM_LINKS.map((item) => (
                   <li key={item.href}>
                     <Link
@@ -421,10 +301,10 @@ export function SiteFooter() {
               </ul>
             </div>
 
-            {/* Column 4: Legal & Compliance */}
-            <div className="lg:col-span-3 space-y-3">
-              <h3 className="text-[11px] font-extrabold uppercase tracking-widest text-[var(--fg)]">
-                Compliance &amp; Legal
+            {/* Legal & Compliance */}
+            <div className="col-span-2 md:col-span-3 space-y-3">
+              <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--fg)]">
+                Trust &amp; Legal
               </h3>
               <ul className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
                 {LEGAL_ITEMS.map((item) => (
@@ -447,60 +327,74 @@ export function SiteFooter() {
                   </button>
                 </li>
               </ul>
-
-              {/* Compact Quick CTA */}
-              <Link
-                href="/promote"
-                className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:opacity-92"
-                style={{ backgroundColor: "var(--accent)" }}
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>Promote Your Profile ($1+)</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
             </div>
           </div>
 
-          {/* Sponsored Disclosure + Copyright Bottom Bar */}
-          <div className="border-t border-[var(--border)]/80 pt-6 space-y-3">
-            <p className="text-[11px] text-[var(--fg-muted)]/85 leading-relaxed max-w-5xl">
-              <strong className="text-[var(--fg)]">Sponsored Disclosure:</strong> Leaderboard positions across Daily, Weekly, Monthly, and 3 Months (90 days · $1+ min) arenas reflect confirmed paid promotional spend — never independent endorsements or guarantees of followers/earnings. Maximum #1 hold per cycle is 1 day (24h). Active sponsored channels are excluded from People&apos;s Choice — Free and automatically shift to Free once their term expires.
+          {/* Bottom Bar: Compact Disclosure + Copyright + Small @degepe_com Social Icons */}
+          <div className="border-t border-[var(--border)]/80 pt-5 space-y-4">
+            <p className="text-[10.5px] sm:text-[11px] text-[var(--fg-muted)]/85 leading-relaxed">
+              <strong className="text-[var(--fg)]">Sponsored Disclosure:</strong> Leaderboard positions across Daily, Weekly, Monthly, and 3 Months (90 days · $1+ min) arenas reflect confirmed paid promotional spend — never independent endorsements or guarantees of followers/earnings. Active sponsored channels are excluded from People&apos;s Choice — Free and auto-shift to Free on expiry.
             </p>
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[11px] text-[var(--fg-muted)]">
-              <p>
-                {b.copyrightText && !/sapcod/i.test(b.copyrightText)
-                  ? b.copyrightText
-                  : "© 2027 Degepe. All rights reserved."}
-              </p>
-              <div className="flex flex-wrap items-center gap-3">
-                <Link href="/gallery" className="hover:text-[var(--fg)] transition-colors">
-                  Gallery
-                </Link>
-                <span aria-hidden="true">·</span>
-                <Link href="/community" className="hover:text-[var(--fg)] transition-colors">
-                  Community
-                </Link>
-                <span aria-hidden="true">·</span>
-                <a
-                  href={`https://www.instagram.com/${BRAND.socialHandle}/`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-mono font-bold hover:text-[var(--accent)] transition-colors"
-                >
-                  @{BRAND.socialHandle}
-                </a>
-                <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  All Systems Live
+
+            <div className="flex flex-col-reverse items-center justify-between gap-4 sm:flex-row">
+              {/* Copyright */}
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1 text-[11px] text-[var(--fg-muted)]">
+                <span>
+                  {b.copyrightText && !/sapcod/i.test(b.copyrightText)
+                    ? b.copyrightText
+                    : "© 2027 Degepe. All rights reserved."}
                 </span>
+                <span aria-hidden="true" className="hidden sm:inline">·</span>
+                <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  Live
+                </span>
+              </div>
+
+              {/* Compact Small Social Media Icons at Footer Bottom */}
+              <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+                <button
+                  type="button"
+                  onClick={copySocialHandle}
+                  title="Copy @degepe_com"
+                  className="mr-1 inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[10.5px] font-mono font-bold text-[var(--fg-muted)] hover:border-[var(--accent)] hover:text-[var(--fg)] transition-colors cursor-pointer"
+                >
+                  <span>@{BRAND.socialHandle}</span>
+                  {copiedHandle ? (
+                    <Check className="h-3 w-3 text-emerald-500" />
+                  ) : (
+                    <Copy className="h-3 w-3 opacity-70" />
+                  )}
+                </button>
+                {BRAND.socialLinks.map((social) => (
+                  <a
+                    key={social.id}
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={`${social.label} · ${social.handle}`}
+                    aria-label={`Degepe on ${social.label} (${social.handle})`}
+                    className="group inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)] text-[var(--fg-muted)] transition-all duration-200 hover:-translate-y-0.5 hover:border-transparent hover:text-white hover:shadow-md"
+                    style={{
+                      ["--social-bg" as string]: social.color,
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = social.color;
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = "";
+                    }}
+                  >
+                    <SocialBrandIcon id={social.id} className="h-3.5 w-3.5" />
+                  </a>
+                ))}
               </div>
             </div>
           </div>
         </div>
       </footer>
 
-      {/* Always-Visible Floating "How it works" Tab Docked Flush to Bottom (Hidden permanently if user opts out via cookie) */}
+      {/* Always-Visible Floating "How it works" Tab Docked Flush to Bottom */}
       {!hideFabForever && (
         <button
           type="button"
@@ -536,7 +430,6 @@ export function SiteFooter() {
             onClick={(e) => e.stopPropagation()}
             className="relative flex h-[calc(100dvh-16px)] md:h-auto max-h-[calc(100dvh-16px)] md:max-h-[92vh] w-full max-w-[1060px] flex-col justify-between overflow-hidden rounded-2xl md:rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl"
           >
-            {/* Compact Header */}
             <div
               className="shrink-0 flex items-center justify-between gap-2 border-b border-[var(--border)] px-3.5 py-2 md:px-5 md:py-3"
               style={{
@@ -570,7 +463,6 @@ export function SiteFooter() {
               </button>
             </div>
 
-            {/* Single-Screen Body */}
             <div className="flex-1 flex flex-col justify-between gap-1.5 md:gap-3 px-3 py-2 md:p-5 overflow-hidden">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 md:gap-2.5">
                 <Link

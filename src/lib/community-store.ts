@@ -95,6 +95,7 @@ export interface CommunityPost {
   isAnnouncement: boolean;
   reactions: Record<CommunityReactionType, string[]>;
   comments: CommunityComment[];
+  acceptedCommentId?: string;
   views: number;
   reportCount: number;
   moderationNote?: string;
@@ -135,6 +136,7 @@ export interface CommunityMemberRecord {
   blockedEmails: string[];
   mutedEmails: string[];
   bookmarkedPostIds: string[];
+  followedChannelIds?: string[];
   postsCount: number;
   commentsCount: number;
   joinedAt: string;
@@ -840,6 +842,77 @@ export function useCommunityStore() {
     writeCommunityState(next);
   }, []);
 
+  const toggleFollowChannel = useCallback((email: string, channelId: string, displayName?: string) => {
+    const curr = readCommunityState();
+    const key = normalizeEmail(email);
+    const member = ensureMember(curr.members, key, displayName);
+    const existing = member.followedChannelIds ?? [];
+    const has = existing.includes(channelId);
+    const next: CommunityState = {
+      ...curr,
+      members: {
+        ...curr.members,
+        [key]: {
+          ...member,
+          followedChannelIds: has
+            ? existing.filter((x) => x !== channelId)
+            : [...existing, channelId],
+        },
+      },
+    };
+    setState(next);
+    writeCommunityState(next);
+  }, []);
+
+  const markAcceptedAnswer = useCallback(
+    (postId: string, commentId: string, actorEmail: string, isMod: boolean) => {
+      const curr = readCommunityState();
+      const target = curr.posts.find((p) => p.id === postId);
+      if (!target) return;
+      if (!isMod && target.authorEmail !== normalizeEmail(actorEmail)) return;
+      const next: CommunityState = {
+        ...curr,
+        posts: curr.posts.map((p) =>
+          p.id === postId
+            ? {
+                ...p,
+                acceptedCommentId: p.acceptedCommentId === commentId ? undefined : commentId,
+                updatedAt: new Date().toISOString(),
+              }
+            : p
+        ),
+      };
+      setState(next);
+      writeCommunityState(next);
+    },
+    []
+  );
+
+  const editPost = useCallback(
+    (postId: string, title: string, content: string, actorEmail: string, isAdmin: boolean) => {
+      const curr = readCommunityState();
+      const target = curr.posts.find((p) => p.id === postId);
+      if (!target) return { ok: false as const, error: "Post not found." };
+      if (!isAdmin && target.authorEmail !== normalizeEmail(actorEmail)) {
+        return { ok: false as const, error: "You can only edit your own posts." };
+      }
+      const safety = runSafetyCheck(`${title}\n${content}`, curr.settings);
+      if (!safety.ok) return { ok: false as const, error: safety.reason };
+      const next: CommunityState = {
+        ...curr,
+        posts: curr.posts.map((p) =>
+          p.id === postId
+            ? { ...p, title: title.trim(), content: content.trim(), updatedAt: new Date().toISOString() }
+            : p
+        ),
+      };
+      setState(next);
+      writeCommunityState(next);
+      return { ok: true as const };
+    },
+    []
+  );
+
   const toggleBookmark = useCallback((postId: string, userEmail: string, displayName?: string) => {
     const curr = readCommunityState();
     const key = normalizeEmail(userEmail);
@@ -1197,6 +1270,9 @@ export function useCommunityStore() {
     toggleCommentLike,
     deleteComment,
     toggleBookmark,
+    toggleFollowChannel,
+    markAcceptedAnswer,
+    editPost,
     toggleBlockUser,
     toggleMuteUser,
     submitReport,

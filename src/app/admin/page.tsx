@@ -69,6 +69,7 @@ import { AdminBrandEscrowPanel } from "@/components/admin-brand-escrow-panel";
 import { AdminPromoPopupsTab } from "@/components/admin-promo-popups-tab";
 import { AdminGalleryTab } from "@/components/admin-gallery-tab";
 import { AdminCommunityTab } from "@/components/admin-community-tab";
+import { AdminBackgroundTab } from "@/components/admin-background-tab";
 import { usePromoPopupsStore, getBannerScheduleStatus } from "@/lib/promo-popups-store";
 import { useGalleryStore } from "@/lib/gallery-store";
 import { useCommunityStore } from "@/lib/community-store";
@@ -114,6 +115,7 @@ type AdminTab =
   | "battles"
   | "cpc"
   | "platform"
+  | "background"
   | "safety"
   | "media"
   | "transactions"
@@ -271,6 +273,7 @@ function AdminPanelContent() {
       "battles",
       "cpc",
       "platform",
+      "background",
       "safety",
       "media",
       "transactions",
@@ -284,6 +287,53 @@ function AdminPanelContent() {
       ? initialTab
       : "overview"
   );
+
+  // Keep active tab in sync whenever URL ?tab=... changes
+  useEffect(() => {
+    const param = searchParams.get("tab") as AdminTab | null;
+    if (!param) return;
+    const validTabs: AdminTab[] = [
+      "overview",
+      "studio",
+      "studio-products",
+      "studio-courses",
+      "studio-stores",
+      "studio-orders",
+      "studio-automation",
+      "studio-plans",
+      "referrals",
+      "eco-overview",
+      "eco-branding",
+      "eco-flags",
+      "eco-growth",
+      "eco-revenue",
+      "eco-health",
+      "ads",
+      "promo-popups",
+      "gallery",
+      "community",
+      "listings",
+      "bios",
+      "battles",
+      "cpc",
+      "platform",
+      "background",
+      "safety",
+      "media",
+      "transactions",
+      "brand-escrow",
+      "gateways",
+      "coupons",
+      "email",
+      "telegram",
+      "push",
+      "theme",
+      "audit",
+    ];
+    if (validTabs.includes(param)) {
+      setTab(param);
+    }
+  }, [searchParams]);
   const [listingSearch, setListingSearch] = useState("");
   const [listingStatusFilter, setListingStatusFilter] = useState<string>("ALL");
   const [listingToDelete, setListingToDelete] = useState<DemoListing | null>(null);
@@ -610,6 +660,41 @@ function AdminPanelContent() {
       ],
     },
     {
+      label: "Site & Design (Quick)",
+      items: [
+        { id: "background", label: "Site Background", icon: ImageIcon },
+        { id: "platform", label: "Plans, Hero & Icons", icon: Settings },
+        { id: "theme", label: "Themes", icon: Palette },
+        { id: "media", label: "Media Manager", icon: ImageIcon },
+        { id: "email", label: "Email / SMTP", icon: Mail },
+        { id: "telegram", label: "Telegram Alerts", icon: Send },
+        { id: "push", label: "Push Notifications", icon: Bell },
+      ],
+    },
+    {
+      label: "Content & Community",
+      items: [
+        {
+          id: "promo-popups",
+          label: "Promo Popups",
+          icon: Sparkles,
+          badge: `${activePromoCount}/${promoState.banners.length}`,
+        },
+        {
+          id: "gallery",
+          label: "Gallery Manager",
+          icon: Images,
+          badge: String(gallery.items.length),
+        },
+        {
+          id: "community",
+          label: "Community Hub",
+          icon: MessageSquareHeart,
+          badge: openCommunityAlerts > 0 ? `${openCommunityAlerts}!` : String(community.posts.length),
+        },
+      ],
+    },
+    {
       label: "Finance & Transactions",
       items: [
         { id: "transactions", label: "Payments History", icon: CreditCard, badge: pendingTxCount > 0 ? `${pendingTxCount}!` : String(state.transactions.length) },
@@ -641,29 +726,6 @@ function AdminPanelContent() {
       ],
     },
     {
-      label: "Content & Community",
-      items: [
-        {
-          id: "promo-popups",
-          label: "Promo Popups",
-          icon: Sparkles,
-          badge: `${activePromoCount}/${promoState.banners.length}`,
-        },
-        {
-          id: "gallery",
-          label: "Gallery Manager",
-          icon: Images,
-          badge: String(gallery.items.length),
-        },
-        {
-          id: "community",
-          label: "Community Hub",
-          icon: MessageSquareHeart,
-          badge: openCommunityAlerts > 0 ? `${openCommunityAlerts}!` : String(community.posts.length),
-        },
-      ],
-    },
-    {
       label: "Ecosystem & Safety",
       items: [
         { id: "eco-overview", label: "Ecosystem Overview", icon: LayoutDashboard },
@@ -674,17 +736,6 @@ function AdminPanelContent() {
         { id: "eco-health", label: "System Health", icon: Activity },
         { id: "safety", label: "Trust & Safety", icon: ShieldCheck },
         { id: "audit", label: "Audit Logs", icon: FileText, badge: String(state.auditLogs.length) },
-      ],
-    },
-    {
-      label: "Platform Settings",
-      items: [
-        { id: "platform", label: "Plans, Hero & Icons", icon: Settings },
-        { id: "media", label: "Media Manager", icon: ImageIcon },
-        { id: "email", label: "Email / SMTP", icon: Mail },
-        { id: "telegram", label: "Telegram Alerts", icon: Send },
-        { id: "push", label: "Push Notifications", icon: Bell },
-        { id: "theme", label: "Themes", icon: Palette },
       ],
     },
   ];
@@ -719,7 +770,23 @@ function AdminPanelContent() {
       activeId={tab}
       onSelect={(id) => setTab(id as AdminTab)}
       headerActions={
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setTab("background")}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
+          >
+            <ImageIcon className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
+            Site Background
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("promo-popups")}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
+          >
+            <Sparkles className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
+            Promo Popups
+          </button>
           <Link
             href="/admin/plans"
             className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-bold text-[var(--fg)] hover:border-[var(--accent)]"
@@ -2593,6 +2660,9 @@ function AdminPanelContent() {
 
       {/* PLANS, HERO SETTINGS & CATEGORY ICON PICKER */}
       {tab === "platform" && <AdminPlatformSettingsTab />}
+
+      {/* WEBSITE BACKGROUND IMAGE & OPACITY MANAGER */}
+      {tab === "background" && <AdminBackgroundTab />}
 
       {/* AUDIT & SYSTEM */}
       {tab === "audit" && (

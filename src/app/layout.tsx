@@ -8,6 +8,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { CookieBanner } from "@/components/cookie-banner";
 import { GlobalThemeApplier } from "@/components/global-theme-applier";
+import { SiteBackgroundLayer } from "@/components/site-background-layer";
 import { AuthModalProvider } from "@/components/auth-modal";
 import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 import { AppSyncAndUpdate } from "@/components/app-sync-and-update";
@@ -160,18 +161,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider>
           <AuthModalProvider>
             <GlobalThemeApplier />
-            <HideOnStudioChrome>
-              <AppLaunchSplash />
-              <SiteHeader />
-            </HideOnStudioChrome>
-            <main className="flex-1 pb-16 md:pb-0">{children}</main>
-            <HideOnStudioChrome>
-              <SiteFooter />
-              <MobileBottomNav />
-              <CookieBanner />
-              <WelcomeGuideModal />
-              <PromoPopupModal />
-            </HideOnStudioChrome>
+            <SiteBackgroundLayer />
+            <div className="relative z-10 flex min-h-screen flex-col">
+              <HideOnStudioChrome>
+                <AppLaunchSplash />
+                <SiteHeader />
+              </HideOnStudioChrome>
+              <main className="flex-1 pb-16 md:pb-0">{children}</main>
+              <HideOnStudioChrome>
+                <SiteFooter />
+                <MobileBottomNav />
+                <CookieBanner />
+                <WelcomeGuideModal />
+                <PromoPopupModal />
+              </HideOnStudioChrome>
+            </div>
             <AppSyncAndUpdate />
             <PushNotificationManager />
           </AuthModalProvider>

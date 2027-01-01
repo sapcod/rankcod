@@ -44,6 +44,24 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
+      {
+        source: "/backgrounds/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
+      {
+        source: "/(products|campaigns|dev-fixture|banners)/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" },
+        ],
+      },
+      {
+        source: "/:file(favicon\\.png|icon-192\\.png|icon-512\\.png|apple-touch-icon\\.png|degepe-logo-uploaded\\.png|degepe-logo-square\\.png)",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" },
+        ],
+      },
       ...NOINDEX_SOURCES.map((source) => ({
         source,
         headers: NOINDEX_HEADER,

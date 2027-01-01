@@ -11,6 +11,7 @@ export const ALLOWED_STATE_KEYS = [
   "degepe_promo_popups_v1",
   "degepe_gallery_v1",
   "degepe_community_v1",
+  "degepe_site_background_v1",
   "app_version_config",
 ] as const;
 

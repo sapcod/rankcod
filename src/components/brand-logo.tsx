@@ -33,6 +33,7 @@ export function BrandLogo({
         <img
           src="/degepe-logo-uploaded.png"
           alt="DEGEPE"
+          decoding="async"
           className={cn(heightClass, "w-auto object-contain opacity-0 pointer-events-none select-none")}
         />
         <span

@@ -1,4 +1,4 @@
-const SW_CACHE_VERSION = "degepe-shell-v7";
+const SW_CACHE_VERSION = "degepe-shell-v8";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
@@ -25,7 +25,11 @@ self.addEventListener("message", (event) => {
   }
 });
 
-// Always network-first; never cache API responses or POST/PUT mutations so Hostinger MySQL stays authoritative.
+const IMMUTABLE_STATIC_RE =
+  /^\/(_next\/static\/|backgrounds\/|products\/|campaigns\/|banners\/|dev-fixture\/)|(\.(?:png|jpg|jpeg|webp|avif|svg|woff2|ico))$/i;
+
+// Cache-first for immutable static assets (instant repeat loads & better Core Web Vitals).
+// Network-first for HTML & API-free pages; never cache /api/ so Hostinger MySQL stays authoritative.
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
@@ -33,6 +37,21 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
+
+  if (IMMUTABLE_STATIC_RE.test(url.pathname)) {
+    event.respondWith(
+      caches.open(SW_CACHE_VERSION).then(async (cache) => {
+        const cached = await cache.match(req);
+        if (cached) return cached;
+        const res = await fetch(req);
+        if (res && res.status === 200 && res.type === "basic") {
+          cache.put(req, res.clone()).catch(() => {});
+        }
+        return res;
+      })
+    );
+    return;
+  }
 
   event.respondWith(
     fetch(req)

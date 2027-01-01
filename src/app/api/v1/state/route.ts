@@ -140,7 +140,8 @@ export async function PUT(req: NextRequest) {
       if (
         (key === "app_version_config" ||
           key === "degepe_promo_popups_v1" ||
-          key === "degepe_gallery_v1") &&
+          key === "degepe_gallery_v1" ||
+          key === "degepe_site_background_v1") &&
         !isAdmin
       ) {
         return NextResponse.json(

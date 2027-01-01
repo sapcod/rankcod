@@ -22,6 +22,7 @@ const STATE_EVENT_MAP: Record<string, string> = {
   degepe_promo_popups_v1: "degepe:promo-popups-updated",
   degepe_gallery_v1: "degepe:gallery-updated",
   degepe_community_v1: "degepe:community-updated",
+  degepe_site_background_v1: "degepe:site-background-updated",
 };
 
 const SYNCED_KEYS = Object.keys(STATE_EVENT_MAP);
