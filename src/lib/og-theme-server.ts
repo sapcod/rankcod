@@ -67,10 +67,10 @@ interface StoredSiteBgShape {
 
 /**
  * Resolves the active website background image URL for premium OG link previews.
- * Falls back cleanly to `/backgrounds/default-degepe-bg.webp`.
+ * Falls back cleanly to `/backgrounds/og-share-banner.webp`.
  */
 export async function resolveServerSiteBackgroundUrl(): Promise<string> {
-  const fallback = "/backgrounds/default-degepe-bg.webp";
+  const fallback = "/backgrounds/og-share-banner.webp";
   try {
     const res = await readStateSnapshot("degepe_site_background_v1");
     if (res.found && res.value && typeof res.value === "object") {

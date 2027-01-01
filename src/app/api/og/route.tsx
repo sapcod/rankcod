@@ -7,7 +7,7 @@ import {
   resolveOgImageToDataUrl,
 } from "@/lib/og-logo";
 import { resolveCreatorOgData, resolveProductOgData } from "@/lib/og-data";
-import { resolveServerOgTheme, resolveServerSiteBackgroundUrl } from "@/lib/og-theme-server";
+import { resolveServerOgTheme } from "@/lib/og-theme-server";
 import { buildDynamicFaviconDataUrl, hexToRgba } from "@/lib/og-theme";
 
 export const runtime = "nodejs";
@@ -238,11 +238,10 @@ export async function GET(req: NextRequest) {
     bg: searchParams.get("bg"),
     sf: searchParams.get("sf"),
   });
-  const siteBgUrl = await resolveServerSiteBackgroundUrl();
   const [{ wordmarkWhite, fonts }, wordmarkThemed, siteBgDataUrl] = await Promise.all([
     getOgAssets(),
-    getTintedWordmark(theme.rgb, 44),
-    resolveOgBannerToDataUrl(siteBgUrl, 1200, 630, 8),
+    getTintedWordmark(theme.rgb, 40),
+    resolveOgBannerToDataUrl("/backgrounds/og-share-banner.webp", 1200, 630, 0),
   ]);
   const themedFaviconUrl = buildDynamicFaviconDataUrl(theme.primary);
   const hasBanner = Boolean(bannerDataUrl);
@@ -264,7 +263,7 @@ export async function GET(req: NextRequest) {
           overflow: "hidden",
         }}
       >
-        {/* Full-bleed Website Background Image for cohesive, premium previews */}
+        {/* Full-bleed Creators Banner Background (crisp, unobstructed creators) */}
         {siteBgDataUrl && (
           <div
             style={{
@@ -287,9 +286,10 @@ export async function GET(req: NextRequest) {
                 width: 1200,
                 height: 630,
                 objectFit: "cover",
-                opacity: hasBanner ? 0.34 : 0.46,
+                opacity: hasBanner ? 0.45 : 1,
               }}
             />
+            {/* Gentle top & bottom edge scrims so header/footer stay legible while keeping both creators bright */}
             <div
               style={{
                 position: "absolute",
@@ -298,7 +298,8 @@ export async function GET(req: NextRequest) {
                 width: "1200px",
                 height: "630px",
                 display: "flex",
-                backgroundImage: `radial-gradient(circle at 86% 18%, ${hexToRgba(theme.primary, 0.24)} 0%, transparent 48%), linear-gradient(115deg, ${hexToRgba(theme.bg, 0.9)} 0%, ${hexToRgba(theme.bg, 0.72)} 55%, ${hexToRgba(theme.bgEnd, 0.8)} 100%)`,
+                backgroundImage:
+                  "linear-gradient(180deg, rgba(12,14,22,0.46) 0%, rgba(12,14,22,0.04) 24%, rgba(12,14,22,0.05) 70%, rgba(10,12,18,0.88) 100%)",
               }}
             />
           </div>
@@ -364,7 +365,7 @@ export async function GET(req: NextRequest) {
             justifyContent: "space-between",
             width: "100%",
             height: "100%",
-            padding: hasBanner ? "34px 54px 38px 54px" : "44px 54px",
+            padding: "28px 44px 26px 44px",
             position: "relative",
           }}
         >
@@ -383,20 +384,20 @@ export async function GET(req: NextRequest) {
                 display: "flex",
                 flexDirection: "row",
                 alignItems: "center",
-                gap: "12px",
-                backgroundColor: "#FFFFFF",
-                borderRadius: "16px",
-                padding: "9px 20px",
-                boxShadow: "0 12px 30px rgba(0,0,0,0.45)",
+                gap: "11px",
+                backgroundColor: "rgba(255,255,255,0.96)",
+                borderRadius: "15px",
+                padding: "8px 18px",
+                boxShadow: "0 10px 28px rgba(0,0,0,0.32)",
               }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={themedFaviconUrl}
                 alt=""
-                width={38}
-                height={38}
-                style={{ width: 38, height: 38, borderRadius: "10px" }}
+                width={34}
+                height={34}
+                style={{ width: 34, height: 34, borderRadius: "9px" }}
               />
               {wordmarkThemed ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
@@ -408,7 +409,7 @@ export async function GET(req: NextRequest) {
                   style={{ width: wordmarkThemed.width, height: wordmarkThemed.height }}
                 />
               ) : (
-                <div style={{ fontSize: "34px", fontWeight: 800, color: theme.primary, letterSpacing: "-0.04em" }}>
+                <div style={{ fontSize: "30px", fontWeight: 800, color: theme.primary, letterSpacing: "-0.04em" }}>
                   degepe
                 </div>
               )}
@@ -418,50 +419,95 @@ export async function GET(req: NextRequest) {
               style={{
                 display: "flex",
                 alignItems: "center",
-                padding: "10px 22px",
+                padding: "9px 20px",
                 borderRadius: "999px",
                 border: `1.5px solid ${theme.bright}`,
-                backgroundColor: hasBanner ? hexToRgba(theme.bg, 0.8) : theme.soft,
-                fontSize: "15px",
+                backgroundColor: "rgba(12,16,28,0.82)",
+                fontSize: "14px",
                 fontWeight: 800,
                 letterSpacing: "0.08em",
-                color: theme.softText,
+                color: "#FFFFFF",
+                boxShadow: "0 10px 24px rgba(0,0,0,0.28)",
               }}
             >
               {badge}
             </div>
           </div>
 
-          {/* Center Row: Real Bold Info Left + Clean Stacked Avatar Showcase Card Right */}
+          {/* Center Editorial Card — framed cleanly in the sunlit gap between both creators */}
           <div
             style={{
               display: "flex",
-              flexDirection: "row",
-              alignItems: "flex-end",
-              justifyContent: "space-between",
-              gap: "38px",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
               width: "100%",
-              marginTop: hasBanner ? "54px" : "0px",
+              flex: 1,
             }}
           >
             <div
               style={{
                 display: "flex",
                 flexDirection: "column",
-                gap: "14px",
-                flex: 1,
-                maxWidth: "760px",
-                paddingBottom: "8px",
+                alignItems: "center",
+                justifyContent: "center",
+                width: "436px",
+                borderRadius: "26px",
+                border: "1.5px solid rgba(255,255,255,0.26)",
+                backgroundColor: "rgba(12,16,26,0.84)",
+                backgroundImage: `linear-gradient(165deg, rgba(16,20,34,0.88) 0%, ${hexToRgba(theme.bg, 0.88)} 100%)`,
+                boxShadow: "0 24px 60px rgba(0,0,0,0.48)",
+                padding: avatarDataUrl ? "20px 26px 22px 26px" : "24px 28px",
+                gap: "11px",
+                textAlign: "center",
+                position: "relative",
+                overflow: "hidden",
               }}
             >
+              <div
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  width: "436px",
+                  height: "4px",
+                  backgroundImage: `linear-gradient(90deg, ${theme.primary} 0%, ${theme.bright} 55%, #F59E0B 100%)`,
+                  display: "flex",
+                }}
+              />
+
+              {avatarDataUrl && (
+                <div
+                  style={{
+                    display: "flex",
+                    width: "76px",
+                    height: "76px",
+                    borderRadius: "999px",
+                    overflow: "hidden",
+                    border: "3px solid #FFFFFF",
+                    boxShadow: `0 10px 26px ${hexToRgba(theme.primary, 0.45)}`,
+                  }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={avatarDataUrl}
+                    alt=""
+                    width={76}
+                    height={76}
+                    style={{ width: 76, height: 76, objectFit: "cover" }}
+                  />
+                </div>
+              )}
+
               {handle && (
                 <div
                   style={{
                     display: "flex",
                     flexDirection: "row",
                     alignItems: "center",
-                    gap: "10px",
-                    fontSize: "24px",
+                    justifyContent: "center",
+                    gap: "8px",
+                    fontSize: "17px",
                     fontWeight: 800,
                     color: theme.bright,
                   }}
@@ -471,11 +517,11 @@ export async function GET(req: NextRequest) {
                     <div
                       style={{
                         display: "flex",
-                        padding: "3px 12px",
+                        padding: "2px 9px",
                         borderRadius: "999px",
                         backgroundColor: "rgba(16,185,129,0.22)",
                         border: "1px solid rgba(52,211,153,0.65)",
-                        fontSize: "13px",
+                        fontSize: "11px",
                         fontWeight: 800,
                         color: "#6EE7B7",
                       }}
@@ -485,161 +531,53 @@ export async function GET(req: NextRequest) {
                   )}
                 </div>
               )}
+
               <div
                 style={{
-                  fontSize: title.length > 54 ? "44px" : title.length > 32 ? "54px" : "64px",
+                  fontSize: title.length > 52 ? "27px" : title.length > 32 ? "32px" : "37px",
                   fontWeight: 800,
-                  lineHeight: 1.06,
-                  letterSpacing: "-0.035em",
+                  lineHeight: 1.12,
+                  letterSpacing: "-0.03em",
                   color: "#FFFFFF",
+                  textAlign: "center",
                 }}
               >
                 {title}
               </div>
+
               <div
                 style={{
-                  fontSize: "23px",
+                  fontSize: "15px",
                   fontWeight: 500,
-                  lineHeight: 1.35,
-                  color: theme.softText,
+                  lineHeight: 1.38,
+                  color: "rgba(241,245,249,0.88)",
+                  textAlign: "center",
                 }}
               >
                 {subtitle}
               </div>
-            </div>
 
-            {/* Right Showcase Card — NO React Fragment so Satori stacks cleanly vertically! */}
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                width: "268px",
-                height: "268px",
-                borderRadius: "30px",
-                border: `2px solid ${theme.bright}`,
-                backgroundColor: theme.surface,
-                backgroundImage: `linear-gradient(160deg, ${hexToRgba(theme.primary, 0.28)} 0%, ${hexToRgba(theme.surface, 0.94)} 100%)`,
-                boxShadow: "0 24px 64px rgba(0,0,0,0.6)",
-                padding: "22px",
-                gap: "12px",
-                flexShrink: 0,
-              }}
-            >
-              {avatarDataUrl ? (
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: "12px",
-                    width: "100%",
-                  }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      width: "152px",
-                      height: "152px",
-                      borderRadius: "999px",
-                      overflow: "hidden",
-                      border: "4px solid #FFFFFF",
-                      boxShadow: `0 12px 32px ${hexToRgba(theme.primary, 0.4)}`,
-                    }}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={avatarDataUrl}
-                      alt=""
-                      width={152}
-                      height={152}
-                      style={{
-                        width: 152,
-                        height: 152,
-                        objectFit: "cover",
-                      }}
-                    />
-                  </div>
-                  <div
-                    style={{
-                      display: "flex",
-                      fontSize: "21px",
-                      fontWeight: 800,
-                      color: "#FFFFFF",
-                      textAlign: "center",
-                    }}
-                  >
-                    {price || cardSub}
-                  </div>
-                  <div
-                    style={{
-                      display: "flex",
-                      fontSize: "12px",
-                      fontWeight: 800,
-                      letterSpacing: "0.1em",
-                      color: theme.mutedText,
-                      textAlign: "center",
-                    }}
-                  >
-                    {cardLabel}
-                  </div>
-                </div>
-              ) : (
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: "14px",
-                    width: "100%",
-                  }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      fontSize: "12px",
-                      fontWeight: 800,
-                      letterSpacing: "0.1em",
-                      color: theme.mutedText,
-                      textAlign: "center",
-                    }}
-                  >
-                    {cardLabel}
-                  </div>
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      borderRadius: variant === "creator" && !price ? "999px" : "22px",
-                      width: variant === "creator" && !price ? "116px" : "100%",
-                      height: variant === "creator" && !price ? "116px" : "92px",
-                      backgroundImage: `linear-gradient(135deg, ${theme.primary} 0%, ${theme.bright} 100%)`,
-                      fontSize: cardValue.length > 6 ? "34px" : "46px",
-                      fontWeight: 800,
-                      color: "#FFFFFF",
-                      letterSpacing: "-0.03em",
-                      boxShadow: `0 14px 30px ${hexToRgba(theme.primary, 0.45)}`,
-                    }}
-                  >
-                    {cardValue}
-                  </div>
-                  <div
-                    style={{
-                      display: "flex",
-                      fontSize: "17px",
-                      fontWeight: 700,
-                      color: theme.softText,
-                      textAlign: "center",
-                    }}
-                  >
-                    {cardSub}
-                  </div>
-                </div>
-              )}
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "10px",
+                  marginTop: "4px",
+                  padding: "8px 18px",
+                  borderRadius: "999px",
+                  backgroundImage: `linear-gradient(135deg, ${theme.primary} 0%, ${theme.bright} 100%)`,
+                  boxShadow: `0 10px 24px ${hexToRgba(theme.primary, 0.4)}`,
+                }}
+              >
+                <span style={{ fontSize: "15px", fontWeight: 800, color: "#FFFFFF" }}>
+                  {price || cardValue}
+                </span>
+                <span style={{ fontSize: "12px", fontWeight: 700, color: "rgba(255,255,255,0.88)" }}>
+                  · {cardSub}
+                </span>
+              </div>
             </div>
           </div>
 
@@ -651,29 +589,27 @@ export async function GET(req: NextRequest) {
               alignItems: "center",
               justifyContent: "space-between",
               width: "100%",
-              paddingTop: "18px",
-              borderTop: "1.5px solid rgba(255,255,255,0.16)",
+              paddingTop: "14px",
+              borderTop: "1px solid rgba(255,255,255,0.22)",
             }}
           >
-            <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: "12px" }}>
+            <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: "10px" }}>
               {pills.map((pill, i) => (
                 <div
                   key={i}
                   style={{
                     display: "flex",
-                    padding: "9px 18px",
-                    borderRadius: "12px",
+                    padding: "8px 15px",
+                    borderRadius: "11px",
                     backgroundColor:
                       i === 0
                         ? theme.primary
-                        : i === 1
-                          ? "rgba(255,255,255,0.12)"
-                          : theme.soft,
+                        : "rgba(15,20,34,0.82)",
                     border:
                       i === 0
                         ? `1.5px solid ${theme.bright}`
-                        : "1.5px solid rgba(255,255,255,0.2)",
-                    fontSize: "15px",
+                        : "1.5px solid rgba(255,255,255,0.24)",
+                    fontSize: "14px",
                     fontWeight: 800,
                     color: "#FFFFFF",
                   }}
@@ -683,23 +619,23 @@ export async function GET(req: NextRequest) {
               ))}
             </div>
 
-            <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: "12px" }}>
+            <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: "10px" }}>
               {wordmarkWhite && (
-                <div style={{ display: "flex", opacity: 0.72 }}>
+                <div style={{ display: "flex", opacity: 0.85 }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={wordmarkWhite.dataUrl}
                     alt=""
-                    width={Math.round(wordmarkWhite.width * 0.52)}
-                    height={Math.round(wordmarkWhite.height * 0.52)}
+                    width={Math.round(wordmarkWhite.width * 0.5)}
+                    height={Math.round(wordmarkWhite.height * 0.5)}
                     style={{
-                      width: Math.round(wordmarkWhite.width * 0.52),
-                      height: Math.round(wordmarkWhite.height * 0.52),
+                      width: Math.round(wordmarkWhite.width * 0.5),
+                      height: Math.round(wordmarkWhite.height * 0.5),
                     }}
                   />
                 </div>
               )}
-              <div style={{ display: "flex", fontSize: "19px", fontWeight: 800, color: theme.softText }}>
+              <div style={{ display: "flex", fontSize: "18px", fontWeight: 800, color: "#FFFFFF" }}>
                 {displayPath}
               </div>
             </div>

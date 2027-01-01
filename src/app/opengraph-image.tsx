@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import { BRAND } from "@/config/brand";
-import { getOgAssets, getTintedWordmark } from "@/lib/og-logo";
+import { getOgAssets, getTintedWordmark, resolveOgBannerToDataUrl } from "@/lib/og-logo";
 import { resolveServerOgTheme } from "@/lib/og-theme-server";
 import { buildDynamicFaviconDataUrl, hexToRgba } from "@/lib/og-theme";
 
@@ -12,9 +12,10 @@ export const contentType = "image/png";
 
 export default async function OpenGraphImage() {
   const theme = await resolveServerOgTheme();
-  const [{ fonts }, wordmarkThemed] = await Promise.all([
+  const [{ wordmarkWhite, fonts }, wordmarkThemed, siteBgDataUrl] = await Promise.all([
     getOgAssets(),
-    getTintedWordmark(theme.rgb, 44),
+    getTintedWordmark(theme.rgb, 40),
+    resolveOgBannerToDataUrl("/backgrounds/og-share-banner.webp", 1200, 630, 0),
   ]);
   const themedFaviconUrl = buildDynamicFaviconDataUrl(theme.primary);
 
@@ -27,14 +28,48 @@ export default async function OpenGraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: "44px 54px",
           backgroundColor: theme.bg,
-          backgroundImage: `radial-gradient(circle at 92% 8%, ${hexToRgba(theme.bright, 0.44)} 0%, transparent 46%), radial-gradient(circle at 8% 95%, ${hexToRgba(theme.primary, 0.34)} 0%, transparent 44%), linear-gradient(135deg, ${theme.bg} 0%, ${theme.bgMid} 55%, ${theme.bgEnd} 100%)`,
           color: "#FFFFFF",
           fontFamily: "Inter, system-ui, sans-serif",
           position: "relative",
+          overflow: "hidden",
         }}
       >
+        {siteBgDataUrl && (
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "1200px",
+              height: "630px",
+              display: "flex",
+              overflow: "hidden",
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={siteBgDataUrl}
+              alt=""
+              width={1200}
+              height={630}
+              style={{ width: 1200, height: 630, objectFit: "cover" }}
+            />
+            <div
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                width: "1200px",
+                height: "630px",
+                display: "flex",
+                backgroundImage:
+                  "linear-gradient(180deg, rgba(12,14,22,0.46) 0%, rgba(12,14,22,0.04) 24%, rgba(12,14,22,0.05) 70%, rgba(10,12,18,0.88) 100%)",
+              }}
+            />
+          </div>
+        )}
+
         <div
           style={{
             position: "absolute",
@@ -47,79 +82,66 @@ export default async function OpenGraphImage() {
           }}
         />
 
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "12px",
-              backgroundColor: "#FFFFFF",
-              borderRadius: "16px",
-              padding: "9px 20px",
-              boxShadow: `0 12px 30px ${hexToRgba(theme.primary, 0.28)}`,
-            }}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={themedFaviconUrl}
-              alt=""
-              width={38}
-              height={38}
-              style={{ width: 38, height: 38, borderRadius: "10px" }}
-            />
-            {wordmarkThemed ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            width: "100%",
+            height: "100%",
+            padding: "28px 44px 26px 44px",
+            position: "relative",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "11px",
+                backgroundColor: "rgba(255,255,255,0.96)",
+                borderRadius: "15px",
+                padding: "8px 18px",
+                boxShadow: "0 10px 28px rgba(0,0,0,0.32)",
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={wordmarkThemed.dataUrl}
-                alt="degepe"
-                width={wordmarkThemed.width}
-                height={wordmarkThemed.height}
-                style={{ width: wordmarkThemed.width, height: wordmarkThemed.height }}
+                src={themedFaviconUrl}
+                alt=""
+                width={34}
+                height={34}
+                style={{ width: 34, height: 34, borderRadius: "9px" }}
               />
-            ) : (
-              <div style={{ fontSize: "34px", fontWeight: 800, color: theme.primary }}>degepe</div>
-            )}
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              padding: "10px 22px",
-              borderRadius: "999px",
-              border: `1.5px solid ${theme.bright}`,
-              backgroundColor: theme.soft,
-              fontSize: "16px",
-              fontWeight: 800,
-              letterSpacing: "0.08em",
-              color: theme.softText,
-            }}
-          >
-            GLOBAL CREATOR ECOSYSTEM
-          </div>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "38px", width: "100%" }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: "18px", flex: 1, maxWidth: "770px" }}>
-            <div
-              style={{
-                fontSize: "62px",
-                fontWeight: 800,
-                lineHeight: 1.06,
-                letterSpacing: "-0.035em",
-                color: "#FFFFFF",
-              }}
-            >
-              Rank, Vote, Sell &amp; Grow Globally
+              {wordmarkThemed ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={wordmarkThemed.dataUrl}
+                  alt="degepe"
+                  width={wordmarkThemed.width}
+                  height={wordmarkThemed.height}
+                  style={{ width: wordmarkThemed.width, height: wordmarkThemed.height }}
+                />
+              ) : (
+                <div style={{ fontSize: "30px", fontWeight: 800, color: theme.primary }}>degepe</div>
+              )}
             </div>
+
             <div
               style={{
-                fontSize: "23px",
-                fontWeight: 500,
-                lineHeight: 1.4,
-                color: theme.softText,
+                display: "flex",
+                padding: "9px 20px",
+                borderRadius: "999px",
+                border: `1.5px solid ${theme.bright}`,
+                backgroundColor: "rgba(12,16,28,0.82)",
+                fontSize: "14px",
+                fontWeight: 800,
+                letterSpacing: "0.08em",
+                color: "#FFFFFF",
+                boxShadow: "0 10px 24px rgba(0,0,0,0.28)",
               }}
             >
-              Sell digital products &amp; courses, sponsor profiles for 3 months ($1+ USD), and join fair community rankings.
+              GLOBAL CREATOR ECOSYSTEM
             </div>
           </div>
 
@@ -129,64 +151,122 @@ export default async function OpenGraphImage() {
               flexDirection: "column",
               alignItems: "center",
               justifyContent: "center",
-              width: "264px",
-              height: "260px",
-              borderRadius: "30px",
-              border: `2px solid ${theme.bright}`,
-              backgroundColor: theme.surface,
-              backgroundImage: `linear-gradient(160deg, ${hexToRgba(theme.primary, 0.24)} 0%, ${hexToRgba(theme.surface, 0.94)} 100%)`,
-              gap: "12px",
-              padding: "22px",
-              textAlign: "center",
+              width: "100%",
+              flex: 1,
             }}
           >
-            <div style={{ fontSize: "13px", fontWeight: 800, letterSpacing: "0.1em", color: theme.mutedText }}>
-              CREATOR NET SHARE
-            </div>
             <div
               style={{
                 display: "flex",
+                flexDirection: "column",
                 alignItems: "center",
                 justifyContent: "center",
-                width: "100%",
-                height: "92px",
-                borderRadius: "22px",
-                backgroundImage: `linear-gradient(135deg, ${theme.primary} 0%, ${theme.bright} 100%)`,
-                fontSize: "40px",
-                fontWeight: 800,
-                color: "#FFFFFF",
+                width: "436px",
+                borderRadius: "26px",
+                border: "1.5px solid rgba(255,255,255,0.26)",
+                backgroundColor: "rgba(12,16,26,0.84)",
+                backgroundImage: `linear-gradient(165deg, rgba(16,20,34,0.88) 0%, ${hexToRgba(theme.bg, 0.88)} 100%)`,
+                boxShadow: "0 24px 60px rgba(0,0,0,0.48)",
+                padding: "24px 28px",
+                gap: "12px",
+                textAlign: "center",
+                position: "relative",
+                overflow: "hidden",
               }}
             >
-              95%–99%
-            </div>
-            <div style={{ fontSize: "17px", fontWeight: 700, color: theme.softText }}>
-              PDFs · Courses · Bios
+              <div
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  width: "436px",
+                  height: "4px",
+                  backgroundImage: `linear-gradient(90deg, ${theme.primary} 0%, ${theme.bright} 55%, #F59E0B 100%)`,
+                  display: "flex",
+                }}
+              />
+              <div
+                style={{
+                  fontSize: "37px",
+                  fontWeight: 800,
+                  lineHeight: 1.12,
+                  letterSpacing: "-0.03em",
+                  color: "#FFFFFF",
+                }}
+              >
+                Rank, Vote, Sell &amp; Grow Globally
+              </div>
+              <div
+                style={{
+                  fontSize: "15px",
+                  fontWeight: 500,
+                  lineHeight: 1.38,
+                  color: "rgba(241,245,249,0.88)",
+                }}
+              >
+                Sell digital products &amp; courses, sponsor profiles for 3 months ($1+ USD), and join fair community rankings.
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "10px",
+                  marginTop: "4px",
+                  padding: "8px 18px",
+                  borderRadius: "999px",
+                  backgroundImage: `linear-gradient(135deg, ${theme.primary} 0%, ${theme.bright} 100%)`,
+                  boxShadow: `0 10px 24px ${hexToRgba(theme.primary, 0.4)}`,
+                }}
+              >
+                <span style={{ fontSize: "15px", fontWeight: 800, color: "#FFFFFF" }}>95%–99%</span>
+                <span style={{ fontSize: "12px", fontWeight: 700, color: "rgba(255,255,255,0.88)" }}>
+                  · Creator Net Share
+                </span>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            width: "100%",
-            paddingTop: "20px",
-            borderTop: "1.5px solid rgba(255,255,255,0.16)",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <div style={{ display: "flex", padding: "9px 18px", borderRadius: "12px", backgroundColor: theme.primary, border: `1.5px solid ${theme.bright}`, fontSize: "16px", fontWeight: 800, color: "#FFFFFF" }}>
-              Sell Products &amp; Courses
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              width: "100%",
+              paddingTop: "14px",
+              borderTop: "1px solid rgba(255,255,255,0.22)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+              <div style={{ display: "flex", padding: "8px 15px", borderRadius: "11px", backgroundColor: theme.primary, border: `1.5px solid ${theme.bright}`, fontSize: "14px", fontWeight: 800, color: "#FFFFFF" }}>
+                Sell Products &amp; Courses
+              </div>
+              <div style={{ display: "flex", padding: "8px 15px", borderRadius: "11px", backgroundColor: "rgba(15,20,34,0.82)", border: "1.5px solid rgba(255,255,255,0.24)", fontSize: "14px", fontWeight: 800, color: "#FFFFFF" }}>
+                3 Months · $1+ Min
+              </div>
+              <div style={{ display: "flex", padding: "8px 15px", borderRadius: "11px", backgroundColor: "rgba(15,20,34,0.82)", border: "1.5px solid rgba(255,255,255,0.24)", fontSize: "14px", fontWeight: 800, color: "#FFFFFF" }}>
+                Free People&apos;s Choice
+              </div>
             </div>
-            <div style={{ display: "flex", padding: "9px 18px", borderRadius: "12px", backgroundColor: "rgba(255,255,255,0.12)", border: "1.5px solid rgba(255,255,255,0.2)", fontSize: "16px", fontWeight: 800, color: "#FFFFFF" }}>
-              3 Months · $1+ Min
-            </div>
-            <div style={{ display: "flex", padding: "9px 18px", borderRadius: "12px", backgroundColor: theme.soft, border: "1.5px solid rgba(255,255,255,0.2)", fontSize: "16px", fontWeight: 800, color: "#FFFFFF" }}>
-              Free People&apos;s Choice
+            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+              {wordmarkWhite && (
+                <div style={{ display: "flex", opacity: 0.85 }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={wordmarkWhite.dataUrl}
+                    alt=""
+                    width={Math.round(wordmarkWhite.width * 0.5)}
+                    height={Math.round(wordmarkWhite.height * 0.5)}
+                    style={{
+                      width: Math.round(wordmarkWhite.width * 0.5),
+                      height: Math.round(wordmarkWhite.height * 0.5),
+                    }}
+                  />
+                </div>
+              )}
+              <div style={{ fontSize: "18px", fontWeight: 800, color: "#FFFFFF" }}>{BRAND.domain}</div>
             </div>
           </div>
-          <div style={{ fontSize: "20px", fontWeight: 800, color: theme.softText }}>{BRAND.domain}</div>
         </div>
       </div>
     ),
