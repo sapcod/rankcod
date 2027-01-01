@@ -7,7 +7,7 @@ import {
   resolveOgImageToDataUrl,
 } from "@/lib/og-logo";
 import { resolveCreatorOgData, resolveProductOgData } from "@/lib/og-data";
-import { resolveServerOgTheme } from "@/lib/og-theme-server";
+import { resolveServerOgTheme, resolveServerSiteBackgroundUrl } from "@/lib/og-theme-server";
 import { buildDynamicFaviconDataUrl, hexToRgba } from "@/lib/og-theme";
 
 export const runtime = "nodejs";
@@ -126,7 +126,7 @@ export async function GET(req: NextRequest) {
   let title = (searchParams.get("title") || "Rank, Vote, Sell & Grow Globally").slice(0, 88);
   let subtitle = (
     searchParams.get("subtitle") ||
-    "Sell digital products & courses, sponsor profiles for 3 months ($1+) across 3 Months, Monthly, Weekly & Daily leaderboards, and discover verified creators worldwide."
+    "Sell digital products & courses, sponsor profiles from $1 across Daily to 3-Month leaderboards, and discover verified creators."
   ).slice(0, 145);
   let badge = (searchParams.get("badge") || defaults.badge).slice(0, 38).toUpperCase();
   if (badge.includes("STOREFRONT")) {
@@ -238,9 +238,11 @@ export async function GET(req: NextRequest) {
     bg: searchParams.get("bg"),
     sf: searchParams.get("sf"),
   });
-  const [{ wordmarkWhite, fonts }, wordmarkThemed] = await Promise.all([
+  const siteBgUrl = await resolveServerSiteBackgroundUrl();
+  const [{ wordmarkWhite, fonts }, wordmarkThemed, siteBgDataUrl] = await Promise.all([
     getOgAssets(),
     getTintedWordmark(theme.rgb, 44),
+    resolveOgBannerToDataUrl(siteBgUrl, 1200, 630, 8),
   ]);
   const themedFaviconUrl = buildDynamicFaviconDataUrl(theme.primary);
   const hasBanner = Boolean(bannerDataUrl);
@@ -255,13 +257,52 @@ export async function GET(req: NextRequest) {
           flexDirection: "column",
           justifyContent: "space-between",
           backgroundColor: theme.bg,
-          backgroundImage: `radial-gradient(circle at 92% 8%, ${hexToRgba(theme.bright, 0.44)} 0%, transparent 46%), radial-gradient(circle at 8% 95%, ${hexToRgba(theme.primary, 0.34)} 0%, transparent 44%), linear-gradient(135deg, ${theme.bg} 0%, ${theme.bgMid} 55%, ${theme.bgEnd} 100%)`,
+          backgroundImage: `radial-gradient(circle at 92% 8%, ${hexToRgba(theme.bright, 0.36)} 0%, transparent 46%), radial-gradient(circle at 8% 95%, ${hexToRgba(theme.primary, 0.28)} 0%, transparent 44%), linear-gradient(135deg, ${theme.bg} 0%, ${theme.bgMid} 55%, ${theme.bgEnd} 100%)`,
           color: "#FFFFFF",
           fontFamily: "Inter, system-ui, sans-serif",
           position: "relative",
           overflow: "hidden",
         }}
       >
+        {/* Full-bleed Website Background Image for cohesive, premium previews */}
+        {siteBgDataUrl && (
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "1200px",
+              height: "630px",
+              display: "flex",
+              overflow: "hidden",
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={siteBgDataUrl}
+              alt=""
+              width={1200}
+              height={630}
+              style={{
+                width: 1200,
+                height: 630,
+                objectFit: "cover",
+                opacity: hasBanner ? 0.34 : 0.46,
+              }}
+            />
+            <div
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                width: "1200px",
+                height: "630px",
+                display: "flex",
+                backgroundImage: `radial-gradient(circle at 86% 18%, ${hexToRgba(theme.primary, 0.24)} 0%, transparent 48%), linear-gradient(115deg, ${hexToRgba(theme.bg, 0.9)} 0%, ${hexToRgba(theme.bg, 0.72)} 55%, ${hexToRgba(theme.bgEnd, 0.8)} 100%)`,
+              }}
+            />
+          </div>
+        )}
         {/* Full-Width Real Banner Background Strip (when creator/bio/product has a banner!) */}
         {hasBanner && bannerDataUrl && (
           <div

@@ -59,3 +59,29 @@ export async function resolveServerOgTheme(params?: {
   const { snapshot, themeId } = resolveThemeSnapshotFromConfig(stored);
   return buildOgThemePalette(snapshot, themeId, false);
 }
+
+interface StoredSiteBgShape {
+  enabled?: boolean;
+  imageUrl?: string;
+}
+
+/**
+ * Resolves the active website background image URL for premium OG link previews.
+ * Falls back cleanly to `/backgrounds/default-degepe-bg.webp`.
+ */
+export async function resolveServerSiteBackgroundUrl(): Promise<string> {
+  const fallback = "/backgrounds/default-degepe-bg.webp";
+  try {
+    const res = await readStateSnapshot("degepe_site_background_v1");
+    if (res.found && res.value && typeof res.value === "object") {
+      const cfg = res.value as StoredSiteBgShape;
+      if (cfg.enabled === false) return fallback;
+      if (typeof cfg.imageUrl === "string" && cfg.imageUrl.trim().length > 0) {
+        return cfg.imageUrl.trim();
+      }
+    }
+  } catch {
+    // fallback to default local background
+  }
+  return fallback;
+}

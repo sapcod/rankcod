@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -47,6 +48,13 @@ import {
 } from "@/config/sponsorship";
 import type { ArenaKey, DemoAdBanner, DemoListing } from "@/data/demo-data";
 import { formatUsdCents, cn } from "@/lib/utils";
+import { triggerHaptic } from "@/lib/haptics";
+import {
+  LiquidHeart,
+  NumberRoll,
+  TabPillGlide,
+  useStackRecede,
+} from "@/components/ui/interaction-engine";
 
 const ARENA_TABS: Array<{ key: ArenaKey; slug: string; label: string; icon: typeof Trophy }> = [
   { key: "QUARTERLY", slug: "3-months", label: "3 Months", icon: Trophy },
@@ -96,6 +104,7 @@ export function CrestLeaderboardHome() {
   const [destError, setDestError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [selectedInlineAd, setSelectedInlineAd] = useState<DemoAdBanner | null>(null);
+  useStackRecede(Boolean(selectedInlineAd));
   const sidebarRef = useRef<HTMLElement>(null);
   const [sidebarTopPx, setSidebarTopPx] = useState<number>(16);
 
@@ -258,70 +267,62 @@ export function CrestLeaderboardHome() {
         <HeroFloatingIcons density="HIGH" opacityPercent={24} />
 
         <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center gap-3.5 sm:gap-4 rounded-3xl border border-[var(--border)]/80 bg-[var(--surface)]/85 p-4 shadow-[0_14px_40px_-18px_rgba(11,18,33,0.14)] backdrop-blur-md dark:shadow-[0_14px_40px_-18px_rgba(0,0,0,0.5)] sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
-              {/* Compact Dual Leaderboard Segmented Switcher */}
-              <div
-                role="tablist"
-                aria-label="Leaderboard Mode"
-                className="grid w-full grid-cols-2 items-center gap-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)] p-1 sm:inline-flex sm:w-auto sm:rounded-xl"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={boardMode === "SPONSORED"}
-                  onClick={() => setBoardMode("SPONSORED")}
-                  className={cn(
-                    "inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl sm:rounded-lg px-2.5 sm:px-5 py-2.5 sm:py-2 text-[12px] sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap",
-                    boardMode === "SPONSORED"
-                      ? "text-white shadow-xs"
-                      : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
-                  )}
-                  style={boardMode === "SPONSORED" ? { backgroundColor: "var(--accent)" } : undefined}
-                >
-                  <Trophy className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
-                  Sponsored
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={boardMode === "PEOPLES_CHOICE"}
-                  onClick={() => setBoardMode("PEOPLES_CHOICE")}
-                  className={cn(
-                    "inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl sm:rounded-lg px-2.5 sm:px-5 py-2.5 sm:py-2 text-[12px] sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap",
-                    boardMode === "PEOPLES_CHOICE"
-                      ? "text-white shadow-xs"
-                      : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
-                  )}
-                  style={boardMode === "PEOPLES_CHOICE" ? { backgroundColor: "var(--accent)" } : undefined}
-                >
-                  <ThumbsUp className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
-                  <span className="sm:hidden">Free Votes</span>
-                  <span className="hidden sm:inline">People&apos;s Choice — Free</span>
-                </button>
-              </div>
+              {/* Compact Dual Leaderboard Segmented Switcher — Spring Tab Pill Glide */}
+              <TabPillGlide
+                ariaLabel="Leaderboard Mode"
+                value={boardMode}
+                onChange={(next) => setBoardMode(next)}
+                fullWidthOnMobile
+                className="rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)] sm:rounded-xl"
+                pillClassName="rounded-xl sm:rounded-lg"
+                buttonClassName="px-2.5 sm:px-5 py-2.5 sm:py-2 text-[12px] sm:text-sm sm:gap-2"
+                items={[
+                  {
+                    value: "SPONSORED",
+                    label: (
+                      <>
+                        <Trophy className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                        <span>Sponsored</span>
+                      </>
+                    ),
+                  },
+                  {
+                    value: "PEOPLES_CHOICE",
+                    label: (
+                      <>
+                        <ThumbsUp className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                        <span className="sm:hidden">Free Votes</span>
+                        <span className="hidden sm:inline">People&apos;s Choice — Free</span>
+                      </>
+                    ),
+                  },
+                ]}
+              />
 
-              {/* Period Selector — Single crisp 4-column bar on mobile */}
-              <div className="grid w-full grid-cols-4 gap-1 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-center sm:gap-1.5">
-                {ARENA_TABS.map((arena) => {
+              {/* Period Selector — Spring Tab Pill Glide */}
+              <TabPillGlide
+                ariaLabel="Leaderboard Period"
+                value={selectedArena}
+                onChange={(next) => setSelectedArena(next)}
+                fullWidthOnMobile
+                className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/90 sm:rounded-xl"
+                pillClassName="rounded-xl sm:rounded-lg"
+                activeTextClassName="text-white dark:text-[#0B1221]"
+                pillStyle={{ backgroundColor: "var(--fg)" }}
+                buttonClassName="flex-col sm:flex-row gap-0.5 sm:gap-1.5 px-1.5 sm:px-3 py-1.5 text-[10.5px] sm:text-xs"
+                items={ARENA_TABS.map((arena) => {
                   const Icon = arena.icon;
-                  const active = arena.key === selectedArena;
-                  return (
-                    <button
-                      key={arena.key}
-                      type="button"
-                      onClick={() => setSelectedArena(arena.key)}
-                      className={cn(
-                        "inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-xl sm:rounded-lg border px-1.5 sm:px-3 py-1.5 text-[10.5px] sm:text-xs font-bold transition-all cursor-pointer active:scale-95 whitespace-nowrap",
-                        active
-                          ? "border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent)] sm:border-transparent sm:bg-[#0B1221] sm:text-white dark:sm:bg-white dark:sm:text-[#0B1221]"
-                          : "border-[var(--border)] bg-[var(--surface)]/90 text-[var(--fg-muted)] hover:text-[var(--fg)]"
-                      )}
-                    >
-                      <Icon className="h-3.5 w-3.5 shrink-0" />
-                      <span>{arena.label}</span>
-                    </button>
-                  );
+                  return {
+                    value: arena.key,
+                    label: (
+                      <>
+                        <Icon className="h-3.5 w-3.5 shrink-0" />
+                        <span>{arena.label}</span>
+                      </>
+                    ),
+                  };
                 })}
-              </div>
+              />
 
               {/* Main Action Heading & Dynamic Price */}
               {boardMode === "SPONSORED" ? (
@@ -340,7 +341,10 @@ export function CrestLeaderboardHome() {
                       <div className="inline-flex items-center gap-4 rounded-2xl border border-[var(--border)] bg-[var(--bg)]/80 px-2 py-1.5 shadow-2xs sm:gap-3 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
                         <button
                           type="button"
-                          onClick={() => setBid(bidDollars - 1)}
+                          onClick={() => {
+                            triggerHaptic("selection");
+                            setBid(bidDollars - 1);
+                          }}
                           aria-label="Decrease bid by $1"
                           className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] shadow-2xs hover:border-[var(--accent)] hover:text-[var(--accent)] transition-all active:scale-90 cursor-pointer"
                         >
@@ -350,12 +354,12 @@ export function CrestLeaderboardHome() {
                         <label htmlFor="claim-bid-input" className="sr-only">
                           Bid amount in USD
                         </label>
-                        <div className="min-w-[104px] text-center">
+                        <div className="min-w-[116px] text-center">
                           <span
                             className="text-[2rem] sm:text-4xl font-extrabold tracking-tight tabular-nums leading-none"
                             style={{ color: "var(--accent)" }}
                           >
-                            {formatHeroUsd(bidDollars)}
+                            <NumberRoll value={bidDollars} formatted={formatHeroUsd(bidDollars)} />
                           </span>
                           <input
                             id="claim-bid-input"
@@ -370,7 +374,10 @@ export function CrestLeaderboardHome() {
 
                         <button
                           type="button"
-                          onClick={() => setBid(bidDollars + 1)}
+                          onClick={() => {
+                            triggerHaptic("selection");
+                            setBid(bidDollars + 1);
+                          }}
                           aria-label="Increase bid by $1"
                           className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] shadow-2xs hover:border-[var(--accent)] hover:text-[var(--accent)] transition-all active:scale-90 cursor-pointer"
                         >
@@ -643,7 +650,7 @@ export function CrestLeaderboardHome() {
                             }}
                             className="inline-flex items-center gap-0.5 hover:text-[var(--fg)] cursor-pointer"
                           >
-                            <Heart className={cn("h-3 w-3", isFollowed && "fill-rose-500 text-rose-500")} />
+                            <LiquidHeart active={isFollowed} sizeClass="h-3 w-3" />
                             {isFollowed ? "Following" : "Follow"}
                           </button>
                           <span>·</span>
@@ -758,7 +765,7 @@ export function CrestLeaderboardHome() {
                               : "border-[var(--border)] bg-[var(--surface)]/90 text-[var(--fg-secondary)]"
                           )}
                         >
-                          <Heart className={cn("h-3 w-3", isFollowed && "fill-rose-500 text-rose-500")} />
+                          <LiquidHeart active={isFollowed} sizeClass="h-3 w-3" />
                           {isFollowed ? "Following" : "Follow"}
                         </button>
                         <a
@@ -1375,8 +1382,8 @@ export function CrestLeaderboardHome() {
       </section>
       )}
 
-      {/* Inline Promo Ad Space Booking Info Popup */}
-      {selectedInlineAd && (
+      {/* Inline Promo Ad Space Booking Info Popup (portaled to document.body above Stack Recede shell) */}
+      {selectedInlineAd && typeof document !== "undefined" && createPortal(
         <div
           role="dialog"
           aria-modal="true"
@@ -1455,7 +1462,8 @@ export function CrestLeaderboardHome() {
               </Link>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

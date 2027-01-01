@@ -170,20 +170,24 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <AuthModalProvider>
             <GlobalThemeApplier />
             <SiteBackgroundLayer />
-            <div className="relative z-10 flex min-h-screen flex-col">
+            <HideOnStudioChrome>
+              <AppLaunchSplash />
+            </HideOnStudioChrome>
+            <div id="cr-app-shell" className="relative z-10 flex min-h-screen flex-col">
               <HideOnStudioChrome>
-                <AppLaunchSplash />
                 <SiteHeader />
               </HideOnStudioChrome>
               <main className="flex-1">{children}</main>
               <HideOnStudioChrome>
                 <SiteFooter />
-                <MobileBottomNav />
-                <CookieBanner />
-                <WelcomeGuideModal />
-                <PromoPopupModal />
               </HideOnStudioChrome>
             </div>
+            <HideOnStudioChrome>
+              <MobileBottomNav />
+              <CookieBanner />
+              <WelcomeGuideModal />
+              <PromoPopupModal />
+            </HideOnStudioChrome>
             <AppSyncAndUpdate />
             <PushNotificationManager />
           </AuthModalProvider>

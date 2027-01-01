@@ -194,3 +194,132 @@ body {
 .cr-results-in {
   animation: cr-results-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+/* ── Premium UI/UX Interaction Engine Tokens & Keyframes ── */
+:root {
+  --ease-spring: cubic-bezier(0.22, 1.15, 0.36, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Skeleton Handoff shimmer */
+@keyframes cr-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.cr-skeleton {
+  background-image: linear-gradient(
+    90deg,
+    var(--surface-muted) 25%,
+    color-mix(in srgb, var(--fg) 6%, var(--surface-muted)) 50%,
+    var(--surface-muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: cr-shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes cr-handoff-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.cr-handoff-in {
+  animation: cr-handoff-in 320ms var(--ease-out-expo) both;
+}
+
+/* Liquid Heart pop + halo ripple */
+@keyframes cr-heart-pop {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.38); }
+  58% { transform: scale(0.9); }
+  80% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+@keyframes cr-heart-ring {
+  0% { transform: scale(0.6); opacity: 0.9; }
+  100% { transform: scale(1.85); opacity: 0; }
+}
+
+.cr-heart-pop {
+  animation: cr-heart-pop 420ms var(--ease-spring) both;
+}
+
+.cr-heart-ring {
+  animation: cr-heart-ring 480ms var(--ease-out-expo) forwards;
+}
+
+/* Number Roll directional digit transitions */
+@keyframes cr-digit-up {
+  from { opacity: 0.25; transform: translate3d(0, 65%, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes cr-digit-down {
+  from { opacity: 0.25; transform: translate3d(0, -65%, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.cr-digit-up {
+  animation: cr-digit-up 240ms var(--ease-spring) both;
+}
+
+.cr-digit-down {
+  animation: cr-digit-down 240ms var(--ease-spring) both;
+}
+
+/* Stack Recede — subtle layered depth when modals/sheets open */
+#cr-app-shell {
+  transition: transform 340ms var(--ease-out-expo), filter 340ms var(--ease-out-expo), border-radius 340ms var(--ease-out-expo);
+  transform-origin: center top;
+}
+
+#cr-app-shell[data-stack-recede="true"] {
+  transform: scale(0.985) translate3d(0, -4px, 0);
+  filter: brightness(0.94);
+}
+
+.dark #cr-app-shell[data-stack-recede="true"] {
+  filter: brightness(0.84);
+}
+
+/* Shared Element View Transitions API polish (graceful fallback when unsupported) */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: var(--ease-out-expo);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cr-skeleton,
+  .cr-handoff-in,
+  .cr-heart-pop,
+  .cr-heart-ring,
+  .cr-digit-up,
+  .cr-digit-down,
+  .cr-backdrop-in,
+  .cr-modal-pop,
+  .cr-results-in {
+    animation: none !important;
+  }
+  #cr-app-shell,
+  #cr-app-shell[data-stack-recede="true"] {
+    transform: none !important;
+    filter: none !important;
+    transition: none !important;
+  }
+}

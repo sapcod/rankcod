@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -44,6 +45,14 @@ import {
   VerifiedBlueBadge,
 } from "@/components/creator-studio/studio-brand";
 import { cn } from "@/lib/utils";
+import {
+  FadeHandoff,
+  NumberRoll,
+  StorePageSkeleton,
+  TabPillGlide,
+  VelocityTilt,
+  useStackRecede,
+} from "@/components/ui/interaction-engine";
 import "@/components/creator-studio/studio.css";
 
 export default function DedicatedCreatorStorePage({
@@ -61,6 +70,7 @@ export default function DedicatedCreatorStorePage({
   const [filter, setFilter] = useState<"ALL" | "DIGITAL_DOWNLOAD" | "COURSE" | "FEATURED">("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [activeOffer, setActiveOffer] = useState<StudioOffer | null>(null);
+  useStackRecede(Boolean(activeOffer));
   const [selectedImg, setSelectedImg] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -199,11 +209,7 @@ export default function DedicatedCreatorStorePage({
   }
 
   if (!hydrated) {
-    return (
-      <div className="bio-scope min-h-screen flex items-center justify-center text-sm text-[var(--studio-fg-secondary)]">
-        Loading storefront…
-      </div>
-    );
+    return <StorePageSkeleton />;
   }
 
   if (!studioStore && !canonicalBio) {
@@ -222,7 +228,7 @@ export default function DedicatedCreatorStorePage({
   }
 
   return (
-    <div className="bio-scope min-h-screen w-full">
+    <FadeHandoff className="bio-scope min-h-screen w-full">
       <div className="mx-auto max-w-[1160px] min-h-screen flex flex-col bg-[var(--studio-bg)] sm:border-x sm:border-[var(--studio-border)]">
         {/* Dedicated Store Header */}
         <header className="sticky top-0 z-30 flex h-[54px] items-center justify-between gap-3 bg-[var(--studio-surface)]/95 backdrop-blur-md px-4 sm:px-6 border-b border-[var(--studio-border)]">
@@ -314,31 +320,24 @@ export default function DedicatedCreatorStorePage({
           </div>
         </section>
 
-        {/* Search + Filter Bar */}
+        {/* Search + Filter Bar — Spring Tab Pill Glide */}
         <section className="px-4 sm:px-6 pt-5 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[
-              { id: "ALL" as const, label: `All (${liveOffers.length})` },
-              { id: "DIGITAL_DOWNLOAD" as const, label: `Digital Products (${digitalCount})` },
-              { id: "COURSE" as const, label: `Courses (${courseCount})` },
-              ...(featuredCount > 0 ? [{ id: "FEATURED" as const, label: `Featured (${featuredCount})` }] : []),
-            ].map((pill) => (
-              <button
-                key={pill.id}
-                type="button"
-                onClick={() => setFilter(pill.id)}
-                className={cn(
-                  "h-8 rounded-full px-3.5 text-xs font-bold border transition-colors cursor-pointer",
-                  filter === pill.id
-                    ? "border-transparent text-white"
-                    : "border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-fg-secondary)] hover:border-[var(--studio-accent)]"
-                )}
-                style={filter === pill.id ? { backgroundColor: "var(--studio-accent)" } : undefined}
-              >
-                {pill.label}
-              </button>
-            ))}
-          </div>
+          <TabPillGlide
+            ariaLabel="Filter store items"
+            value={filter}
+            onChange={(next) => setFilter(next)}
+            className="flex-wrap rounded-full border border-[var(--studio-border)] bg-[var(--studio-surface)]"
+            pillClassName="rounded-full"
+            pillStyle={{ backgroundColor: "var(--studio-accent)" }}
+            inactiveTextClassName="text-[var(--studio-fg-secondary)] hover:text-[var(--studio-fg)]"
+            buttonClassName="h-8 px-3.5 text-xs rounded-full"
+            items={[
+              { value: "ALL", label: `All (${liveOffers.length})` },
+              { value: "DIGITAL_DOWNLOAD", label: `Digital Products (${digitalCount})` },
+              { value: "COURSE", label: `Courses (${courseCount})` },
+              ...(featuredCount > 0 ? [{ value: "FEATURED" as const, label: `Featured (${featuredCount})` }] : []),
+            ]}
+          />
 
           <div className="relative w-full sm:w-64">
             <Search className="h-3.5 w-3.5 text-[var(--studio-fg-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -373,9 +372,13 @@ export default function DedicatedCreatorStorePage({
                 const checkoutHref = `/store/${encodeURIComponent(canonicalHandle)}/p/${encodeURIComponent(offer.slug)}`;
 
                 return (
-                  <article
+                  <VelocityTilt
                     key={offer.id}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] shadow-xs hover:border-[var(--studio-accent)] hover:shadow-md transition-all"
+                    maxTiltDeg={4}
+                    className="h-full rounded-2xl"
+                  >
+                  <article
+                    className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] shadow-xs hover:border-[var(--studio-accent)] hover:shadow-md transition-all"
                   >
                     <button
                       type="button"
@@ -458,9 +461,14 @@ export default function DedicatedCreatorStorePage({
                       <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--studio-border)]">
                         <div className="min-w-0">
                           <span className="text-lg font-extrabold text-[var(--studio-fg)] tabular-nums">
-                            {offer.priceMinor === 0
-                              ? "FREE"
-                              : formatStudioMoney(offer.priceMinor, offer.currency, { compact: true })}
+                            {offer.priceMinor === 0 ? (
+                              "FREE"
+                            ) : (
+                              <NumberRoll
+                                value={offer.priceMinor}
+                                formatted={formatStudioMoney(offer.priceMinor, offer.currency, { compact: true })}
+                              />
+                            )}
                           </span>
                           {hasCompare && (
                             <span className="ml-1.5 text-xs text-[var(--studio-fg-muted)] line-through tabular-nums">
@@ -487,6 +495,7 @@ export default function DedicatedCreatorStorePage({
                       </div>
                     </div>
                   </article>
+                  </VelocityTilt>
                 );
               })}
             </div>
@@ -505,8 +514,8 @@ export default function DedicatedCreatorStorePage({
         </footer>
       </div>
 
-      {/* PREMIUM COMPACT-BANNER 2-COLUMN INFORMATIONAL POPUP */}
-      {activeOffer && (() => {
+      {/* PREMIUM COMPACT-BANNER 2-COLUMN INFORMATIONAL POPUP (portaled above Stack Recede shell) */}
+      {activeOffer && typeof document !== "undefined" && (() => {
         const isCourse = activeOffer.type === "COURSE";
         const checkoutHref = `/store/${encodeURIComponent(canonicalHandle)}/p/${encodeURIComponent(activeOffer.slug)}`;
         const allImages = [
@@ -532,9 +541,9 @@ export default function DedicatedCreatorStorePage({
             ? sanitizePaymentLinkUrl(activeOffer.paymentLinkUrl)
             : null;
 
-        return (
+        return createPortal(
           <div
-            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-xs p-0 sm:p-4"
+            className="bio-scope fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-xs p-0 sm:p-4"
             role="dialog"
             aria-modal="true"
             onClick={() => setActiveOffer(null)}
@@ -735,9 +744,10 @@ export default function DedicatedCreatorStorePage({
                 </div>
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         );
       })()}
-    </div>
+    </FadeHandoff>
   );
 }

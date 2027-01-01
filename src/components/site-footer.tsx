@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
   Sparkles,
@@ -33,6 +34,7 @@ import { APP_VERSION_CONFIG } from "@/config/app-version";
 import { useEcosystemStore } from "@/lib/ecosystem-store";
 import { BrandLogo } from "@/components/brand-logo";
 import { AppDownloadButtons } from "@/components/app-download-buttons";
+import { useStackRecede } from "@/components/ui/interaction-engine";
 
 const FOOTER_COLUMNS = [
   {
@@ -200,12 +202,18 @@ export function SiteFooter() {
   const { ecosystem } = useEcosystemStore();
   const b = ecosystem.branding;
   const [guideOpen, setGuideOpen] = useState(false);
+  useStackRecede(guideOpen);
   const [hideFabForever, setHideFabForever] = useState(false);
   const [dontShowFabChecked, setDontShowFabChecked] = useState(false);
   const [copiedHandle, setCopiedHandle] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [footerInView, setFooterInView] = useState(false);
+  const [portalMounted, setPortalMounted] = useState(false);
   const footerRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    setPortalMounted(true);
+  }, []);
 
   useEffect(() => {
     const el = footerRef.current;
@@ -570,8 +578,8 @@ export function SiteFooter() {
         </div>
       </footer>
 
-      {/* Floating "How it works" Tab Docked Flush to Bottom (auto-hides smoothly inside footer) */}
-      {!hideFabForever && (
+      {/* Floating "How it works" Tab Docked Flush to Bottom (portaled outside #cr-app-shell so fixed positioning is never trapped) */}
+      {portalMounted && !hideFabForever && createPortal(
         <button
           type="button"
           onClick={() => setGuideOpen(true)}
@@ -594,11 +602,12 @@ export function SiteFooter() {
           </span>
           <Sparkles className="h-3.5 w-3.5 transition-transform group-hover:rotate-12" style={{ color: "var(--accent)" }} />
           <span>How it works</span>
-        </button>
+        </button>,
+        document.body
       )}
 
-      {/* Single-Screen Zero-Scroll "How it works" Overlay */}
-      {guideOpen && (
+      {/* Single-Screen Zero-Scroll "How it works" Overlay (portaled to document.body above Stack Recede shell) */}
+      {portalMounted && guideOpen && createPortal(
         <div
           role="dialog"
           aria-modal="true"
@@ -814,7 +823,8 @@ export function SiteFooter() {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

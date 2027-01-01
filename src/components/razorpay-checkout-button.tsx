@@ -1,7 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Script from "next/script";
+import { triggerHaptic } from "@/lib/haptics";
+import {
+  HoldToConfirmButton,
+  ProgressActionButton,
+  type ActionButtonStatus,
+} from "@/components/ui/interaction-engine";
 
 interface RazorpaySuccessResponse {
   razorpay_payment_id: string;
@@ -46,6 +52,8 @@ export interface RazorpayCheckoutButtonProps {
     contact?: string;
   };
   label?: string;
+  /** Require deliberate press-and-hold before opening checkout (Payment Safety) */
+  requireHoldToConfirm?: boolean;
   className?: string;
   onVerified?: (result: { order_id: string; payment_id: string }) => void;
   onError?: (message: string) => void;
@@ -59,22 +67,31 @@ export function RazorpayCheckoutButton({
   description = "Order Payment",
   prefill,
   label = "Pay with Razorpay",
+  requireHoldToConfirm = false,
   className = "",
   onVerified,
   onError,
 }: RazorpayCheckoutButtonProps) {
   const [scriptLoaded, setScriptLoaded] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState<ActionButtonStatus>("idle");
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // Strict ref-based idempotency lock prevents rapid duplicate order submissions
+  const inFlightRef = useRef(false);
+  const idempotencyKeyRef = useRef<string>("");
 
   function reportError(msg: string) {
+    inFlightRef.current = false;
+    setStatus("error");
     setErrorMessage(msg);
     setStatusMessage(null);
+    triggerHaptic("error");
     onError?.(msg);
   }
 
   async function handlePay() {
+    if (inFlightRef.current) return;
+
     setErrorMessage(null);
     setStatusMessage(null);
 
@@ -94,11 +111,20 @@ export function RazorpayCheckoutButton({
       return;
     }
 
-    setLoading(true);
+    inFlightRef.current = true;
+    setStatus("loading");
+    idempotencyKeyRef.current =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `rzp-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
     try {
       const orderRes = await fetch("/api/create-order", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKeyRef.current,
+        },
         body: JSON.stringify({
           amount: amountPaise,
           currency,
@@ -115,13 +141,11 @@ export function RazorpayCheckoutButton({
 
       if (!orderRes.ok || !orderData?.order_id) {
         reportError(orderData?.error || "Unable to create Razorpay order.");
-        setLoading(false);
         return;
       }
 
       if (!window.Razorpay) {
         reportError("Razorpay Checkout SDK unavailable.");
-        setLoading(false);
         return;
       }
 
@@ -135,15 +159,21 @@ export function RazorpayCheckoutButton({
         prefill,
         modal: {
           ondismiss: () => {
-            setLoading(false);
-            reportError("Payment cancelled by user.");
+            inFlightRef.current = false;
+            setStatus("idle");
+            setErrorMessage("Payment cancelled. You can safely try again.");
+            triggerHaptic("warning");
+            onError?.("Payment cancelled by user.");
           },
         },
         handler: async (response: RazorpaySuccessResponse) => {
           try {
             const verifyRes = await fetch("/api/verify-payment", {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
+              headers: {
+                "Content-Type": "application/json",
+                "Idempotency-Key": idempotencyKeyRef.current,
+              },
               body: JSON.stringify({
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_order_id: response.razorpay_order_id,
@@ -163,22 +193,22 @@ export function RazorpayCheckoutButton({
               return;
             }
 
+            inFlightRef.current = false;
+            setStatus("success");
             setErrorMessage(null);
             setStatusMessage("Payment verified successfully.");
+            triggerHaptic("confirm");
             onVerified?.({
               order_id: verifyData.order_id || response.razorpay_order_id,
               payment_id: verifyData.payment_id || response.razorpay_payment_id,
             });
           } catch {
             reportError("Network error while verifying payment.");
-          } finally {
-            setLoading(false);
           }
         },
       });
 
       rzp.on("payment.failed", (resp) => {
-        setLoading(false);
         reportError(
           resp?.error?.description || "Payment failed. Please try again."
         );
@@ -186,7 +216,6 @@ export function RazorpayCheckoutButton({
 
       rzp.open();
     } catch {
-      setLoading(false);
       reportError("Failed to initiate Razorpay checkout.");
     }
   }
@@ -198,14 +227,25 @@ export function RazorpayCheckoutButton({
         strategy="afterInteractive"
         onLoad={() => setScriptLoaded(true)}
       />
-      <button
-        type="button"
-        disabled={loading}
-        onClick={handlePay}
-        className={`inline-flex items-center justify-center rounded-xl bg-[#EB5000] px-5 py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-95 disabled:opacity-60 cursor-pointer ${className}`}
-      >
-        {loading ? "Processing..." : label}
-      </button>
+      {requireHoldToConfirm && status === "idle" ? (
+        <HoldToConfirmButton
+          label={label}
+          holdingLabel="Keep holding to pay…"
+          confirmedLabel="Opening secure checkout…"
+          onConfirm={handlePay}
+          className={`bg-[#EB5000] hover:brightness-110 ${className}`}
+        />
+      ) : (
+        <ProgressActionButton
+          status={status}
+          idleLabel={label}
+          loadingLabel="Processing…"
+          successLabel="Payment Verified"
+          errorLabel="Retry Payment"
+          onClick={() => void handlePay()}
+          className={`bg-[#EB5000] hover:brightness-110 ${className}`}
+        />
+      )}
       {statusMessage && (
         <p className="text-xs font-semibold text-emerald-600">{statusMessage}</p>
       )}

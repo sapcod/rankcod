@@ -223,15 +223,17 @@ export async function resolveOgImageToDataUrl(
 export async function resolveOgBannerToDataUrl(
   rawUrl?: string | null,
   width = 1200,
-  height = 240
+  height = 240,
+  blurSigma = 0
 ): Promise<string | null> {
   const buf = await loadSafeImageBuffer(rawUrl);
   if (!buf) return null;
   try {
-    const png = await sharp(buf)
-      .resize(width, height, { fit: "cover", position: "center" })
-      .png({ compressionLevel: 8 })
-      .toBuffer();
+    let pipeline = sharp(buf).resize(width, height, { fit: "cover", position: "center" });
+    if (blurSigma > 0) {
+      pipeline = pipeline.blur(blurSigma);
+    }
+    const png = await pipeline.png({ compressionLevel: 8 }).toBuffer();
     return `data:image/png;base64,${png.toString("base64")}`;
   } catch {
     return null;
